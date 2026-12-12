@@ -1,3 +1,4 @@
+import './data/authCallback.ts'
 import '@fontsource-variable/atkinson-hyperlegible-next'
 import './index.css'
 import { StrictMode } from 'react'

@@ -51,10 +51,10 @@ Einmalig. Die Supabase CLI ist als Dev-Abhängigkeit installiert:
 npx supabase login
 npx supabase link --project-ref <projekt-ref>
 npx supabase db push        # Tabellen, Row Level Security, Trigger
-npx supabase config push    # Anmeldung per Code, Site-URL, Mail-Vorlage
+npx supabase config push    # Anmeldung per Passwort, Site-URL, Weiterleitungen
 ```
 
-Sobald dein Konto existiert (erste Anmeldung in der App), schaltest du die Registrierung ab. Dazu setzt du in `supabase/config.toml` unter `[auth]` und `[auth.email]` jeweils `enable_signup = false` und führst `npx supabase config push` erneut aus.
+Das Konto legst du in der App an (Anmeldeseite → „Konto anlegen“). Sobald es existiert, schaltest du die Registrierung ab. Dazu setzt du in `supabase/config.toml` unter `[auth]` und `[auth.email]` jeweils `enable_signup = false` und führst `npx supabase config push` erneut aus.
 
 Kostenlose Supabase-Projekte pausieren nach 7 Tagen ohne Nutzung. Die App läuft dann offline weiter. Der Sync startet erst wieder, wenn du das Projekt im Supabase-Dashboard fortsetzt.
 
@@ -73,9 +73,11 @@ Die App liegt unter [phil089669.github.io/daily](https://phil089669.github.io/da
 
 1. Die Adresse in **Safari** öffnen.
 2. Teilen-Symbol → **Zum Home-Bildschirm**.
-3. Die App vom Homescreen starten und dort anmelden: E-Mail-Adresse eingeben, dann den Code aus der Mail eintippen.
+3. Die App vom Homescreen starten und dort mit E-Mail-Adresse und Passwort anmelden. Der Schlüsselbund schlägt das Passwort vor und speichert es.
 
 Die Homescreen-App hat einen eigenen Speicher, getrennt von Safari. Deshalb erst installieren und dann in der installierten App anmelden. Die Anmeldung bleibt danach bestehen.
+
+Passwort vergessen: Auf der Anmeldeseite „Passwort vergessen?“ antippen. Der Link aus der Mail öffnet sich in Safari; dort legst du das neue Passwort fest und meldest dich danach in der Homescreen-App damit an.
 
 Am PC öffnest du die Adresse einfach im Browser. Chrome und Edge bieten in der Adressleiste zusätzlich „App installieren“ an.
 

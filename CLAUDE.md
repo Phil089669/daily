@@ -17,6 +17,7 @@
 - Schreiben nur über `Store.save`, damit jede Änderung in die Upload-Warteschlange kommt.
 - Abhaken, Zähler und Aussetzen sind Ereignisse (`habit_events`); Rückgängig markiert das Ereignis als gelöscht.
 - Datenbank-Tests laufen in PGlite (`supabase/tests`).
+- Anmeldung per E-Mail und Passwort. Links aus Supabase-Mails (Passwort-Reset) liest `src/data/authCallback.ts`, bevor der Hash-Router die URL sieht; `detectSessionInUrl` bleibt deshalb aus.
 
 ## Design „Karopapier bei Nacht“
 

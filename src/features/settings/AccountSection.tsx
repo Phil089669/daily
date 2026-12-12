@@ -3,6 +3,7 @@ import { useState, useSyncExternalStore } from 'react'
 import { signOut } from '../../app/sessionContext.ts'
 import { Sheet } from '../../components/Sheet.tsx'
 import { primaryButton, quietButton, secondaryButton, sectionTitle } from '../../components/styles.ts'
+import { NewPasswordForm } from '../auth/NewPasswordForm.tsx'
 import { db } from '../../data/instance.ts'
 import type { SyncService, SyncStatus } from '../../data/syncService.ts'
 
@@ -32,6 +33,8 @@ export function AccountSection({ email, sync }: { email: string | null; sync: Sy
   const status = useSyncExternalStore(sync.subscribe, sync.getStatus)
   const pending = useLiveQuery(() => db.outbox.count(), [], 0)
   const [confirm, setConfirm] = useState(false)
+  const [changingPassword, setChangingPassword] = useState(false)
+  const [passwordChanged, setPasswordChanged] = useState(false)
 
   return (
     <section aria-labelledby="account" className="mb-10">
@@ -42,14 +45,30 @@ export function AccountSection({ email, sync }: { email: string | null; sync: Sy
       <p className="mt-2 text-small" aria-live="polite">
         {statusText(status, pending)}
       </p>
+      {passwordChanged && <p className="mt-2 text-small">Das neue Passwort ist gespeichert.</p>}
       <div className="mt-4 flex flex-wrap gap-2">
         <button type="button" className={secondaryButton} disabled={status.state === 'syncing'} onClick={() => void sync.run()}>
           Jetzt synchronisieren
+        </button>
+        <button type="button" className={quietButton} onClick={() => setChangingPassword(true)}>
+          Passwort ändern
         </button>
         <button type="button" className={quietButton} onClick={() => setConfirm(true)}>
           Abmelden
         </button>
       </div>
+
+      <Sheet open={changingPassword} onClose={() => setChangingPassword(false)} title="Passwort ändern">
+        {changingPassword && (
+          <NewPasswordForm
+            email={email}
+            onDone={() => {
+              setChangingPassword(false)
+              setPasswordChanged(true)
+            }}
+          />
+        )}
+      </Sheet>
 
       <Sheet open={confirm} onClose={() => setConfirm(false)} title="Abmelden?">
         <p className="mb-2 text-muted">Die Daten auf diesem Gerät werden gelöscht. In deinem Konto bleiben sie erhalten.</p>

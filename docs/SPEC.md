@@ -2,7 +2,7 @@
 
 Persönliche Web-App (PWA) mit fünf Bereichen: **Heute** (Daily Checker), **Sport**, **Denken** (Denktraining), **Fokus** und **Statistik**. Genutzt auf dem iPhone vom Homescreen und am PC im Browser, mit denselben Daten auf beiden Geräten.
 
-Stand: 25.10.2026. Grundlage sind die ursprüngliche Spezifikation, die Antworten auf die offenen Fragen, die Änderungen und die beiden Ergänzungen „Sync und iPhone-Widget“ und „Sport“ vom selben Tag. Die Ergänzungen haben Vorrang vor der ursprünglichen Spezifikation.
+Stand: 17.11.2026. Grundlage sind die ursprüngliche Spezifikation, die Antworten auf die offenen Fragen, die Änderungen und die beiden Ergänzungen „Sync und iPhone-Widget“ und „Sport“ vom 25.10.2026. Die Ergänzungen haben Vorrang vor der ursprünglichen Spezifikation. Am 17.11.2026 geändert: Anmeldung per Passwort statt Code, Sport als Phase 2.
 
 ## Tech-Stack und Infrastruktur
 
@@ -15,8 +15,11 @@ Stand: 25.10.2026. Grundlage sind die ursprüngliche Spezifikation, die Antworte
 ## Sync und Anmeldung
 
 - Backend: Supabase (Postgres, Auth, Row Level Security) in Frankfurt (`eu-central-1`), kein eigener Server. Row Level Security auf allen Tabellen.
-- Login per E-Mail-Code (OTP) statt Magic Link, weil Links aus Mails auf dem iPhone in Safari statt in der Homescreen-App aufgehen. Die Sitzung bleibt dauerhaft angemeldet.
-  - Offen: Kostenlose Supabase-Projekte, die ab dem 3. Juni 2026 angelegt wurden, dürfen ihre Mail-Vorlagen nur mit eigenem SMTP-Server ändern. Die Standard-Mail enthält nur einen Link. Für den Code braucht es deshalb SMTP (z. B. Gmail), sonst bleibt nur die Anmeldung per Passwort.
+- Login per E-Mail-Adresse und Passwort, damit die Anmeldung in der Homescreen-App passiert und nicht in Safari. Die Sitzung bleibt dauerhaft angemeldet.
+  - Das Formular nutzt die passenden `autocomplete`-Werte (`username`, `current-password`, `new-password`). So schlägt der iPhone-Schlüsselbund ein Passwort vor, füllt es aus und speichert es.
+  - Passwort vergessen: Reset per Link aus der Mail. Der Link darf in Safari aufgehen; dort wird das neue Passwort gesetzt, danach meldet man sich damit in der App an.
+  - Passwort ändern geht auch in den Einstellungen.
+  - Ein Code per Mail (OTP) war geplant, geht aber nicht: Kostenlose Supabase-Projekte, die ab dem 3. Juni 2026 angelegt wurden, dürfen ihre Mail-Vorlagen nur mit eigenem SMTP-Server ändern, und die Standard-Mail enthält nur einen Link.
 - Nur ein Nutzer: Nach dem Anlegen des Kontos wird die Registrierung in Supabase deaktiviert.
 - Gleiche Daten auf PC (Browser) und iPhone (Homescreen-Web-App).
 - Offline-first: Dexie (IndexedDB) ist der lokale Cache. Änderungen werden gepuffert und bei Verbindung synchronisiert. Konflikte löst „letzte Änderung gewinnt“ pro Eintrag.
@@ -178,8 +181,8 @@ Anforderungen:
 ## Phasen
 
 1. Grundgerüst, Daily Checker (inkl. Streaks, Heatmap, Quoten), Supabase-Sync (offline-first mit Dexie als lokalem Cache), Backup
-2. Kurzbefehle-API und Widget-Einrichtungsseite
-3. Sport: Trainingsplan und Übungsseiten mit Bildern
+2. Sport: Trainingsplan und Übungsseiten mit Bildern
+3. Kurzbefehle-API und Widget-Einrichtungsseite
 4. Denktraining mit Modul 1, 2, 4
 5. Fokus, Statistik, Erinnerung
 6. Restliche Module
