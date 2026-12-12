@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { fieldLabel, primaryButton, quietButton, textInput } from '../../components/styles.ts'
 import { appUrl, supabase } from '../../data/supabase.ts'
-import { authErrorText, minPasswordLength } from './authErrors.ts'
+import { authErrorText } from './authErrors.ts'
 
 const emailKey = 'daily.email'
 
@@ -21,15 +21,14 @@ function rememberEmail(email: string) {
   }
 }
 
-type Mode = 'signIn' | 'signUp' | 'reset'
+type Mode = 'signIn' | 'reset'
 
 const intro: Record<Mode, string> = {
   signIn: 'Melde dich mit E-Mail-Adresse und Passwort an.',
-  signUp: 'Lege dein Konto an. Danach wird die Registrierung abgeschaltet.',
   reset: 'Du bekommst einen Link per Mail. Er öffnet sich im Browser; dort legst du ein neues Passwort fest.',
 }
 
-const submitLabel: Record<Mode, string> = { signIn: 'Anmelden', signUp: 'Konto anlegen', reset: 'Link senden' }
+const submitLabel: Record<Mode, string> = { signIn: 'Anmelden', reset: 'Link senden' }
 
 /**
  * Email and password, so the whole sign-in happens inside the home-screen app.
@@ -59,10 +58,6 @@ export function LoginPage({ notice }: { notice?: string }) {
     let next: string | null = null
     if (mode === 'signIn') {
       ;({ error } = await supabase.auth.signInWithPassword({ email: address, password }))
-    } else if (mode === 'signUp') {
-      const result = await supabase.auth.signUp({ email: address, password, options: { emailRedirectTo: appUrl } })
-      error = result.error
-      if (!result.data.session) next = 'Bestätige deine Adresse über den Link in der Mail. Danach meldest du dich hier an.'
     } else {
       ;({ error } = await supabase.auth.resetPasswordForEmail(address, { redirectTo: appUrl }))
       next = `Wir haben dir einen Link an ${address} geschickt. Danach meldest du dich hier mit dem neuen Passwort an.`
@@ -111,13 +106,11 @@ export function LoginPage({ notice }: { notice?: string }) {
                 name="password"
                 className={`${textInput} w-full`}
                 type="password"
-                autoComplete={mode === 'signUp' ? 'new-password' : 'current-password'}
-                minLength={mode === 'signUp' ? minPasswordLength : undefined}
+                autoComplete="current-password"
                 required
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
               />
-              {mode === 'signUp' && <p className="mt-2 text-small text-muted">Mindestens {minPasswordLength} Zeichen.</p>}
             </>
           )}
           {message && (
@@ -131,14 +124,9 @@ export function LoginPage({ notice }: { notice?: string }) {
         </form>
         <div className="mt-2 flex flex-wrap gap-x-2">
           {mode === 'signIn' ? (
-            <>
-              <button type="button" className={quietButton} onClick={() => switchTo('reset')}>
-                Passwort vergessen?
-              </button>
-              <button type="button" className={quietButton} onClick={() => switchTo('signUp')}>
-                Konto anlegen
-              </button>
-            </>
+            <button type="button" className={quietButton} onClick={() => switchTo('reset')}>
+              Passwort vergessen?
+            </button>
           ) : (
             <button type="button" className={quietButton} onClick={() => switchTo('signIn')}>
               Zurück zur Anmeldung

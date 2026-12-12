@@ -54,7 +54,7 @@ npx supabase db push        # Tabellen, Row Level Security, Trigger
 npx supabase config push    # Anmeldung per Passwort, Site-URL, Weiterleitungen
 ```
 
-Das Konto legst du in der App an (Anmeldeseite → „Konto anlegen“). Sobald es existiert, schaltest du die Registrierung ab. Dazu setzt du in `supabase/config.toml` unter `[auth]` und `[auth.email]` jeweils `enable_signup = false` und führst `npx supabase config push` erneut aus.
+Das Konto wurde einmalig über die App angelegt; die Registrierung ist seitdem abgeschaltet (`enable_signup = false` unter `[auth]` und `[auth.email]`). Für ein neues Konto: dort vorübergehend auf `true` setzen, `npx supabase config push`, Konto anlegen, zurücksetzen.
 
 Kostenlose Supabase-Projekte pausieren nach 7 Tagen ohne Nutzung. Die App läuft dann offline weiter. Der Sync startet erst wieder, wenn du das Projekt im Supabase-Dashboard fortsetzt.
 
