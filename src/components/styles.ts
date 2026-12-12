@@ -35,3 +35,6 @@ export const rowSeparator = 'flex min-h-11 min-w-0 flex-1 items-center gap-3 bor
 
 /** Small grey heading above a grouped list. */
 export const groupHeader = 'mb-1.5 px-4 text-small text-muted'
+
+/** The small accent link on the right of a widget title. */
+export const widgetAction = 'pressable -mr-1 rounded-lg px-1.5 py-1 text-small font-medium text-accent'

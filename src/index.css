@@ -38,6 +38,12 @@
   --sys-pink: #ff375f;
   --sys-brown: #ac8e68;
   --sys-gray: #8e8e93;
+  /* Chart colours, checked for colour-blind separation and contrast against the card (dataviz validator). */
+  --chart-habits: #ff375f;
+  --chart-focus: #5e5ce6;
+  --chart-top: #30b0c7;
+  --chart-screen: #e07800;
+  --chart-mood: #bf5af2;
   color-scheme: dark;
 }
 
@@ -72,6 +78,11 @@
   --sys-pink: #ff2d55;
   --sys-brown: #a2845e;
   --sys-gray: #8e8e93;
+  --chart-habits: #ff2d55;
+  --chart-focus: #5856d6;
+  --chart-top: #1a96ad;
+  --chart-screen: #d97706;
+  --chart-mood: #af52de;
   color-scheme: light;
 }
 
@@ -107,6 +118,11 @@
     --sys-pink: #ff2d55;
     --sys-brown: #a2845e;
     --sys-gray: #8e8e93;
+    --chart-habits: #ff2d55;
+    --chart-focus: #5856d6;
+    --chart-top: #1a96ad;
+    --chart-screen: #d97706;
+    --chart-mood: #af52de;
     color-scheme: light;
   }
 }
@@ -148,6 +164,11 @@
   --color-ink: var(--ink);
   /* Red pen is for corrections in training and for destructive actions. */
   --color-redpen: var(--redpen);
+  --color-habits: var(--chart-habits);
+  --color-focus: var(--chart-focus);
+  --color-top: var(--chart-top);
+  --color-screen: var(--chart-screen);
+  --color-mood: var(--chart-mood);
 }
 
 /*

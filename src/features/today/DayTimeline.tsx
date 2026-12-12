@@ -1,6 +1,6 @@
-import { CalendarPlus } from 'lucide-react'
+import { CalendarDays, CalendarPlus } from 'lucide-react'
 import { Link } from 'react-router'
-import { quietButton } from '../../components/styles.ts'
+import { quietButton, widgetAction } from '../../components/styles.ts'
 import { clockText } from '../../domain/day.ts'
 import { kindLabels, minutesOf, type ColorName, type PlanItem, type Project } from '../../domain/plan.ts'
 import { colorVar, itemTimes, kindColor } from '../plan/format.ts'
@@ -28,7 +28,7 @@ export function DayTimeline({ items, dayStartMinutes, nowOffset, projects, onSel
 
   if (timed.length === 0 && allDay.length === 0) {
     return (
-      <section aria-labelledby="timeline" className="card mb-6 rounded-2xl p-5">
+      <section aria-labelledby="timeline" className="card rounded-2xl p-5">
         <h2 id="timeline" className="text-title font-semibold">
           Tagesplan
         </h2>
@@ -49,12 +49,15 @@ export function DayTimeline({ items, dayStartMinutes, nowOffset, projects, onSel
   const nowInside = nowOffset !== null && nowOffset >= from && nowOffset <= to
 
   return (
-    <section aria-labelledby="timeline" className="card mb-6 rounded-2xl pt-4 pb-3 lg:mb-8">
-      <div className="mb-3 flex items-baseline justify-between px-4">
-        <h2 id="timeline" className="text-title font-semibold">
+    <section aria-labelledby="timeline" className="card rounded-2xl pt-3.5 pb-3">
+      <div className="mb-3 flex items-center gap-2.5 px-4">
+        <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-lg bg-[var(--sys-teal)] text-white">
+          <CalendarDays size={16} strokeWidth={2.3} />
+        </span>
+        <h2 id="timeline" className="flex-1 text-title font-semibold">
           Tagesplan
         </h2>
-        <Link to="/planen/woche" className="text-small text-accent">
+        <Link to="/planen/woche" className={widgetAction}>
           Vorlage
         </Link>
       </div>

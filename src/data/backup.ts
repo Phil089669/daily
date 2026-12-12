@@ -94,10 +94,28 @@ const appointment = z.object({
   note: z.string().nullable().default(null),
 })
 
+const focusSession = z.object({
+  id: z.string().min(1),
+  day: dayKey,
+  startedAt: z.string(),
+  endedAt: z.string().nullable(),
+  plannedMinutes: z.number().int().min(1).max(600).nullable(),
+  projectId: z.string().nullable(),
+  label: z.string().nullable(),
+})
+
+const dayEntry = z.object({
+  id: dayKey,
+  mood: z.number().int().min(1).max(5).nullable(),
+  note: z.string().nullable(),
+  top: z.array(z.string()).max(3),
+  screenMinutes: z.number().int().min(0).max(1440).nullable(),
+})
+
 export const backupSchema = z.object({
   app: z.literal('daily'),
-  // Version 1 (phase 1) has no day plan; importing it leaves the plan as it is.
-  version: z.union([z.literal(1), z.literal(2)]),
+  // Older versions lack the later tables; importing them leaves those tables as they are.
+  version: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   exportedAt: z.string(),
   categories: z.array(category),
   habits: z.array(habit),
@@ -108,6 +126,8 @@ export const backupSchema = z.object({
   blocks: z.array(block).optional(),
   blockChanges: z.array(blockChange).optional(),
   appointments: z.array(appointment).optional(),
+  focusSessions: z.array(focusSession).optional(),
+  dayEntries: z.array(dayEntry).optional(),
 })
 
 export type Backup = z.infer<typeof backupSchema>
@@ -139,6 +159,8 @@ const backupTables: BackupTable[] = [
   'blocks',
   'blockChanges',
   'appointments',
+  'focusSessions',
+  'dayEntries',
 ]
 
 function withoutSyncFields<T extends { updatedAt: string; deleted: boolean }>(record: T): Omit<T, 'updatedAt' | 'deleted'> {
@@ -152,7 +174,7 @@ function live<T extends { updatedAt: string; deleted: boolean }>(records: T[]): 
 
 /** Everything that is not deleted; events of deleted habits are left out. */
 export async function exportBackup(db: DailyDb, now = new Date()): Promise<Backup> {
-  const [categories, habits, habitEvents, settings, projects, tasks, blocks, blockChanges, appointments] = await Promise.all([
+  const [categories, habits, habitEvents, settings, projects, tasks, blocks, blockChanges, appointments, focusSessions, dayEntries] = await Promise.all([
     db.categories.toArray(),
     db.habits.toArray(),
     db.habitEvents.toArray(),
@@ -162,12 +184,14 @@ export async function exportBackup(db: DailyDb, now = new Date()): Promise<Backu
     db.blocks.toArray(),
     db.blockChanges.toArray(),
     db.appointments.toArray(),
+    db.focusSessions.toArray(),
+    db.dayEntries.toArray(),
   ])
   const liveHabits = habits.filter((record) => !record.deleted)
   const habitIds = new Set(liveHabits.map((record) => record.id))
   return {
     app: 'daily',
-    version: 2,
+    version: 3,
     exportedAt: now.toISOString(),
     categories: live(categories),
     habits: liveHabits.map(withoutSyncFields),
@@ -178,6 +202,8 @@ export async function exportBackup(db: DailyDb, now = new Date()): Promise<Backu
     blocks: live(blocks),
     blockChanges: live(blockChanges),
     appointments: live(appointments),
+    focusSessions: live(focusSessions),
+    dayEntries: live(dayEntries),
   }
 }
 

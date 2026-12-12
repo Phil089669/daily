@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { changeCount, createCategory, createHabit, deleteHabit, type HabitInput } from './actions.ts'
+import { startFocus, stopFocus, updateDay } from './dayActions.ts'
 import { BackupError, describePlanFile, exportBackup, importBackup, importPlan, parseBackup, parseImportFile } from './backup.ts'
 import { saveSetting } from './settings.ts'
 import { FakeRemote, makeDevice } from './test-helpers.ts'
@@ -13,7 +14,13 @@ describe('backup', () => {
     const habit = await createHabit(phone.store, { ...input, categoryId: category.id }, '2026-10-20', 0)
     await changeCount(phone.store, habit.id, '2026-10-24', 1)
     await saveSetting(phone.store, 'dayStartMinutes', 300)
+    const session = await startFocus(phone.store, [], { day: '2026-10-24', plannedMinutes: 25, projectId: null, label: null }, new Date('2026-10-24T10:00:00Z'))
+    await stopFocus(phone.store, session, new Date('2026-10-24T10:20:00Z'))
+    await updateDay(phone.store, '2026-10-24', undefined, { mood: 4, top: ['t1'], screenMinutes: 80 })
     const backup = parseBackup(JSON.stringify(await exportBackup(phone.db)))
+    expect(backup.version).toBe(3)
+    expect(backup.focusSessions).toHaveLength(1)
+    expect(backup.dayEntries).toHaveLength(1)
 
     const pc = makeDevice(new FakeRemote())
     await importBackup(pc.store, backup)
@@ -50,7 +57,7 @@ describe('backup', () => {
   it('imports a phase 1 backup without touching the day plan', async () => {
     const phone = makeDevice(new FakeRemote())
     await phone.store.save('projects', [{ id: 'p', name: 'Wettbewerb', color: 'orange', activeUntil: null, sortOrder: 0, archived: false, updatedAt: '', deleted: false }])
-    const { projects: _p, tasks: _t, blocks: _b, blockChanges: _c, appointments: _a, ...rest } = await exportBackup(phone.db)
+    const { projects: _p, tasks: _t, blocks: _b, blockChanges: _c, appointments: _a, focusSessions: _f, dayEntries: _d, ...rest } = await exportBackup(phone.db)
     await importBackup(phone.store, parseBackup(JSON.stringify({ ...rest, version: 1 })))
     expect((await phone.db.projects.get('p'))?.deleted).toBe(false)
   })

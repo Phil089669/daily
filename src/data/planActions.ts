@@ -88,10 +88,12 @@ export async function deleteProject(store: Store, project: ProjectRecord, tasks:
   }
 }
 
-export async function addTask(store: Store, projectId: string | null, title: string, sortOrder: number): Promise<void> {
-  await store.save('tasks', [
+/** New tasks go to the end of the list unless a place is given. */
+export async function addTask(store: Store, projectId: string | null, title: string, sortOrder = Date.now()): Promise<TaskRecord> {
+  const [saved] = await store.save('tasks', [
     { id: crypto.randomUUID(), projectId, title: title.trim(), done: false, doneAt: null, sortOrder, updatedAt: '', deleted: false },
   ])
+  return saved
 }
 
 export async function setTaskDone(store: Store, task: TaskRecord, done: boolean, now = new Date()): Promise<Undo> {

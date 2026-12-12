@@ -1,8 +1,9 @@
-import { Plus } from 'lucide-react'
+import { ListTodo, Plus } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { groupedList, groupedRow, groupHeader, rowSeparator } from '../../components/styles.ts'
+import { groupedRow, rowSeparator, widgetAction } from '../../components/styles.ts'
 import { TickBox } from '../../components/TickBox.tsx'
+import { Widget } from '../../components/Widget.tsx'
 import type { Undo } from '../../data/actions.ts'
 import type { TaskRecord } from '../../data/db.ts'
 import { store } from '../../data/instance.ts'
@@ -44,16 +45,19 @@ export function TaskList({ tasks, projects, onUndoable }: Props) {
   }
 
   return (
-    <section aria-labelledby="tasks" className="mb-6 lg:mb-8">
-      <div className="flex items-baseline justify-between">
-        <h2 id="tasks" className={groupHeader}>
-          Aufgaben
-        </h2>
-        <Link to="/planen/projekte" className="mb-1.5 px-4 text-small text-accent">
+    <Widget
+      id="tasks"
+      title="Aufgaben"
+      icon={ListTodo}
+      color="var(--sys-blue)"
+      flush
+      action={
+        <Link to="/planen/projekte" className={widgetAction}>
           Projekte
         </Link>
-      </div>
-      <ul className={groupedList}>
+      }
+    >
+      <ul>
         {shown.map((task) => {
           const project = task.projectId ? projects.get(task.projectId) : undefined
           return (
@@ -113,6 +117,6 @@ export function TaskList({ tasks, projects, onUndoable }: Props) {
           )}
         </li>
       </ul>
-    </section>
+    </Widget>
   )
 }

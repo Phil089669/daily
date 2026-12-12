@@ -2,16 +2,22 @@
 
 Persönliche PWA für Gewohnheiten, Sport, Denktraining und Fokus, für das iPhone (vom Homescreen) und den PC (im Browser). Die Spezifikation steht in [docs/SPEC.md](docs/SPEC.md).
 
-Stand: Phase 2b. Fertig sind der Daily Checker mit Sync, Backup, Streaks, Heatmap und Erfüllungsquoten, das Design im Apple-Stil und der Tagesplan mit Wochenvorlage, Terminen, Projekten und Börsenzeiten.
+Stand: Phase 2b plus Dashboard. Fertig sind:
+- der Daily Checker mit Sync, Backup, Streaks, Heatmap und Erfüllungsquoten
+- das Design im Apple-Stil
+- der Tagesplan mit Wochenvorlage, Terminen, Projekten und Börsenzeiten
+- „Heute“ als Dashboard mit Tagesringen, Top 3, Schnellerfassung, Fokus und Tagesrückblick
+- der Fokus-Tab mit Timer, Projektzeiten und Bildschirmzeit
+- die Statistik mit Kennzahlen und Verläufen
 
 ## Aufbau
 
 | Ordner | Inhalt |
 | --- | --- |
-| `src/domain` | Regeln ohne Browser-Bezug: Tageswechsel, Häufigkeiten, Streaks, Quoten, Heatmap, Tagesplan, US-Börsenkalender. Die Edge Functions nutzen sie später mit. |
+| `src/domain` | Regeln ohne Browser-Bezug: Tageswechsel, Häufigkeiten, Streaks, Quoten, Heatmap, Tagesplan, US-Börsenkalender, Fokuszeiten, Tageseinträge. Die Edge Functions nutzen sie später mit. |
 | `src/data` | Lokale Datenbank (Dexie), Sync mit Supabase, Backup |
-| `src/features` | Seiten: Heute, Planen, Gewohnheiten, Statistik, Einstellungen, Anmeldung |
-| `src/components` | Gemeinsame Bausteine wie Kästchen, Heatmap und Sheets |
+| `src/features` | Seiten: Heute, Planen, Gewohnheiten, Fokus, Statistik, Einstellungen, Anmeldung |
+| `src/components` | Gemeinsame Bausteine wie Kästchen, Heatmap, Sheets, Widgets und Diagramme (`components/charts`) |
 | `supabase` | Migrationen, Auth-Konfiguration, Mail-Vorlage, Datenbank-Tests |
 
 So funktioniert der Sync:

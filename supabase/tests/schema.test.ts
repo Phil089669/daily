@@ -153,3 +153,44 @@ describe('day plan tables', () => {
     ).rejects.toThrow(/check constraint/)
   })
 })
+
+describe('focus and day tables', () => {
+  it('keep rows private and the newer version', async () => {
+    const rows = await db.query<{ relname: string; relrowsecurity: boolean }>(
+      `select relname, relrowsecurity from pg_class where relname = any($1) order by relname`,
+      [['day_entries', 'focus_sessions']],
+    )
+    expect(rows.rows).toEqual([
+      { relname: 'day_entries', relrowsecurity: true },
+      { relname: 'focus_sessions', relrowsecurity: true },
+    ])
+    const upsert = (userId: string, mood: number, updatedAt: string) =>
+      asUser(
+        userId,
+        `insert into public.day_entries (user_id, id, mood, updated_at) values ($1, '2026-12-14', $2, $3)
+         on conflict (user_id, id) do update set mood = excluded.mood, updated_at = excluded.updated_at`,
+        [userId, mood, updatedAt],
+      )
+    await upsert(alice, 4, '2026-12-14T20:00:02Z')
+    await upsert(alice, 2, '2026-12-14T20:00:01Z')
+    expect(await asUser(alice, 'select mood from public.day_entries')).toEqual([{ mood: 4 }])
+    expect(await asUser(bob, 'select mood from public.day_entries')).toEqual([])
+  })
+
+  it('accept only sensible values', async () => {
+    await expect(
+      asUser(alice, `insert into public.day_entries (user_id, id, mood, updated_at) values ($1, '2026-12-15', 6, now())`, [alice]),
+    ).rejects.toThrow(/check constraint/)
+    await expect(
+      asUser(alice, `insert into public.day_entries (user_id, id, updated_at) values ($1, 'gestern', now())`, [alice]),
+    ).rejects.toThrow(/check constraint/)
+    await expect(
+      asUser(
+        alice,
+        `insert into public.focus_sessions (user_id, id, day, started_at, planned_minutes, updated_at)
+         values ($1, 'f', '2026-12-14', now(), 0, now())`,
+        [alice],
+      ),
+    ).rejects.toThrow(/check constraint/)
+  })
+})

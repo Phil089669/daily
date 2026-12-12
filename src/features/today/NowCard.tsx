@@ -59,7 +59,7 @@ export function NowCard({ items, offset, dayStartMinutes, now, timeZone, markets
 
   if (!hasTemplate && running.length === 0 && next === null && markets.length === 0) {
     return (
-      <section aria-label="Tagesplan einrichten" className="card mb-6 rounded-3xl p-5 lg:mb-8 lg:p-6">
+      <section aria-label="Tagesplan einrichten" className="card rounded-3xl p-5 lg:p-6">
         <p className="text-heading font-bold">Plane deinen Tag</p>
         <p className="mt-1 max-w-md text-small text-muted">
           Lege feste Zeiten wie Schule, Lernen und Trading in der Wochenvorlage an. Dann siehst du hier, was gerade dran ist.
@@ -99,7 +99,7 @@ export function NowCard({ items, offset, dayStartMinutes, now, timeZone, markets
   return (
     <section
       aria-label="Jetzt und als Nächstes"
-      className="card relative mb-6 overflow-hidden rounded-3xl p-5 lg:mb-8 lg:p-6"
+      className="card relative overflow-hidden rounded-3xl p-5 lg:p-6"
       style={{ backgroundImage: `linear-gradient(135deg, color-mix(in srgb, ${color} 30%, transparent) 0%, transparent 62%)` }}
     >
       <div className="flex items-start gap-4">

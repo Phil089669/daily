@@ -1,11 +1,14 @@
 import { CalendarDays, ChartNoAxesColumn, CircleCheck, Dumbbell, Hourglass, Settings } from 'lucide-react'
 import type { ComponentType } from 'react'
 import { Link, NavLink } from 'react-router'
+import { useDayData } from '../data/dayHooks.ts'
 import { useHabitData } from '../data/hooks.ts'
 import { usePlanData } from '../data/planHooks.ts'
 import { formatDay } from '../domain/day.ts'
+import { clockSeconds, displaySeconds, isRunning } from '../domain/focus.ts'
 import { isProjectActive } from '../domain/plan.ts'
-import { tint } from '../features/plan/format.ts'
+import { colorVar, tint } from '../features/plan/format.ts'
+import { useClock } from '../hooks/useClock.ts'
 import { useToday } from '../hooks/useToday.ts'
 import { ThinkIcon } from './icons'
 
@@ -48,6 +51,8 @@ function SideIcon({ icon: Icon, color }: { icon: Icon; color: string }) {
 
 /** Translucent tab bar on phones (content scrolls underneath), a side bar from tablet width up. */
 export function TabBar() {
+  const days = useDayData()
+  const focusing = (days?.open.length ?? 0) > 0
   return (
     <nav
       aria-label="Bereiche"
@@ -60,7 +65,12 @@ export function TabBar() {
             <NavLink to={tab.to} end={tab.to === '/'} className={linkClass}>
               {({ isActive }) => (
                 <>
-                  <tab.icon size={25} strokeWidth={isActive ? 2.4 : 1.9} className="md:hidden" />
+                  <span className="relative md:hidden">
+                    <tab.icon size={25} strokeWidth={isActive ? 2.4 : 1.9} />
+                    {tab.to === '/fokus' && focusing && (
+                      <span aria-label="Fokus läuft" className="absolute -top-0.5 -right-1 size-2.5 rounded-full bg-focus ring-2 ring-[var(--bar)]" />
+                    )}
+                  </span>
                   <SideIcon icon={tab.icon} color={tab.color} />
                   <span>{tab.label}</span>
                 </>
@@ -71,6 +81,7 @@ export function TabBar() {
       </ul>
       <SideBarProjects />
       <div className="mt-auto hidden pt-4 md:block">
+        <SideBarFocus />
         <NavLink to="/einstellungen" className={linkClass}>
           <SideIcon icon={Settings} color="var(--sys-gray)" />
           <span>Einstellungen</span>
@@ -127,5 +138,31 @@ function SideBarProjects() {
         })}
       </ul>
     </section>
+  )
+}
+
+/** The running focus timer, visible from every page. */
+function SideBarFocus() {
+  const days = useDayData()
+  const plan = usePlanData()
+  const now = useClock((days?.open.length ?? 0) > 0)
+  const running = days?.open.find((session) => isRunning(session, now))
+  if (!running) return null
+  const project = running.projectId ? plan?.projects.find((candidate) => candidate.id === running.projectId) : undefined
+  const color = project ? colorVar(project.color) : 'var(--chart-focus)'
+  return (
+    <Link
+      to="/fokus"
+      className="pressable mb-3 flex items-center gap-3 rounded-xl px-3 py-2.5"
+      style={{ backgroundColor: `color-mix(in srgb, ${color} 18%, transparent)` }}
+    >
+      <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full" style={{ backgroundColor: color }}>
+        <Hourglass size={15} strokeWidth={2.4} className="text-white" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-title leading-tight font-semibold tabular-nums">{clockSeconds(displaySeconds(running, now))}</span>
+        <span className="block truncate text-caption text-muted">{running.label ?? project?.name ?? 'Fokus läuft'}</span>
+      </span>
+    </Link>
   )
 }

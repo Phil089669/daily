@@ -11,6 +11,12 @@ export type Settings = {
   lastBackupAt: string | null
   /** Markets whose hours appear in the day plan. */
   markets: MarketId[]
+  /** For the greeting; empty means none. */
+  name: string
+  /** Daily focus goal, the green ring on Heute. */
+  focusGoalMinutes: number
+  /** Daily screen time limit. */
+  screenGoalMinutes: number
 }
 
 export function deviceTimeZone(): string {
@@ -23,11 +29,17 @@ export function readSettings(records: SettingRecord[]): Settings {
   const timeZone = values.get('timeZone')
   const lastBackupAt = values.get('lastBackupAt')
   const markets = values.get('markets')
+  const name = values.get('name')
+  const focusGoal = values.get('focusGoalMinutes')
+  const screenGoal = values.get('screenGoalMinutes')
   return {
     dayStartMinutes: typeof dayStart === 'number' ? dayStart : DEFAULT_DAY_START_MINUTES,
     timeZone: typeof timeZone === 'string' ? timeZone : deviceTimeZone(),
     lastBackupAt: typeof lastBackupAt === 'string' ? lastBackupAt : null,
     markets: Array.isArray(markets) ? marketIds.filter((id) => markets.includes(id)) : [...marketIds],
+    name: typeof name === 'string' ? name : '',
+    focusGoalMinutes: typeof focusGoal === 'number' && focusGoal > 0 ? focusGoal : 120,
+    screenGoalMinutes: typeof screenGoal === 'number' && screenGoal > 0 ? screenGoal : 120,
   }
 }
 

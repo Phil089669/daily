@@ -12,6 +12,8 @@ const tableNames: Record<SyncedTable, string> = {
   blocks: 'blocks',
   blockChanges: 'block_changes',
   appointments: 'appointments',
+  focusSessions: 'focus_sessions',
+  dayEntries: 'day_entries',
 }
 
 /** The sync tables through PostgREST; row level security limits everything to the signed-in user. */

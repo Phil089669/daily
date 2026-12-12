@@ -43,7 +43,8 @@ Stand: 17.11.2026. Grundlage sind die ursprüngliche Spezifikation, die Antworte
 
 Die App selbst darf nicht süchtig machen: kein Feed, keine Abzeichen, keine Zahl am App-Icon, höchstens eine Erinnerung pro Tag. Abhaken muss in unter 30 Sekunden erledigt sein; die App öffnet direkt in der Heute-Ansicht.
 
-- **Fokus-Timer** für Deep-Work-Blöcke, Fokuszeit pro Tag wird geloggt. Der Timer rechnet mit Zeitstempeln und loggt korrekt, auch wenn die App zwischendurch geschlossen wird. Optional bleibt der Bildschirm an, am Ende kommt ein Gong. Zusätzlich gibt es eine Stoppuhr ohne festes Ende.
+- **Fokus-Timer** für Deep-Work-Blöcke, Fokuszeit pro Tag wird geloggt. Der Timer rechnet mit Zeitstempeln und loggt korrekt, auch wenn die App zwischendurch geschlossen wird. Optional bleibt der Bildschirm an, am Ende kommt ein Gong. Zusätzlich gibt es eine Stoppuhr ohne festes Ende (Obergrenze 6 Stunden). Eine Sitzung kann eine Bezeichnung und ein Projekt tragen. Der Fokus-Tab zeigt Woche, Zeit pro Projekt und die heutigen Sitzungen.
+- **Statistik-Tab**: Kennzahlen der Woche (Gewohnheiten, Fokus, erledigte Aufgaben, Bildschirmzeit) mit fairem Vergleich zur Vorwoche (gleich viele Tage). Dazu Verläufe für Fokus, Bildschirmzeit und Stimmung über 30 Tage, erledigte Aufgaben über 8 Wochen und die Gewohnheitsstatistik.
 - **Bildschirmzeit** täglich manuell eintragen (aus den iPhone-Einstellungen abgelesen), standardmäßig für gestern, weil der heutige Tag noch läuft. Zielwert, Verlauf als Diagramm mit 7-Tage-Schnitt.
 - Vorbelegte, löschbare Gewohnheiten: „Handy nicht im Schlafzimmer“, „Erste Stunde nach dem Aufstehen ohne Handy“, „20 Min. lesen“.
 - **Erinnerung**: echte Web-Push-Nachricht über Supabase (Cron + Edge Function). Sie wird nur gesendet, wenn noch etwas offen ist, und nennt die offenen Punkte. Höchstens eine Nachricht pro Tag, Uhrzeit einstellbar.
@@ -190,6 +191,16 @@ Anforderungen:
 - **Kalender-Abos** (iCal-Links, z. B. WebUntis-Stundenplan, IServ-Kalender): Eine Edge Function lädt sie, weil Browser fremde Kalender nicht direkt lesen dürfen. Die Links liegen nur in der eigenen Datenbank.
 - Persönliche Daten (Projekte, Termine, Links) stehen nie im öffentlichen Repo. Startdaten werden aus einer privaten Datei außerhalb des Repos importiert.
 
+### Heute als Dashboard (Ergänzung 2026-12-12)
+- Begrüßung nach Tageszeit, optional mit Namen (Einstellungen → „Du und deine Ziele“).
+- **Dein Tag**: drei Ringe für Gewohnheiten, Fokusziel und Top 3. Darunter die Woche als Mini-Ringe; ein Tipp auf einen vergangenen Tag öffnet diesen Tag.
+- **Wichtig heute (Top 3)**: bis zu drei offene Aufgaben für heute auswählen oder neu anlegen und abhaken.
+- **Schnell notieren**: legt eine Aufgabe an, mit dem Stern zusätzlich in die Top 3.
+- **Fokus-Karte**: Fokuszeit des Tages, laufender Timer, Schnellstart (25, 50, Stoppuhr) und „Fokus bis Blockende“.
+- **Tagesrückblick**: Stimmung in fünf Stufen und eine Notiz zum Tag.
+- Auf dem PC zwei Spalten. Links stehen Jetzt, Top 3 mit Fokus und der Tagesplan, rechts die übrigen Karten. Auf dem iPhone eine Spalte in fester Reihenfolge.
+- Ziele für Fokus pro Tag (Standard 2 Std.) und Bildschirmzeit (Standard höchstens 2 Std.) sind einstellbar.
+
 ### Erinnerungen
 - Web-Push über Supabase (Cron + Edge Function), auf dem iPhone für die Homescreen-App (ab iOS 16.4).
 - Vor Blöcken mit Erinnerung (Standard 10 Minuten), Vorwarnungen zu Fristen, abends offene Gewohnheiten (höchstens eine Sammelmeldung). Ruhezeiten einstellbar.
@@ -216,8 +227,10 @@ Anforderungen:
 3. Sport: Trainingsplan und Übungsseiten mit Bildern
 4. Kurzbefehle-API und Widget-Einrichtungsseite
 5. Denktraining mit Modul 1, 2, 4
-6. Fokus, Statistik
+6. Fokus, Statistik (auf Wunsch vorgezogen: Fokus-Tab, Statistik-Tab und Heute-Dashboard sind fertig)
 7. Restliche Module
+
+Reihenfolge seit 2026-12-12 auf Wunsch des Users: nach dem Dashboard zuerst Sport (3), dann Denktraining (5). 2c bis 2e folgen, sobald die Zugangsdaten vorliegen.
 
 Nach jeder Phase: committen, kurz zusammenfassen, auf OK warten.
 

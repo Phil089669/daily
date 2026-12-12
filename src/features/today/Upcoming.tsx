@@ -1,5 +1,7 @@
+import { CalendarClock } from 'lucide-react'
 import { Link } from 'react-router'
-import { groupedList, groupedRow, groupHeader, rowSeparator } from '../../components/styles.ts'
+import { groupedRow, rowSeparator, widgetAction } from '../../components/styles.ts'
+import { Widget } from '../../components/Widget.tsx'
 import { clockText } from '../../domain/day.ts'
 import { countdownText, type Project, type Upcoming as UpcomingEntry } from '../../domain/plan.ts'
 import { colorVar, kindColor, shortDate } from '../plan/format.ts'
@@ -8,13 +10,21 @@ type Props = { entries: UpcomingEntry[]; projects: Map<string, Project> }
 
 /** Deadlines and appointments of the next days, counted down in large numbers. */
 export function Upcoming({ entries, projects }: Props) {
-  if (entries.length === 0) return null
   return (
-    <section aria-labelledby="upcoming" className="mb-6 lg:mb-8">
-      <h2 id="upcoming" className={groupHeader}>
-        Demnächst
-      </h2>
-      <ul className={groupedList}>
+    <Widget
+      id="upcoming"
+      title="Demnächst"
+      icon={CalendarClock}
+      color="var(--sys-red)"
+      flush
+      action={
+        <Link to="/planen/termine" className={widgetAction}>
+          Alle
+        </Link>
+      }
+    >
+      {entries.length === 0 && <p className="px-4 pb-3 text-small text-muted">Keine Fristen in den nächsten Tagen.</p>}
+      <ul>
         {entries.map(({ appointment, daysLeft }) => {
           const project = appointment.projectId ? projects.get(appointment.projectId) : undefined
           const color = daysLeft <= 1 ? 'var(--redpen)' : daysLeft <= 3 ? 'var(--sys-orange)' : colorVar(project?.color ?? kindColor(appointment.kind))
@@ -50,6 +60,6 @@ export function Upcoming({ entries, projects }: Props) {
           )
         })}
       </ul>
-    </section>
+    </Widget>
   )
 }

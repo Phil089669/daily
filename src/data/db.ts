@@ -1,5 +1,7 @@
 import Dexie, { type DexieOptions, type EntityTable } from 'dexie'
 import type { Habit, HabitEvent } from '../domain/habits.ts'
+import type { DayEntry } from '../domain/dayEntry.ts'
+import type { FocusSession } from '../domain/focus.ts'
 import type { Appointment, Block, BlockChange, Project, Task } from '../domain/plan.ts'
 
 /** On every synced record: when it last changed (the newer change wins) and whether it is deleted. */
@@ -16,6 +18,8 @@ export type TaskRecord = Task & SyncFields
 export type BlockRecord = Block & SyncFields
 export type BlockChangeRecord = BlockChange & SyncFields
 export type AppointmentRecord = Appointment & SyncFields
+export type FocusSessionRecord = FocusSession & SyncFields
+export type DayEntryRecord = DayEntry & SyncFields
 
 export type RecordOf = {
   categories: CategoryRecord
@@ -27,6 +31,8 @@ export type RecordOf = {
   blocks: BlockRecord
   blockChanges: BlockChangeRecord
   appointments: AppointmentRecord
+  focusSessions: FocusSessionRecord
+  dayEntries: DayEntryRecord
 }
 
 export type SyncedTable = keyof RecordOf
@@ -41,6 +47,8 @@ export const syncedTables: SyncedTable[] = [
   'blocks',
   'blockChanges',
   'appointments',
+  'focusSessions',
+  'dayEntries',
 ]
 
 /** A locally changed record that still has to be uploaded. */
@@ -62,6 +70,8 @@ export class DailyDb extends Dexie {
   blocks!: EntityTable<BlockRecord, 'id'>
   blockChanges!: EntityTable<BlockChangeRecord, 'id'>
   appointments!: EntityTable<AppointmentRecord, 'id'>
+  focusSessions!: EntityTable<FocusSessionRecord, 'id'>
+  dayEntries!: EntityTable<DayEntryRecord, 'id'>
   outbox!: EntityTable<OutboxEntry, 'key'>
   meta!: EntityTable<MetaEntry, 'key'>
 
@@ -82,6 +92,11 @@ export class DailyDb extends Dexie {
       blocks: 'id',
       blockChanges: 'id, day',
       appointments: 'id, day',
+    })
+    // Focus timer, top three, evening review and screen time.
+    this.version(3).stores({
+      focusSessions: 'id, day',
+      dayEntries: 'id',
     })
   }
 

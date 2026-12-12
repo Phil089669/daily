@@ -1,27 +1,35 @@
-import { CalendarDays, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useSession } from '../../app/sessionContext.ts'
 import { PageHeader } from '../../components/PageHeader.tsx'
-import { groupedList, groupHeader, iconButton, primaryButton, quietButton } from '../../components/styles.ts'
+import { groupedRow, iconButton, primaryButton, quietButton, rowSeparator, widgetAction } from '../../components/styles.ts'
 import { useUndo } from '../../components/undoContext.ts'
+import { Widget } from '../../components/Widget.tsx'
 import { tap } from '../../data/actions.ts'
+import { useDayData, type DayData } from '../../data/dayHooks.ts'
 import { useHabitData, type HabitData } from '../../data/hooks.ts'
 import { store } from '../../data/instance.ts'
 import { usePlanData, type PlanData } from '../../data/planHooks.ts'
-import { addDays, formatDay, logicalDay, type DayKey } from '../../domain/day.ts'
+import { addDays, formatDay, logicalDay, startOfWeek, wallTime, type DayKey } from '../../domain/day.ts'
+import { minutesByDay } from '../../domain/focus.ts'
 import { itemsForDay, type DayItem } from '../../domain/habits.ts'
-import { buildDayPlan, isProjectActive, nowOnTimeline, upcoming, type PlanItem } from '../../domain/plan.ts'
+import { buildDayPlan, isProjectActive, nowAndNext, nowOnTimeline, upcoming, type PlanItem } from '../../domain/plan.ts'
 import { streak } from '../../domain/streaks.ts'
 import { useNow } from '../../hooks/useNow.ts'
 import { useToday } from '../../hooks/useToday.ts'
 import { describeProgress, describeStreak } from '../habits/describe.ts'
 import { BlockDaySheet } from './BlockDaySheet.tsx'
+import { DayRings, type DayScore } from './DayRings.tsx'
 import { DayTimeline } from './DayTimeline.tsx'
+import { FocusWidget } from './FocusWidget.tsx'
 import { HabitActions } from './HabitActions.tsx'
 import { HabitRow } from './HabitRow.tsx'
 import { NowCard } from './NowCard.tsx'
+import { QuickCapture } from './QuickCapture.tsx'
+import { Review } from './Review.tsx'
 import { TaskList } from './TaskList.tsx'
+import { TopThree } from './TopThree.tsx'
 import { Upcoming } from './Upcoming.tsx'
 
 const dayPattern = /^\d{4}-\d{2}-\d{2}$/
@@ -29,15 +37,16 @@ const dayPattern = /^\d{4}-\d{2}-\d{2}$/
 export function TodayPage() {
   const data = useHabitData()
   const plan = usePlanData()
+  const days = useDayData()
   const today = useToday(data?.settings.dayStartMinutes, data?.settings.timeZone)
   const [params, setParams] = useSearchParams()
   const requested = params.get('tag')
   // Past days can be filled in; the future cannot.
   const day = requested && dayPattern.test(requested) && requested < today ? requested : today
 
-  if (!data || !plan) return null
+  if (!data || !plan || !days) return null
   const goTo = (target: DayKey) => setParams(target === today ? {} : { tag: target }, { replace: true })
-  return <DayView data={data} plan={plan} day={day} today={today} goTo={goTo} />
+  return <DayView data={data} plan={plan} days={days} day={day} today={today} goTo={goTo} />
 }
 
 type Group = { id: string; name: string | null; items: DayItem[] }
@@ -65,28 +74,10 @@ function tapMessage(item: DayItem): string {
   return state.count >= 1 ? `„${habit.name}“ nicht mehr erledigt` : `„${habit.name}“ erledigt`
 }
 
-/** A small ring for the share of habits done. */
-function ProgressRing({ done, total }: { done: number; total: number }) {
-  const radius = 7
-  const circumference = 2 * Math.PI * radius
-  const share = total === 0 ? 0 : done / total
-  return (
-    <svg viewBox="0 0 18 18" className="size-4.5 -rotate-90" aria-hidden="true">
-      <circle cx="9" cy="9" r={radius} fill="none" strokeWidth="2.5" className="stroke-fill" />
-      {share > 0 && (
-        <circle
-          cx="9"
-          cy="9"
-          r={radius}
-          fill="none"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeDasharray={`${share * circumference} ${circumference}`}
-          className="stroke-ink transition-[stroke-dasharray] duration-500"
-        />
-      )}
-    </svg>
-  )
+function greeting(now: Date, timeZone: string, name: string): string {
+  const hour = wallTime(now, timeZone).minutes / 60
+  const text = hour >= 4 && hour < 11 ? 'Guten Morgen' : hour >= 11 && hour < 17 ? 'Hallo' : hour >= 17 && hour < 22 ? 'Guten Abend' : 'Gute Nacht'
+  return name.trim() ? `${text}, ${name.trim()}` : text
 }
 
 function DaySwitcher({ day, today, goTo }: { day: DayKey; today: DayKey; goTo: (day: DayKey) => void }) {
@@ -111,9 +102,9 @@ function DaySwitcher({ day, today, goTo }: { day: DayKey; today: DayKey; goTo: (
   )
 }
 
-type DayViewProps = { data: HabitData; plan: PlanData; day: DayKey; today: DayKey; goTo: (day: DayKey) => void }
+type DayViewProps = { data: HabitData; plan: PlanData; days: DayData; day: DayKey; today: DayKey; goTo: (day: DayKey) => void }
 
-function DayView({ data, plan, day, today, goTo }: DayViewProps) {
+function DayView({ data, plan, days, day, today, goTo }: DayViewProps) {
   const session = useSession()
   const showUndo = useUndo()
   const navigate = useNavigate()
@@ -122,8 +113,9 @@ function DayView({ data, plan, day, today, goTo }: DayViewProps) {
   const [actionsFor, setActionsFor] = useState<DayItem | null>(null)
   const [blockFor, setBlockFor] = useState<string | null>(null)
 
-  const { dayStartMinutes, timeZone, markets } = data.settings
+  const { dayStartMinutes, timeZone, markets, focusGoalMinutes, name } = data.settings
   const projects = useMemo(() => new Map(plan.projects.map((project) => [project.id, project])), [plan.projects])
+  const taskMap = useMemo(() => new Map(plan.tasks.map((task) => [task.id, task])), [plan.tasks])
   const planItems = useMemo(
     () =>
       buildDayPlan({
@@ -146,20 +138,40 @@ function DayView({ data, plan, day, today, goTo }: DayViewProps) {
   })
   // By project in the order of the project list; loose tasks last.
   const projectRank = (projectId: string | null) => (projectId ? (projects.get(projectId)?.sortOrder ?? 1e9) : 1e9)
-  const visibleTasks = plan.tasks
+  const liveTasks = plan.tasks
     .filter((task) => {
       const project = task.projectId ? projects.get(task.projectId) : undefined
-      if (project && !isProjectActive(project, today)) return false
-      return !task.done || (task.doneAt !== null && logicalDay(new Date(task.doneAt), dayStartMinutes, timeZone) === today)
+      return !project || isProjectActive(project, today)
     })
     .sort((a, b) => projectRank(a.projectId) - projectRank(b.projectId) || a.sortOrder - b.sortOrder)
+  const visibleTasks = liveTasks.filter(
+    (task) => !task.done || (task.doneAt !== null && logicalDay(new Date(task.doneAt), dayStartMinutes, timeZone) === today),
+  )
+  const openTaskList = liveTasks.filter((task) => !task.done)
 
   const items = useMemo(() => itemsForDay(data.habits, data.states, day), [data, day])
   const groups = groupByCategory(items, data)
   const showGroupNames = groups.some((group) => group.name !== null)
   const doneCount = items.filter((item) => item.done).length
   const isToday = day === today
-  const openTasks = visibleTasks.filter((task) => !task.done).length
+  const entry = days.entries.get(day)
+  const focusPerDay = minutesByDay(days.sessions, now)
+
+  const scoreOf = (target: DayKey): DayScore => {
+    const due = target === day ? items : itemsForDay(data.habits, data.states, target)
+    const top = (days.entries.get(target)?.top ?? []).map((id) => taskMap.get(id)).filter((task) => task !== undefined && !task.deleted)
+    return {
+      day: target,
+      habits: { done: due.filter((item) => item.done).length, due: due.length },
+      focusMinutes: focusPerDay.get(target) ?? 0,
+      top: { done: top.filter((task) => task!.done).length, chosen: top.length },
+    }
+  }
+  const monday = startOfWeek(day)
+  const week = Array.from({ length: 7 }, (_, index) => scoreOf(addDays(monday, index)))
+  const score = week.find((entry) => entry.day === day) ?? scoreOf(day)
+
+  const runningBlock = isToday ? (nowAndNext(planItems, position.offset).running.find((item) => item.source === 'block') ?? null) : null
 
   function selectPlanItem(item: PlanItem) {
     if (item.blockId) setBlockFor(item.blockId)
@@ -179,6 +191,7 @@ function DayView({ data, plan, day, today, goTo }: DayViewProps) {
   }
 
   const stillLoading = session.status === 'signedIn' && !session.firstSyncDone && data.allHabits.length === 0
+  const openTasks = openTaskList.length
   const summary = [
     items.length > 0 ? (doneCount === items.length ? 'Alle Gewohnheiten erledigt' : `${doneCount} von ${items.length} Gewohnheiten`) : null,
     isToday && openTasks > 0 ? `${openTasks} ${openTasks === 1 ? 'Aufgabe' : 'Aufgaben'} offen` : null,
@@ -186,27 +199,23 @@ function DayView({ data, plan, day, today, goTo }: DayViewProps) {
     .filter(Boolean)
     .join(' · ')
 
-  const habitsSection = (
-    <>
-      {groups.map((group, index) => (
-        <section key={group.id} aria-label={group.name ?? 'Gewohnheiten'} className="mb-6 lg:mb-8">
-          <div className="flex items-baseline justify-between">
-            <h2 className={`${groupHeader} flex items-center gap-2`}>
-              {showGroupNames ? (group.name ?? 'Sonstiges') : 'Gewohnheiten'}
-              {index === 0 && (
-                <span className="flex items-center gap-1 tabular-nums">
-                  <ProgressRing done={doneCount} total={items.length} />
-                  {doneCount === items.length ? 'alles erledigt' : `${doneCount}/${items.length}`}
-                </span>
-              )}
-            </h2>
-            {index === 0 && (
-              <Link to="/gewohnheiten" className="mb-1.5 px-4 text-small text-accent">
-                Bearbeiten
-              </Link>
-            )}
-          </div>
-          <ul className={groupedList}>
+  const habits = (
+    <Widget
+      id="habits"
+      title="Gewohnheiten"
+      icon={CheckCircle2}
+      color="var(--chart-habits)"
+      flush
+      action={
+        <Link to="/gewohnheiten" className={widgetAction}>
+          Bearbeiten
+        </Link>
+      }
+    >
+      {groups.map((group) => (
+        <div key={group.id}>
+          {showGroupNames && <p className="px-4 pt-1 pb-0.5 text-caption font-semibold tracking-wide text-muted uppercase">{group.name ?? 'Sonstiges'}</p>}
+          <ul aria-label={group.name ?? 'Gewohnheiten'}>
             {group.items.map((item) => (
               <HabitRow
                 key={item.habit.id}
@@ -220,27 +229,35 @@ function DayView({ data, plan, day, today, goTo }: DayViewProps) {
               />
             ))}
           </ul>
-        </section>
+        </div>
       ))}
-
-      {stillLoading && <p className="mb-6 px-1 text-muted">Deine Daten werden geladen …</p>}
+      {stillLoading && <p className="px-4 pb-3 text-small text-muted">Deine Daten werden geladen …</p>}
       {!stillLoading && data.habits.length === 0 && (
-        <div className="mb-6">
-          <p className="mb-4 px-1 text-muted">Noch keine Gewohnheiten.</p>
+        <div className="px-4 pb-3">
+          <p className="mb-3 text-small text-muted">Noch keine Gewohnheiten.</p>
           <Link to="/gewohnheiten/neu" className={primaryButton}>
             <Plus size={20} />
             Gewohnheit anlegen
           </Link>
         </div>
       )}
-      {data.habits.length > 0 && items.length === 0 && <p className="mb-6 px-1 text-muted">An diesem Tag ist keine Gewohnheit fällig.</p>}
-    </>
+      {data.habits.length > 0 && items.length === 0 && (
+        <ul>
+          <li className={groupedRow}>
+            <p className={`${rowSeparator} text-small text-muted`}>An diesem Tag ist keine Gewohnheit fällig.</p>
+          </li>
+        </ul>
+      )}
+    </Widget>
   )
+
+  // Phones show one column in this order; wide screens split it into the day (left) and the lists (right).
+  const slot = (order: string, content: ReactNode) => <div className={`${order} lg:order-none`}>{content}</div>
 
   return (
     <>
       <PageHeader
-        title={isToday ? 'Heute' : formatDay(day, { weekday: 'long' })}
+        title={isToday ? greeting(now, timeZone, name) : formatDay(day, { weekday: 'long' })}
         eyebrow={formatDay(day, { weekday: 'long', day: 'numeric', month: 'long' })}
         subtitle={summary ? <p className="mt-1 text-body text-muted">{summary}</p> : undefined}
         accessory={<DaySwitcher day={day} today={today} goTo={goTo} />}
@@ -252,7 +269,7 @@ function DayView({ data, plan, day, today, goTo }: DayViewProps) {
       />
 
       {!isToday && (
-        <div className="fade-in card mb-6 flex items-center justify-between gap-3 rounded-2xl py-1.5 pr-1.5 pl-4">
+        <div className="fade-in card mb-5 flex items-center justify-between gap-3 rounded-2xl py-1.5 pr-1.5 pl-4">
           <p className="text-small">Du trägst für {formatDay(day, { weekday: 'long', day: 'numeric', month: 'long' })} nach.</p>
           <button type="button" onClick={() => goTo(today)} className={`${quietButton} shrink-0 font-semibold`}>
             Zu heute
@@ -260,11 +277,11 @@ function DayView({ data, plan, day, today, goTo }: DayViewProps) {
         </div>
       )}
 
-      {/* Phones show one column in reading order; wide screens split it into the day (left) and the lists (right). */}
-      <div className="flex flex-col lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(20rem,1fr)] lg:items-start lg:gap-x-8">
-        <div className="contents lg:block">
-          {isToday && (
-            <div className="order-1">
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1.55fr)_minmax(21rem,1fr)] lg:items-start lg:gap-6">
+        <div className="contents lg:flex lg:flex-col lg:gap-6">
+          {isToday &&
+            slot(
+              'order-3',
               <NowCard
                 items={planItems}
                 offset={position.offset}
@@ -274,25 +291,45 @@ function DayView({ data, plan, day, today, goTo }: DayViewProps) {
                 markets={markets}
                 hasTemplate={plan.blocks.length > 0}
                 projects={projects}
-              />
-            </div>
-          )}
-          <div className="order-3">
-            <DayTimeline items={planItems} dayStartMinutes={dayStartMinutes} nowOffset={nowOffset} projects={projects} onSelect={selectPlanItem} />
+              />,
+            )}
+          <div className="contents sm:grid sm:grid-cols-2 sm:items-start sm:gap-4 lg:order-none lg:gap-6">
+            {slot(
+              'order-5',
+              <TopThree day={day} entry={entry} tasks={taskMap} choices={openTaskList} projects={projects} onUndoable={showUndo} />,
+            )}
+            {isToday &&
+              slot(
+                'order-7',
+                <FocusWidget
+                  open={days.open}
+                  todayMinutes={focusPerDay.get(today) ?? 0}
+                  goalMinutes={focusGoalMinutes}
+                  today={today}
+                  block={runningBlock}
+                  offset={position.offset}
+                  dayStartMinutes={dayStartMinutes}
+                  projects={projects}
+                  askScreenTime={days.entries.get(addDays(today, -1))?.screenMinutes == null}
+                />,
+              )}
           </div>
+          {slot(
+            'order-8',
+            <DayTimeline items={planItems} dayStartMinutes={dayStartMinutes} nowOffset={nowOffset} projects={projects} onSelect={selectPlanItem} />,
+          )}
         </div>
-        <div className="contents lg:block">
-          {isToday && (
-            <div className="order-2">
-              <Upcoming entries={upcoming(activeAppointments, today)} projects={projects} />
-            </div>
+
+        <div className="contents lg:flex lg:flex-col lg:gap-6">
+          {isToday && slot('order-1', <QuickCapture day={day} entry={entry} onUndoable={showUndo} />)}
+          {slot(
+            'order-2',
+            <DayRings score={score} week={week} focusGoalMinutes={focusGoalMinutes} today={today} day={day} onSelectDay={goTo} />,
           )}
-          <div className="order-4">{habitsSection}</div>
-          {isToday && (
-            <div className="order-5">
-              <TaskList tasks={visibleTasks} projects={projects} onUndoable={showUndo} />
-            </div>
-          )}
+          {slot('order-4', habits)}
+          {isToday && slot('order-6', <Upcoming entries={upcoming(activeAppointments, today)} projects={projects} />)}
+          {isToday && slot('order-9', <TaskList tasks={visibleTasks} projects={projects} onUndoable={showUndo} />)}
+          {slot('order-10', <Review day={day} entry={entry} isToday={isToday} onUndoable={showUndo} />)}
         </div>
       </div>
 

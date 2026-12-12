@@ -12,6 +12,7 @@ import { store } from '../../data/instance.ts'
 import { saveSetting } from '../../data/settings.ts'
 import { AccountSection } from './AccountSection.tsx'
 import { BackupSection } from './BackupSection.tsx'
+import { ProfileSection } from './ProfileSection.tsx'
 
 const buildTime = new Date(__APP_BUILD__).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })
 
@@ -38,6 +39,8 @@ export function SettingsPage() {
       <PageHeader title="Einstellungen" showSettingsLink={false} />
 
       {session.status === 'signedIn' && session.sync && <AccountSection email={session.email} sync={session.sync} />}
+
+      {data && <ProfileSection settings={data.settings} />}
 
       {data && (
         <section aria-labelledby="day" className="mb-10">
