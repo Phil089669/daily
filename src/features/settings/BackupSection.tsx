@@ -1,7 +1,15 @@
 import { useRef, useState, type ChangeEvent } from 'react'
 import { Sheet } from '../../components/Sheet.tsx'
 import { primaryButton, secondaryButton, sectionTitle } from '../../components/styles.ts'
-import { BackupError, exportBackup, importBackup, parseBackup, type Backup } from '../../data/backup.ts'
+import {
+  BackupError,
+  describePlanFile,
+  exportBackup,
+  importBackup,
+  importPlan,
+  parseImportFile,
+  type ImportFile,
+} from '../../data/backup.ts'
 import { db, store } from '../../data/instance.ts'
 import { saveSetting, type Settings } from '../../data/settings.ts'
 
@@ -35,7 +43,7 @@ async function saveFile(file: File): Promise<boolean> {
 
 export function BackupSection({ settings }: { settings: Settings }) {
   const fileInput = useRef<HTMLInputElement>(null)
-  const [pendingImport, setPendingImport] = useState<Backup | null>(null)
+  const [pendingImport, setPendingImport] = useState<ImportFile | null>(null)
   const [message, setMessage] = useState<string | null>(null)
 
   async function exportNow() {
@@ -53,7 +61,7 @@ export function BackupSection({ settings }: { settings: Settings }) {
     if (!file) return
     setMessage(null)
     try {
-      setPendingImport(parseBackup(await file.text()))
+      setPendingImport(parseImportFile(await file.text()))
     } catch (error) {
       setMessage(error instanceof BackupError ? error.message : 'Die Datei konnte nicht gelesen werden.')
     }
@@ -61,9 +69,14 @@ export function BackupSection({ settings }: { settings: Settings }) {
 
   async function importNow() {
     if (!pendingImport) return
-    await importBackup(store, pendingImport)
+    if (pendingImport.type === 'plan') {
+      await importPlan(store, pendingImport.plan)
+      setMessage(`Plan importiert: ${describePlanFile(pendingImport.plan)}.`)
+    } else {
+      await importBackup(store, pendingImport.backup)
+      setMessage('Backup importiert.')
+    }
     setPendingImport(null)
-    setMessage('Backup importiert.')
   }
 
   return (
@@ -72,14 +85,15 @@ export function BackupSection({ settings }: { settings: Settings }) {
         Backup
       </h2>
       <p className="px-1 text-small text-muted">
-        {settings.lastBackupAt ? `Letztes Backup: ${formatDate(settings.lastBackupAt)}` : 'Noch kein Backup.'}
+        {settings.lastBackupAt ? `Letztes Backup: ${formatDate(settings.lastBackupAt)}` : 'Noch kein Backup.'} Importieren nimmt ein
+        Backup oder eine Plan-Datei.
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
         <button type="button" className={secondaryButton} onClick={() => void exportNow()}>
           Backup exportieren
         </button>
         <button type="button" className={secondaryButton} onClick={() => fileInput.current?.click()}>
-          Backup importieren
+          Importieren
         </button>
         <input ref={fileInput} type="file" accept="application/json,.json" className="hidden" onChange={(event) => void chooseFile(event)} />
       </div>
@@ -89,14 +103,20 @@ export function BackupSection({ settings }: { settings: Settings }) {
         </p>
       )}
 
-      <Sheet open={pendingImport !== null} onClose={() => setPendingImport(null)} title="Backup importieren?">
+      <Sheet
+        open={pendingImport !== null}
+        onClose={() => setPendingImport(null)}
+        title={pendingImport?.type === 'plan' ? 'Plan importieren?' : 'Backup importieren?'}
+      >
         <p className="mb-5 text-muted">
-          {pendingImport &&
-            `Das Backup vom ${formatDate(pendingImport.exportedAt)} ersetzt alle Daten, nach dem nächsten Sync auch auf deinen anderen Geräten.`}
+          {pendingImport?.type === 'backup' &&
+            `Das Backup vom ${formatDate(pendingImport.backup.exportedAt)} ersetzt alle Daten, nach dem nächsten Sync auch auf deinen anderen Geräten.`}
+          {pendingImport?.type === 'plan' &&
+            `${describePlanFile(pendingImport.plan)} kommen dazu. Einträge, die schon aus dieser Datei stammen, werden aktualisiert; alles andere bleibt.`}
         </p>
         <div className="flex flex-wrap gap-2">
           <button type="button" className={primaryButton} onClick={() => void importNow()}>
-            Daten ersetzen
+            {pendingImport?.type === 'plan' ? 'Importieren' : 'Daten ersetzen'}
           </button>
           <button type="button" className={secondaryButton} onClick={() => setPendingImport(null)}>
             Abbrechen

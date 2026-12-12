@@ -25,7 +25,7 @@ const pageSize = 500
 // Pull again from a little before the cursor, in case a row committed late with an earlier timestamp.
 const overlapMs = 30_000
 
-const timestampFields = new Set(['updatedAt', 'createdAt'])
+const timestampFields = new Set(['updatedAt', 'createdAt', 'doneAt'])
 
 const toSnake = (key: string) => key.replace(/[A-Z]/g, (char) => `_${char.toLowerCase()}`)
 const toCamel = (key: string) => key.replace(/_([a-z])/g, (_, char: string) => char.toUpperCase())

@@ -1,4 +1,5 @@
 import { DEFAULT_DAY_START_MINUTES } from '../domain/day.ts'
+import { marketIds, type MarketId } from '../domain/markets.ts'
 import type { SettingRecord } from './db.ts'
 import type { Store } from './store.ts'
 
@@ -8,6 +9,8 @@ export type Settings = {
   /** IANA zone the day boundary is computed in, shared with the Shortcuts API. */
   timeZone: string
   lastBackupAt: string | null
+  /** Markets whose hours appear in the day plan. */
+  markets: MarketId[]
 }
 
 export function deviceTimeZone(): string {
@@ -19,10 +22,12 @@ export function readSettings(records: SettingRecord[]): Settings {
   const dayStart = values.get('dayStartMinutes')
   const timeZone = values.get('timeZone')
   const lastBackupAt = values.get('lastBackupAt')
+  const markets = values.get('markets')
   return {
     dayStartMinutes: typeof dayStart === 'number' ? dayStart : DEFAULT_DAY_START_MINUTES,
     timeZone: typeof timeZone === 'string' ? timeZone : deviceTimeZone(),
     lastBackupAt: typeof lastBackupAt === 'string' ? lastBackupAt : null,
+    markets: Array.isArray(markets) ? marketIds.filter((id) => markets.includes(id)) : [...marketIds],
   }
 }
 

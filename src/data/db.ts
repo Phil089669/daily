@@ -1,5 +1,6 @@
 import Dexie, { type DexieOptions, type EntityTable } from 'dexie'
 import type { Habit, HabitEvent } from '../domain/habits.ts'
+import type { Appointment, Block, BlockChange, Project, Task } from '../domain/plan.ts'
 
 /** On every synced record: when it last changed (the newer change wins) and whether it is deleted. */
 export type SyncFields = { updatedAt: string; deleted: boolean }
@@ -10,17 +11,37 @@ export type CategoryRecord = Category & SyncFields
 export type HabitRecord = Habit & SyncFields
 export type HabitEventRecord = HabitEvent & SyncFields & { source: 'app' | 'api' }
 export type SettingRecord = SyncFields & { id: string; value: unknown }
+export type ProjectRecord = Project & SyncFields
+export type TaskRecord = Task & SyncFields
+export type BlockRecord = Block & SyncFields
+export type BlockChangeRecord = BlockChange & SyncFields
+export type AppointmentRecord = Appointment & SyncFields
 
 export type RecordOf = {
   categories: CategoryRecord
   habits: HabitRecord
   habitEvents: HabitEventRecord
   settings: SettingRecord
+  projects: ProjectRecord
+  tasks: TaskRecord
+  blocks: BlockRecord
+  blockChanges: BlockChangeRecord
+  appointments: AppointmentRecord
 }
 
 export type SyncedTable = keyof RecordOf
 
-export const syncedTables: SyncedTable[] = ['categories', 'habits', 'habitEvents', 'settings']
+export const syncedTables: SyncedTable[] = [
+  'categories',
+  'habits',
+  'habitEvents',
+  'settings',
+  'projects',
+  'tasks',
+  'blocks',
+  'blockChanges',
+  'appointments',
+]
 
 /** A locally changed record that still has to be uploaded. */
 export type OutboxEntry = { key: string; table: SyncedTable; id: string; updatedAt: string }
@@ -36,6 +57,11 @@ export class DailyDb extends Dexie {
   habits!: EntityTable<HabitRecord, 'id'>
   habitEvents!: EntityTable<HabitEventRecord, 'id'>
   settings!: EntityTable<SettingRecord, 'id'>
+  projects!: EntityTable<ProjectRecord, 'id'>
+  tasks!: EntityTable<TaskRecord, 'id'>
+  blocks!: EntityTable<BlockRecord, 'id'>
+  blockChanges!: EntityTable<BlockChangeRecord, 'id'>
+  appointments!: EntityTable<AppointmentRecord, 'id'>
   outbox!: EntityTable<OutboxEntry, 'key'>
   meta!: EntityTable<MetaEntry, 'key'>
 
@@ -48,6 +74,14 @@ export class DailyDb extends Dexie {
       settings: 'id',
       outbox: 'key',
       meta: 'key',
+    })
+    // Phase 2: the day plan.
+    this.version(2).stores({
+      projects: 'id',
+      tasks: 'id, projectId',
+      blocks: 'id',
+      blockChanges: 'id, day',
+      appointments: 'id, day',
     })
   }
 

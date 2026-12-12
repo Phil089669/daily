@@ -9,6 +9,8 @@
 - `src/domain` bleibt frei von DOM und Bibliotheken und importiert mit `.ts`-Endung: Die Edge Functions (Deno) sollen dieselben Regeln nutzen (Tageswechsel, fällige und offene Gewohnheiten).
 - `erasableSyntaxOnly` ist an: keine Parameter-Properties im Konstruktor, keine Enums.
 - Tageslogik immer über `src/domain/day.ts` (`logicalDay`, `DayKey`). Tests laufen mit `TZ=Europe/Berlin`.
+- Tagesplan in `src/domain/plan.ts`: Zeiten sind Minuten auf der Wanduhr; auf der Zeitachse zählen sie ab Tagesbeginn (Offsets), Zeiten vor dem Tageswechsel gehören zum Vortag. Börsenzeiten (`src/domain/markets.ts`) werden in New Yorker Zeit gerechnet und erst dann umgerechnet; der Feiertagstest prüft gegen den offiziellen NYSE-Kalender.
+- Persönliche Daten (Projekte, Termine, Kalender-Links) nie ins Repo; sie kommen per Plan-Datei-Import oder über die App.
 
 ## Sync
 
@@ -21,7 +23,8 @@
 
 ## Design im Apple-Stil
 
-- Tokens in `src/index.css` nach Apples Systemfarben: `paper` (Hintergrund), `sheet` (Karten), `raised`/`modal` (Sheets), `fill` (Felder), `rule` (Trennlinien), `fg`, `muted`, `accent` (Bedienelemente), `ink` (nur „erledigt“), `redpen` (Korrekturen, Löschen).
+- Tokens in `src/index.css` nach Apples Systemfarben: `paper` (Hintergrund), `sheet` (Karten), `raised`/`modal` (Sheets), `fill` (Felder), `rule` (Trennlinien), `fg`, `muted`, `accent` (Bedienelemente), `ink` (nur „erledigt“), `redpen` (Korrekturen, Löschen, Fristen).
+- Projekt- und Blockfarben über `--sys-<farbe>` (Hell/Dunkel), im Code über `tint()`/`colorVar()` aus `src/features/plan/format.ts`.
 - Systemschrift; Größen in `rem` mit 1rem = Fließtext, auf Apple-Geräten folgt die Wurzelgröße der iPhone-Textgröße.
 - Listen als „inset grouped“ (`groupedList`, `groupedRow`, `rowSeparator` in `components/styles.ts`).
 - Bewegung mit Federn aus `src/lib/spring.ts` (Dämpfung + Response wie bei Apple); Gesten folgen dem Finger 1:1, übergeben ihre Geschwindigkeit und lassen sich unterbrechen. Feedback beim Berühren (`pressable`, `row-press`).

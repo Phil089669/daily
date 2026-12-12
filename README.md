@@ -2,15 +2,15 @@
 
 Persönliche PWA für Gewohnheiten, Sport, Denktraining und Fokus, für das iPhone (vom Homescreen) und den PC (im Browser). Die Spezifikation steht in [docs/SPEC.md](docs/SPEC.md).
 
-Stand: Phase 1, also der Daily Checker mit Sync, Backup, Streaks, Heatmap und Erfüllungsquoten.
+Stand: Phase 2b. Fertig sind der Daily Checker mit Sync, Backup, Streaks, Heatmap und Erfüllungsquoten, das Design im Apple-Stil und der Tagesplan mit Wochenvorlage, Terminen, Projekten und Börsenzeiten.
 
 ## Aufbau
 
 | Ordner | Inhalt |
 | --- | --- |
-| `src/domain` | Regeln ohne Browser-Bezug: Tageswechsel, Häufigkeiten, Streaks, Quoten, Heatmap. Die Edge Functions nutzen sie später mit. |
+| `src/domain` | Regeln ohne Browser-Bezug: Tageswechsel, Häufigkeiten, Streaks, Quoten, Heatmap, Tagesplan, US-Börsenkalender. Die Edge Functions nutzen sie später mit. |
 | `src/data` | Lokale Datenbank (Dexie), Sync mit Supabase, Backup |
-| `src/features` | Seiten: Heute, Gewohnheiten, Statistik, Einstellungen, Anmeldung |
+| `src/features` | Seiten: Heute, Planen, Gewohnheiten, Statistik, Einstellungen, Anmeldung |
 | `src/components` | Gemeinsame Bausteine wie Kästchen, Heatmap und Sheets |
 | `supabase` | Migrationen, Auth-Konfiguration, Mail-Vorlage, Datenbank-Tests |
 
@@ -81,8 +81,22 @@ Passwort vergessen: Auf der Anmeldeseite „Passwort vergessen?“ antippen. Der
 
 Am PC öffnest du die Adresse einfach im Browser. Chrome und Edge bieten in der Adressleiste zusätzlich „App installieren“ an.
 
-## Backup
+## Backup und Plan-Datei
 
 Unter Einstellungen → Backup:
 - **Backup exportieren** speichert alle Daten als JSON-Datei. Auf dem iPhone geht das über das Teilen-Menü, z. B. „In Dateien sichern“.
-- **Backup importieren** ersetzt alle Daten. Nach dem nächsten Sync gilt das auch auf deinen anderen Geräten.
+- **Importieren** nimmt ein Backup oder eine Plan-Datei. Ein Backup ersetzt alle Daten, nach dem nächsten Sync auch auf den anderen Geräten.
+- Eine **Plan-Datei** fügt Projekte, Blöcke, Termine und Aufgaben hinzu und lässt alles andere stehen. Einträge mit derselben `id` werden ersetzt, so aktualisiert ein zweiter Import, statt doppelt anzulegen. Persönliche Plan-Dateien gehören nicht ins Repo.
+
+```json
+{
+  "app": "daily",
+  "kind": "plan",
+  "projects": [{ "id": "p-beispiel", "name": "Beispiel", "color": "orange", "activeUntil": "2026-12-31" }],
+  "blocks": [{ "id": "b-lernen", "title": "Lernen", "kind": "study", "weekdays": [0, 1, 2, 3], "startMinute": 1005, "endMinute": 1065 }],
+  "appointments": [{ "id": "a-abgabe", "title": "Abgabe", "day": "2027-01-15", "startMinute": 780, "deadline": true, "warnDays": [7, 1] }],
+  "tasks": [{ "id": "t-1", "title": "Unterlagen sammeln", "projectId": "p-beispiel" }]
+}
+```
+
+Minuten zählen ab Mitternacht (`1005` = 16:45), Wochentage ab Montag = 0. Arten: `school`, `study`, `trading`, `project`, `sport`, `other`. Farben: Apples Systemfarben (`red`, `orange`, `yellow`, `green`, `mint`, `teal`, `cyan`, `blue`, `indigo`, `purple`, `pink`, `brown`, `gray`).

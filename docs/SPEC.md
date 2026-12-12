@@ -186,7 +186,7 @@ Anforderungen:
 - **Wochenvorlage**: Blöcke je Wochentag mit Uhrzeit, Titel, Art (Schule, Lernen, Trading, Projekt, Sport, Sonstiges) und optional Projekt. Einzelne Tage lassen sich abweichend ändern oder ausfallen lassen.
 - **Termine und Fristen**: einmalige Einträge mit Datum, optional Uhrzeit, Projekt und Vorwarnung (Standard 7 und 1 Tag vorher). Anstehende Fristen erscheinen als Countdown.
 - **Projekte**: Name, Farbe, aktiv bis (danach automatisch ausgeblendet), offene Handgriffe als abhakbare Punkte.
-- **Börsenzeiten** in der Zeitzone der Börse berechnet (US-Aktien 9:30–16:00 New York, CME-Pause 17:00–18:00 Chicago), mit US-Feiertagen und verkürzten Tagen. Welche Märkte erscheinen, ist einstellbar.
+- **Börsenzeiten** in der Zeitzone der Börse berechnet (US-Aktien 9:30–16:00 New York; CME-Futures So 18:00 bis Fr 17:00 New York mit täglicher Pause 17:00–18:00 New York, in Deutschland meist 23:00–00:00), mit US-Feiertagen und verkürzten Tagen. Welche Märkte erscheinen, ist einstellbar.
 - **Kalender-Abos** (iCal-Links, z. B. WebUntis-Stundenplan, IServ-Kalender): Eine Edge Function lädt sie, weil Browser fremde Kalender nicht direkt lesen dürfen. Die Links liegen nur in der eigenen Datenbank.
 - Persönliche Daten (Projekte, Termine, Links) stehen nie im öffentlichen Repo. Startdaten werden aus einer privaten Datei außerhalb des Repos importiert.
 

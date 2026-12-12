@@ -108,3 +108,48 @@ describe('slugs', () => {
     await expect(upsertHabit(alice, 'h1', 'Lesen', 'Lesen!', '2026-10-25T10:00:00Z')).rejects.toThrow(/check constraint/)
   })
 })
+
+describe('day plan tables', () => {
+  const planTables = ['projects', 'tasks', 'blocks', 'block_changes', 'appointments']
+
+  function upsertAppointment(userId: string, id: string, title: string, updatedAt: string, kind = 'other') {
+    return asUser(
+      userId,
+      `insert into public.appointments (user_id, id, title, day, kind, updated_at)
+       values ($1, $2, $3, '2026-12-18', $4, $5)
+       on conflict (user_id, id) do update set title = excluded.title, updated_at = excluded.updated_at`,
+      [userId, id, title, kind, updatedAt],
+    )
+  }
+
+  it('keep rows private, with row level security on every table', async () => {
+    const rows = await db.query<{ relname: string; relrowsecurity: boolean }>(
+      `select relname, relrowsecurity from pg_class where relname = any($1) order by relname`,
+      [planTables],
+    )
+    expect(rows.rows).toEqual([...planTables].sort().map((relname) => ({ relname, relrowsecurity: true })))
+    await upsertAppointment(alice, 'a1', 'Abgabe', '2026-12-12T10:00:00Z')
+    expect(await asUser(bob, 'select title from public.appointments')).toEqual([])
+    await expect(
+      asUser(bob, `insert into public.projects (user_id, id, name, updated_at) values ($1, 'p', 'x', now())`, [alice]),
+    ).rejects.toThrow(/row-level security/)
+  })
+
+  it('keep the newer version', async () => {
+    await upsertAppointment(alice, 'a1', 'Neu', '2026-12-12T10:00:02Z')
+    await upsertAppointment(alice, 'a1', 'Alt', '2026-12-12T10:00:01Z')
+    expect(await asUser(alice, 'select title from public.appointments')).toEqual([{ title: 'Neu' }])
+  })
+
+  it('accept only known kinds and minutes of a day', async () => {
+    await expect(upsertAppointment(alice, 'a2', 'x', '2026-12-12T10:00:00Z', 'party')).rejects.toThrow(/check constraint/)
+    await expect(
+      asUser(
+        alice,
+        `insert into public.blocks (user_id, id, title, kind, weekdays, start_minute, end_minute, updated_at)
+         values ($1, 'b', 'x', 'school', '[0]', 1440, 60, now())`,
+        [alice],
+      ),
+    ).rejects.toThrow(/check constraint/)
+  })
+})

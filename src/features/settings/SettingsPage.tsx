@@ -62,10 +62,11 @@ export function SettingsPage() {
 
       <section aria-labelledby="habits" className="mb-10">
         <h2 id="habits" className={sectionTitle}>
-          Gewohnheiten
+          Planen
         </h2>
         <ul className={groupedList}>
           {[
+            { to: '/planen', label: 'Tagesplan, Termine und Projekte' },
             { to: '/gewohnheiten', label: 'Gewohnheiten bearbeiten' },
             { to: '/kategorien', label: 'Kategorien bearbeiten' },
           ].map((link) => (

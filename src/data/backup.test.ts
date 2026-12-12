@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { changeCount, createCategory, createHabit, deleteHabit, type HabitInput } from './actions.ts'
-import { BackupError, exportBackup, importBackup, parseBackup } from './backup.ts'
+import { BackupError, describePlanFile, exportBackup, importBackup, importPlan, parseBackup, parseImportFile } from './backup.ts'
 import { saveSetting } from './settings.ts'
 import { FakeRemote, makeDevice } from './test-helpers.ts'
 
@@ -45,5 +45,45 @@ describe('backup', () => {
   it('rejects files that are no Daily backup', () => {
     expect(() => parseBackup('nicht json')).toThrow(BackupError)
     expect(() => parseBackup('{"app":"other"}')).toThrow('kein Daily-Backup')
+  })
+
+  it('imports a phase 1 backup without touching the day plan', async () => {
+    const phone = makeDevice(new FakeRemote())
+    await phone.store.save('projects', [{ id: 'p', name: 'Wettbewerb', color: 'orange', activeUntil: null, sortOrder: 0, archived: false, updatedAt: '', deleted: false }])
+    const { projects: _p, tasks: _t, blocks: _b, blockChanges: _c, appointments: _a, ...rest } = await exportBackup(phone.db)
+    await importBackup(phone.store, parseBackup(JSON.stringify({ ...rest, version: 1 })))
+    expect((await phone.db.projects.get('p'))?.deleted).toBe(false)
+  })
+})
+
+describe('plan file', () => {
+  const file = JSON.stringify({
+    app: 'daily',
+    kind: 'plan',
+    projects: [{ id: 'p-contest', name: 'Wettbewerb', color: 'orange', activeUntil: '2026-12-18' }],
+    blocks: [{ id: 'b-check', title: 'Marktcheck', kind: 'trading', weekdays: [0, 1, 2, 3, 4], startMinute: 900, endMinute: 915 }],
+    appointments: [{ id: 'a-contest', title: 'Wettbewerbsende', day: '2026-12-18', startMinute: 780, deadline: true, projectId: 'p-contest' }],
+    tasks: [{ id: 't-1', title: 'Fünf Einträge', projectId: 'p-contest' }],
+  })
+
+  it('fills in defaults and adds the records next to existing ones', async () => {
+    const parsed = parseImportFile(file)
+    expect(parsed.type).toBe('plan')
+    if (parsed.type !== 'plan') return
+    expect(describePlanFile(parsed.plan)).toBe('1 Projekt, 1 Block, 1 Termin, 1 Aufgabe')
+    expect(parsed.plan.appointments[0].warnDays).toEqual([7, 1])
+
+    const phone = makeDevice(new FakeRemote())
+    await createHabit(phone.store, input, '2026-10-20', 0)
+    await importPlan(phone.store, parsed.plan)
+    await importPlan(phone.store, parsed.plan)
+    expect(await phone.db.habits.count()).toBe(1)
+    expect(await phone.db.appointments.count()).toBe(1)
+    expect(await phone.db.blocks.get('b-check')).toMatchObject({ validFrom: null, projectId: null, deleted: false })
+  })
+
+  it('names the broken field', () => {
+    const broken = JSON.stringify({ app: 'daily', kind: 'plan', blocks: [{ id: 'x', title: 'X', weekdays: [], startMinute: 0, endMinute: 60 }] })
+    expect(() => parseImportFile(broken)).toThrow(/blocks\.0\.weekdays/)
   })
 })

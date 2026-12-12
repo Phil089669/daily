@@ -7,6 +7,11 @@ const tableNames: Record<SyncedTable, string> = {
   habits: 'habits',
   habitEvents: 'habit_events',
   settings: 'settings',
+  projects: 'projects',
+  tasks: 'tasks',
+  blocks: 'blocks',
+  blockChanges: 'block_changes',
+  appointments: 'appointments',
 }
 
 /** The sync tables through PostgREST; row level security limits everything to the signed-in user. */

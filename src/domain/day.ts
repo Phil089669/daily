@@ -92,3 +92,42 @@ export function logicalDay(now: Date, dayStartMinutes = DEFAULT_DAY_START_MINUTE
 export function formatDay(key: DayKey, options: Intl.DateTimeFormatOptions): string {
   return toUtc(key).toLocaleDateString('de-DE', { ...options, timeZone: 'UTC' })
 }
+
+/** Calendar day and minutes after midnight of an instant, as a wall clock in `timeZone` shows them. */
+export function wallTime(now: Date, timeZone?: string): { day: DayKey; minutes: number } {
+  const { year, month, day, minutes } = wallClock(now, timeZone)
+  return { day: `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`, minutes }
+}
+
+/** Minutes the wall clock in `timeZone` is ahead of UTC at `instant`. */
+function zoneOffset(instant: Date, timeZone: string): number {
+  const { year, month, day, minutes } = wallClock(instant, timeZone)
+  return (Date.UTC(year, month - 1, day, 0, minutes) - Math.floor(instant.getTime() / 60_000) * 60_000) / 60_000
+}
+
+/**
+ * The instant a wall clock in `timeZone` shows `minutes` after midnight on `day`.
+ * Times skipped by a DST change resolve to the instant after the gap, like clocks do.
+ */
+export function zonedInstant(day: DayKey, minutes: number, timeZone: string): Date {
+  const [year, month, date] = day.split('-').map(Number)
+  const guess = Date.UTC(year, month - 1, date, 0, minutes)
+  const first = guess - zoneOffset(new Date(guess), timeZone) * 60_000
+  const second = guess - zoneOffset(new Date(first), timeZone) * 60_000
+  return new Date(Math.max(first, second))
+}
+
+/** "07:45" */
+export function clockText(minutes: number): string {
+  const wrapped = ((minutes % 1440) + 1440) % 1440
+  return `${String(Math.floor(wrapped / 60)).padStart(2, '0')}:${String(wrapped % 60).padStart(2, '0')}`
+}
+
+/** Minutes after midnight from "HH:MM", or null. */
+export function parseClock(text: string): number | null {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(text.trim())
+  if (!match) return null
+  const hours = Number(match[1])
+  const minutes = Number(match[2])
+  return hours < 24 && minutes < 60 ? hours * 60 + minutes : null
+}
