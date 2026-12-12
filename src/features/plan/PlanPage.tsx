@@ -51,7 +51,7 @@ export function PlanPage() {
 
   return (
     <>
-      <PageHeader title="Planen" back="/" />
+      <PageHeader title="Planen" back="/" backOnPhoneOnly />
 
       <section className="mb-8">
         <ul className={groupedList}>

@@ -44,7 +44,7 @@ export function TaskList({ tasks, projects, onUndoable }: Props) {
   }
 
   return (
-    <section aria-labelledby="tasks" className="mb-6">
+    <section aria-labelledby="tasks" className="mb-6 lg:mb-8">
       <div className="flex items-baseline justify-between">
         <h2 id="tasks" className={groupHeader}>
           Aufgaben

@@ -26,7 +26,7 @@ export const fieldLabel = 'mb-1.5 block px-1 text-small text-muted'
 export const sectionTitle = 'mb-2 px-1 text-title font-semibold'
 
 /** An inset grouped list: rounded card, rows separated by hairlines that leave the left inset free. */
-export const groupedList = 'overflow-hidden rounded-xl bg-sheet'
+export const groupedList = 'card overflow-hidden rounded-xl lg:rounded-2xl'
 
 /** One row of a grouped list. Put `rowSeparator` on its content so the hairline starts after the icon. */
 export const groupedRow = 'group/row row-press flex min-h-11 items-center gap-3 pl-4'

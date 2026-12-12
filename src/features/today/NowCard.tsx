@@ -1,9 +1,9 @@
+import { CalendarPlus } from 'lucide-react'
 import { Link } from 'react-router'
 import { quietButton } from '../../components/styles.ts'
-import type { DayKey } from '../../domain/day.ts'
 import { marketLabels, marketStatus, type MarketId } from '../../domain/markets.ts'
-import { durationText, exchangeDayOf, nowAndNext, type ColorName, type PlanItem, type Project } from '../../domain/plan.ts'
-import { colorVar, instantText, itemTimes, kindColor, tint } from '../plan/format.ts'
+import { durationText, exchangeDayOf, kindLabels, nowAndNext, type ColorName, type PlanItem, type Project } from '../../domain/plan.ts'
+import { colorVar, instantText, itemTimes, kindColor } from '../plan/format.ts'
 
 type Props = {
   items: PlanItem[]
@@ -16,6 +16,42 @@ type Props = {
   projects: Map<string, Project>
 }
 
+/** "2:20" with "Std." or "45" with "Min.", for the ring. */
+function shortDuration(minutes: number): { value: string; unit: string } {
+  const rounded = Math.max(0, Math.round(minutes))
+  if (rounded < 60) return { value: String(rounded), unit: 'Min.' }
+  return { value: `${Math.floor(rounded / 60)}:${String(rounded % 60).padStart(2, '0')}`, unit: 'Std.' }
+}
+
+function Ring({ progress, color, minutes, label }: { progress: number; color: string; minutes: number; label: string }) {
+  const radius = 30
+  const circumference = 2 * Math.PI * radius
+  const { value, unit } = shortDuration(minutes)
+  const filled = Math.min(1, Math.max(0.001, progress)) * circumference
+  return (
+    <div className="relative size-[4.75rem] shrink-0" role="img" aria-label={label}>
+      <svg viewBox="0 0 72 72" className="absolute inset-0 size-full -rotate-90" aria-hidden="true">
+        <circle cx="36" cy="36" r={radius} fill="none" strokeWidth="6" className="stroke-fill" />
+        <circle
+          cx="36"
+          cy="36"
+          r={radius}
+          fill="none"
+          strokeWidth="6"
+          strokeLinecap="round"
+          strokeDasharray={`${filled} ${circumference}`}
+          stroke={color}
+          className="transition-[stroke-dasharray] duration-700 ease-out motion-reduce:transition-none"
+        />
+      </svg>
+      <div aria-hidden="true" className="absolute inset-0 grid place-content-center text-center leading-none">
+        <span className="text-title font-bold tabular-nums">{value}</span>
+        <span className="mt-0.5 text-[0.65rem] font-medium text-muted">{unit}</span>
+      </div>
+    </div>
+  )
+}
+
 /** What is on right now, what comes next, and whether the markets are open. */
 export function NowCard({ items, offset, dayStartMinutes, now, timeZone, markets, hasTemplate, projects }: Props) {
   const { running, next } = nowAndNext(items, offset)
@@ -23,97 +59,112 @@ export function NowCard({ items, offset, dayStartMinutes, now, timeZone, markets
 
   if (!hasTemplate && running.length === 0 && next === null && markets.length === 0) {
     return (
-      <section aria-label="Tagesplan einrichten" className="mb-6 rounded-2xl bg-sheet p-4">
-        <p className="text-title font-semibold">Plane deinen Tag</p>
-        <p className="mt-1 text-small text-muted">
+      <section aria-label="Tagesplan einrichten" className="card mb-6 rounded-3xl p-5 lg:mb-8 lg:p-6">
+        <p className="text-heading font-bold">Plane deinen Tag</p>
+        <p className="mt-1 max-w-md text-small text-muted">
           Lege feste Zeiten wie Schule, Lernen und Trading in der Wochenvorlage an. Dann siehst du hier, was gerade dran ist.
         </p>
-        <Link to="/planen/woche" className={`${quietButton} -ml-3 mt-1 font-semibold`}>
+        <Link to="/planen/woche" className={`${quietButton} -ml-3 mt-2 font-semibold`}>
+          <CalendarPlus size={19} />
           Wochenvorlage öffnen
         </Link>
       </section>
     )
   }
 
+  const current = running[0]
+  const color = current ? colorVar(colorOf(current)) : 'var(--accent)'
+  const project = current?.projectId ? projects.get(current.projectId) : undefined
+  const currentTimes = current ? itemTimes(current, dayStartMinutes) : null
+
+  // In a gap, the ring fills from the end of the previous entry to the start of the next one.
+  const gapStart = Math.max(
+    0,
+    ...items.filter((item) => item.source !== 'market' && !item.cancelled && item.end !== null && item.end <= offset).map((item) => item.end!),
+  )
+  const progress = current
+    ? (offset - current.start!) / Math.max(1, current.end! - current.start!)
+    : next
+      ? (offset - gapStart) / Math.max(1, next.start! - gapStart)
+      : 1
+
+  const detail = current
+    ? [`${currentTimes?.start}–${currentTimes?.end}`, project?.name ?? (current.source === 'block' ? kindLabels[current.kind as keyof typeof kindLabels] : null)]
+        .filter(Boolean)
+        .join(' · ')
+    : next
+      ? `bis ${itemTimes(next, dayStartMinutes)?.start}`
+      : 'Für heute ist nichts mehr geplant.'
+
   return (
-    <section aria-label="Jetzt und als Nächstes" className="mb-6 overflow-hidden rounded-2xl bg-sheet">
-      {running.length > 0 ? (
-        running.map((item) => <Running key={item.key} item={item} color={colorVar(colorOf(item))} offset={offset} dayStartMinutes={dayStartMinutes} />)
-      ) : (
-        <div className="px-4 pt-3.5 pb-3">
-          <p className="text-caption font-semibold tracking-wide text-muted uppercase">Jetzt</p>
-          <p className="mt-0.5 text-title font-semibold">{next ? 'Frei' : 'Nichts mehr geplant'}</p>
-          {next && <p className="text-small text-muted">bis {itemTimes(next, dayStartMinutes)?.start}</p>}
+    <section
+      aria-label="Jetzt und als Nächstes"
+      className="card relative mb-6 overflow-hidden rounded-3xl p-5 lg:mb-8 lg:p-6"
+      style={{ backgroundImage: `linear-gradient(135deg, color-mix(in srgb, ${color} 30%, transparent) 0%, transparent 62%)` }}
+    >
+      <div className="flex items-start gap-4">
+        <div className="min-w-0 flex-1">
+          <p className="text-caption font-bold tracking-wider uppercase" style={{ color }}>
+            Jetzt
+          </p>
+          <p className="mt-1 line-clamp-2 text-heading leading-tight font-bold lg:text-[1.9rem] lg:leading-[2.25rem]">
+            {current ? current.title : next ? 'Frei' : 'Feierabend'}
+          </p>
+          <p className="mt-1.5 text-small text-muted">{detail}</p>
+          {running.length > 1 && (
+            <p className="mt-1 text-small text-muted">
+              Gleichzeitig: {running
+                .slice(1)
+                .map((item) => item.title)
+                .join(', ')}
+            </p>
+          )}
         </div>
-      )}
+        {current && <Ring progress={progress} color={color} minutes={current.end! - offset} label={`Noch ${durationText(current.end! - offset)}`} />}
+        {!current && next && (
+          <Ring progress={progress} color="var(--muted)" minutes={next.start! - offset} label={`${durationText(next.start! - offset)} bis ${next.title}`} />
+        )}
+      </div>
 
       {next && next.start !== null && (
-        <div className="flex items-center gap-3 border-t-[0.5px] border-rule px-4 py-3">
-          <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={tint(colorOf(next))} />
+        <div className="mt-4 flex items-center gap-3 rounded-2xl bg-fill/70 px-3.5 py-2.5">
+          <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: colorVar(colorOf(next)) }} />
           <div className="min-w-0 flex-1">
-            <p className="text-caption font-semibold tracking-wide text-muted uppercase">Als Nächstes</p>
-            <p className="line-clamp-2 font-medium">{next.title}</p>
+            <p className="text-caption font-semibold tracking-wide text-muted uppercase">Danach</p>
+            <p className="truncate font-medium">{next.title}</p>
           </div>
-          <p className="shrink-0 text-right text-small text-muted">
-            {itemTimes(next, dayStartMinutes)?.start}
-            <br />
-            in {durationText(next.start - offset)}
-          </p>
+          <div className="shrink-0 text-right leading-tight">
+            <p className="font-semibold tabular-nums">{itemTimes(next, dayStartMinutes)?.start}</p>
+            <p className="text-caption text-muted">in {durationText(next.start - offset)}</p>
+          </div>
         </div>
       )}
 
-      {markets.length > 0 && <MarketLine markets={markets} now={now} timeZone={timeZone} />}
+      {markets.length > 0 && <MarketChips markets={markets} now={now} timeZone={timeZone} />}
     </section>
   )
 }
 
-function Running({ item, color, offset, dayStartMinutes }: { item: PlanItem; color: string; offset: number; dayStartMinutes: number }) {
-  const start = item.start ?? offset
-  const end = item.end ?? offset
-  const progress = Math.min(1, Math.max(0, (offset - start) / Math.max(1, end - start)))
+function MarketChips({ markets, now, timeZone }: { markets: MarketId[]; now: Date; timeZone: string }) {
+  const exchangeDay = exchangeDayOf(now)
   return (
-    <div className="px-4 pt-3.5 pb-4 not-first:border-t-[0.5px] not-first:border-rule">
-      <p className="text-caption font-semibold tracking-wide uppercase" style={{ color }}>
-        Jetzt
-      </p>
-      <p className="mt-0.5 text-title font-semibold">{item.title}</p>
-      <p className="text-small text-muted">
-        bis {itemTimes(item, dayStartMinutes)?.end} · noch {durationText(end - offset)}
-      </p>
-      <div
-        role="progressbar"
-        aria-label={`${item.title} zu ${Math.round(progress * 100)} % vorbei`}
-        aria-valuenow={Math.round(progress * 100)}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        className="mt-3 h-1.5 overflow-hidden rounded-full bg-fill"
-      >
-        <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${progress * 100}%`, backgroundColor: color }} />
-      </div>
-    </div>
-  )
-}
-
-function MarketLine({ markets, now, timeZone }: { markets: MarketId[]; now: Date; timeZone: string }) {
-  const exchangeDay: DayKey = exchangeDayOf(now)
-  return (
-    <ul className="flex flex-wrap gap-x-5 gap-y-1 border-t-[0.5px] border-rule px-4 py-2.5 text-small">
+    <ul className="mt-3 flex flex-wrap gap-2">
       {markets.map((market) => {
         const status = marketStatus(market, now, exchangeDay)
         const when = instantText(status.until, timeZone, now)
-        const text =
-          market === 'us'
-            ? status.open
-              ? `offen bis ${when}`
-              : status.holiday
-                ? `zu (${status.holiday}), öffnet ${when}`
-                : `öffnet ${when}`
-            : status.open
-              ? `offen bis ${when}`
-              : `zu bis ${when}`
+        const text = status.open
+          ? `offen bis ${when}`
+          : market === 'us'
+            ? status.holiday
+              ? `zu (${status.holiday}), öffnet ${when}`
+              : `öffnet ${when}`
+            : `zu bis ${when}`
         return (
-          <li key={market} className="flex items-center gap-1.5">
-            <span aria-hidden="true" className={`size-2 rounded-full ${status.open ? 'bg-ink' : 'bg-muted/60'}`} />
+          <li key={market} className="flex items-center gap-1.5 rounded-full bg-fill/70 px-3 py-1.5 text-small">
+            <span
+              aria-hidden="true"
+              className={`size-2 rounded-full ${status.open ? 'bg-ink shadow-[0_0_0_3px_color-mix(in_srgb,var(--ink)_25%,transparent)]' : 'bg-muted/60'}`}
+            />
             <span className="font-medium">{marketLabels[market]}</span>
             <span className="text-muted">{text}</span>
           </li>

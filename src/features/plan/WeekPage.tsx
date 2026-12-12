@@ -6,18 +6,21 @@ import { groupedList, groupedRow, primaryButton, rowSeparator } from '../../comp
 import { useHabitData } from '../../data/hooks.ts'
 import { usePlanData } from '../../data/planHooks.ts'
 import { clockText, weekdayIndex } from '../../domain/day.ts'
-import { kindLabels, offsetOf } from '../../domain/plan.ts'
+import { kindLabels, nowOnTimeline, offsetOf } from '../../domain/plan.ts'
+import { useNow } from '../../hooks/useNow.ts'
 import { useToday } from '../../hooks/useToday.ts'
 import { kindColor, tint, weekdayShort } from './format.ts'
+import { WeekGrid } from './WeekGrid.tsx'
 
 const weekdayLong = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']
 
-/** The week template, one weekday at a time. */
+/** The week template: one weekday at a time on phones, the whole week as a grid on wide screens. */
 export function WeekPage() {
   const data = useHabitData()
   const plan = usePlanData()
   const today = useToday(data?.settings.dayStartMinutes, data?.settings.timeZone)
   const [params, setParams] = useSearchParams()
+  const now = useNow()
   if (!data || !plan) return null
 
   const requested = Number(params.get('tag'))
@@ -39,7 +42,18 @@ export function WeekPage() {
           </Link>
         }
       />
-      <div className="mb-5">
+      <div className="hidden lg:block">
+        <WeekGrid
+          blocks={plan.blocks}
+          projects={projects}
+          dayStartMinutes={dayStart}
+          today={today}
+          todayIndex={weekdayIndex(today)}
+          nowOffset={nowOnTimeline(now, dayStart, data.settings.timeZone).offset}
+        />
+      </div>
+
+      <div className="mb-5 lg:hidden">
         <Segmented
           name="weekday"
           legend="Wochentag"
@@ -50,7 +64,7 @@ export function WeekPage() {
       </div>
 
       {blocks.length > 0 ? (
-        <ul className={groupedList} aria-label={weekdayLong[weekday]}>
+        <ul className={`${groupedList} lg:hidden`} aria-label={weekdayLong[weekday]}>
           {blocks.map((block) => {
             const project = block.projectId ? projects.get(block.projectId) : undefined
             const ended = block.validUntil !== null && block.validUntil < today
@@ -75,7 +89,7 @@ export function WeekPage() {
           })}
         </ul>
       ) : (
-        <div className="px-1">
+        <div className="px-1 lg:hidden">
           <p className="mb-4 text-muted">Am {weekdayLong[weekday]} ist noch nichts geplant.</p>
           <Link to={`/planen/block/neu?tag=${weekday}`} className={primaryButton}>
             <Plus size={20} />

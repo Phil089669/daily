@@ -10,13 +10,13 @@ export const router = createHashRouter([
   {
     element: <AppShell />,
     children: [
-      { index: true, element: <TodayPage /> },
+      { index: true, element: <TodayPage />, handle: { wide: true } },
       { path: 'gewohnheiten', lazy: page(() => import('../features/habits/HabitsPage.tsx').then((m) => ({ default: m.HabitsPage }))) },
       { path: 'gewohnheiten/neu', lazy: page(() => import('../features/habits/HabitFormPage.tsx').then((m) => ({ default: m.HabitFormPage }))) },
       { path: 'gewohnheiten/:id', lazy: page(() => import('../features/habits/HabitFormPage.tsx').then((m) => ({ default: m.HabitFormPage }))) },
       { path: 'kategorien', lazy: page(() => import('../features/habits/CategoriesPage.tsx').then((m) => ({ default: m.CategoriesPage }))) },
       { path: 'planen', lazy: page(() => import('../features/plan/PlanPage.tsx').then((m) => ({ default: m.PlanPage }))) },
-      { path: 'planen/woche', lazy: page(() => import('../features/plan/WeekPage.tsx').then((m) => ({ default: m.WeekPage }))) },
+      { path: 'planen/woche', handle: { wide: true }, lazy: page(() => import('../features/plan/WeekPage.tsx').then((m) => ({ default: m.WeekPage }))) },
       { path: 'planen/block/neu', lazy: page(() => import('../features/plan/BlockFormPage.tsx').then((m) => ({ default: m.BlockFormPage }))) },
       { path: 'planen/block/:id', lazy: page(() => import('../features/plan/BlockFormPage.tsx').then((m) => ({ default: m.BlockFormPage }))) },
       { path: 'planen/termine', lazy: page(() => import('../features/plan/AppointmentsPage.tsx').then((m) => ({ default: m.AppointmentsPage }))) },

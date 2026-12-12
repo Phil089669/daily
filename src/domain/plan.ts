@@ -145,7 +145,7 @@ export function minutesOf(offset: number, dayStartMinutes: number): number {
 }
 
 /** End offset after `start`; an end at or before the start runs past the next day start. */
-function endOffset(start: number, endMinute: number, dayStartMinutes: number): number {
+export function endOffset(start: number, endMinute: number, dayStartMinutes: number): number {
   const end = offsetOf(endMinute, dayStartMinutes)
   return end <= start ? end + 1440 : end
 }
