@@ -17,13 +17,15 @@ type Props = {
   eyebrow?: string
   /** Controls next to the large title, e.g. a day switcher. */
   accessory?: ReactNode
+  /** Tabs follow and stick under the bar on narrow screens; they draw the bottom edge there. */
+  tabsBelow?: boolean
 }
 
 /**
  * iOS navigation: a large title that scrolls away, and a slim bar that stays. The bar turns into a
  * translucent material with the small title only once the large title is gone, so the page starts calm.
  */
-export function PageHeader({ title, subtitle, back, backOnPhoneOnly = false, showSettingsLink = !back, action, eyebrow, accessory }: Props) {
+export function PageHeader({ title, subtitle, back, backOnPhoneOnly = false, showSettingsLink = !back, action, eyebrow, accessory, tabsBelow = false }: Props) {
   const bar = useRef<HTMLDivElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const [compact, setCompact] = useState(false)
@@ -48,7 +50,7 @@ export function PageHeader({ title, subtitle, back, backOnPhoneOnly = false, sho
       >
         <div
           aria-hidden="true"
-          className={`material absolute inset-0 border-b-[0.5px] border-rule transition-opacity duration-200 ${compact ? 'opacity-100' : 'opacity-0'}`}
+          className={`material absolute inset-0 border-b-[0.5px] border-rule transition-opacity duration-200 ${tabsBelow ? 'max-lg:border-b-0' : ''} ${compact ? 'opacity-100' : 'opacity-0'}`}
         />
         <div className="relative flex h-11 items-center justify-between px-2 md:-mx-2 md:h-13 md:px-0">
           <div className={`min-w-0 flex-1 ${backOnPhoneOnly ? 'md:invisible' : ''}`}>{back && <BackButton fallback={back} />}</div>

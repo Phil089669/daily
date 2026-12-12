@@ -32,6 +32,10 @@
 - Bewegung mit Federn aus `src/lib/spring.ts` (Dämpfung + Response wie bei Apple); Gesten folgen dem Finger 1:1, übergeben ihre Geschwindigkeit und lassen sich unterbrechen. Feedback beim Berühren (`pressable`, `row-press`).
 - „Bewegung reduzieren“, „Transparenz reduzieren“ und „Mehr Kontrast“ werden beachtet.
 - Dashboard-Karten über `components/Widget.tsx`, Kennzahlen über `StatTile`.
+- Lange Seiten (Heute, Fokus, Statistik) haben unterhalb von `lg` Tabs statt einer langen Liste:
+  - `PaneTabs` klebt unter der Navigationsleiste, `usePane` merkt sich den Tab für die Sitzung.
+  - Karten außerhalb des aktiven Tabs bekommen `max-lg:hidden` und bleiben gemountet.
+  - Ab `lg` sind alle Karten sichtbar und die Tabs ausgeblendet.
 - Diagramme in `components/charts`:
   - Eine Achse; Balken höchstens 24px breit, oben gerundet; Linien 2px.
   - Ziele als gestrichelte Linie mit Namen.

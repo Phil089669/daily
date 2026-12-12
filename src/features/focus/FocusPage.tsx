@@ -1,6 +1,8 @@
 import { CalendarRange, Clock3, FolderKanban, ListChecks, Target, Timer, Trash2 } from 'lucide-react'
+import { useRef } from 'react'
 import { BarChart } from '../../components/charts/BarChart.tsx'
 import { PageHeader } from '../../components/PageHeader.tsx'
+import { PaneTabs } from '../../components/PaneTabs.tsx'
 import { StatTile } from '../../components/StatTile.tsx'
 import { useUndo } from '../../components/undoContext.ts'
 import { Widget } from '../../components/Widget.tsx'
@@ -13,11 +15,21 @@ import { addDays, startOfWeek } from '../../domain/day.ts'
 import { isRunning, minutesByDay, minutesByProject, sessionMinutes, shortMinutes } from '../../domain/focus.ts'
 import { isProjectActive } from '../../domain/plan.ts'
 import { useClock } from '../../hooks/useClock.ts'
+import { usePane } from '../../hooks/usePane.ts'
 import { useToday } from '../../hooks/useToday.ts'
 import { colorVar } from '../plan/format.ts'
 import { dayDatum, lastDays, minuteTick } from '../stats/series.ts'
 import { FocusTimer } from './FocusTimer.tsx'
 import { ScreenTime } from './ScreenTime.tsx'
+
+type FocusPane = 'timer' | 'history' | 'screen'
+
+const focusPanes: { value: FocusPane; label: string }[] = [
+  { value: 'timer', label: 'Timer' },
+  { value: 'history', label: 'Verlauf' },
+  { value: 'screen', label: 'Bildschirmzeit' },
+]
+const focusPaneIds = focusPanes.map((candidate) => candidate.value)
 
 export function FocusPage() {
   const habitData = useHabitData()
@@ -26,6 +38,8 @@ export function FocusPage() {
   const today = useToday(habitData?.settings.dayStartMinutes, habitData?.settings.timeZone)
   const now = useClock((days?.open.length ?? 0) > 0, 15_000)
   const showUndo = useUndo()
+  const [pane, setPane] = usePane('focus', focusPaneIds)
+  const board = useRef<HTMLDivElement>(null)
   if (!habitData || !plan || !days) return null
 
   const { focusGoalMinutes, screenGoalMinutes, timeZone } = habitData.settings
@@ -47,23 +61,29 @@ export function FocusPage() {
   const timeText = (iso: string) => new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone })
 
   const delta = weekMinutes - lastWeekMinutes
+  // Narrow screens show one tab at a time; wide screens keep the timer on the left and everything else on the right.
+  const shown = (of: FocusPane, order: string) => `${order} lg:order-none ${of === pane ? '' : 'max-lg:hidden'}`
 
   return (
     <>
       <PageHeader
         title="Fokus"
         subtitle={`Heute ${shortMinutes(todayMinutes)} von ${shortMinutes(focusGoalMinutes)}${todayMinutes >= focusGoalMinutes ? ' · Ziel erreicht' : ''}`}
+        tabsBelow
       />
 
-      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-start lg:gap-6">
-        <div className="lg:sticky lg:top-16">
+      <PaneTabs name="focus-pane" legend="Ansicht" panes={focusPanes} value={pane} onChange={setPane} content={board} />
+
+      <div ref={board} className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-start lg:gap-6">
+        <div className={`lg:sticky lg:top-16 ${shown('timer', 'order-1')}`}>
           <FocusTimer running={running} open={days.open} projects={activeProjects} today={today} timeZone={timeZone} />
         </div>
 
-        <div className="flex flex-col gap-5 lg:gap-6">
-          <div className="grid grid-cols-3 gap-3">
-            <StatTile label="Heute" value={shortMinutes(todayMinutes)} detail={`Ziel ${shortMinutes(focusGoalMinutes)}`} icon={Target} color="var(--chart-focus)" />
+        <div className="contents lg:flex lg:flex-col lg:gap-6">
+          <div className={`grid grid-cols-3 gap-2 sm:gap-3 ${shown('history', 'order-3')}`}>
+            <StatTile compact label="Heute" value={shortMinutes(todayMinutes)} detail={`Ziel ${shortMinutes(focusGoalMinutes)}`} icon={Target} color="var(--chart-focus)" />
             <StatTile
+              compact
               label="Woche"
               value={shortMinutes(weekMinutes)}
               detail={lastWeekMinutes === 0 && weekMinutes === 0 ? 'noch nichts' : `${delta >= 0 ? '+' : '−'}${shortMinutes(Math.abs(delta))} zur Vorwoche`}
@@ -71,10 +91,10 @@ export function FocusPage() {
               icon={CalendarRange}
               color="var(--chart-focus)"
             />
-            <StatTile label="Ø pro Tag" value={shortMinutes(last7)} detail="letzte 7 Tage" icon={Clock3} color="var(--chart-focus)" />
+            <StatTile compact label="Ø pro Tag" value={shortMinutes(last7)} detail="letzte 7 Tage" icon={Clock3} color="var(--chart-focus)" />
           </div>
 
-          <Widget id="focus-week" title="Diese Woche" icon={Timer} color="var(--chart-focus)">
+          <Widget id="focus-week" title="Diese Woche" icon={Timer} color="var(--chart-focus)" className={shown('history', 'order-4')}>
             <BarChart
               title="Fokuszeit pro Tag in dieser Woche"
               data={week.map((day) => dayDatum(day, day > today ? null : (perDay.get(day) ?? 0), 'weekday'))}
@@ -87,7 +107,7 @@ export function FocusPage() {
             />
           </Widget>
 
-          <Widget id="focus-projects" title="Nach Projekt" icon={FolderKanban} color="var(--sys-purple)">
+          <Widget id="focus-projects" title="Nach Projekt" icon={FolderKanban} color="var(--sys-purple)" className={shown('history', 'order-5')}>
             {byProject.length === 0 ? (
               <p className="text-small text-muted">Diese Woche noch keine Fokuszeit. Wähle beim Start ein Projekt, dann siehst du hier, wohin deine Zeit geht.</p>
             ) : (
@@ -114,7 +134,7 @@ export function FocusPage() {
             )}
           </Widget>
 
-          <Widget id="focus-today" title="Heute" icon={ListChecks} color="var(--sys-blue)" flush>
+          <Widget id="focus-today" title="Heute" icon={ListChecks} color="var(--sys-blue)" flush className={shown('timer', 'order-2')}>
             {todaySessions.length === 0 ? (
               <p className="px-4 pb-3 text-small text-muted">Noch kein Fokusblock heute.</p>
             ) : (
@@ -154,7 +174,9 @@ export function FocusPage() {
             )}
           </Widget>
 
-          <ScreenTime entries={days.entries} today={today} goalMinutes={screenGoalMinutes} />
+          <div className={shown('screen', 'order-6')}>
+            <ScreenTime entries={days.entries} today={today} goalMinutes={screenGoalMinutes} />
+          </div>
         </div>
       </div>
     </>

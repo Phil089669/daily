@@ -62,7 +62,9 @@ export function BarChart({ title, data, name, color, format, formatTick = format
   const barWidth = Math.min(24, Math.max(3, band * 0.62))
   const y = (value: number) => topPad + plotHeight - (value / max) * plotHeight
   const x = (index: number) => axisWidth + band * index + band / 2
-  const labelEvery = Math.max(1, Math.ceil(data.length / Math.max(1, Math.floor(plotWidth / 30))))
+  // Room for the longest label plus a gap, so "16.11." and "23.11." never touch.
+  const labelSlot = Math.max(30, Math.max(0, ...data.map((datum) => datum.label.length)) * 6.2 + 12)
+  const labelEvery = Math.max(1, Math.ceil(data.length / Math.max(1, Math.floor(plotWidth / labelSlot))))
 
   const linePath = line
     ? line.values

@@ -198,7 +198,12 @@ Anforderungen:
 - **Schnell notieren**: legt eine Aufgabe an, mit dem Stern zusätzlich in die Top 3.
 - **Fokus-Karte**: Fokuszeit des Tages, laufender Timer, Schnellstart (25, 50, Stoppuhr) und „Fokus bis Blockende“.
 - **Tagesrückblick**: Stimmung in fünf Stufen und eine Notiz zum Tag.
-- Auf dem PC zwei Spalten. Links stehen Jetzt, Top 3 mit Fokus und der Tagesplan, rechts die übrigen Karten. Auf dem iPhone eine Spalte in fester Reihenfolge.
+- Auf dem PC zwei Spalten. Links stehen Jetzt, Top 3 mit Fokus und der Tagesplan, rechts die übrigen Karten.
+- Auf dem iPhone Tabs statt einer langen Liste:
+  - Heute: Übersicht (Jetzt, Gewohnheiten, Top 3), Plan (Fristen, Tagesplan), Aufgaben (Schnell notieren, Aufgaben), Bilanz (Ringe, Fokus, Rückblick)
+  - Fokus: Timer, Verlauf, Bildschirmzeit
+  - Statistik: Woche, 30 Tage, Gewohnheiten
+- Die Tab-Leiste bleibt beim Scrollen oben stehen. Die App startet in der Übersicht.
 - Ziele für Fokus pro Tag (Standard 2 Std.) und Bildschirmzeit (Standard höchstens 2 Std.) sind einstellbar.
 
 ### Erinnerungen

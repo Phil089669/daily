@@ -20,7 +20,6 @@ type Props = {
   timeZone: string
 }
 
-const size = 15.5
 const radius = 46
 
 /** The big timer: choose length, project and what you work on, then start; while it runs, a ring counts down. */
@@ -55,8 +54,8 @@ export function FocusTimer({ running, open, projects, today, timeZone }: Props) 
   const endsAt = running && running.plannedMinutes !== null ? naturalEnd(running).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone }) : null
 
   return (
-    <section aria-label="Fokus-Timer" className="card flex flex-col items-center rounded-3xl px-5 pt-6 pb-5 lg:px-8 lg:pt-8">
-      <div className="relative" style={{ width: `${size}rem`, height: `${size}rem` }}>
+    <section aria-label="Fokus-Timer" className="card flex flex-col items-center rounded-3xl px-5 pt-5 pb-5 sm:pt-6 lg:px-8 lg:pt-8">
+      <div className="relative size-[12.5rem] sm:size-[15.5rem]">
         <svg viewBox="0 0 100 100" className="absolute inset-0 size-full -rotate-90" aria-hidden="true">
           <circle cx="50" cy="50" r={radius} fill="none" strokeWidth="5" stroke={color} strokeOpacity={0.18} />
           <circle
@@ -73,7 +72,7 @@ export function FocusTimer({ running, open, projects, today, timeZone }: Props) 
         </svg>
         <div className="absolute inset-0 grid place-content-center text-center">
           <p
-            className="text-[3.4rem] leading-none font-light tracking-tight tabular-nums"
+            className="text-[2.9rem] leading-none font-light tracking-tight tabular-nums sm:text-[3.4rem]"
             role="timer"
             aria-label={running ? (running.plannedMinutes === null ? 'Stoppuhr läuft' : `Noch ${clockSeconds(seconds)}`) : undefined}
           >
@@ -116,8 +115,8 @@ export function FocusTimer({ running, open, projects, today, timeZone }: Props) 
           </div>
         </>
       ) : (
-        <div className="mt-5 w-full max-w-md">
-          <div role="radiogroup" aria-label="Länge" className="flex flex-wrap justify-center gap-2">
+        <div className="mt-4 w-full max-w-md sm:mt-5">
+          <div role="radiogroup" aria-label="Länge" className="grid grid-cols-6 gap-1.5 sm:gap-2">
             {[...focusPresets, null].map((minutes) => {
               const selected = prefs.minutes === minutes
               return (
@@ -128,7 +127,7 @@ export function FocusTimer({ running, open, projects, today, timeZone }: Props) 
                   aria-checked={selected}
                   aria-label={minutes === null ? 'Stoppuhr' : `${minutes} Minuten`}
                   onClick={() => setPrefs({ minutes })}
-                  className={`pressable inline-flex h-10 min-w-12 items-center justify-center rounded-full px-3.5 text-small font-semibold ${
+                  className={`pressable inline-flex h-10 items-center justify-center rounded-full text-small font-semibold tabular-nums ${
                     selected ? 'bg-focus text-white' : 'bg-fill'
                   }`}
                 >
@@ -151,7 +150,12 @@ export function FocusTimer({ running, open, projects, today, timeZone }: Props) 
           />
 
           {projects.length > 0 && (
-            <div role="radiogroup" aria-label="Projekt" className="-mx-1 mt-3 flex flex-wrap justify-center gap-1.5">
+            // One swipeable row on phones instead of a block of wrapped chips; the edges fade to show there is more.
+            <div
+              role="radiogroup"
+              aria-label="Projekt"
+              className="no-scrollbar -mx-5 mt-3 flex gap-1.5 overflow-x-auto px-5 [mask-image:linear-gradient(to_right,transparent,black_1.25rem,black_calc(100%-1.25rem),transparent)] lg:mx-0 lg:flex-wrap lg:justify-center lg:overflow-visible lg:px-0 lg:[mask-image:none]"
+            >
               {[null, ...projects].map((candidate) => {
                 const id = candidate?.id ?? null
                 const selected = projectId === id
@@ -162,7 +166,7 @@ export function FocusTimer({ running, open, projects, today, timeZone }: Props) 
                     role="radio"
                     aria-checked={selected}
                     onClick={() => setProjectId(id)}
-                    className={`pressable inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-small ${
+                    className={`pressable inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-small whitespace-nowrap ${
                       selected ? 'bg-fg text-paper' : 'bg-fill text-fg'
                     }`}
                   >

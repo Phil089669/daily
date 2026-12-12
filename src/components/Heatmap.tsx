@@ -29,7 +29,20 @@ export function Heatmap({ cells, label }: Props) {
 
   useLayoutEffect(() => {
     const element = scroller.current
-    if (element) element.scrollLeft = element.scrollWidth
+    if (!element) return
+    const toToday = () => {
+      element.scrollLeft = element.scrollWidth
+    }
+    toToday()
+    // In a hidden tab the grid has no width yet; jump to today once the tab shows.
+    let hidden = element.clientWidth === 0
+    const observer = new ResizeObserver(() => {
+      const nowHidden = element.clientWidth === 0
+      if (hidden && !nowHidden) toToday()
+      hidden = nowHidden
+    })
+    observer.observe(element)
+    return () => observer.disconnect()
   }, [cells.length])
 
   const weeks = Math.ceil(cells.length / 7)

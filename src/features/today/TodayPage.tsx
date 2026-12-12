@@ -1,8 +1,9 @@
 import { CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useSession } from '../../app/sessionContext.ts'
 import { PageHeader } from '../../components/PageHeader.tsx'
+import { PaneTabs } from '../../components/PaneTabs.tsx'
 import { groupedRow, iconButton, primaryButton, quietButton, rowSeparator, widgetAction } from '../../components/styles.ts'
 import { useUndo } from '../../components/undoContext.ts'
 import { Widget } from '../../components/Widget.tsx'
@@ -17,6 +18,7 @@ import { itemsForDay, type DayItem } from '../../domain/habits.ts'
 import { buildDayPlan, isProjectActive, nowAndNext, nowOnTimeline, upcoming, type PlanItem } from '../../domain/plan.ts'
 import { streak } from '../../domain/streaks.ts'
 import { useNow } from '../../hooks/useNow.ts'
+import { usePane } from '../../hooks/usePane.ts'
 import { useToday } from '../../hooks/useToday.ts'
 import { describeProgress, describeStreak } from '../habits/describe.ts'
 import { BlockDaySheet } from './BlockDaySheet.tsx'
@@ -102,7 +104,16 @@ function DaySwitcher({ day, today, goTo }: { day: DayKey; today: DayKey; goTo: (
   )
 }
 
-type DayViewProps = { data: HabitData; plan: PlanData; days: DayData; day: DayKey; today: DayKey; goTo: (day: DayKey) => void }
+type TodayPane = 'overview' | 'plan' | 'tasks' | 'summary'
+
+const todayPanes: { value: TodayPane; label: string }[] = [
+  { value: 'overview', label: 'Übersicht' },
+  { value: 'plan', label: 'Plan' },
+  { value: 'tasks', label: 'Aufgaben' },
+  { value: 'summary', label: 'Bilanz' },
+]
+
+type DayViewProps ={ data: HabitData; plan: PlanData; days: DayData; day: DayKey; today: DayKey; goTo: (day: DayKey) => void }
 
 function DayView({ data, plan, days, day, today, goTo }: DayViewProps) {
   const session = useSession()
@@ -154,6 +165,10 @@ function DayView({ data, plan, days, day, today, goTo }: DayViewProps) {
   const showGroupNames = groups.some((group) => group.name !== null)
   const doneCount = items.filter((item) => item.done).length
   const isToday = day === today
+  // Past days have no task list, so no tab for it.
+  const panes = isToday ? todayPanes : todayPanes.filter((candidate) => candidate.value !== 'tasks')
+  const [pane, setPane] = usePane('today', panes.map((candidate) => candidate.value))
+  const board = useRef<HTMLDivElement>(null)
   const entry = days.entries.get(day)
   const focusPerDay = minutesByDay(days.sessions, now)
 
@@ -251,8 +266,10 @@ function DayView({ data, plan, days, day, today, goTo }: DayViewProps) {
     </Widget>
   )
 
-  // Phones show one column in this order; wide screens split it into the day (left) and the lists (right).
-  const slot = (order: string, content: ReactNode) => <div className={`${order} lg:order-none`}>{content}</div>
+  // Narrow screens show one tab at a time, each card in its tab's order; wide screens split the day (left) from the lists (right).
+  const slot = (order: string, of: TodayPane, content: ReactNode) => (
+    <div className={`${order} lg:order-none ${of === pane ? '' : 'max-lg:hidden'}`}>{content}</div>
+  )
 
   return (
     <>
@@ -261,6 +278,7 @@ function DayView({ data, plan, days, day, today, goTo }: DayViewProps) {
         eyebrow={formatDay(day, { weekday: 'long', day: 'numeric', month: 'long' })}
         subtitle={summary ? <p className="mt-1 text-body text-muted">{summary}</p> : undefined}
         accessory={<DaySwitcher day={day} today={today} goTo={goTo} />}
+        tabsBelow
         action={
           <Link to="/planen" aria-label="Planen" className={`${iconButton} md:hidden`}>
             <CalendarDays size={22} />
@@ -277,11 +295,14 @@ function DayView({ data, plan, days, day, today, goTo }: DayViewProps) {
         </div>
       )}
 
-      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1.55fr)_minmax(21rem,1fr)] lg:items-start lg:gap-6">
+      <PaneTabs name="today-pane" legend="Ansicht" panes={panes} value={pane} onChange={setPane} content={board} />
+
+      <div ref={board} className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1.55fr)_minmax(21rem,1fr)] lg:items-start lg:gap-6">
         <div className="contents lg:flex lg:flex-col lg:gap-6">
           {isToday &&
             slot(
-              'order-3',
+              'order-1',
+              'overview',
               <NowCard
                 items={planItems}
                 offset={position.offset}
@@ -293,14 +314,17 @@ function DayView({ data, plan, days, day, today, goTo }: DayViewProps) {
                 projects={projects}
               />,
             )}
-          <div className="contents sm:grid sm:grid-cols-2 sm:items-start sm:gap-4 lg:order-none lg:gap-6">
+          {/* Side by side only where each half still has room for a task title. */}
+          <div className="contents 2xl:grid 2xl:grid-cols-2 2xl:items-start 2xl:gap-6">
             {slot(
-              'order-5',
+              'order-3',
+              'overview',
               <TopThree day={day} entry={entry} tasks={taskMap} choices={openTaskList} projects={projects} onUndoable={showUndo} />,
             )}
             {isToday &&
               slot(
-                'order-7',
+                'order-9',
+                'summary',
                 <FocusWidget
                   open={days.open}
                   todayMinutes={focusPerDay.get(today) ?? 0}
@@ -315,21 +339,23 @@ function DayView({ data, plan, days, day, today, goTo }: DayViewProps) {
               )}
           </div>
           {slot(
-            'order-8',
+            'order-5',
+            'plan',
             <DayTimeline items={planItems} dayStartMinutes={dayStartMinutes} nowOffset={nowOffset} projects={projects} onSelect={selectPlanItem} />,
           )}
         </div>
 
         <div className="contents lg:flex lg:flex-col lg:gap-6">
-          {isToday && slot('order-1', <QuickCapture day={day} entry={entry} onUndoable={showUndo} />)}
+          {isToday && slot('order-6', 'tasks', <QuickCapture day={day} entry={entry} onUndoable={showUndo} />)}
           {slot(
-            'order-2',
+            'order-8',
+            'summary',
             <DayRings score={score} week={week} focusGoalMinutes={focusGoalMinutes} today={today} day={day} onSelectDay={goTo} />,
           )}
-          {slot('order-4', habits)}
-          {isToday && slot('order-6', <Upcoming entries={upcoming(activeAppointments, today)} projects={projects} />)}
-          {isToday && slot('order-9', <TaskList tasks={visibleTasks} projects={projects} onUndoable={showUndo} />)}
-          {slot('order-10', <Review day={day} entry={entry} isToday={isToday} onUndoable={showUndo} />)}
+          {slot('order-2', 'overview', habits)}
+          {isToday && slot('order-4', 'plan', <Upcoming entries={upcoming(activeAppointments, today)} projects={projects} />)}
+          {isToday && slot('order-7', 'tasks', <TaskList tasks={visibleTasks} projects={projects} onUndoable={showUndo} />)}
+          {slot('order-10', 'summary', <Review day={day} entry={entry} isToday={isToday} onUndoable={showUndo} />)}
         </div>
       </div>
 

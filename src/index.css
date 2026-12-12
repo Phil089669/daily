@@ -278,6 +278,14 @@
   }
 }
 
+/* Rows that scroll sideways by swiping, without a scroll bar under them. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* A card: lifted by a hairline edge, which matters on the black dark-mode background. */
 @utility card {
   background: var(--sheet);
