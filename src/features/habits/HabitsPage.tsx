@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUp, Plus } from 'lucide-react'
 import { Link } from 'react-router'
 import { PageHeader } from '../../components/PageHeader.tsx'
-import { iconButton, primaryButton, quietButton } from '../../components/styles.ts'
+import { groupedList, groupedRow, groupHeader, iconButton, primaryButton, quietButton, rowSeparator } from '../../components/styles.ts'
 import { reorder } from '../../data/actions.ts'
 import type { HabitRecord } from '../../data/db.ts'
 import { useHabitData, type HabitData } from '../../data/hooks.ts'
@@ -27,7 +27,7 @@ function groupHabits(data: HabitData): Group[] {
 
 function HabitLink({ habit }: { habit: HabitRecord }) {
   return (
-    <Link to={`/gewohnheiten/${habit.id}`} className="min-h-16 min-w-0 flex-1 py-3">
+    <Link to={`/gewohnheiten/${habit.id}`} className="min-w-0 flex-1">
       <span className="block">{habit.name}</span>
       <span className="block text-small text-muted">{describeSchedule(habit.schedules[habit.schedules.length - 1])}</span>
     </Link>
@@ -57,14 +57,15 @@ export function HabitsPage() {
 
       {groups.map((group) => (
         <section key={group.id} aria-label={group.name ?? 'Ohne Kategorie'} className="mb-6">
-          {showGroupNames && <h2 className="text-small font-semibold text-muted">{group.name ?? 'Sonstiges'}</h2>}
-          <ul>
+          {showGroupNames && <h2 className={groupHeader}>{group.name ?? 'Sonstiges'}</h2>}
+          <ul className={groupedList}>
             {group.habits.map((habit, index) => (
-              <li key={habit.id} className="flex items-center border-b border-rule/70 last:border-b-0">
+              <li key={habit.id} className={groupedRow}>
+                <div className={rowSeparator}>
                 <HabitLink habit={habit} />
                 <button
                   type="button"
-                  className={iconButton}
+                  className={`${iconButton} -my-2`}
                   aria-label={`${habit.name} nach oben`}
                   disabled={index === 0}
                   onClick={() => move(group, index, -1)}
@@ -73,13 +74,14 @@ export function HabitsPage() {
                 </button>
                 <button
                   type="button"
-                  className={`${iconButton} -mr-3`}
+                  className={`${iconButton} -my-2 -mr-2`}
                   aria-label={`${habit.name} nach unten`}
                   disabled={index === group.habits.length - 1}
                   onClick={() => move(group, index, 1)}
                 >
                   <ArrowDown size={20} />
                 </button>
+                </div>
               </li>
             ))}
           </ul>
@@ -88,18 +90,20 @@ export function HabitsPage() {
 
       {data.archived.length > 0 && (
         <section aria-label="Archiv" className="mb-6">
-          <h2 className="text-small font-semibold text-muted">Archiv</h2>
-          <ul>
+          <h2 className={groupHeader}>Archiv</h2>
+          <ul className={groupedList}>
             {data.archived.map((habit) => (
-              <li key={habit.id} className="flex border-b border-rule/70 last:border-b-0">
-                <HabitLink habit={habit} />
+              <li key={habit.id} className={groupedRow}>
+                <div className={rowSeparator}>
+                  <HabitLink habit={habit} />
+                </div>
               </li>
             ))}
           </ul>
         </section>
       )}
 
-      <Link to="/kategorien" className={`${quietButton} -ml-3`}>
+      <Link to="/kategorien" className={`${quietButton} -ml-2`}>
         Kategorien bearbeiten
       </Link>
     </>

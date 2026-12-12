@@ -75,11 +75,11 @@ export function LoginPage({ notice }: { notice?: string }) {
   }
 
   return (
-    <main className="grid-paper min-h-dvh px-6 pt-[calc(env(safe-area-inset-top)+4rem)] pb-12">
-      <div className="max-w-sm">
-        <h1 className="text-display font-bold tracking-tight">Daily</h1>
+    <main className="min-h-dvh px-4 pt-[calc(env(safe-area-inset-top)+4.5rem)] pb-12">
+      <div className="mx-auto max-w-sm">
+        <h1 className="px-1 text-display font-bold">Daily</h1>
         <form onSubmit={submit} className="mt-8">
-          <p className="mb-6 text-muted">{intro[mode]}</p>
+          <p className="mb-6 px-1 text-muted">{intro[mode]}</p>
           <label htmlFor="email" className={fieldLabel}>
             E-Mail-Adresse
           </label>
@@ -114,7 +114,7 @@ export function LoginPage({ notice }: { notice?: string }) {
             </>
           )}
           {message && (
-            <p className="mt-3 text-small" aria-live="polite">
+            <p className="mt-3 px-1 text-small" aria-live="polite">
               {message}
             </p>
           )}
@@ -122,7 +122,7 @@ export function LoginPage({ notice }: { notice?: string }) {
             {submitLabel[mode]}
           </button>
         </form>
-        <div className="mt-2 flex flex-wrap gap-x-2">
+        <div className="mt-3 flex flex-wrap justify-center gap-x-2">
           {mode === 'signIn' ? (
             <button type="button" className={quietButton} onClick={() => switchTo('reset')}>
               Passwort vergessen?

@@ -4,7 +4,7 @@ import { PageHeader } from '../../components/PageHeader.tsx'
 import { Segmented } from '../../components/Segmented.tsx'
 import { Sheet } from '../../components/Sheet.tsx'
 import { Stepper } from '../../components/Stepper.tsx'
-import { fieldLabel, primaryButton, quietButton, secondaryButton, textInput } from '../../components/styles.ts'
+import { dangerButton, fieldLabel, primaryButton, quietButton, secondaryButton, textInput } from '../../components/styles.ts'
 import {
   archiveHabit,
   createCategory,
@@ -33,7 +33,7 @@ export function HabitFormPage() {
     return (
       <>
         <PageHeader title="Gewohnheit" back="/gewohnheiten" />
-        <p className="text-muted">Diese Gewohnheit gibt es nicht mehr.</p>
+        <p className="px-1 text-muted">Diese Gewohnheit gibt es nicht mehr.</p>
       </>
     )
   }
@@ -166,7 +166,7 @@ function HabitForm({ habit, data, today }: { habit: HabitRecord | undefined; dat
                         type="button"
                         aria-pressed={selected}
                         onClick={() => setDays(selected ? days.filter((day) => day !== index) : [...days, index])}
-                        className={`h-11 rounded-lg border text-small font-semibold ${selected ? 'border-fg bg-fg text-paper' : 'border-rule text-muted'}`}
+                        className={`pressable h-11 rounded-full text-small font-semibold ${selected ? 'bg-accent text-white' : 'bg-fill text-fg'}`}
                       >
                         {label}
                       </button>
@@ -239,7 +239,7 @@ function HabitForm({ habit, data, today }: { habit: HabitRecord | undefined; dat
             </button>
           )}
           {habit && (
-            <button type="button" className={quietButton} onClick={() => setConfirmDelete(true)}>
+            <button type="button" className={`${quietButton} text-redpen`} onClick={() => setConfirmDelete(true)}>
               Löschen
             </button>
           )}
@@ -255,7 +255,7 @@ function HabitForm({ habit, data, today }: { habit: HabitRecord | undefined; dat
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              className={primaryButton}
+              className={dangerButton}
               onClick={async () => {
                 await deleteHabit(store, habit)
                 setConfirmDelete(false)

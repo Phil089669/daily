@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, useSyncExternalStore } from 'react'
 import { signOut } from '../../app/sessionContext.ts'
 import { Sheet } from '../../components/Sheet.tsx'
-import { primaryButton, quietButton, secondaryButton, sectionTitle } from '../../components/styles.ts'
+import { dangerButton, quietButton, secondaryButton, sectionTitle } from '../../components/styles.ts'
 import { NewPasswordForm } from '../auth/NewPasswordForm.tsx'
 import { db } from '../../data/instance.ts'
 import type { SyncService, SyncStatus } from '../../data/syncService.ts'
@@ -41,11 +41,11 @@ export function AccountSection({ email, sync }: { email: string | null; sync: Sy
       <h2 id="account" className={sectionTitle}>
         Konto
       </h2>
-      {email && <p className="text-small text-muted">Angemeldet als {email}</p>}
-      <p className="mt-2 text-small" aria-live="polite">
+      {email && <p className="px-1 text-small text-muted">Angemeldet als {email}</p>}
+      <p className="mt-2 px-1 text-small" aria-live="polite">
         {statusText(status, pending)}
       </p>
-      {passwordChanged && <p className="mt-2 text-small">Das neue Passwort ist gespeichert.</p>}
+      {passwordChanged && <p className="mt-2 px-1 text-small">Das neue Passwort ist gespeichert.</p>}
       <div className="mt-4 flex flex-wrap gap-2">
         <button type="button" className={secondaryButton} disabled={status.state === 'syncing'} onClick={() => void sync.run()}>
           Jetzt synchronisieren
@@ -53,7 +53,7 @@ export function AccountSection({ email, sync }: { email: string | null; sync: Sy
         <button type="button" className={quietButton} onClick={() => setChangingPassword(true)}>
           Passwort ändern
         </button>
-        <button type="button" className={quietButton} onClick={() => setConfirm(true)}>
+        <button type="button" className={`${quietButton} text-redpen`} onClick={() => setConfirm(true)}>
           Abmelden
         </button>
       </div>
@@ -74,7 +74,7 @@ export function AccountSection({ email, sync }: { email: string | null; sync: Sy
         <p className="mb-2 text-muted">Die Daten auf diesem Gerät werden gelöscht. In deinem Konto bleiben sie erhalten.</p>
         {pending > 0 && <p className="mb-2">{changes(pending)} sind noch nicht hochgeladen und gehen dabei verloren.</p>}
         <div className="mt-5 flex flex-wrap gap-2">
-          <button type="button" className={primaryButton} onClick={() => void signOut()}>
+          <button type="button" className={dangerButton} onClick={() => void signOut()}>
             Abmelden
           </button>
           <button type="button" className={secondaryButton} onClick={() => setConfirm(false)}>

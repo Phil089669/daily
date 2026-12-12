@@ -7,9 +7,9 @@ export function SetPasswordPage({ email }: { email: string | null }) {
   const [done, setDone] = useState(false)
 
   return (
-    <main className="grid-paper min-h-dvh px-6 pt-[calc(env(safe-area-inset-top)+4rem)] pb-12">
-      <div className="max-w-sm">
-        <h1 className="text-display font-bold tracking-tight">Daily</h1>
+    <main className="min-h-dvh px-4 pt-[calc(env(safe-area-inset-top)+4.5rem)] pb-12">
+      <div className="mx-auto max-w-sm">
+        <h1 className="px-1 text-display font-bold">Daily</h1>
         {done ? (
           <div className="mt-8">
             <p>Dein neues Passwort ist gespeichert.</p>

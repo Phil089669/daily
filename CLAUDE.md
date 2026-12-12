@@ -19,11 +19,13 @@
 - Datenbank-Tests laufen in PGlite (`supabase/tests`).
 - Anmeldung per E-Mail und Passwort. Links aus Supabase-Mails (Passwort-Reset) liest `src/data/authCallback.ts`, bevor der Hash-Router die URL sieht; `detectSessionInUrl` bleibt deshalb aus.
 
-## Design „Karopapier bei Nacht“
+## Design im Apple-Stil
 
-- Tokens in `src/index.css`: `paper`, `sheet`, `rule`, `fg`, `muted`, `ink`, `redpen`.
-- `ink` bedeutet nur „erledigt / eigene Markierung“, `redpen` nur Korrekturen im Training.
-- Schrift Atkinson Hyperlegible Next, Ziffern tabellarisch.
+- Tokens in `src/index.css` nach Apples Systemfarben: `paper` (Hintergrund), `sheet` (Karten), `raised`/`modal` (Sheets), `fill` (Felder), `rule` (Trennlinien), `fg`, `muted`, `accent` (Bedienelemente), `ink` (nur „erledigt“), `redpen` (Korrekturen, Löschen).
+- Systemschrift; Größen in `rem` mit 1rem = Fließtext, auf Apple-Geräten folgt die Wurzelgröße der iPhone-Textgröße.
+- Listen als „inset grouped“ (`groupedList`, `groupedRow`, `rowSeparator` in `components/styles.ts`).
+- Bewegung mit Federn aus `src/lib/spring.ts` (Dämpfung + Response wie bei Apple); Gesten folgen dem Finger 1:1, übergeben ihre Geschwindigkeit und lassen sich unterbrechen. Feedback beim Berühren (`pressable`, `row-press`).
+- „Bewegung reduzieren“, „Transparenz reduzieren“ und „Mehr Kontrast“ werden beachtet.
 
 ## Geheimnisse
 

@@ -71,7 +71,7 @@ export function BackupSection({ settings }: { settings: Settings }) {
       <h2 id="backup" className={sectionTitle}>
         Backup
       </h2>
-      <p className="text-small text-muted">
+      <p className="px-1 text-small text-muted">
         {settings.lastBackupAt ? `Letztes Backup: ${formatDate(settings.lastBackupAt)}` : 'Noch kein Backup.'}
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
@@ -84,7 +84,7 @@ export function BackupSection({ settings }: { settings: Settings }) {
         <input ref={fileInput} type="file" accept="application/json,.json" className="hidden" onChange={(event) => void chooseFile(event)} />
       </div>
       {message && (
-        <p className="mt-3 text-small" role="status">
+        <p className="mt-3 px-1 text-small" role="status">
           {message}
         </p>
       )}

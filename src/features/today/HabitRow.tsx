@@ -1,4 +1,5 @@
 import { Ellipsis } from 'lucide-react'
+import { groupedRow, rowSeparator } from '../../components/styles.ts'
 import { TickBox } from '../../components/TickBox.tsx'
 import type { DayItem } from '../../domain/habits.ts'
 
@@ -15,27 +16,25 @@ export function HabitRow({ item, detail, justTicked, onTap, onMore }: Props) {
   const { habit, schedule, state, done } = item
   const isCounter = schedule.target > 1
   return (
-    <li className="flex items-center border-b border-rule/70 last:border-b-0">
+    <li className={groupedRow}>
       <button
         type="button"
         onClick={onTap}
         aria-pressed={isCounter ? undefined : done}
-        className="flex min-h-16 min-w-0 flex-1 items-center gap-4 py-3 text-left"
+        aria-label={detail ? `${habit.name}, ${detail}` : habit.name}
+        className="-my-px flex min-h-13 items-center self-stretch"
       >
-        <TickBox done={done} skipped={state.skipped} count={isCounter ? state.count : null} animate={justTicked} />
-        <span className="min-w-0">
-          <span className={`block ${done ? 'text-muted' : ''}`}>{habit.name}</span>
+        <TickBox done={done} skipped={state.skipped} count={isCounter ? state.count : null} target={schedule.target} animate={justTicked} />
+      </button>
+      <div className={rowSeparator}>
+        <button type="button" onClick={onTap} className="min-w-0 flex-1 text-left" tabIndex={-1} aria-hidden="true">
+          <span className={`block transition-colors duration-200 ${done ? 'text-muted' : ''}`}>{habit.name}</span>
           {detail && <span className="block text-small text-muted">{detail}</span>}
-        </span>
-      </button>
-      <button
-        type="button"
-        onClick={onMore}
-        aria-label={`Mehr zu ${habit.name}`}
-        className="-mr-3 grid size-12 shrink-0 place-items-center rounded-lg text-muted hover:text-fg"
-      >
-        <Ellipsis size={20} />
-      </button>
+        </button>
+        <button type="button" onClick={onMore} aria-label={`Mehr zu ${habit.name}`} className="pressable -my-2 -mr-2 grid size-11 shrink-0 place-items-center rounded-full text-muted">
+          <Ellipsis size={20} />
+        </button>
+      </div>
     </li>
   )
 }

@@ -29,17 +29,17 @@ export function UndoProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         role="status"
-        className="pointer-events-none fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+5rem)] z-20 mx-auto max-w-md md:bottom-6"
+        className="pointer-events-none fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+4.25rem)] z-20 mx-auto max-w-md md:bottom-6"
       >
         {visible && (
           <div
             key={entry.id}
-            className="undo-bar pointer-events-auto flex items-center justify-between gap-3 rounded-xl bg-fg py-1 pr-1 pl-4 text-paper"
+            className="material toast-in pointer-events-auto flex items-center justify-between gap-3 rounded-2xl border-[0.5px] border-rule py-1 pr-1 pl-4 shadow-[0_0.5rem_2rem_rgb(0_0_0/0.25)]"
           >
             <span className="truncate text-small">{entry.message}</span>
             <button
               type="button"
-              className="h-11 shrink-0 rounded-lg px-3 font-semibold"
+              className="pressable h-11 shrink-0 rounded-xl px-3 font-semibold text-accent"
               onClick={() => {
                 setEntry(null)
                 void entry.undo()

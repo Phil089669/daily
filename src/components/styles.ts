@@ -1,20 +1,37 @@
-// Shared class names, so buttons and fields look the same everywhere.
+// Shared class names, so buttons, fields and lists look the same everywhere.
 
 export const primaryButton =
-  'inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-fg px-5 font-semibold text-paper disabled:opacity-40'
+  'pressable inline-flex h-12.5 items-center justify-center gap-2 rounded-xl bg-accent px-5 font-semibold text-white disabled:opacity-40'
 
 export const secondaryButton =
-  'inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-rule bg-paper px-5 font-semibold text-fg hover:bg-sheet disabled:opacity-40'
+  'pressable inline-flex h-12.5 items-center justify-center gap-2 rounded-xl bg-fill px-5 font-semibold text-accent disabled:opacity-40'
 
+/** Destructive actions, e.g. delete. */
+export const dangerButton =
+  'pressable inline-flex h-12.5 items-center justify-center gap-2 rounded-xl bg-fill px-5 font-semibold text-redpen disabled:opacity-40'
+
+/** A plain, tinted text button, like links in iOS. */
 export const quietButton =
-  'inline-flex h-12 items-center gap-2 rounded-lg px-3 font-semibold text-muted hover:text-fg disabled:opacity-40'
+  'pressable inline-flex h-11 items-center gap-2 rounded-lg px-3 text-accent disabled:opacity-40'
 
-export const iconButton = 'grid size-12 shrink-0 place-items-center rounded-lg text-muted hover:text-fg disabled:opacity-30'
+export const iconButton =
+  'pressable grid size-11 shrink-0 place-items-center rounded-full text-accent disabled:opacity-30'
 
 /** Without a width, so each use can set its own. */
 export const textInput =
-  'h-12 rounded-lg border border-rule bg-paper px-3 text-body text-fg placeholder:text-muted/70 focus-visible:border-fg'
+  'h-11 rounded-xl bg-fill px-3 text-body text-fg placeholder:text-muted focus-visible:outline-2 focus-visible:outline-accent'
 
-export const fieldLabel = 'mb-2 block text-small font-semibold'
+export const fieldLabel = 'mb-1.5 block px-1 text-small text-muted'
 
-export const sectionTitle = 'mb-3 text-title font-semibold'
+export const sectionTitle = 'mb-2 px-1 text-title font-semibold'
+
+/** An inset grouped list: rounded card, rows separated by hairlines that leave the left inset free. */
+export const groupedList = 'overflow-hidden rounded-xl bg-sheet'
+
+/** One row of a grouped list. Put `rowSeparator` on its content so the hairline starts after the icon. */
+export const groupedRow = 'group/row row-press flex min-h-11 items-center gap-3 pl-4'
+
+export const rowSeparator = 'flex min-h-11 min-w-0 flex-1 items-center gap-3 border-b-[0.5px] border-rule py-2.5 pr-4 group-last/row:border-b-0'
+
+/** Small grey heading above a grouped list. */
+export const groupHeader = 'mb-1.5 px-4 text-small text-muted'

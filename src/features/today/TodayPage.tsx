@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useSession } from '../../app/sessionContext.ts'
 import { PageHeader } from '../../components/PageHeader.tsx'
-import { primaryButton, quietButton } from '../../components/styles.ts'
+import { groupedList, groupHeader, iconButton, primaryButton, quietButton } from '../../components/styles.ts'
 import { useUndo } from '../../components/undoContext.ts'
 import { tap } from '../../data/actions.ts'
 import { useHabitData, type HabitData } from '../../data/hooks.ts'
@@ -85,21 +85,14 @@ function DayView({ data, day, today, goTo }: { data: HabitData; day: DayKey; tod
   return (
     <>
       <PageHeader
-        hero
         title={formatDay(day, { weekday: 'long' })}
         subtitle={
-          <div className="mt-1 flex items-center gap-1">
-            <p className="mr-1 text-title text-muted">{formatDay(day, { day: 'numeric', month: 'long' })}</p>
-            <button type="button" onClick={() => goTo(addDays(day, -1))} aria-label="Vorheriger Tag" className="grid size-10 place-items-center rounded-lg text-muted hover:text-fg">
+          <div className="-my-1 flex items-center">
+            <p className="mr-1 text-body text-muted">{formatDay(day, { day: 'numeric', month: 'long' })}</p>
+            <button type="button" onClick={() => goTo(addDays(day, -1))} aria-label="Vorheriger Tag" className={iconButton}>
               <ChevronLeft size={22} />
             </button>
-            <button
-              type="button"
-              onClick={() => goTo(addDays(day, 1))}
-              disabled={isToday}
-              aria-label="Nächster Tag"
-              className="grid size-10 place-items-center rounded-lg text-muted hover:text-fg disabled:invisible"
-            >
+            <button type="button" onClick={() => goTo(addDays(day, 1))} disabled={isToday} aria-label="Nächster Tag" className={`${iconButton} disabled:invisible`}>
               <ChevronRight size={22} />
             </button>
           </div>
@@ -107,22 +100,22 @@ function DayView({ data, day, today, goTo }: { data: HabitData; day: DayKey; tod
       />
 
       {!isToday && (
-        <div className="mb-6 flex items-center justify-between gap-3 rounded-xl border border-rule bg-sheet py-2 pr-2 pl-4">
+        <div className="fade-in mb-6 flex items-center justify-between gap-3 rounded-xl bg-sheet py-1.5 pr-1.5 pl-4">
           <p className="text-small">Du trägst für {formatDay(day, { weekday: 'long', day: 'numeric', month: 'long' })} nach.</p>
-          <button type="button" onClick={() => goTo(today)} className="h-10 shrink-0 rounded-lg px-3 text-small font-semibold">
+          <button type="button" onClick={() => goTo(today)} className={`${quietButton} shrink-0 font-semibold`}>
             Zu heute
           </button>
         </div>
       )}
 
       {items.length > 0 && (
-        <p className="mb-2 text-small text-muted">{doneCount === items.length ? 'Alles erledigt.' : `${doneCount} von ${items.length} erledigt`}</p>
+        <p className="mb-4 px-1 text-small text-muted">{doneCount === items.length ? 'Alles erledigt.' : `${doneCount} von ${items.length} erledigt`}</p>
       )}
 
       {groups.map((group) => (
-        <section key={group.id} aria-label={group.name ?? 'Ohne Kategorie'} className="mb-4">
-          {showGroupNames && <h2 className="mt-4 text-small font-semibold text-muted">{group.name ?? 'Sonstiges'}</h2>}
-          <ul>
+        <section key={group.id} aria-label={group.name ?? 'Ohne Kategorie'} className="mb-6">
+          {showGroupNames && <h2 className={groupHeader}>{group.name ?? 'Sonstiges'}</h2>}
+          <ul className={groupedList}>
             {group.items.map((item) => (
               <HabitRow
                 key={item.habit.id}
@@ -139,20 +132,20 @@ function DayView({ data, day, today, goTo }: { data: HabitData; day: DayKey; tod
         </section>
       ))}
 
-      {stillLoading && <p className="text-muted">Deine Daten werden geladen …</p>}
+      {stillLoading && <p className="px-1 text-muted">Deine Daten werden geladen …</p>}
       {!stillLoading && data.habits.length === 0 && (
         <div>
-          <p className="mb-4 text-muted">Noch keine Gewohnheiten.</p>
+          <p className="mb-4 px-1 text-muted">Noch keine Gewohnheiten.</p>
           <Link to="/gewohnheiten/neu" className={primaryButton}>
             <Plus size={20} />
             Gewohnheit anlegen
           </Link>
         </div>
       )}
-      {data.habits.length > 0 && items.length === 0 && <p className="text-muted">Für diesen Tag ist nichts geplant.</p>}
+      {data.habits.length > 0 && items.length === 0 && <p className="px-1 text-muted">Für diesen Tag ist nichts geplant.</p>}
 
       {data.habits.length > 0 && (
-        <Link to="/gewohnheiten" className={`${quietButton} -ml-3 mt-4`}>
+        <Link to="/gewohnheiten" className={`${quietButton} -ml-2`}>
           Gewohnheiten bearbeiten
         </Link>
       )}

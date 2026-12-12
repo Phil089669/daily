@@ -1,50 +1,78 @@
 import { ChevronLeft, Settings } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useGoBack } from '../hooks/useGoBack.ts'
 
 type Props = {
   title: string
   subtitle?: ReactNode
-  /** Large type, used for the day on Heute. */
-  hero?: boolean
   /** Shows a back button; the path is used when there is no history to go back to. */
   back?: string
   showSettingsLink?: boolean
+  /** Extra control on the right of the navigation bar, e.g. "Bearbeiten". */
+  action?: ReactNode
 }
 
-export function PageHeader({ title, subtitle, hero = false, back, showSettingsLink = !back }: Props) {
+/**
+ * iOS navigation: a large title that scrolls away, and a slim bar that stays. The bar turns into a
+ * translucent material with the small title only once the large title is gone, so the page starts calm.
+ */
+export function PageHeader({ title, subtitle, back, showSettingsLink = !back, action }: Props) {
+  const bar = useRef<HTMLDivElement>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const [compact, setCompact] = useState(false)
+
+  useEffect(() => {
+    const element = heading.current
+    const barElement = bar.current
+    if (!element || !barElement) return
+    const observer = new IntersectionObserver(([entry]) => setCompact(!entry.isIntersecting), {
+      rootMargin: `-${barElement.offsetHeight}px 0px 0px 0px`,
+    })
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+
   return (
-    <header className="mb-6">
-      {back && <BackButton fallback={back} />}
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className={hero ? 'text-display font-bold tracking-tight' : 'text-heading font-bold'}>{title}</h1>
-          {typeof subtitle === 'string' ? <p className="mt-1 text-title text-muted">{subtitle}</p> : subtitle}
-        </div>
-        {showSettingsLink && (
-          <Link
-            to="/einstellungen"
-            aria-label="Einstellungen"
-            className="-mt-1 -mr-3 grid size-12 shrink-0 place-items-center rounded-lg text-muted hover:text-fg md:hidden"
+    <>
+      <div ref={bar} className="sticky top-0 z-10 -mx-4 pt-[env(safe-area-inset-top)] md:-mx-12">
+        <div
+          aria-hidden="true"
+          className={`material absolute inset-0 border-b-[0.5px] border-rule transition-opacity duration-200 ${compact ? 'opacity-100' : 'opacity-0'}`}
+        />
+        <div className="relative flex h-11 items-center justify-between px-2 md:px-10">
+          <div className="min-w-0 flex-1">{back && <BackButton fallback={back} />}</div>
+          <p
+            aria-hidden="true"
+            className={`truncate px-2 text-body font-semibold transition-opacity duration-200 ${compact ? 'opacity-100' : 'opacity-0'}`}
           >
-            <Settings size={24} />
-          </Link>
-        )}
+            {title}
+          </p>
+          <div className="flex min-w-0 flex-1 justify-end">
+            {action}
+            {showSettingsLink && (
+              <Link to="/einstellungen" aria-label="Einstellungen" className="pressable grid size-11 place-items-center rounded-full text-accent md:hidden">
+                <Settings size={22} />
+              </Link>
+            )}
+          </div>
+        </div>
       </div>
-    </header>
+      <header className="mb-5 px-1 pt-1">
+        <h1 ref={heading} className="text-display font-bold">
+          {title}
+        </h1>
+        {typeof subtitle === 'string' ? <p className="mt-0.5 text-body text-muted">{subtitle}</p> : subtitle}
+      </header>
+    </>
   )
 }
 
 function BackButton({ fallback }: { fallback: string }) {
   const goBack = useGoBack(fallback)
   return (
-    <button
-      type="button"
-      onClick={goBack}
-      className="-ml-2 mb-2 inline-flex h-10 items-center gap-1 rounded-lg pr-3 text-small font-semibold text-muted hover:text-fg"
-    >
-      <ChevronLeft size={20} />
+    <button type="button" onClick={goBack} className="pressable inline-flex h-11 items-center gap-0.5 rounded-lg pr-2 text-body text-accent">
+      <ChevronLeft size={26} strokeWidth={2.4} className="-ml-1" />
       Zurück
     </button>
   )

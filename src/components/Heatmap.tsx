@@ -8,7 +8,7 @@ const step = size + gap
 const labelWidth = 26
 const labelHeight = 18
 
-const levelFill = ['fill-rule', 'fill-ink/30', 'fill-ink/55', 'fill-ink/80', 'fill-ink']
+const levelFill = ['fill-fill', 'fill-ink/30', 'fill-ink/55', 'fill-ink/80', 'fill-ink']
 
 function describe(cell: HeatCell): string {
   if (cell.skipped) return 'ausgesetzt'
@@ -57,7 +57,7 @@ export function Heatmap({ cells, label }: Props) {
           </text>
         ))}
       </svg>
-      <div ref={scroller} className="-mr-6 overflow-x-auto pr-6 pb-1 md:mr-0 md:pr-0">
+      <div ref={scroller} className="-mr-4 overflow-x-auto pr-4 pb-1">
         <svg width={width} height={height} role="img" aria-label={label} className="block text-[11px]">
           {months.map((month) => (
             <text key={month.x} x={month.x} y={11} className="fill-muted">
@@ -75,7 +75,7 @@ export function Heatmap({ cells, label }: Props) {
                   width={size}
                   height={size}
                   rx={2.5}
-                  className={cell.level === null ? 'fill-rule/40' : levelFill[cell.level]}
+                  className={cell.level === null ? 'fill-fill/40' : levelFill[cell.level]}
                 >
                   <title>{`${formatDay(cell.day, { weekday: 'short', day: 'numeric', month: 'short' })}: ${describe(cell)}`}</title>
                 </rect>
@@ -93,7 +93,7 @@ export function Heatmap({ cells, label }: Props) {
 
 export function HeatmapLegend() {
   const items = [
-    { label: 'verpasst', className: 'bg-rule' },
+    { label: 'verpasst', className: 'bg-fill' },
     { label: 'teilweise', className: 'bg-ink/55' },
     { label: 'erledigt', className: 'bg-ink' },
   ]

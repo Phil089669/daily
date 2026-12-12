@@ -27,8 +27,8 @@ export default defineConfig({
         start_url: base,
         scope: base,
         display: 'standalone',
-        background_color: '#12161f',
-        theme_color: '#12161f',
+        background_color: '#000000',
+        theme_color: '#000000',
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],

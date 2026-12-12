@@ -20,7 +20,7 @@ export function HabitStatsPage() {
     return (
       <>
         <PageHeader title="Statistik" back="/statistik" />
-        <p className="text-muted">Diese Gewohnheit gibt es nicht mehr.</p>
+        <p className="px-1 text-muted">Diese Gewohnheit gibt es nicht mehr.</p>
       </>
     )
   }
@@ -34,7 +34,7 @@ export function HabitStatsPage() {
     <>
       <PageHeader title={habit.name} subtitle={describeSchedule(current)} back="/statistik" />
 
-      <section aria-label="Streak" className="mb-10 flex flex-wrap items-end gap-x-8 gap-y-2">
+      <section aria-label="Streak" className="mb-10 flex flex-wrap items-end gap-x-8 gap-y-2 rounded-xl bg-sheet px-4 py-3">
         <p>
           <span className="block text-display font-bold">{habitStreak.current}</span>
           <span className="block text-small text-muted">
@@ -57,8 +57,10 @@ export function HabitStatsPage() {
         <h2 id="year" className={sectionTitle}>
           Letzte zwölf Monate
         </h2>
-        <Heatmap cells={habitHeatmap(habit, states, heatmapStart(today), today)} label={`Heatmap für ${habit.name}`} />
-        <HeatmapLegend />
+        <div className="rounded-xl bg-sheet p-4">
+          <Heatmap cells={habitHeatmap(habit, states, heatmapStart(today), today)} label={`Heatmap für ${habit.name}`} />
+          <HeatmapLegend />
+        </div>
       </section>
 
       <Link to={`/gewohnheiten/${habit.id}`} className={secondaryButton}>

@@ -2,14 +2,14 @@
 
 Persönliche Web-App (PWA) mit fünf Bereichen: **Heute** (Daily Checker), **Sport**, **Denken** (Denktraining), **Fokus** und **Statistik**. Genutzt auf dem iPhone vom Homescreen und am PC im Browser, mit denselben Daten auf beiden Geräten.
 
-Stand: 17.11.2026. Grundlage sind die ursprüngliche Spezifikation, die Antworten auf die offenen Fragen, die Änderungen und die beiden Ergänzungen „Sync und iPhone-Widget“ und „Sport“ vom 25.10.2026. Die Ergänzungen haben Vorrang vor der ursprünglichen Spezifikation. Am 17.11.2026 geändert: Anmeldung per Passwort statt Code, Sport als Phase 2.
+Stand: 17.11.2026. Grundlage sind die ursprüngliche Spezifikation, die Antworten auf die offenen Fragen, die Änderungen und die beiden Ergänzungen „Sync und iPhone-Widget“ und „Sport“ vom 25.10.2026. Die Ergänzungen haben Vorrang vor der ursprünglichen Spezifikation. Am 17.11.2026 geändert: Anmeldung per Passwort statt Code, Sport als Phase 2. Am 12.12.2026 ergänzt: Apple-Design und Tagesplan (Abschnitt 6) als neue Phase 2; alle weiteren Phasen rücken eins nach hinten.
 
 ## Tech-Stack und Infrastruktur
 
 - React + TypeScript + Vite + Tailwind
 - PWA (vite-plugin-pwa): offline nutzbar, auf dem iPhone zum Homescreen hinzufügbar. Neue Versionen werden nie mitten in der Nutzung eingespielt, sondern beim nächsten Start.
 - Deployment auf GitHub Pages per GitHub Action, öffentliches Repo `daily`. Tests laufen vor jedem Deployment; schlägt einer fehl, wird nicht deployt.
-- Mobile-first, Dark Mode (Standard; Hell und „Wie System“ wählbar), große Touch-Ziele. Am PC eine Seitenleiste statt der Tab-Leiste.
+- Mobile-first, Dark Mode (Standard; Hell und „Wie System“ wählbar), große Touch-Ziele. Am PC eine Seitenleiste statt der Tab-Leiste. Gestaltung im Apple-Stil (Abschnitt 6).
 - Navigation: Tabs Heute · Sport · Denken · Fokus · Statistik, Einstellungen über das Zahnrad. Hash-Routing, weil GitHub Pages keine Client-Routen kennt.
 
 ## Sync und Anmeldung
@@ -168,6 +168,37 @@ Anforderungen:
 - Anleitung: Kurzbefehl mit „Inhalte von URL abrufen“ (POST, Authorization-Header) und „Mitteilung anzeigen“; alle Kurzbefehle in einen Ordner „Daily“; großes Kurzbefehle-Widget mit diesem Ordner auf den Homescreen.
 - Nur Aktionen verwenden, die im Widget laufen, ohne die Kurzbefehle-App zu öffnen.
 
+## 6. Apple-Design und Tagesplan
+
+### Design
+- Gestaltung nach Apples Prinzipien für flüssige Oberflächen (WWDC „Designing Fluid Interfaces“ u. a.), übertragen ins Web.
+- Systemschrift (auf dem iPhone SF Pro) mit größenabhängiger Laufweite und Zeilenhöhe; Größen in `rem`, damit die iPhone-Textgröße greift.
+- Durchscheinende Tab-Leiste und Kopfzeilen (`backdrop-filter`), Inhalt scrollt darunter. Bei „Transparenz reduzieren“ deckend.
+- Feedback sofort beim Berühren, nicht erst beim Loslassen.
+- Sheets folgen dem Finger 1:1, lassen sich mit Schwung wegwischen (Federn mit Geschwindigkeitsübergabe, Gummiband am Rand) und jederzeit wieder greifen.
+- Federn statt fester Animationsdauern; Federn ohne Nachschwingen als Standard, leichtes Nachschwingen nur nach einem Wisch.
+- „Bewegung reduzieren“: Überblenden statt Bewegen. „Mehr Kontrast“: deckende Flächen mit klaren Rändern.
+- Farben: ruhige, systemnahe Palette in Hell und Dunkel; ein Akzent für „erledigt“.
+
+### Tagesplan (Tab „Heute“)
+- Zeitachse des logischen Tages mit „Jetzt“-Linie. Darin: Blöcke, Termine, Börsenzeiten, Kalender-Termine und die Gewohnheiten des Tages (abhakbar wie bisher).
+- Oben „Jetzt und als Nächstes“: der laufende und der nächste Block.
+- **Wochenvorlage**: Blöcke je Wochentag mit Uhrzeit, Titel, Art (Schule, Lernen, Trading, Projekt, Sport, Sonstiges) und optional Projekt. Einzelne Tage lassen sich abweichend ändern oder ausfallen lassen.
+- **Termine und Fristen**: einmalige Einträge mit Datum, optional Uhrzeit, Projekt und Vorwarnung (Standard 7 und 1 Tag vorher). Anstehende Fristen erscheinen als Countdown.
+- **Projekte**: Name, Farbe, aktiv bis (danach automatisch ausgeblendet), offene Handgriffe als abhakbare Punkte.
+- **Börsenzeiten** in der Zeitzone der Börse berechnet (US-Aktien 9:30–16:00 New York, CME-Pause 17:00–18:00 Chicago), mit US-Feiertagen und verkürzten Tagen. Welche Märkte erscheinen, ist einstellbar.
+- **Kalender-Abos** (iCal-Links, z. B. WebUntis-Stundenplan, IServ-Kalender): Eine Edge Function lädt sie, weil Browser fremde Kalender nicht direkt lesen dürfen. Die Links liegen nur in der eigenen Datenbank.
+- Persönliche Daten (Projekte, Termine, Links) stehen nie im öffentlichen Repo. Startdaten werden aus einer privaten Datei außerhalb des Repos importiert.
+
+### Erinnerungen
+- Web-Push über Supabase (Cron + Edge Function), auf dem iPhone für die Homescreen-App (ab iOS 16.4).
+- Vor Blöcken mit Erinnerung (Standard 10 Minuten), Vorwarnungen zu Fristen, abends offene Gewohnheiten (höchstens eine Sammelmeldung). Ruhezeiten einstellbar.
+- Ersetzt die Erinnerung aus Phase „Fokus, Statistik, Erinnerung“.
+
+### Projektstatus und KI (nachgelagert, sobald Schlüssel vorhanden)
+- Status aus privaten Repos (z. B. Wächter-Ampel) über eine Edge Function mit Lese-Token aus den Secrets.
+- Morgendliche Tagesübersicht mit Claude Opus über eine Edge Function; API-Key nur in den Secrets, Ausgabenlimit in der Anthropic Console. Ohne Key läuft alles andere unverändert.
+
 ## Qualität
 
 - Vitest-Tests für alle Generatoren, mit reproduzierbarem Zufall und hunderten Durchläufen pro Level:
@@ -181,11 +212,12 @@ Anforderungen:
 ## Phasen
 
 1. Grundgerüst, Daily Checker (inkl. Streaks, Heatmap, Quoten), Supabase-Sync (offline-first mit Dexie als lokalem Cache), Backup
-2. Sport: Trainingsplan und Übungsseiten mit Bildern
-3. Kurzbefehle-API und Widget-Einrichtungsseite
-4. Denktraining mit Modul 1, 2, 4
-5. Fokus, Statistik, Erinnerung
-6. Restliche Module
+2. Apple-Design und Tagesplan mit Erinnerungen (Abschnitt 6), in Schritten: 2a Design, 2b Tagesplan, 2c Kalender-Abos, 2d Push-Erinnerungen, 2e Projektstatus und KI
+3. Sport: Trainingsplan und Übungsseiten mit Bildern
+4. Kurzbefehle-API und Widget-Einrichtungsseite
+5. Denktraining mit Modul 1, 2, 4
+6. Fokus, Statistik
+7. Restliche Module
 
 Nach jeder Phase: committen, kurz zusammenfassen, auf OK warten.
 

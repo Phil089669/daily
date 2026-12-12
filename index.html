@@ -11,9 +11,12 @@
     <title>Daily</title>
     <script>
       // Apply a stored light/system theme before the first paint (dark is the default).
+      // A light page needs dark status bar text, which only the "default" style gives.
       try {
         const theme = localStorage.getItem('daily.theme')
         if (theme === 'light' || theme === 'system') document.documentElement.dataset.theme = theme
+        const light = theme === 'light' || (theme === 'system' && matchMedia('(prefers-color-scheme: light)').matches)
+        if (light) document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content = 'default'
       } catch {}
     </script>
   </head>

@@ -6,7 +6,7 @@ import { useSession } from '../../app/sessionContext.ts'
 import { applyTheme, readTheme, type ThemeChoice } from '../../app/theme'
 import { PageHeader } from '../../components/PageHeader.tsx'
 import { Segmented } from '../../components/Segmented.tsx'
-import { primaryButton, sectionTitle, textInput } from '../../components/styles.ts'
+import { groupedList, groupedRow, primaryButton, rowSeparator, sectionTitle, textInput } from '../../components/styles.ts'
 import { useHabitData } from '../../data/hooks.ts'
 import { store } from '../../data/instance.ts'
 import { saveSetting } from '../../data/settings.ts'
@@ -44,7 +44,7 @@ export function SettingsPage() {
           <h2 id="day" className={sectionTitle}>
             Tageswechsel
           </h2>
-          <p className="mb-3 text-small text-muted">Bis zu dieser Uhrzeit zählt alles noch zum Vortag.</p>
+          <p className="mb-3 px-1 text-small text-muted">Bis zu dieser Uhrzeit zählt alles noch zum Vortag.</p>
           <select
             aria-label="Tageswechsel"
             className={`${textInput} w-32`}
@@ -64,15 +64,15 @@ export function SettingsPage() {
         <h2 id="habits" className={sectionTitle}>
           Gewohnheiten
         </h2>
-        <ul>
+        <ul className={groupedList}>
           {[
             { to: '/gewohnheiten', label: 'Gewohnheiten bearbeiten' },
             { to: '/kategorien', label: 'Kategorien bearbeiten' },
           ].map((link) => (
-            <li key={link.to} className="border-b border-rule/70 last:border-b-0">
-              <Link to={link.to} className="flex h-14 items-center justify-between">
+            <li key={link.to} className={groupedRow}>
+              <Link to={link.to} className={`${rowSeparator} justify-between`}>
                 {link.label}
-                <ChevronRight size={20} className="text-muted" />
+                <ChevronRight size={18} strokeWidth={2.4} className="text-muted/70" />
               </Link>
             </li>
           ))}
@@ -102,7 +102,7 @@ export function SettingsPage() {
         <h2 id="app" className={sectionTitle}>
           App
         </h2>
-        <p className="text-small text-muted">Version vom {buildTime}</p>
+        <p className="px-1 text-small text-muted">Version vom {buildTime}</p>
         {updateReady && (
           <div className="mt-4 flex items-center justify-between gap-4">
             <p className="text-small">Eine neue Version ist bereit. Sie wird beim nächsten Start geladen.</p>

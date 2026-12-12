@@ -2,7 +2,7 @@ import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { PageHeader } from '../../components/PageHeader.tsx'
 import { Sheet } from '../../components/Sheet.tsx'
-import { iconButton, primaryButton, secondaryButton, textInput } from '../../components/styles.ts'
+import { dangerButton, iconButton, secondaryButton, textInput } from '../../components/styles.ts'
 import { createCategory, deleteCategory, renameCategory, reorder } from '../../data/actions.ts'
 import type { CategoryRecord } from '../../data/db.ts'
 import { useHabitData } from '../../data/hooks.ts'
@@ -55,7 +55,7 @@ export function CategoriesPage() {
   return (
     <>
       <PageHeader title="Kategorien" back="/gewohnheiten" />
-      <p className="mb-6 text-muted">Kategorien gruppieren deine Gewohnheiten auf Heute.</p>
+      <p className="mb-6 px-1 text-muted">Kategorien gruppieren deine Gewohnheiten auf Heute.</p>
       <ul className="mb-8 space-y-2">
         {categories.map((category, index) => (
           <li key={category.id} className="flex items-center gap-1">
@@ -72,7 +72,7 @@ export function CategoriesPage() {
             >
               <ArrowDown size={20} />
             </button>
-            <button type="button" className={`${iconButton} -mr-3`} aria-label={`${category.name} löschen`} onClick={() => setToDelete(category)}>
+            <button type="button" className={`${iconButton} -mr-2 text-redpen`} aria-label={`${category.name} löschen`} onClick={() => setToDelete(category)}>
               <Trash2 size={20} />
             </button>
           </li>
@@ -95,7 +95,7 @@ export function CategoriesPage() {
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            className={primaryButton}
+            className={dangerButton}
             onClick={async () => {
               if (toDelete) await deleteCategory(store, toDelete, data.allHabits)
               setToDelete(null)

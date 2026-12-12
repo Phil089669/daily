@@ -4,7 +4,7 @@ export function SportPage() {
   return (
     <>
       <PageHeader title="Sport" />
-      <p className="text-muted">Hier erscheint dein Trainingsplan.</p>
+      <p className="px-1 text-muted">Hier erscheint dein Trainingsplan.</p>
     </>
   )
 }

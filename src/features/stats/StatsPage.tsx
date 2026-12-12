@@ -2,7 +2,7 @@ import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { Heatmap, HeatmapLegend } from '../../components/Heatmap.tsx'
 import { PageHeader } from '../../components/PageHeader.tsx'
-import { sectionTitle } from '../../components/styles.ts'
+import { groupedList, groupedRow, rowSeparator, sectionTitle } from '../../components/styles.ts'
 import { useHabitData } from '../../data/hooks.ts'
 import { addRates, habitRate, overallHeatmap } from '../../domain/stats.ts'
 import { streak } from '../../domain/streaks.ts'
@@ -21,7 +21,7 @@ export function StatsPage() {
     return (
       <>
         <PageHeader title="Statistik" />
-        <p className="text-muted">Sobald du Gewohnheiten abhakst, siehst du hier Quoten, Streaks und die Heatmap.</p>
+        <p className="px-1 text-muted">Sobald du Gewohnheiten abhakst, siehst du hier Quoten, Streaks und die Heatmap.</p>
       </>
     )
   }
@@ -41,7 +41,7 @@ export function StatsPage() {
           Alle Gewohnheiten
         </h2>
         <RateGrid rates={rates} />
-        <div className="mt-6">
+        <div className="mt-2 rounded-xl bg-sheet p-4">
           <Heatmap cells={overallHeatmap(allHabits, states, heatmapStart(today), today)} label="Heatmap aller Gewohnheiten der letzten zwölf Monate" />
           <HeatmapLegend />
         </div>
@@ -51,21 +51,21 @@ export function StatsPage() {
         <h2 id="single" className={sectionTitle}>
           Einzeln
         </h2>
-        <ul>
+        <ul className={groupedList}>
           {allHabits.map((habit) => {
             const current = habit.schedules[habit.schedules.length - 1]
             const streakText = describeStreak(streak(habit, states, today), current.frequency)
             const monthRate = percent(habitRate(habit, states, thisMonth.from, thisMonth.to, today))
             return (
-              <li key={habit.id} className="border-b border-rule/70 last:border-b-0">
-                <Link to={`/statistik/${habit.id}`} className="flex min-h-16 items-center gap-3 py-3">
+              <li key={habit.id} className={groupedRow}>
+                <Link to={`/statistik/${habit.id}`} className={rowSeparator}>
                   <span className="min-w-0 flex-1">
                     <span className="block">{habit.name}</span>
                     <span className="block text-small text-muted">
                       {[habit.archived ? 'archiviert' : null, streakText, `Monat ${monthRate}`].filter(Boolean).join(', ')}
                     </span>
                   </span>
-                  <ChevronRight size={20} className="shrink-0 text-muted" />
+                  <ChevronRight size={18} strokeWidth={2.4} className="shrink-0 text-muted/70" />
                 </Link>
               </li>
             )
