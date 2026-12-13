@@ -18,7 +18,7 @@ describe('backup', () => {
     await stopFocus(phone.store, session, new Date('2026-10-24T10:20:00Z'))
     await updateDay(phone.store, '2026-10-24', undefined, { mood: 4, top: ['t1'], screenMinutes: 80 })
     const backup = parseBackup(JSON.stringify(await exportBackup(phone.db)))
-    expect(backup.version).toBe(3)
+    expect(backup.version).toBe(4)
     expect(backup.focusSessions).toHaveLength(1)
     expect(backup.dayEntries).toHaveLength(1)
 
@@ -57,7 +57,7 @@ describe('backup', () => {
   it('imports a phase 1 backup without touching the day plan', async () => {
     const phone = makeDevice(new FakeRemote())
     await phone.store.save('projects', [{ id: 'p', name: 'Wettbewerb', color: 'orange', activeUntil: null, sortOrder: 0, archived: false, updatedAt: '', deleted: false }])
-    const { projects: _p, tasks: _t, blocks: _b, blockChanges: _c, appointments: _a, focusSessions: _f, dayEntries: _d, ...rest } = await exportBackup(phone.db)
+    const { projects: _p, tasks: _t, blocks: _b, blockChanges: _c, appointments: _a, focusSessions: _f, dayEntries: _d, exercises: _e, workouts: _w, workoutLogs: _l, ...rest } = await exportBackup(phone.db)
     await importBackup(phone.store, parseBackup(JSON.stringify({ ...rest, version: 1 })))
     expect((await phone.db.projects.get('p'))?.deleted).toBe(false)
   })

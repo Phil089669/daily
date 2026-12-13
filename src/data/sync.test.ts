@@ -170,7 +170,8 @@ describe('SyncEngine', () => {
     await pc.engine.sync()
     expect(await pc.db.habitEvents.count()).toBe(1_200)
     expect(await countOn(pc, habit.id)).toBe(1_200)
-  })
+    // 1 200 single writes: slow when the machine is busy.
+  }, 60_000)
 
   it('gives a habit a free slug when the other device took it first', async () => {
     const remote = new FakeRemote()

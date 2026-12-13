@@ -44,3 +44,28 @@ export function playGong(): void {
   }
   navigator.vibrate?.([180, 120, 180])
 }
+
+/** A short, bright double ping, e.g. to switch sides halfway through a stretch. */
+export function playChime(): void {
+  const ctx = audio()
+  if (ctx) {
+    void ctx.resume()
+    const master = ctx.createGain()
+    master.gain.value = 0.25
+    master.connect(ctx.destination)
+    ;[0, 0.18].forEach((delay, index) => {
+      const start = ctx.currentTime + 0.02 + delay
+      const oscillator = ctx.createOscillator()
+      oscillator.type = 'sine'
+      oscillator.frequency.value = index === 0 ? 880 : 1175
+      const envelope = ctx.createGain()
+      envelope.gain.setValueAtTime(0.0001, start)
+      envelope.gain.exponentialRampToValueAtTime(0.8, start + 0.01)
+      envelope.gain.exponentialRampToValueAtTime(0.0001, start + 0.35)
+      oscillator.connect(envelope).connect(master)
+      oscillator.start(start)
+      oscillator.stop(start + 0.4)
+    })
+  }
+  navigator.vibrate?.(120)
+}

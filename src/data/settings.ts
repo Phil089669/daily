@@ -1,5 +1,7 @@
-import { DEFAULT_DAY_START_MINUTES } from '../domain/day.ts'
+import { DEFAULT_DAY_START_MINUTES, type DayKey } from '../domain/day.ts'
 import { marketIds, type MarketId } from '../domain/markets.ts'
+import { parseSportPlan, type SportPlan } from '../domain/sport.ts'
+import { defaultSportPlan } from '../domain/sportCatalog.ts'
 import type { SettingRecord } from './db.ts'
 import type { Store } from './store.ts'
 
@@ -17,6 +19,10 @@ export type Settings = {
   focusGoalMinutes: number
   /** Daily screen time limit. */
   screenGoalMinutes: number
+  /** First day of training week 1; null counts every day as week 1. */
+  sportStart: DayKey | null
+  /** Which workouts come on which weekday. */
+  sportPlan: SportPlan
 }
 
 export function deviceTimeZone(): string {
@@ -32,6 +38,7 @@ export function readSettings(records: SettingRecord[]): Settings {
   const name = values.get('name')
   const focusGoal = values.get('focusGoalMinutes')
   const screenGoal = values.get('screenGoalMinutes')
+  const sportStart = values.get('sportStart')
   return {
     dayStartMinutes: typeof dayStart === 'number' ? dayStart : DEFAULT_DAY_START_MINUTES,
     timeZone: typeof timeZone === 'string' ? timeZone : deviceTimeZone(),
@@ -40,6 +47,8 @@ export function readSettings(records: SettingRecord[]): Settings {
     name: typeof name === 'string' ? name : '',
     focusGoalMinutes: typeof focusGoal === 'number' && focusGoal > 0 ? focusGoal : 120,
     screenGoalMinutes: typeof screenGoal === 'number' && screenGoal > 0 ? screenGoal : 120,
+    sportStart: typeof sportStart === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(sportStart) ? sportStart : null,
+    sportPlan: parseSportPlan(values.get('sportPlan'), defaultSportPlan),
   }
 }
 

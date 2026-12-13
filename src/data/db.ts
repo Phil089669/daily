@@ -3,6 +3,7 @@ import type { Habit, HabitEvent } from '../domain/habits.ts'
 import type { DayEntry } from '../domain/dayEntry.ts'
 import type { FocusSession } from '../domain/focus.ts'
 import type { Appointment, Block, BlockChange, Project, Task } from '../domain/plan.ts'
+import type { Exercise, Workout, WorkoutLog } from '../domain/sport.ts'
 
 /** On every synced record: when it last changed (the newer change wins) and whether it is deleted. */
 export type SyncFields = { updatedAt: string; deleted: boolean }
@@ -20,6 +21,9 @@ export type BlockChangeRecord = BlockChange & SyncFields
 export type AppointmentRecord = Appointment & SyncFields
 export type FocusSessionRecord = FocusSession & SyncFields
 export type DayEntryRecord = DayEntry & SyncFields
+export type ExerciseRecord = Exercise & SyncFields
+export type WorkoutRecord = Workout & SyncFields
+export type WorkoutLogRecord = WorkoutLog & SyncFields
 
 export type RecordOf = {
   categories: CategoryRecord
@@ -33,6 +37,9 @@ export type RecordOf = {
   appointments: AppointmentRecord
   focusSessions: FocusSessionRecord
   dayEntries: DayEntryRecord
+  exercises: ExerciseRecord
+  workouts: WorkoutRecord
+  workoutLogs: WorkoutLogRecord
 }
 
 export type SyncedTable = keyof RecordOf
@@ -49,6 +56,9 @@ export const syncedTables: SyncedTable[] = [
   'appointments',
   'focusSessions',
   'dayEntries',
+  'exercises',
+  'workouts',
+  'workoutLogs',
 ]
 
 /** A locally changed record that still has to be uploaded. */
@@ -72,6 +82,9 @@ export class DailyDb extends Dexie {
   appointments!: EntityTable<AppointmentRecord, 'id'>
   focusSessions!: EntityTable<FocusSessionRecord, 'id'>
   dayEntries!: EntityTable<DayEntryRecord, 'id'>
+  exercises!: EntityTable<ExerciseRecord, 'id'>
+  workouts!: EntityTable<WorkoutRecord, 'id'>
+  workoutLogs!: EntityTable<WorkoutLogRecord, 'id'>
   outbox!: EntityTable<OutboxEntry, 'key'>
   meta!: EntityTable<MetaEntry, 'key'>
 
@@ -97,6 +110,12 @@ export class DailyDb extends Dexie {
     this.version(3).stores({
       focusSessions: 'id, day',
       dayEntries: 'id',
+    })
+    // Sport: exercises, workouts and what was done on each day.
+    this.version(4).stores({
+      exercises: 'id',
+      workouts: 'id',
+      workoutLogs: 'id, day',
     })
   }
 

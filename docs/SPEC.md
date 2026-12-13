@@ -121,6 +121,14 @@ Jede Übung hat eine Detailseite:
 - Auf Deutsch: 3–5 Ausführungshinweise, 2–3 typische Fehler, Tempo/Halten, Zielmuskeln.
 - Button „Video ansehen“: öffnet die YouTube-Suche nach „<Übungsname> richtige Ausführung“ (keine festen Video-Links).
 - Keine Bilder von anderen Websites übernehmen.
+- Die Zuordnung steht in `docs/BILDQUELLEN.md` und in der App unter „Woher die Bilder kommen“.
+
+### Umsetzung (2026-12-13)
+- Seiten: Sport-Tab (Heute, Woche, Verlauf, Übungen), Einheit `#/sport/einheit/<Tag>/<Einheit>`, Übung, Übung bearbeiten, Einheit bearbeiten, Wochenplan, Bildquellen.
+- In der Einheit: Sätze mit Wiederholungen und kg abhaken; danach startet der Pausentimer mit Gong. Übungen auf Zeit haben einen Halte-Timer, bei „pro Seite“ mit Signal zum Seitenwechsel. Der letzte Satz schließt die Einheit ab.
+- Joggen wird mit Minuten, Kilometern und Schmerz (0–10) eingetragen; Verlauf mit Laufminuten und Schmerz-Diagramm.
+- Heute zeigt die Einheiten des Tages unter „Sport“ in der Gewohnheiten-Karte. Der Kreis hakt die ganze Einheit ab, die Zeile öffnet sie. Einheiten zählen in Ringen und Zusammenfassung wie Gewohnheiten.
+- Wochenplan und Programmstart liegen in den Einstellungen (`sportPlan`, `sportStart`), jede Einheit im Plan mit „ab Woche“.
 
 ## 4. Denktraining (Kernstück)
 
@@ -235,7 +243,7 @@ Anforderungen:
 6. Fokus, Statistik (auf Wunsch vorgezogen: Fokus-Tab, Statistik-Tab und Heute-Dashboard sind fertig)
 7. Restliche Module
 
-Reihenfolge seit 2026-12-12 auf Wunsch des Users: nach dem Dashboard zuerst Sport (3), dann Denktraining (5). 2c bis 2e folgen, sobald die Zugangsdaten vorliegen.
+Reihenfolge seit 2026-12-12 auf Wunsch des Users: nach dem Dashboard zuerst Sport (3), dann Denktraining (5). 2c bis 2e folgen, sobald die Zugangsdaten vorliegen. Sport ist seit 2026-12-13 fertig.
 
 Nach jeder Phase: committen, kurz zusammenfassen, auf OK warten.
 

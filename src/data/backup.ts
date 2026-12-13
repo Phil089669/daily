@@ -112,10 +112,71 @@ const dayEntry = z.object({
   screenMinutes: z.number().int().min(0).max(1440).nullable(),
 })
 
+const exercise = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  media: z
+    .string()
+    .regex(/^(photo|figure):[a-z0-9-]+$/)
+    .nullable(),
+  cues: z.array(z.string()),
+  mistakes: z.array(z.string()),
+  tempo: z.string().nullable(),
+  muscles: z.string().nullable(),
+  weighted: z.boolean(),
+  perSide: z.enum(['Bein', 'Seite']).nullable(),
+  sortOrder: z.number(),
+})
+
+const workoutItem = z.object({
+  exerciseId: z.string().min(1),
+  sets: z.number().int().min(1).max(50),
+  reps: z.number().min(0),
+  repsMax: z.number().min(0).nullable(),
+  measure: z.enum(['reps', 'seconds', 'distance']),
+  restSeconds: z.number().int().min(0).max(3600),
+  fromWeek: z.number().int().min(1),
+  early: z.object({ untilWeek: z.number().int().min(1), sets: z.number().int().min(1) }).nullable(),
+  next: z.object({ atReps: z.number(), text: z.string() }).nullable(),
+  note: z.string().nullable(),
+})
+
+const workout = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  kind: z.enum(['sets', 'run']),
+  subtitle: z.string().nullable(),
+  warmup: z.string().nullable(),
+  warmupIds: z.array(z.string()),
+  items: z.array(workoutItem),
+  sortOrder: z.number(),
+})
+
+const workoutLog = z.object({
+  id: z.string().min(1),
+  day: dayKey,
+  workoutId: z.string().min(1),
+  done: z.boolean(),
+  doneAt: z.string().nullable(),
+  sets: z.array(
+    z.object({
+      exerciseId: z.string(),
+      set: z.number().int().min(0),
+      reps: z.number().nullable(),
+      kg: z.number().nullable(),
+      done: z.boolean(),
+    }),
+  ),
+  note: z.string().nullable(),
+  runMinutes: z.number().int().min(0).max(1440).nullable(),
+  runKm: z.number().min(0).max(500).nullable(),
+  pain: z.number().int().min(0).max(10).nullable(),
+})
+
 export const backupSchema = z.object({
   app: z.literal('daily'),
   // Older versions lack the later tables; importing them leaves those tables as they are.
-  version: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  version: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
   exportedAt: z.string(),
   categories: z.array(category),
   habits: z.array(habit),
@@ -128,6 +189,9 @@ export const backupSchema = z.object({
   appointments: z.array(appointment).optional(),
   focusSessions: z.array(focusSession).optional(),
   dayEntries: z.array(dayEntry).optional(),
+  exercises: z.array(exercise).optional(),
+  workouts: z.array(workout).optional(),
+  workoutLogs: z.array(workoutLog).optional(),
 })
 
 export type Backup = z.infer<typeof backupSchema>
@@ -161,6 +225,9 @@ const backupTables: BackupTable[] = [
   'appointments',
   'focusSessions',
   'dayEntries',
+  'exercises',
+  'workouts',
+  'workoutLogs',
 ]
 
 function withoutSyncFields<T extends { updatedAt: string; deleted: boolean }>(record: T): Omit<T, 'updatedAt' | 'deleted'> {
@@ -174,7 +241,22 @@ function live<T extends { updatedAt: string; deleted: boolean }>(records: T[]): 
 
 /** Everything that is not deleted; events of deleted habits are left out. */
 export async function exportBackup(db: DailyDb, now = new Date()): Promise<Backup> {
-  const [categories, habits, habitEvents, settings, projects, tasks, blocks, blockChanges, appointments, focusSessions, dayEntries] = await Promise.all([
+  const [
+    categories,
+    habits,
+    habitEvents,
+    settings,
+    projects,
+    tasks,
+    blocks,
+    blockChanges,
+    appointments,
+    focusSessions,
+    dayEntries,
+    exercises,
+    workouts,
+    workoutLogs,
+  ] = await Promise.all([
     db.categories.toArray(),
     db.habits.toArray(),
     db.habitEvents.toArray(),
@@ -186,12 +268,15 @@ export async function exportBackup(db: DailyDb, now = new Date()): Promise<Backu
     db.appointments.toArray(),
     db.focusSessions.toArray(),
     db.dayEntries.toArray(),
+    db.exercises.toArray(),
+    db.workouts.toArray(),
+    db.workoutLogs.toArray(),
   ])
   const liveHabits = habits.filter((record) => !record.deleted)
   const habitIds = new Set(liveHabits.map((record) => record.id))
   return {
     app: 'daily',
-    version: 3,
+    version: 4,
     exportedAt: now.toISOString(),
     categories: live(categories),
     habits: liveHabits.map(withoutSyncFields),
@@ -204,6 +289,9 @@ export async function exportBackup(db: DailyDb, now = new Date()): Promise<Backu
     appointments: live(appointments),
     focusSessions: live(focusSessions),
     dayEntries: live(dayEntries),
+    exercises: live(exercises),
+    workouts: live(workouts),
+    workoutLogs: live(workoutLogs),
   }
 }
 

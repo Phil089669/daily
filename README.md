@@ -16,8 +16,9 @@ Stand: Phase 2b plus Dashboard. Fertig sind:
 | --- | --- |
 | `src/domain` | Regeln ohne Browser-Bezug: Tageswechsel, Häufigkeiten, Streaks, Quoten, Heatmap, Tagesplan, US-Börsenkalender, Fokuszeiten, Tageseinträge. Die Edge Functions nutzen sie später mit. |
 | `src/data` | Lokale Datenbank (Dexie), Sync mit Supabase, Backup |
-| `src/features` | Seiten: Heute, Planen, Gewohnheiten, Fokus, Statistik, Einstellungen, Anmeldung |
+| `src/features` | Seiten: Heute, Planen, Gewohnheiten, Sport, Fokus, Statistik, Einstellungen, Anmeldung |
 | `src/components` | Gemeinsame Bausteine wie Kästchen, Heatmap, Sheets, Widgets und Diagramme (`components/charts`) |
+| `public/exercises` | Übungsfotos aus free-exercise-db (gemeinfrei), Herkunft in [docs/BILDQUELLEN.md](docs/BILDQUELLEN.md) |
 | `supabase` | Migrationen, Auth-Konfiguration, Mail-Vorlage, Datenbank-Tests |
 
 So funktioniert der Sync:

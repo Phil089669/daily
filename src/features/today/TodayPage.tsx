@@ -12,6 +12,8 @@ import { useDayData, type DayData } from '../../data/dayHooks.ts'
 import { useHabitData, type HabitData } from '../../data/hooks.ts'
 import { store } from '../../data/instance.ts'
 import { usePlanData, type PlanData } from '../../data/planHooks.ts'
+import { setWorkoutDone } from '../../data/sportActions.ts'
+import { useSportData, type SportData } from '../../data/sportHooks.ts'
 import { addDays, formatDay, logicalDay, startOfWeek, wallTime, type DayKey } from '../../domain/day.ts'
 import { minutesByDay } from '../../domain/focus.ts'
 import { itemsForDay, type DayItem } from '../../domain/habits.ts'
@@ -21,6 +23,7 @@ import { useNow } from '../../hooks/useNow.ts'
 import { usePane } from '../../hooks/usePane.ts'
 import { useToday } from '../../hooks/useToday.ts'
 import { describeProgress, describeStreak } from '../habits/describe.ts'
+import { describeSportItem, sportForDay, type SportDayItem } from '../sport/day.ts'
 import { BlockDaySheet } from './BlockDaySheet.tsx'
 import { DayRings, type DayScore } from './DayRings.tsx'
 import { DayTimeline } from './DayTimeline.tsx'
@@ -30,6 +33,7 @@ import { HabitRow } from './HabitRow.tsx'
 import { NowCard } from './NowCard.tsx'
 import { QuickCapture } from './QuickCapture.tsx'
 import { Review } from './Review.tsx'
+import { SportRow } from './SportRow.tsx'
 import { TaskList } from './TaskList.tsx'
 import { TopThree } from './TopThree.tsx'
 import { Upcoming } from './Upcoming.tsx'
@@ -40,15 +44,16 @@ export function TodayPage() {
   const data = useHabitData()
   const plan = usePlanData()
   const days = useDayData()
+  const sport = useSportData()
   const today = useToday(data?.settings.dayStartMinutes, data?.settings.timeZone)
   const [params, setParams] = useSearchParams()
   const requested = params.get('tag')
   // Past days can be filled in; the future cannot.
   const day = requested && dayPattern.test(requested) && requested < today ? requested : today
 
-  if (!data || !plan || !days) return null
+  if (!data || !plan || !days || !sport) return null
   const goTo = (target: DayKey) => setParams(target === today ? {} : { tag: target }, { replace: true })
-  return <DayView data={data} plan={plan} days={days} day={day} today={today} goTo={goTo} />
+  return <DayView data={data} plan={plan} days={days} sport={sport} day={day} today={today} goTo={goTo} />
 }
 
 type Group = { id: string; name: string | null; items: DayItem[] }
@@ -113,9 +118,9 @@ const todayPanes: { value: TodayPane; label: string }[] = [
   { value: 'summary', label: 'Bilanz' },
 ]
 
-type DayViewProps ={ data: HabitData; plan: PlanData; days: DayData; day: DayKey; today: DayKey; goTo: (day: DayKey) => void }
+type DayViewProps = { data: HabitData; plan: PlanData; days: DayData; sport: SportData; day: DayKey; today: DayKey; goTo: (day: DayKey) => void }
 
-function DayView({ data, plan, days, day, today, goTo }: DayViewProps) {
+function DayView({ data, plan, days, sport, day, today, goTo }: DayViewProps) {
   const session = useSession()
   const showUndo = useUndo()
   const navigate = useNavigate()
@@ -163,7 +168,10 @@ function DayView({ data, plan, days, day, today, goTo }: DayViewProps) {
   const items = useMemo(() => itemsForDay(data.habits, data.states, day), [data, day])
   const groups = groupByCategory(items, data)
   const showGroupNames = groups.some((group) => group.name !== null)
-  const doneCount = items.filter((item) => item.done).length
+  const sportItems = sportForDay(sport, data.settings, day)
+  // Workouts count like habits: in the summary, the rings and the week.
+  const dueCount = items.length + sportItems.length
+  const doneCount = items.filter((item) => item.done).length + sportItems.filter((item) => item.done).length
   const isToday = day === today
   // Past days have no task list, so no tab for it.
   const panes = isToday ? todayPanes : todayPanes.filter((candidate) => candidate.value !== 'tasks')
@@ -174,10 +182,14 @@ function DayView({ data, plan, days, day, today, goTo }: DayViewProps) {
 
   const scoreOf = (target: DayKey): DayScore => {
     const due = target === day ? items : itemsForDay(data.habits, data.states, target)
+    const workouts = target === day ? sportItems : sportForDay(sport, data.settings, target)
     const top = (days.entries.get(target)?.top ?? []).map((id) => taskMap.get(id)).filter((task) => task !== undefined && !task.deleted)
     return {
       day: target,
-      habits: { done: due.filter((item) => item.done).length, due: due.length },
+      habits: {
+        done: due.filter((item) => item.done).length + workouts.filter((item) => item.done).length,
+        due: due.length + workouts.length,
+      },
       focusMinutes: focusPerDay.get(target) ?? 0,
       top: { done: top.filter((task) => task!.done).length, chosen: top.length },
     }
@@ -205,10 +217,17 @@ function DayView({ data, plan, days, day, today, goTo }: DayViewProps) {
     showUndo(message, undo)
   }
 
+  async function onTickWorkout(item: SportDayItem) {
+    const done = !item.done
+    const undo = await setWorkoutDone(store, day, item.workout.id, item.log, done)
+    setJustTicked(done ? `sport:${item.workout.id}` : null)
+    showUndo(done ? `„${item.workout.name}“ erledigt` : `„${item.workout.name}“ nicht mehr erledigt`, undo)
+  }
+
   const stillLoading = session.status === 'signedIn' && !session.firstSyncDone && data.allHabits.length === 0
   const openTasks = openTaskList.length
   const summary = [
-    items.length > 0 ? (doneCount === items.length ? 'Alle Gewohnheiten erledigt' : `${doneCount} von ${items.length} Gewohnheiten`) : null,
+    dueCount > 0 ? (doneCount === dueCount ? 'Alle Gewohnheiten erledigt' : `${doneCount} von ${dueCount} Gewohnheiten`) : null,
     isToday && openTasks > 0 ? `${openTasks} ${openTasks === 1 ? 'Aufgabe' : 'Aufgaben'} offen` : null,
   ]
     .filter(Boolean)
@@ -246,6 +265,23 @@ function DayView({ data, plan, days, day, today, goTo }: DayViewProps) {
           </ul>
         </div>
       ))}
+      {sportItems.length > 0 && (
+        <div>
+          {(showGroupNames || items.length > 0) && <p className="px-4 pt-1 pb-0.5 text-caption font-semibold tracking-wide text-muted uppercase">Sport</p>}
+          <ul aria-label="Sport">
+            {sportItems.map((item) => (
+              <SportRow
+                key={item.workout.id}
+                item={item}
+                day={day}
+                detail={describeSportItem(item, sport)}
+                justTicked={justTicked === `sport:${item.workout.id}`}
+                onTick={() => void onTickWorkout(item)}
+              />
+            ))}
+          </ul>
+        </div>
+      )}
       {stillLoading && <p className="px-4 pb-3 text-small text-muted">Deine Daten werden geladen …</p>}
       {!stillLoading && data.habits.length === 0 && (
         <div className="px-4 pb-3">
@@ -256,7 +292,7 @@ function DayView({ data, plan, days, day, today, goTo }: DayViewProps) {
           </Link>
         </div>
       )}
-      {data.habits.length > 0 && items.length === 0 && (
+      {data.habits.length > 0 && items.length === 0 && sportItems.length === 0 && (
         <ul>
           <li className={groupedRow}>
             <p className={`${rowSeparator} text-small text-muted`}>An diesem Tag ist keine Gewohnheit fällig.</p>

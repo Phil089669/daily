@@ -20,6 +20,8 @@
 - Abhaken, Zähler und Aussetzen sind Ereignisse (`habit_events`); Rückgängig markiert das Ereignis als gelöscht.
 - Fokus-Sitzungen (`focus_sessions`) speichern Start und Ende als Zeitstempel. Eine laufende Sitzung hat `endedAt = null`. Ist sie abgelaufen, schließt `FocusWatcher` sie beim Planende (Stoppuhr: nach 6 Stunden). Es läuft höchstens eine Sitzung.
 - Tageseinträge (`day_entries`) haben den Tag als `id`. Sie enthalten Stimmung, Notiz, Top 3 (Aufgaben-IDs) und Bildschirmzeit. Schreiben über `updateDay` in `src/data/dayActions.ts`.
+- Sport: Übungen (`exercises`), Einheiten (`workouts`, Übungsliste als jsonb `items`) und Protokolle (`workout_logs`). Ein Protokoll hat die ID `<Tag>~<Einheit>`, damit alle Geräte denselben Eintrag schreiben. Schreiben über `src/data/sportActions.ts`; `changeLog` liest vorher den gespeicherten Stand, damit schnelle Taps sich nicht überschreiben. Wochenplan und Programmstart sind Einstellungen.
+- Übungsbilder: Fotos nur aus free-exercise-db nach `public/exercises/`, sonst Strichfiguren (`src/features/sport/figure.ts` rechnet Posen per Zwei-Knochen-IK, `figures.ts` enthält die Posen). Neue Zuordnungen auch in `docs/BILDQUELLEN.md` eintragen.
 - Datenbank-Tests laufen in PGlite (`supabase/tests`).
 - Anmeldung per E-Mail und Passwort. Links aus Supabase-Mails (Passwort-Reset) liest `src/data/authCallback.ts`, bevor der Hash-Router die URL sieht; `detectSessionInUrl` bleibt deshalb aus.
 

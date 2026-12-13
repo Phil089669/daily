@@ -44,6 +44,7 @@
   --chart-top: #30b0c7;
   --chart-screen: #e07800;
   --chart-mood: #bf5af2;
+  --chart-sport: #30d158;
   color-scheme: dark;
 }
 
@@ -83,6 +84,7 @@
   --chart-top: #1a96ad;
   --chart-screen: #d97706;
   --chart-mood: #af52de;
+  --chart-sport: #28a745;
   color-scheme: light;
 }
 
@@ -123,6 +125,7 @@
     --chart-top: #1a96ad;
     --chart-screen: #d97706;
     --chart-mood: #af52de;
+    --chart-sport: #28a745;
     color-scheme: light;
   }
 }
@@ -169,6 +172,7 @@
   --color-top: var(--chart-top);
   --color-screen: var(--chart-screen);
   --color-mood: var(--chart-mood);
+  --color-sport: var(--chart-sport);
 }
 
 /*
@@ -408,6 +412,21 @@
 
 @keyframes fade-in {
   from {
+    opacity: 0;
+  }
+}
+
+/* The second photo of an exercise fades in and out over the first: start, end, start. */
+@keyframes photo-swap {
+  0%,
+  38% {
+    opacity: 0;
+  }
+  50%,
+  88% {
+    opacity: 1;
+  }
+  100% {
     opacity: 0;
   }
 }

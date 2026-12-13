@@ -31,7 +31,8 @@ export default defineConfig({
         theme_color: '#000000',
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+        // Exercise photos are precached too, so the sport pages work offline.
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,webp}'],
       },
     }),
   ],

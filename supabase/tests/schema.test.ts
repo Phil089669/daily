@@ -194,3 +194,47 @@ describe('focus and day tables', () => {
     ).rejects.toThrow(/check constraint/)
   })
 })
+
+describe('sport tables', () => {
+  it('keep rows private and the newer version', async () => {
+    const rows = await db.query<{ relname: string; relrowsecurity: boolean }>(
+      `select relname, relrowsecurity from pg_class where relname = any($1) order by relname`,
+      [['exercises', 'workout_logs', 'workouts']],
+    )
+    expect(rows.rows).toEqual([
+      { relname: 'exercises', relrowsecurity: true },
+      { relname: 'workout_logs', relrowsecurity: true },
+      { relname: 'workouts', relrowsecurity: true },
+    ])
+    const upsert = (userId: string, sets: unknown[], updatedAt: string) =>
+      asUser(
+        userId,
+        `insert into public.workout_logs (user_id, id, day, workout_id, sets, updated_at) values ($1, '2026-12-14~a', '2026-12-14', 'a', $2, $3)
+         on conflict (user_id, id) do update set sets = excluded.sets, updated_at = excluded.updated_at`,
+        [userId, JSON.stringify(sets), updatedAt],
+      )
+    await upsert(alice, [{ exerciseId: 'x', set: 0, reps: 12, kg: 10, done: true }], '2026-12-14T18:00:02Z')
+    await upsert(alice, [], '2026-12-14T18:00:01Z')
+    expect(await asUser<{ sets: unknown[] }>(alice, 'select sets from public.workout_logs')).toEqual([
+      { sets: [{ exerciseId: 'x', set: 0, reps: 12, kg: 10, done: true }] },
+    ])
+    expect(await asUser(bob, 'select id from public.workout_logs')).toEqual([])
+  })
+
+  it('accept only sensible values', async () => {
+    const log = (column: string, value: unknown) =>
+      asUser(
+        alice,
+        `insert into public.workout_logs (user_id, id, day, workout_id, ${column}, updated_at) values ($1, 'l', '2026-12-14', 'a', $2, now())`,
+        [alice, value],
+      )
+    await expect(log('pain', 11)).rejects.toThrow(/check constraint/)
+    await expect(log('run_minutes', -5)).rejects.toThrow(/check constraint/)
+    await expect(
+      asUser(alice, `insert into public.exercises (user_id, id, name, media, updated_at) values ($1, 'e', 'Pogo', 'https://example.com/x.jpg', now())`, [alice]),
+    ).rejects.toThrow(/check constraint/)
+    await expect(
+      asUser(alice, `insert into public.workouts (user_id, id, name, kind, updated_at) values ($1, 'w', 'Yoga', 'flow', now())`, [alice]),
+    ).rejects.toThrow(/check constraint/)
+  })
+})
