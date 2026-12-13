@@ -271,7 +271,17 @@ async function attempt<T>(label: string, warnings: string[], run: () => Promise<
 
 // ---------------------------------------------------------------- WebUntis
 
-type UntisSession = { base: string; school: string; cookie: string; personId: number; personType: number; klasseId: number }
+type UntisSession = {
+  base: string
+  school: string
+  /** Session cookie for JSON-RPC, plus every cookie the login set (load balancers pin the session to one server). */
+  cookie: string
+  /** The same with the school cookie written the way browsers send it. */
+  browserCookie: string
+  personId: number
+  personType: number
+  klasseId: number
+}
 
 const untisErrors: Record<number, string> = {
   [-8504]: 'Untis: Benutzername oder Passwort falsch.',
@@ -280,7 +290,7 @@ const untisErrors: Record<number, string> = {
   [-8998]: 'Untis: Zu viele Anmeldeversuche. Warte ein paar Minuten.',
 }
 
-async function untisRpc<T>(base: string, school: string, method: string, params: unknown, cookie?: string): Promise<T> {
+async function untisCall<T>(base: string, school: string, method: string, params: unknown, cookie?: string): Promise<{ result: T; cookies: string[] }> {
   let response: Response
   try {
     response = await fetch(`${base}/jsonrpc.do?school=${encodeURIComponent(school)}`, {
@@ -292,6 +302,7 @@ async function untisRpc<T>(base: string, school: string, method: string, params:
   } catch {
     throw new SchoolError('Untis: Server nicht erreichbar. Prüfe die Adresse.')
   }
+  const cookies = response.headers.getSetCookie().map((line) => line.split(';')[0].trim())
   const text = await response.text()
   let body: { result?: T; error?: { code?: number; message?: string } }
   try {
@@ -304,42 +315,98 @@ async function untisRpc<T>(base: string, school: string, method: string, params:
     if (known && method === 'authenticate') throw new SchoolError(known)
     throw new Error(known ?? `${body.error.message ?? 'Fehler'} (${body.error.code ?? '?'})`)
   }
-  return body.result as T
+  return { result: body.result as T, cookies }
+}
+
+async function untisRpc<T>(base: string, school: string, method: string, params: unknown, cookie?: string): Promise<T> {
+  return (await untisCall<T>(base, school, method, params, cookie)).result
 }
 
 async function untisLogin(server: string, school: string, username: string, password: string): Promise<UntisSession> {
   const base = `https://${server}/WebUntis`
-  const result = await untisRpc<{ sessionId?: string; personId?: number; personType?: number; klasseId?: number }>(
+  const { result, cookies } = await untisCall<{ sessionId?: string; personId?: number; personType?: number; klasseId?: number }>(
     base,
     school,
     'authenticate',
     { user: username, password, client: 'Daily' },
   )
   if (!result?.sessionId) throw new SchoolError('Untis: Anmeldung fehlgeschlagen.')
-  const schoolCookie = encodeURIComponent(`_${btoa(school)}`)
+  const others = cookies.filter((pair) => !/^(JSESSIONID|schoolname)=/i.test(pair))
+  const join = (schoolCookie: string) => [`JSESSIONID=${result.sessionId}`, `schoolname=${schoolCookie}`, ...others].join('; ')
   return {
     base,
     school,
-    cookie: `JSESSIONID=${result.sessionId}; schoolname=${schoolCookie}`,
+    cookie: join(encodeURIComponent(`_${btoa(school)}`)),
+    browserCookie: join(`"_${btoa(school)}"`),
     personId: result.personId ?? 0,
     personType: result.personType ?? 5,
     klasseId: result.klasseId ?? -1,
   }
 }
 
-/** The web API behind the Untis pages. Newer servers want a bearer token on top of the session cookie. */
+/**
+ * The web API behind the Untis pages. Servers differ in what they want: the session cookie alone, the school
+ * cookie as browsers write it, or a bearer token on top. Tries those in turn and reports what the last one said.
+ */
 async function untisRest<T>(session: UntisSession, path: string): Promise<T> {
-  const get = (extra: Record<string, string> = {}) =>
-    fetch(`${session.base}${path}`, { headers: { cookie: session.cookie, 'user-agent': userAgent, accept: 'application/json', ...extra }, signal: timeout() })
-  let response = await get()
-  if (response.status === 401 || response.status === 403) {
-    await response.body?.cancel()
-    const token = await fetch(`${session.base}/api/token/new`, { headers: { cookie: session.cookie, 'user-agent': userAgent }, signal: timeout() })
-    if (!token.ok) throw new Error(`Anmeldung für die Web-API abgelehnt (${token.status})`)
-    response = await get({ authorization: `Bearer ${(await token.text()).trim()}` })
+  let last = ''
+  for (const cookie of [session.cookie, session.browserCookie]) {
+    const headers: Record<string, string> = {
+      cookie,
+      'user-agent': userAgent,
+      accept: 'application/json, text/plain, */*',
+      referer: `${session.base}/?school=${encodeURIComponent(session.school)}`,
+    }
+    let response = await fetch(`${session.base}${path}`, { headers, signal: timeout() })
+    if (response.status === 401 || response.status === 403) {
+      await response.body?.cancel()
+      const token = await fetch(`${session.base}/api/token/new`, { headers, signal: timeout() })
+      const jwt = token.ok ? (await token.text()).trim() : ''
+      if (jwt) response = await fetch(`${session.base}${path}`, { headers: { ...headers, authorization: `Bearer ${jwt}` }, signal: timeout() })
+      else last = `Token ${token.status}`
+    }
+    if (response.ok) {
+      const text = await response.text()
+      try {
+        return JSON.parse(text) as T
+      } catch {
+        last = `keine Daten (${response.status})`
+        continue
+      }
+    }
+    const body = (await response.text().catch(() => '')).replace(/\s+/g, ' ').trim()
+    last = `Antwort ${response.status}${body ? `: ${body.slice(0, 120)}` : ''}`
   }
-  if (!response.ok) throw new Error(`Antwort ${response.status}`)
-  return (await response.json()) as T
+  throw new Error(last)
+}
+
+/** Exams through JSON-RPC, for servers whose web API refuses students. Subjects come as ids there. */
+async function untisRpcExams(session: UntisSession, from: string, to: string): Promise<UntisExam[]> {
+  const call = <T>(method: string, params: unknown) => untisRpc<T>(session.base, session.school, method, params, session.cookie)
+  const types = await call<{ id: number; name?: string; longName?: string }[]>('getExamTypes', {})
+  const subjects = new Map((await call<{ id: number; name?: string; longName?: string }[]>('getSubjects', {}).catch(() => [])).map((subject) => [subject.id, subject]))
+  const exams: UntisExam[] = []
+  for (const type of types) {
+    const list = await call<{ id: number; subject?: number; date: number; startTime?: number; endTime?: number; name?: string; text?: string }[]>('getExams', {
+      examTypeId: type.id,
+      startDate: toUntisDay(from),
+      endDate: toUntisDay(to),
+    })
+    for (const exam of list) {
+      const subject = exam.subject !== undefined ? subjects.get(exam.subject) : undefined
+      exams.push({
+        id: exam.id,
+        examType: type.longName || type.name,
+        name: exam.name,
+        examDate: exam.date,
+        startTime: exam.startTime,
+        endTime: exam.endTime,
+        subject: subject?.name,
+        text: exam.text,
+      })
+    }
+  }
+  return exams
 }
 
 async function fetchUntis(server: string, school: string, username: string, password: string, today: string): Promise<Fetched> {
@@ -394,14 +461,20 @@ async function fetchUntis(server: string, school: string, username: string, pass
 
     const examsFrom = addDays(today, -7)
     const examsTo = addDays(today, 180)
-    const exams = await attempt('Prüfungen', warnings, () =>
-      untisRest<{ data?: { exams?: UntisExam[] } }>(
-        session,
-        `/api/exams?startDate=${toUntisDay(examsFrom)}&endDate=${toUntisDay(examsTo)}&klasseId=${session.klasseId}&withGrades=false`,
-      ),
-    )
-    if (exams?.data) {
-      parts.push({ items: untisExams(exams.data.exams ?? []), covers: (item) => item.kind === 'exam' && item.day >= examsFrom && item.day <= examsTo })
+    const exams = await attempt('Prüfungen', warnings, async () => {
+      try {
+        const answer = await untisRest<{ data?: { exams?: UntisExam[] } }>(
+          session,
+          `/api/exams?startDate=${toUntisDay(examsFrom)}&endDate=${toUntisDay(examsTo)}&klasseId=${session.klasseId}&withGrades=false`,
+        )
+        return answer.data?.exams ?? []
+      } catch (error) {
+        // Second way; if that fails too, the first error is the more telling one.
+        return await untisRpcExams(session, examsFrom, examsTo).catch(() => Promise.reject(error))
+      }
+    })
+    if (exams) {
+      parts.push({ items: untisExams(exams), covers: (item) => item.kind === 'exam' && item.day >= examsFrom && item.day <= examsTo })
     }
   } finally {
     await untisRpc(session.base, session.school, 'logout', {}, session.cookie).catch(() => undefined)
@@ -434,12 +507,20 @@ class CookieJar {
 
 type Page = { url: URL; status: number; body: string }
 
+/** "iserv.schule.de" and "schule.de" belong to the same school; "schuldock.hamburg.de" does not. */
+function sameSite(a: URL, b: URL): boolean {
+  const site = (host: string) => host.split('.').slice(-2).join('.')
+  return a.protocol === 'https:' && b.protocol === 'https:' && site(a.hostname) === site(b.hostname)
+}
+
 /** Fetches a page and follows redirects (also meta refresh) by hand, so the cookies of every step are kept. */
 async function browse(jar: CookieJar, origin: string, address: string, init?: { method: string; body: URLSearchParams }): Promise<Page> {
   let url = new URL(address, origin)
   let request = init
   for (let hop = 0; hop < 15; hop++) {
-    if (url.origin !== origin) throw new SchoolError('IServ: Die Anmeldung leitet auf eine andere Seite um. Das unterstützt Daily nicht.')
+    if (!sameSite(url, new URL(origin))) {
+      throw new SchoolError(`IServ: Die Anmeldung leitet auf ${url.hostname} um. Diese Art der Anmeldung unterstützt Daily noch nicht.`)
+    }
     let response: Response
     try {
       response = await fetch(url, {
@@ -450,7 +531,7 @@ async function browse(jar: CookieJar, origin: string, address: string, init?: { 
           'user-agent': userAgent,
           accept: 'text/html,application/json',
           cookie: jar.header(),
-          ...(request ? { 'content-type': 'application/x-www-form-urlencoded', origin, referer: url.href } : {}),
+          ...(request ? { 'content-type': 'application/x-www-form-urlencoded', origin: url.origin, referer: url.href } : {}),
         },
         signal: timeout(),
       })
@@ -483,7 +564,7 @@ const loginProblems = {
   twoFactor: 'IServ verlangt eine Zwei-Faktor-Anmeldung. Die unterstützt Daily noch nicht.',
 }
 
-async function iservLogin(origin: string, username: string, password: string): Promise<CookieJar> {
+async function iservLogin(origin: string, username: string, password: string): Promise<{ jar: CookieJar; origin: string }> {
   const jar = new CookieJar()
   const start = await browse(jar, origin, '/iserv/')
   const form = formFields(start.body)
@@ -496,7 +577,7 @@ async function iservLogin(origin: string, username: string, password: string): P
   const problem = iservLoginProblem(done.body, done.url.pathname)
   if (problem) throw new SchoolError(loginProblems[problem])
   if (/name=["']_password["']/.test(done.body)) throw new SchoolError(loginProblems.password)
-  return jar
+  return { jar, origin: done.url.origin }
 }
 
 async function iservJson(jar: CookieJar, origin: string, path: string): Promise<unknown> {
@@ -509,8 +590,8 @@ async function iservJson(jar: CookieJar, origin: string, path: string): Promise<
   }
 }
 
-async function fetchIServ(origin: string, username: string, password: string, today: string): Promise<Fetched> {
-  const jar = await iservLogin(origin, username, password)
+async function fetchIServ(address: string, username: string, password: string, today: string): Promise<Fetched> {
+  const { jar, origin } = await iservLogin(address, username, password)
   const warnings: string[] = []
   const parts: Part[] = []
 
@@ -550,7 +631,9 @@ function summary(fetched: Fetched): string | null {
 }
 
 async function connect(userId: string, request: ConnectRequest, key: CryptoKey, today: string): Promise<void> {
-  const username = (request.username ?? '').trim()
+  const typed = (request.username ?? '').trim()
+  // IServ account names never contain "@"; people often type their school mail address instead.
+  const username = request.kind === 'iserv' ? typed.replace(/@.*$/, '') : typed
   const password = request.password ?? ''
   if (username === '' || username.length > 200) throw new SchoolError('Bitte einen Benutzernamen eingeben.')
   if (password === '' || password.length > 500) throw new SchoolError('Bitte ein Passwort eingeben.')
