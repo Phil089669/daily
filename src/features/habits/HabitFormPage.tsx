@@ -166,7 +166,7 @@ function HabitForm({ habit, data, today }: { habit: HabitRecord | undefined; dat
                         type="button"
                         aria-pressed={selected}
                         onClick={() => setDays(selected ? days.filter((day) => day !== index) : [...days, index])}
-                        className={`pressable h-11 rounded-full text-small font-semibold ${selected ? 'bg-accent text-white' : 'bg-fill text-fg'}`}
+                        className={`pressable h-11 rounded-full text-small font-semibold ${selected ? 'btn-accent' : 'bg-fill text-fg'}`}
                       >
                         {label}
                       </button>

@@ -33,7 +33,7 @@ export function WeekGrid({ blocks, projects, dayStartMinutes, today, todayIndex,
   const nowInside = nowOffset >= from && nowOffset <= to
 
   return (
-    <section aria-label="Woche" className="card rounded-2xl pt-3 pb-3">
+    <section aria-label="Woche" className="card rounded-[1.375rem] pt-3 pb-3">
       <div className="sticky top-13 z-[4] mr-3 ml-1 grid grid-cols-[3rem_repeat(7,minmax(0,1fr))] bg-sheet py-1.5">
         <span />
         {weekdayShort.map((label, index) => {

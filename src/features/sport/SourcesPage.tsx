@@ -22,7 +22,7 @@ export function SourcesPage() {
         </p>
       </div>
 
-      <ul className="card mt-6 overflow-hidden rounded-2xl lg:max-w-2xl">
+      <ul className="card mt-6 overflow-hidden rounded-[1.375rem] lg:max-w-2xl">
         {sport.exercises.map((exercise) => {
           const media = parseMedia(exercise.media)
           const source =

@@ -72,6 +72,15 @@ npx supabase secrets set --env-file school.env && rm school.env
 npx supabase functions deploy school --use-api
 ```
 
+Lernen mit KI (Edge Function `learn`, Sonnet 5.5 und Haiku 5.5): den Schlüssel aus der Anthropic Console selbst im eigenen Terminal setzen, nicht im Chat.
+
+```sh
+npx supabase secrets set ANTHROPIC_API_KEY=<dein-schlüssel>
+npx supabase functions deploy learn --use-api
+```
+
+Das Monatslimit (Standard 10 $) steht in der App unter Einstellungen → KI beim Lernen.
+
 WebUntis und IServ haben keine offizielle Schnittstelle für Schüler; die Funktion nutzt die Endpunkte der Web-Oberflächen und kann brechen, wenn sich dort etwas ändert.
 
 Kostenlose Supabase-Projekte pausieren nach 7 Tagen ohne Nutzung. Die App läuft dann offline weiter. Der Sync startet erst wieder, wenn du das Projekt im Supabase-Dashboard fortsetzt.

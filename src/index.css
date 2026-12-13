@@ -1,46 +1,52 @@
 @import 'tailwindcss';
 
 /*
- * Colours follow Apple's system palette. Dark is the default.
- * paper: grouped background · sheet: cards and sheets · raised: controls on a sheet
+ * Two looks. Dark (default): glass cards with a light edge on near-black, violet accent.
+ * Light: white frosted cards with soft shadows on cool grey, near-black accent.
+ * paper: page background · sheet: solid surfaces and sheets · raised: controls on a sheet
  * modal: sheet surface (rows on it use raised) · fill: input and track backgrounds · rule: separators · bar: translucent material
+ * card-bg / card-shadow: the boxes · hero-bg: the one highlighted box of a page · accent-grad: primary buttons
  */
 :root {
-  --paper: #000000;
-  --sheet: #1c1c1e;
-  --raised: #2c2c2e;
-  --fill: rgb(118 118 128 / 0.24);
-  --rule: #38383a;
-  --fg: #ffffff;
-  --muted: #98989f;
-  --accent: #0a84ff;
-  --ink: #30d158;
-  --redpen: #ff453a;
-  --bar: rgb(22 22 24 / 0.72);
-  --scrim: rgb(0 0 0 / 0.5);
-  --thumb: #636366;
-  --modal: #1c1c1e;
-  /* Side bar on wide screens, and the faint edge that lifts cards off the black background. */
-  --sidebar: #121214;
-  --edge: rgb(255 255 255 / 0.07);
-  --glow: rgb(10 132 255 / 0.1);
-  /* Apple system colours for projects and kinds of blocks. */
-  --sys-red: #ff453a;
-  --sys-orange: #ff9f0a;
+  --paper: #09090d;
+  --sheet: #16161c;
+  --raised: #23232b;
+  --fill: rgb(255 255 255 / 0.07);
+  --rule: rgb(255 255 255 / 0.1);
+  --fg: #f4f4f7;
+  --muted: #8f8f9c;
+  --accent: #8b7bff;
+  --accent-grad: linear-gradient(180deg, #7d6dff, #5846e4);
+  --ink: #34d399;
+  --redpen: #ff5c6c;
+  --bar: rgb(14 14 19 / 0.72);
+  --scrim: rgb(0 0 0 / 0.55);
+  --thumb: #3a3a45;
+  --modal: #15151b;
+  --sidebar: #0d0d12;
+  --edge: rgb(255 255 255 / 0.08);
+  --glow: rgb(124 108 255 / 0.2);
+  --glow-2: rgb(64 140 255 / 0.08);
+  --card-bg: linear-gradient(155deg, rgb(255 255 255 / 0.075) 0%, rgb(255 255 255 / 0.03) 45%, rgb(255 255 255 / 0.02) 100%), #111116;
+  --card-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 0 0 1px rgb(255 255 255 / 0.07), 0 18px 40px -24px rgb(0 0 0 / 0.9);
+  --hero-bg: radial-gradient(120% 90% at 0% 0%, rgb(255 255 255 / 0.22), transparent 55%), linear-gradient(150deg, #7a69ff 0%, #4c3cc9 52%, #2a2276 100%);
+  --chip-ring: rgb(255 255 255 / 0.14);
+  --sys-red: #ff5c6c;
+  --sys-orange: #ff9f45;
   --sys-yellow: #ffd60a;
-  --sys-green: #30d158;
+  --sys-green: #34d399;
   --sys-mint: #63e6e2;
   --sys-teal: #40cbe0;
   --sys-cyan: #64d2ff;
-  --sys-blue: #0a84ff;
-  --sys-indigo: #5e5ce6;
+  --sys-blue: #4c9dff;
+  --sys-indigo: #8b7bff;
   --sys-purple: #bf5af2;
-  --sys-pink: #ff375f;
+  --sys-pink: #ff4f8b;
   --sys-brown: #ac8e68;
   --sys-gray: #8e8e93;
   /* Chart colours, checked for colour-blind separation and contrast against the card (dataviz validator). */
   --chart-habits: #ff375f;
-  --chart-focus: #5e5ce6;
+  --chart-focus: #8b7bff;
   --chart-top: #30b0c7;
   --chart-screen: #e07800;
   --chart-mood: #bf5af2;
@@ -49,35 +55,41 @@
 }
 
 :root[data-theme='light'] {
-  --paper: #f2f2f7;
+  --paper: #ecedf1;
   --sheet: #ffffff;
   --raised: #ffffff;
-  --fill: rgb(118 118 128 / 0.12);
-  --rule: #c6c6c8;
-  --fg: #000000;
-  --muted: #6e6e73;
-  --accent: #007aff;
-  --ink: #34c759;
-  --redpen: #ff3b30;
-  --bar: rgb(249 249 249 / 0.78);
+  --fill: rgb(20 22 30 / 0.06);
+  --rule: rgb(20 22 30 / 0.1);
+  --fg: #121318;
+  --muted: #74777f;
+  --accent: #17181d;
+  --accent-grad: linear-gradient(180deg, #2c2d34, #111216);
+  --ink: #1f9d57;
+  --redpen: #e5484d;
+  --bar: rgb(246 246 249 / 0.78);
   --scrim: rgb(0 0 0 / 0.3);
   --thumb: #ffffff;
-  --modal: #f2f2f7;
-  --sidebar: #e8e8ed;
-  --edge: rgb(0 0 0 / 0.04);
-  --glow: rgb(0 122 255 / 0.07);
-  --sys-red: #ff3b30;
-  --sys-orange: #ff9500;
-  --sys-yellow: #ffcc00;
-  --sys-green: #34c759;
-  --sys-mint: #00c7be;
-  --sys-teal: #30b0c7;
-  --sys-cyan: #32ade6;
-  --sys-blue: #007aff;
-  --sys-indigo: #5856d6;
-  --sys-purple: #af52de;
-  --sys-pink: #ff2d55;
-  --sys-brown: #a2845e;
+  --modal: #f4f4f7;
+  --sidebar: #e3e4e9;
+  --edge: rgb(20 22 30 / 0.06);
+  --glow: rgb(255 255 255 / 0.9);
+  --glow-2: rgb(150 140 255 / 0.1);
+  --card-bg: linear-gradient(180deg, #ffffff 0%, #fbfbfd 100%);
+  --card-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.9), 0 1px 2px rgb(16 18 24 / 0.04), 0 14px 34px -18px rgb(16 18 24 / 0.22);
+  --hero-bg: radial-gradient(120% 90% at 0% 0%, rgb(255 255 255 / 0.3), transparent 55%), linear-gradient(135deg, #4c6075 0%, #78738f 50%, #b9846f 100%);
+  --chip-ring: rgb(20 22 30 / 0.12);
+  --sys-red: #e5484d;
+  --sys-orange: #f07d1a;
+  --sys-yellow: #e0a800;
+  --sys-green: #1f9d57;
+  --sys-mint: #00b3aa;
+  --sys-teal: #1f9bb4;
+  --sys-cyan: #1f9ad6;
+  --sys-blue: #2f6fe0;
+  --sys-indigo: #5a4bd6;
+  --sys-purple: #9b4ad6;
+  --sys-pink: #e0366f;
+  --sys-brown: #8f7352;
   --sys-gray: #8e8e93;
   --chart-habits: #ff2d55;
   --chart-focus: #5856d6;
@@ -90,35 +102,41 @@
 
 @media (prefers-color-scheme: light) {
   :root[data-theme='system'] {
-    --paper: #f2f2f7;
+    --paper: #ecedf1;
     --sheet: #ffffff;
     --raised: #ffffff;
-    --fill: rgb(118 118 128 / 0.12);
-    --rule: #c6c6c8;
-    --fg: #000000;
-    --muted: #6e6e73;
-    --accent: #007aff;
-    --ink: #34c759;
-    --redpen: #ff3b30;
-    --bar: rgb(249 249 249 / 0.78);
+    --fill: rgb(20 22 30 / 0.06);
+    --rule: rgb(20 22 30 / 0.1);
+    --fg: #121318;
+    --muted: #74777f;
+    --accent: #17181d;
+    --accent-grad: linear-gradient(180deg, #2c2d34, #111216);
+    --ink: #1f9d57;
+    --redpen: #e5484d;
+    --bar: rgb(246 246 249 / 0.78);
     --scrim: rgb(0 0 0 / 0.3);
     --thumb: #ffffff;
-    --modal: #f2f2f7;
-    --sidebar: #e8e8ed;
-    --edge: rgb(0 0 0 / 0.04);
-    --glow: rgb(0 122 255 / 0.07);
-    --sys-red: #ff3b30;
-    --sys-orange: #ff9500;
-    --sys-yellow: #ffcc00;
-    --sys-green: #34c759;
-    --sys-mint: #00c7be;
-    --sys-teal: #30b0c7;
-    --sys-cyan: #32ade6;
-    --sys-blue: #007aff;
-    --sys-indigo: #5856d6;
-    --sys-purple: #af52de;
-    --sys-pink: #ff2d55;
-    --sys-brown: #a2845e;
+    --modal: #f4f4f7;
+    --sidebar: #e3e4e9;
+    --edge: rgb(20 22 30 / 0.06);
+    --glow: rgb(255 255 255 / 0.9);
+    --glow-2: rgb(150 140 255 / 0.1);
+    --card-bg: linear-gradient(180deg, #ffffff 0%, #fbfbfd 100%);
+    --card-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.9), 0 1px 2px rgb(16 18 24 / 0.04), 0 14px 34px -18px rgb(16 18 24 / 0.22);
+    --hero-bg: radial-gradient(120% 90% at 0% 0%, rgb(255 255 255 / 0.3), transparent 55%), linear-gradient(135deg, #4c6075 0%, #78738f 50%, #b9846f 100%);
+    --chip-ring: rgb(20 22 30 / 0.12);
+    --sys-red: #e5484d;
+    --sys-orange: #f07d1a;
+    --sys-yellow: #e0a800;
+    --sys-green: #1f9d57;
+    --sys-mint: #00b3aa;
+    --sys-teal: #1f9bb4;
+    --sys-cyan: #1f9ad6;
+    --sys-blue: #2f6fe0;
+    --sys-indigo: #5a4bd6;
+    --sys-purple: #9b4ad6;
+    --sys-pink: #e0366f;
+    --sys-brown: #8f7352;
     --sys-gray: #8e8e93;
     --chart-habits: #ff2d55;
     --chart-focus: #5856d6;
@@ -290,12 +308,54 @@
   }
 }
 
-/* A card: lifted by a hairline edge, which matters on the black dark-mode background. */
+/* A box: frosted glass with a light edge in dark mode, white with a soft shadow in light mode. */
 @utility card {
-  background: var(--sheet);
+  background: var(--card-bg);
+  box-shadow: var(--card-shadow);
+}
+
+/* The one highlighted box of a page: violet glass in dark mode, a dusk gradient in light mode. */
+@utility card-hero {
+  background: var(--hero-bg);
+  color: #fff;
   box-shadow:
-    inset 0 0 0 0.5px var(--edge),
-    0 1px 2px rgb(0 0 0 / 0.04);
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    inset 0 0 0 1px rgb(255 255 255 / 0.16),
+    0 22px 44px -26px rgb(60 40 200 / 0.55);
+}
+
+/* A coloured glass tile; the colour comes from --tile (see tiles in components/tiles.ts). */
+@utility glass-tile {
+  background:
+    radial-gradient(120% 85% at 0% 0%, rgb(255 255 255 / 0.24), transparent 58%),
+    var(--tile, linear-gradient(150deg, #6b7f95, #2f3b4a));
+  color: #fff;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    inset 0 0 0 1px rgb(255 255 255 / 0.14),
+    0 16px 32px -20px rgb(0 0 0 / 0.55);
+}
+
+/* Primary buttons: a gradient with a light top edge. */
+@utility btn-accent {
+  background: var(--accent-grad);
+  color: #fff;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    0 8px 20px -10px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+
+/* Big thin numbers, like a dashboard readout. */
+@utility num-display {
+  font-weight: 300;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* A small round outlined button or icon chip, e.g. the arrow in a box corner. */
+@utility chip-ring {
+  box-shadow: inset 0 0 0 1px var(--chip-ring);
 }
 
 @layer components {
@@ -306,8 +366,8 @@
     z-index: -1;
     pointer-events: none;
     background:
-      radial-gradient(60rem 28rem at 70% -8rem, var(--glow), transparent 70%),
-      radial-gradient(40rem 22rem at 10% -6rem, color-mix(in srgb, var(--sys-purple) 7%, transparent), transparent 70%);
+      radial-gradient(60rem 30rem at 75% -10rem, var(--glow), transparent 70%),
+      radial-gradient(44rem 26rem at 0% 30%, var(--glow-2), transparent 70%);
   }
 
   @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
@@ -332,7 +392,7 @@
     max-height: 90dvh;
     overflow: hidden;
     border: 0;
-    border-radius: 0.75rem 0.75rem 0 0;
+    border-radius: 1.5rem 1.5rem 0 0;
     background: var(--modal);
     color: var(--fg);
     box-shadow: 0 -0.5rem 2.5rem rgb(0 0 0 / 0.25);
@@ -350,7 +410,7 @@
       margin: auto;
       width: 26rem;
       height: fit-content;
-      border-radius: 0.875rem;
+      border-radius: 1.5rem;
     }
 
     .sheet[open] {
@@ -444,5 +504,35 @@
 
   .pressable:active:not(:disabled) {
     transform: none;
+  }
+}
+
+/* Bubbles rise when a step is done. */
+@keyframes bubble-rise {
+  from {
+    transform: translateY(0) scale(0.6);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.9;
+  }
+  to {
+    transform: translateY(-70vh) scale(1.1);
+    opacity: 0;
+  }
+}
+
+.bubble {
+  position: absolute;
+  bottom: -2rem;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 30% 30%, rgb(255 255 255 / 0.8), var(--accent) 70%);
+  opacity: 0;
+  animation: bubble-rise 2.6s cubic-bezier(0.3, 0.6, 0.4, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble {
+    display: none;
   }
 }

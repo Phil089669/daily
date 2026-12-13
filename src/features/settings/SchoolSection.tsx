@@ -112,7 +112,7 @@ type CardProps = { kind: SchoolSource; account: SchoolAccountStatus | null; busy
 
 function AccountCard({ kind, account, busy, onEdit, onRemove }: CardProps) {
   return (
-    <div className="card rounded-2xl px-4 py-3">
+    <div className="card rounded-[1.375rem] px-4 py-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="font-semibold">{sourceName[kind]}</p>

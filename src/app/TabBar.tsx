@@ -35,15 +35,15 @@ const tabs: Tab[] = [
 function linkClass({ isActive }: { isActive: boolean }) {
   return [
     'flex h-12.5 flex-col items-center justify-center gap-0.5 text-[0.625rem] font-medium',
-    'md:h-10 md:flex-row md:justify-start md:gap-3 md:rounded-lg md:px-2 md:text-body md:font-normal md:text-fg',
-    isActive ? 'text-accent md:bg-fill md:font-medium' : 'text-muted md:hover:bg-fill/50',
+    'md:h-10 md:flex-row md:justify-start md:gap-3 md:rounded-full md:px-1.5 md:text-body md:font-normal md:text-fg',
+    isActive ? 'text-accent md:card md:font-medium' : 'text-muted md:hover:bg-fill/60',
   ].join(' ')
 }
 
 function SideIcon({ icon: Icon, color }: { icon: Icon; color: string }) {
   return (
-    <span aria-hidden="true" className="hidden size-7 shrink-0 place-items-center rounded-[0.4375rem] text-white shadow-sm md:grid" style={{ backgroundColor: color }}>
-      <Icon size={17} strokeWidth={2.2} />
+    <span aria-hidden="true" className="chip-ring hidden size-7.5 shrink-0 place-items-center rounded-full bg-fill md:grid" style={{ color }}>
+      <Icon size={15} strokeWidth={2.2} />
     </span>
   )
 }

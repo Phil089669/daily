@@ -20,7 +20,7 @@ const marketHints: Record<MarketId, string> = {
 function NavRow({ to, icon, color, label, detail }: { to: string; icon: ReactNode; color: string; label: string; detail?: string }) {
   return (
     <li className={groupedRow}>
-      <span aria-hidden="true" className="grid size-7.5 shrink-0 place-items-center rounded-[0.4375rem] text-white" style={{ backgroundColor: color }}>
+      <span aria-hidden="true" className="chip-ring grid size-7.5 shrink-0 place-items-center rounded-full bg-fill" style={{ color }}>
         {icon}
       </span>
       <Link to={to} className={`${rowSeparator} justify-between`}>

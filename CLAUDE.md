@@ -22,14 +22,17 @@
 - Tageseinträge (`day_entries`) haben den Tag als `id`. Sie enthalten Stimmung, Notiz, Top 3 (Aufgaben-IDs) und Bildschirmzeit. Schreiben über `updateDay` in `src/data/dayActions.ts`.
 - Sport: Übungen (`exercises`), Einheiten (`workouts`, Übungsliste als jsonb `items`) und Protokolle (`workout_logs`). Ein Protokoll hat die ID `<Tag>~<Einheit>`, damit alle Geräte denselben Eintrag schreiben. Schreiben über `src/data/sportActions.ts`; `changeLog` liest vorher den gespeicherten Stand, damit schnelle Taps sich nicht überschreiben. Wochenplan und Programmstart sind Einstellungen.
 - Übungsbilder: Fotos nur aus free-exercise-db nach `public/exercises/`, sonst Strichfiguren (`src/features/sport/figure.ts` rechnet Posen per Zwei-Knochen-IK, `figures.ts` enthält die Posen). Neue Zuordnungen auch in `docs/BILDQUELLEN.md` eintragen.
+- Lernen: `exams`, `study_progress`, `card_states` gehören der App. `study_packs` (Lernzettel) und `study_nodes` (Inhalte der Schritte) schreibt nur die Edge Function `learn`; die App legt deren Antwort sofort lokal ab (`learnBuilder.ts`), ohne Outbox. `aiUsage` in den Settings schreibt nur die Funktion.
 - Schule: `school_items` schreibt nur die Edge Function `school` (Service-Key); die App liest sie über den normalen Sync, pusht sie aber nie. Abhaken liegt in `school_marks` (`src/data/schoolActions.ts`). Verbindungsstatus steht im Settings-Eintrag `schoolStatus`, den nur die Funktion schreibt; Backups lassen ihn aus (`serverSettings`). `school_accounts` hat RLS ohne Policy und ist für anon/authenticated gesperrt.
 - Edge Functions: Code in `supabase/functions`, ohne npm-Abhängigkeiten. Reine Logik in `_shared/*.ts`, getestet von Vitest (`supabase/tests/school.test.ts`). Deploy ohne Docker: `npx supabase functions deploy school --use-api`. `verify_jwt = false`, die Funktion prüft die Sitzung selbst.
 - Datenbank-Tests laufen in PGlite (`supabase/tests`). Der Stub gibt wie Supabase neuen Tabellen Rechte für anon/authenticated; wer das nicht will, muss in der Migration `revoke` schreiben.
 - Anmeldung per E-Mail und Passwort. Links aus Supabase-Mails (Passwort-Reset) liest `src/data/authCallback.ts`, bevor der Hash-Router die URL sieht; `detectSessionInUrl` bleibt deshalb aus.
 
-## Design im Apple-Stil
+## Design
 
-- Tokens in `src/index.css` nach Apples Systemfarben: `paper` (Hintergrund), `sheet` (Karten), `raised`/`modal` (Sheets), `fill` (Felder), `rule` (Trennlinien), `fg`, `muted`, `accent` (Bedienelemente), `ink` (nur „erledigt“), `redpen` (Korrekturen, Löschen, Fristen).
+- Zwei Looks seit 2026-12-14: Dunkel als Glas (Karten mit heller Kante auf fast Schwarz, Akzent Violett), Hell mit weißen Karten und weichem Schatten auf kühlem Grau, Akzent fast Schwarz.
+- Boxen über die Utilities in `src/index.css`: `card` (normale Box), `card-hero` (die eine hervorgehobene Box einer Seite, weiße Schrift), `glass-tile` mit `--tile` (farbige Kachel, Farben `tiles` in `src/domain/learn.ts`), `btn-accent` (Hauptknopf), `num-display` (große dünne Zahlen), `chip-ring` (runder Icon-Chip mit dünnem Ring). Icons sitzen in runden Chips, nicht in bunten Quadraten.
+- Tokens: `paper` (Hintergrund), `sheet` (feste Flächen), `raised`/`modal` (Sheets), `fill` (Felder), `rule` (Trennlinien), `fg`, `muted`, `accent` (Bedienelemente), `ink` (nur „erledigt“), `redpen` (Korrekturen, Löschen, Fristen), `card-bg`/`card-shadow`/`hero-bg`.
 - Projekt- und Blockfarben über `--sys-<farbe>` (Hell/Dunkel), im Code über `tint()`/`colorVar()` aus `src/features/plan/format.ts`.
 - Systemschrift; Größen in `rem` mit 1rem = Fließtext, auf Apple-Geräten folgt die Wurzelgröße der iPhone-Textgröße.
 - Listen als „inset grouped“ (`groupedList`, `groupedRow`, `rowSeparator` in `components/styles.ts`).
@@ -48,4 +51,4 @@
 
 ## Geheimnisse
 
-Der Supabase-Service-Key liegt nur in den Edge-Function-Secrets, nie im Repo. Ebenso `SCHOOL_KEY` (verschlüsselt die Schul-Passwörter; neu setzen macht gespeicherte Zugänge unlesbar, dann neu verbinden). Schul-Zugangsdaten gibt der User nur in der App ein, nie im Chat. URL und anon key kommen als Build-Variablen (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`).
+Der Supabase-Service-Key liegt nur in den Edge-Function-Secrets, nie im Repo. Ebenso `SCHOOL_KEY` (verschlüsselt die Schul-Passwörter; neu setzen macht gespeicherte Zugänge unlesbar, dann neu verbinden). Schul-Zugangsdaten gibt der User nur in der App ein, nie im Chat. `ANTHROPIC_API_KEY` setzt der User selbst als Secret der Funktion `learn`, nie im Chat oder Repo. URL und anon key kommen als Build-Variablen (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`).

@@ -144,8 +144,16 @@ Der Tab „Lernen“ ersetzt „Denken“. Das Denktraining (Abschnitt 4) wird s
 - Lernen-Tab: Überblick (offene Aufgaben, nächste Prüfung, Stunden heute, Stundenplan, Neues aus IServ), Aufgaben (überfällig, heute, morgen, diese Woche, später; Erledigte einblendbar), Prüfungen mit Countdown.
 - Heute: Karte „Schule“ mit Entfall, Hausaufgaben bis morgen zum Abhaken und Prüfungen der nächsten 7 Tage; die Zusammenfassung nennt fällige Hausaufgaben.
 
-### L2 Lernstoff und Quiz (geplant)
-Zu einer Prüfung Fotos, PDFs oder Text ablegen. Claude erstellt Zusammenfassung, Karteikarten und Quiz (Multiple Choice, Wahr/Falsch, Lückentext, Zuordnen, Reihenfolge, Kurzantwort) und einen Lernplan bis zum Termin mit Wiederholungen. Modell wählbar, Standard Sonnet. Der API-Schlüssel liegt nur in den Function-Secrets.
+### L2 Lernpfade mit KI (seit 2026-12-14)
+- **Prüfung anlegen** (`#/lernen/neu`, aus einer Untis-Prüfung mit „Plan erstellen“ vorausgefüllt): Fach, Termin und Art, Zielnote (Noten oder Punkte) und Klassenstufe, Material, Themen, Plan. Entwürfe werden nach jedem Schritt gespeichert.
+- **Material**: Fotos (in der App auf 1600 px JPEG verkleinert) und PDFs, zusammen höchstens 12 MB, oder eingefügter Text. Sonnet 5.5 schreibt daraus einen Lernzettel und schlägt Themen vor. Die Dateien werden nicht gespeichert, nur der Lernzettel (`study_packs`).
+- **Plan** (`buildPlan` in `src/domain/learn.ts`): Lerneinheiten vom heutigen Tag bis zum Tag vor der Prüfung, Stufen Verstehen → Anwenden → Verknüpfen im Verhältnis 4:3:2, die letzte Einheit ist die Generalprobe. Jede Einheit endet mit einer Boss-Runde. Schritte: Lernkarten mit Kurzcheck, Karteikarten, Quiz, Erklär-Aufgabe (Feynman), Wiederholen, Boss-Runde; dazu die Probeklausur.
+- **Inhalte** baut die Edge Function `learn` pro Schritt mit Sonnet 5.5 (`study_nodes`), erst den ersten allein, dann drei gleichzeitig, damit Regeln und Lernzettel aus dem Prompt-Cache kommen. Gebaut wird die aktuelle und die nächste Einheit, sobald der Pfad offen ist.
+- **Fragetypen**: Multiple Choice, Wahr/Falsch, Lückentext (ein Tippfehler wird bei längeren Wörtern verziehen), Zuordnen, Reihenfolge, Kurzantwort. Kurzantworten und Erklärungen bewertet Haiku 5.5, „Warum?“ erklärt einen Fehler ebenfalls mit Haiku.
+- **Karteikarten** mit FSRS-7 (`ts-fsrs`, `src/domain/fsrs.ts`), Bewertung Nochmal/Schwer/Gut/Leicht, nie später fällig als am Abend vor der Prüfung. Fällige Karten aller Prüfungen unter `#/lernen/karten`.
+- **Bereitschaft** pro Thema: 50 % Quiz-Treffer (Halbwertszeit 3 Tage), 30 % Erinnerung der Karteikarten, 20 % beste Boss-Runde oder Probeklausur; daraus eine geschätzte Note.
+- **Kosten**: jede Anfrage steht mit Tokens und Dollar in `ai_usage` (für die App gesperrt). Monatslimit in den Einstellungen (Standard 10 $), die Funktion lehnt darüber ab. Bei Sonnet ist der serverseitige Fallback bei Ablehnungen eingeschaltet (`fallbacks: "default"`).
+- **Design** wie der Rest der App, ohne Maskottchen: Glas-Kacheln in gedeckten Verläufen je Fach und Einheit, dünne große Zahlen.
 
 ### L3 Erinnerungen (geplant)
 Push-Erinnerungen für Hausaufgaben, Prüfungen und Lerneinheiten, Abgleich im Hintergrund per Cron.

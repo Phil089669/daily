@@ -28,7 +28,7 @@ export function DayTimeline({ items, dayStartMinutes, nowOffset, projects, onSel
 
   if (timed.length === 0 && allDay.length === 0) {
     return (
-      <section aria-labelledby="timeline" className="card rounded-2xl p-5">
+      <section aria-labelledby="timeline" className="card rounded-[1.375rem] p-5">
         <h2 id="timeline" className="text-title font-semibold">
           Tagesplan
         </h2>
@@ -49,9 +49,9 @@ export function DayTimeline({ items, dayStartMinutes, nowOffset, projects, onSel
   const nowInside = nowOffset !== null && nowOffset >= from && nowOffset <= to
 
   return (
-    <section aria-labelledby="timeline" className="card rounded-2xl pt-3.5 pb-3">
+    <section aria-labelledby="timeline" className="card rounded-[1.375rem] pt-3.5 pb-3">
       <div className="mb-3 flex items-center gap-2.5 px-4">
-        <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-lg bg-[var(--sys-teal)] text-white">
+        <span aria-hidden="true" className="chip-ring grid size-8 shrink-0 place-items-center rounded-full bg-fill text-[var(--sys-teal)]">
           <CalendarDays size={16} strokeWidth={2.3} />
         </span>
         <h2 id="timeline" className="flex-1 text-title font-semibold">

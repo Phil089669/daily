@@ -49,7 +49,7 @@ export function ExercisePage() {
 
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-6">
         <div className="flex flex-col gap-4 lg:sticky lg:top-16">
-          <figure className="card overflow-hidden rounded-2xl">
+          <figure className="card overflow-hidden rounded-[1.375rem]">
             <ExerciseMedia
               media={exercise.media}
               name={exercise.name}

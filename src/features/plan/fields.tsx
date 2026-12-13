@@ -42,7 +42,7 @@ export function WeekdayPicker({ value, onChange }: { value: number[]; onChange: 
               type="button"
               aria-pressed={selected}
               onClick={() => onChange(selected ? value.filter((day) => day !== index) : [...value, index].sort((a, b) => a - b))}
-              className={`pressable h-11 rounded-full text-small font-semibold ${selected ? 'bg-accent text-white' : 'bg-fill text-fg'}`}
+              className={`pressable h-11 rounded-full text-small font-semibold ${selected ? 'btn-accent' : 'bg-fill text-fg'}`}
             >
               {label}
             </button>

@@ -1,14 +1,14 @@
 // Shared class names, so buttons, fields and lists look the same everywhere.
 
 export const primaryButton =
-  'pressable inline-flex h-12.5 items-center justify-center gap-2 rounded-xl bg-accent px-5 font-semibold text-white disabled:opacity-40'
+  'pressable inline-flex h-12.5 items-center justify-center gap-2 rounded-full btn-accent px-6 font-semibold disabled:opacity-40'
 
 export const secondaryButton =
-  'pressable inline-flex h-12.5 items-center justify-center gap-2 rounded-xl bg-fill px-5 font-semibold text-accent disabled:opacity-40'
+  'pressable inline-flex h-12.5 items-center justify-center gap-2 rounded-full bg-fill chip-ring px-6 font-semibold text-fg disabled:opacity-40'
 
 /** Destructive actions, e.g. delete. */
 export const dangerButton =
-  'pressable inline-flex h-12.5 items-center justify-center gap-2 rounded-xl bg-fill px-5 font-semibold text-redpen disabled:opacity-40'
+  'pressable inline-flex h-12.5 items-center justify-center gap-2 rounded-full bg-fill px-6 font-semibold text-redpen disabled:opacity-40'
 
 /** A plain, tinted text button, like links in iOS. */
 export const quietButton =
@@ -26,7 +26,7 @@ export const fieldLabel = 'mb-1.5 block px-1 text-small text-muted'
 export const sectionTitle = 'mb-2 px-1 text-title font-semibold'
 
 /** An inset grouped list: rounded card, rows separated by hairlines that leave the left inset free. */
-export const groupedList = 'card overflow-hidden rounded-xl lg:rounded-2xl'
+export const groupedList = 'card overflow-hidden rounded-[1.375rem]'
 
 /** One row of a grouped list. Put `rowSeparator` on its content so the hairline starts after the icon. */
 export const groupedRow = 'group/row row-press flex min-h-11 items-center gap-3 pl-4'

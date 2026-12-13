@@ -1,4 +1,4 @@
-import { BellRing, BookOpenCheck, CalendarDays, GraduationCap, ListTodo, NotebookPen, RefreshCw, Sparkles } from 'lucide-react'
+import { BellRing, BookOpenCheck, CalendarDays, GraduationCap, ListTodo, NotebookPen, Plus, RefreshCw } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useSession } from '../../app/sessionContext.ts'
@@ -29,12 +29,13 @@ import {
 import { usePane } from '../../hooks/usePane.ts'
 import { useToday } from '../../hooks/useToday.ts'
 import { ExamRow, LessonRow, NoticeRow, SchoolItemDetails, SchoolTodoRow } from './SchoolRows.tsx'
+import { StudyBoard } from './StudyBoard.tsx'
 import { useSchoolTick } from './useSchoolTick.ts'
 
 type LearnPane = 'overview' | 'todo' | 'exams'
 
 const learnPanes: { value: LearnPane; label: string }[] = [
-  { value: 'overview', label: 'Überblick' },
+  { value: 'overview', label: 'Lernen' },
   { value: 'todo', label: 'Aufgaben' },
   { value: 'exams', label: 'Prüfungen' },
 ]
@@ -68,7 +69,7 @@ function LearnBoard({ school, today }: { school: SchoolData; today: DayKey }) {
   const { justTicked, tick } = useSchoolTick()
   const { items, marks, status } = school
 
-  if (!isConnected(status)) return <NotConnected />
+  if (!isConnected(status)) return <NotConnected today={today} />
 
   const todos = openTodos(items, marks, today)
   const finished = todosBetween(items, addDays(today, -14), '9999-12-31')
@@ -116,14 +117,17 @@ function LearnBoard({ school, today }: { school: SchoolData; today: DayKey }) {
         subtitle={subtitle}
         tabsBelow
         action={
-          <button type="button" onClick={() => void refresh()} disabled={busy} aria-label="Mit der Schule abgleichen" className={iconButton}>
-            <RefreshCw size={21} strokeWidth={2.2} className={busy ? 'animate-spin' : ''} />
-          </button>
+          <div className="flex">
+            <button type="button" onClick={() => void refresh()} disabled={busy} aria-label="Mit der Schule abgleichen" className={iconButton}>
+              <RefreshCw size={21} strokeWidth={2.2} className={busy ? 'animate-spin' : ''} />
+            </button>
+            <NewExamLink />
+          </div>
         }
       />
 
       {(syncError || problems.length > 0) && (
-        <div className="fade-in card mb-4 rounded-2xl px-4 py-3 text-small" role="status">
+        <div className="fade-in card mb-4 rounded-[1.375rem] px-4 py-3 text-small" role="status">
           {syncError && <p className="text-redpen">{syncError}</p>}
           {problems.map((problem) => (
             <p key={problem} className="text-muted">
@@ -137,6 +141,9 @@ function LearnBoard({ school, today }: { school: SchoolData; today: DayKey }) {
 
       <div ref={board} className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(20rem,1fr)] lg:items-start lg:gap-6">
         <div className="contents lg:flex lg:flex-col lg:gap-6">
+          <div className={shown('overview', 'order-0')}>
+            <StudyBoard today={today} schoolExams={exams} />
+          </div>
           <Widget
             id="learn-todo"
             title="Aufgaben"
@@ -202,16 +209,6 @@ function LearnBoard({ school, today }: { school: SchoolData; today: DayKey }) {
             </ul>
           </Widget>
 
-          <section aria-labelledby="learn-soon" className={`card rounded-2xl p-4 ${shown('exams', 'order-6')}`}>
-            <h2 id="learn-soon" className="flex items-center gap-2 font-semibold">
-              <Sparkles size={17} className="text-[var(--sys-purple)]" aria-hidden="true" />
-              Als Nächstes: Lernstoff und Quiz
-            </h2>
-            <p className="mt-1 text-small text-muted">
-              Bald legst du Fotos, PDFs oder Notizen zu einer Prüfung ab. Daraus entstehen Zusammenfassung, Karteikarten, Quiz und ein Lernplan bis zum
-              Termin.
-            </p>
-          </section>
         </div>
 
         <div className="contents lg:flex lg:flex-col lg:gap-6">
@@ -275,7 +272,7 @@ function Timetable({ items, days, today, className }: { items: SchoolItem[]; day
               type="button"
               aria-pressed={key === day}
               onClick={() => setChosen(key)}
-              className={`pressable h-8 shrink-0 rounded-full px-3 text-small font-medium ${key === day ? 'bg-accent text-white' : 'bg-fill text-fg'}`}
+              className={`pressable h-8 shrink-0 rounded-full px-3 text-small font-medium ${key === day ? 'btn-accent' : 'bg-fill text-fg'}`}
             >
               {label(key)}
             </button>
@@ -295,23 +292,34 @@ function Timetable({ items, days, today, className }: { items: SchoolItem[]; day
   )
 }
 
-function NotConnected() {
+function NewExamLink() {
+  return (
+    <Link to="/lernen/neu" aria-label="Prüfung anlegen" className={iconButton}>
+      <Plus size={23} strokeWidth={2.2} />
+    </Link>
+  )
+}
+
+function NotConnected({ today }: { today: DayKey }) {
   return (
     <>
-      <PageHeader title="Lernen" subtitle="Hausaufgaben, Prüfungen und Stundenplan an einem Ort" />
-      <section className="card mx-auto max-w-xl rounded-2xl p-6 text-center">
-        <span aria-hidden="true" className="mx-auto grid size-14 place-items-center rounded-2xl text-white" style={{ backgroundColor: color }}>
-          <GraduationCap size={30} strokeWidth={2} />
-        </span>
-        <h2 className="mt-4 text-title font-semibold">Verbinde deine Schule</h2>
-        <p className="mt-2 text-muted">
-          Daily holt Stundenplan, Vertretungen, Hausaufgaben und Prüfungen aus WebUntis und Aufgaben, Termine und Neuigkeiten aus IServ. Was fällig ist,
-          erscheint auch auf Heute.
-        </p>
-        <Link to="/einstellungen#schule" className={`${primaryButton} mt-5`}>
-          In den Einstellungen verbinden
-        </Link>
-      </section>
+      <PageHeader title="Lernen" subtitle="Lernpfade für deine Prüfungen" action={<NewExamLink />} />
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(18rem,1fr)] lg:items-start lg:gap-6">
+        <StudyBoard today={today} schoolExams={[]} />
+        <section className="card rounded-[1.375rem] p-5">
+          <span aria-hidden="true" className="chip-ring grid size-10 place-items-center rounded-full bg-fill" style={{ color }}>
+            <GraduationCap size={20} strokeWidth={2} />
+          </span>
+          <h2 className="mt-3 font-semibold">Schule verbinden</h2>
+          <p className="mt-1 text-small text-muted">
+            Daily holt Stundenplan, Vertretungen, Hausaufgaben und Prüfungen aus WebUntis und Aufgaben, Termine und Neuigkeiten aus IServ. Prüfungen
+            bekommen dann mit einem Tipp einen Lernplan.
+          </p>
+          <Link to="/einstellungen#schule" className={`${primaryButton} mt-4 w-full`}>
+            In den Einstellungen verbinden
+          </Link>
+        </section>
+      </div>
     </>
   )
 }

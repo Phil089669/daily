@@ -417,3 +417,6 @@ enabled = true
 # The school function checks the session itself (GET /auth/v1/user), so the CORS preflight passes the gateway.
 [functions.school]
 verify_jwt = false
+
+[functions.learn]
+verify_jwt = false

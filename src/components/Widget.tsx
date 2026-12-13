@@ -4,11 +4,11 @@ import type { ReactNode } from 'react'
 type Props = {
   title: string
   icon: LucideIcon
-  /** Colour of the icon tile, e.g. "var(--sys-blue)". */
+  /** Colour of the icon, e.g. "var(--sys-blue)". */
   color: string
-  /** A link or button on the right of the title, e.g. "Bearbeiten". */
+  /** A link or button on the right of the title, e.g. "Bearbeiten" or an ArrowLink. */
   action?: ReactNode
-  /** Lists bring their own row padding; everything else gets the card's padding. */
+  /** Lists bring their own row padding; everything else gets the box's padding. */
   flush?: boolean
   className?: string
   children: ReactNode
@@ -16,15 +16,15 @@ type Props = {
   id: string
 }
 
-/** A dashboard card like an iOS widget: coloured icon tile and title on top, content below. */
+/** A dashboard box: icon in a thin ring and a title on top, content below. */
 export function Widget({ title, icon: Icon, color, action, flush = false, className = '', children, id }: Props) {
   return (
-    <section aria-labelledby={id} className={`card overflow-hidden rounded-2xl ${className}`}>
-      <div className="flex min-h-12 items-center gap-2.5 px-4 pt-3.5 pb-2">
-        <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-lg text-white" style={{ backgroundColor: color }}>
-          <Icon size={16} strokeWidth={2.3} />
+    <section aria-labelledby={id} className={`card overflow-hidden rounded-[1.375rem] ${className}`}>
+      <div className="flex min-h-13 items-center gap-2.5 px-4 pt-3.5 pb-2">
+        <span aria-hidden="true" className="chip-ring grid size-8 shrink-0 place-items-center rounded-full bg-fill" style={{ color }}>
+          <Icon size={15} strokeWidth={2.2} />
         </span>
-        <h2 id={id} className="min-w-0 flex-1 truncate text-title font-semibold">
+        <h2 id={id} className="min-w-0 flex-1 truncate text-body font-semibold">
           {title}
         </h2>
         {action}

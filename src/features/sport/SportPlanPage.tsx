@@ -53,7 +53,7 @@ function PlanEditor({ plan, start, sport, today }: { plan: SportPlan; start: Day
         <h2 id="start-title" className={groupHeader}>
           Programmstart
         </h2>
-        <div className="card space-y-3 rounded-2xl p-4">
+        <div className="card space-y-3 rounded-[1.375rem] p-4">
           <input
             type="date"
             aria-label="Startdatum"
@@ -153,7 +153,7 @@ function DayList({ title, hint, today = false, entries, sport, onChange, onAdd }
         {title}
         {today && <span className="rounded-full bg-accent px-1.5 text-caption font-semibold text-white">Heute</span>}
       </h2>
-      <div className="card overflow-hidden rounded-2xl">
+      <div className="card overflow-hidden rounded-[1.375rem]">
         {shown.length === 0 && <p className="px-4 py-3 text-muted">Frei</p>}
         <ul>
           {shown.map((entry) => {

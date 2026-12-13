@@ -31,13 +31,13 @@ function Ring({ progress, color, minutes, label }: { progress: number; color: st
   return (
     <div className="relative size-[4.75rem] shrink-0" role="img" aria-label={label}>
       <svg viewBox="0 0 72 72" className="absolute inset-0 size-full -rotate-90" aria-hidden="true">
-        <circle cx="36" cy="36" r={radius} fill="none" strokeWidth="6" className="stroke-fill" />
+        <circle cx="36" cy="36" r={radius} fill="none" strokeWidth="4" stroke="rgb(255 255 255 / 0.18)" />
         <circle
           cx="36"
           cy="36"
           r={radius}
           fill="none"
-          strokeWidth="6"
+          strokeWidth="4"
           strokeLinecap="round"
           strokeDasharray={`${filled} ${circumference}`}
           stroke={color}
@@ -45,8 +45,8 @@ function Ring({ progress, color, minutes, label }: { progress: number; color: st
         />
       </svg>
       <div aria-hidden="true" className="absolute inset-0 grid place-content-center text-center leading-none">
-        <span className="text-title font-bold tabular-nums">{value}</span>
-        <span className="mt-0.5 text-[0.65rem] font-medium text-muted">{unit}</span>
+        <span className="text-title font-light tabular-nums">{value}</span>
+        <span className="mt-0.5 text-[0.65rem] font-medium text-white/70">{unit}</span>
       </div>
     </div>
   )
@@ -99,20 +99,20 @@ export function NowCard({ items, offset, dayStartMinutes, now, timeZone, markets
   return (
     <section
       aria-label="Jetzt und als Nächstes"
-      className="card relative overflow-hidden rounded-3xl p-5 lg:p-6"
-      style={{ backgroundImage: `linear-gradient(135deg, color-mix(in srgb, ${color} 30%, transparent) 0%, transparent 62%)` }}
+      className="card-hero relative overflow-hidden rounded-[1.75rem] p-5 lg:p-6"
     >
       <div className="flex items-start gap-4">
         <div className="min-w-0 flex-1">
-          <p className="text-caption font-bold tracking-wider uppercase" style={{ color }}>
+          <p className="flex items-center gap-1.5 text-caption font-semibold tracking-wider text-white/75 uppercase">
+            <span aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: color }} />
             Jetzt
           </p>
-          <p className="mt-1 line-clamp-2 text-heading leading-tight font-bold lg:text-[1.9rem] lg:leading-[2.25rem]">
+          <p className="mt-1 line-clamp-2 text-[1.75rem] leading-tight font-light tracking-tight lg:text-[2.4rem] lg:leading-[2.6rem]">
             {current ? current.title : next ? 'Frei' : 'Feierabend'}
           </p>
-          <p className="mt-1.5 text-small text-muted">{detail}</p>
+          <p className="mt-1.5 text-small text-white/70">{detail}</p>
           {running.length > 1 && (
-            <p className="mt-1 text-small text-muted">
+            <p className="mt-1 text-small text-white/70">
               Gleichzeitig: {running
                 .slice(1)
                 .map((item) => item.title)
@@ -120,22 +120,22 @@ export function NowCard({ items, offset, dayStartMinutes, now, timeZone, markets
             </p>
           )}
         </div>
-        {current && <Ring progress={progress} color={color} minutes={current.end! - offset} label={`Noch ${durationText(current.end! - offset)}`} />}
+        {current && <Ring progress={progress} color="#fff" minutes={current.end! - offset} label={`Noch ${durationText(current.end! - offset)}`} />}
         {!current && next && (
-          <Ring progress={progress} color="var(--muted)" minutes={next.start! - offset} label={`${durationText(next.start! - offset)} bis ${next.title}`} />
+          <Ring progress={progress} color="rgb(255 255 255 / 0.6)" minutes={next.start! - offset} label={`${durationText(next.start! - offset)} bis ${next.title}`} />
         )}
       </div>
 
       {next && next.start !== null && (
-        <div className="mt-4 flex items-center gap-3 rounded-2xl bg-fill/70 px-3.5 py-2.5">
+        <div className="mt-4 flex items-center gap-3 rounded-2xl bg-white/14 backdrop-blur-sm px-3.5 py-2.5">
           <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: colorVar(colorOf(next)) }} />
           <div className="min-w-0 flex-1">
-            <p className="text-caption font-semibold tracking-wide text-muted uppercase">Danach</p>
+            <p className="text-caption font-semibold tracking-wide text-white/70 uppercase">Danach</p>
             <p className="truncate font-medium">{next.title}</p>
           </div>
           <div className="shrink-0 text-right leading-tight">
             <p className="font-semibold tabular-nums">{itemTimes(next, dayStartMinutes)?.start}</p>
-            <p className="text-caption text-muted">in {durationText(next.start - offset)}</p>
+            <p className="text-caption text-white/70">in {durationText(next.start - offset)}</p>
           </div>
         </div>
       )}
@@ -160,13 +160,13 @@ function MarketChips({ markets, now, timeZone }: { markets: MarketId[]; now: Dat
               : `öffnet ${when}`
             : `zu bis ${when}`
         return (
-          <li key={market} className="flex items-center gap-1.5 rounded-full bg-fill/70 px-3 py-1.5 text-small">
+          <li key={market} className="flex items-center gap-1.5 rounded-full bg-white/14 px-3 py-1.5 text-small">
             <span
               aria-hidden="true"
-              className={`size-2 rounded-full ${status.open ? 'bg-ink shadow-[0_0_0_3px_color-mix(in_srgb,var(--ink)_25%,transparent)]' : 'bg-muted/60'}`}
+              className={`size-2 rounded-full ${status.open ? 'bg-ink shadow-[0_0_0_3px_color-mix(in_srgb,var(--ink)_25%,transparent)]' : 'bg-white/40'}`}
             />
             <span className="font-medium">{marketLabels[market]}</span>
-            <span className="text-muted">{text}</span>
+            <span className="text-white/70">{text}</span>
           </li>
         )
       })}

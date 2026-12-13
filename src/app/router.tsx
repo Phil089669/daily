@@ -35,6 +35,12 @@ export const router = createHashRouter([
       { path: 'sport/plan', lazy: page(() => import('../features/sport/SportPlanPage.tsx').then((m) => ({ default: m.SportPlanPage }))) },
       { path: 'sport/bildquellen', lazy: page(() => import('../features/sport/SourcesPage.tsx').then((m) => ({ default: m.SourcesPage }))) },
       { path: 'lernen', handle: { wide: true }, lazy: page(() => import('../features/learn/LearnPage.tsx').then((m) => ({ default: m.LearnPage }))) },
+      { path: 'lernen/neu', lazy: page(() => import('../features/learn/ExamSetupPage.tsx').then((m) => ({ default: m.ExamSetupPage }))) },
+      { path: 'lernen/neu/:examId', lazy: page(() => import('../features/learn/ExamSetupPage.tsx').then((m) => ({ default: m.ExamSetupPage }))) },
+      { path: 'lernen/karten', handle: { immersive: true }, lazy: page(() => import('../features/learn/CardsPage.tsx').then((m) => ({ default: m.CardsPage }))) },
+      { path: 'lernen/:examId', handle: { wide: true }, lazy: page(() => import('../features/learn/PathPage.tsx').then((m) => ({ default: m.PathPage }))) },
+      { path: 'lernen/:examId/karten', handle: { immersive: true }, lazy: page(() => import('../features/learn/CardsPage.tsx').then((m) => ({ default: m.CardsPage }))) },
+      { path: 'lernen/:examId/:nodeId', handle: { immersive: true }, lazy: page(() => import('../features/learn/PlayerPage.tsx').then((m) => ({ default: m.PlayerPage }))) },
       // Denken became Lernen; old links and home screen bookmarks still land there.
       { path: 'denken', element: <Navigate to="/lernen" replace /> },
       { path: 'fokus', handle: { wide: true }, lazy: page(() => import('../features/focus/FocusPage.tsx').then((m) => ({ default: m.FocusPage }))) },

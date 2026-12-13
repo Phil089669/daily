@@ -338,7 +338,7 @@ function DayView({ data, plan, days, sport, school, day, today, goTo }: DayViewP
       />
 
       {!isToday && (
-        <div className="fade-in card mb-5 flex items-center justify-between gap-3 rounded-2xl py-1.5 pr-1.5 pl-4">
+        <div className="fade-in card mb-5 flex items-center justify-between gap-3 rounded-[1.375rem] py-1.5 pr-1.5 pl-4">
           <p className="text-small">Du trägst für {formatDay(day, { weekday: 'long', day: 'numeric', month: 'long' })} nach.</p>
           <button type="button" onClick={() => goTo(today)} className={`${quietButton} shrink-0 font-semibold`}>
             Zu heute

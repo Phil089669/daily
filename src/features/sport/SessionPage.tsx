@@ -152,7 +152,7 @@ function SetsSession({ workout, log, sport, day, week }: { workout: WorkoutRecor
   return (
     <>
       {(workout.warmup || warmup.length > 0) && (
-        <section className="card mb-4 rounded-2xl p-4">
+        <section className="card mb-4 rounded-[1.375rem] p-4">
           <h2 className="text-title font-semibold">Aufwärmen</h2>
           {workout.warmup && <p className="mt-1 text-small text-muted">{workout.warmup}</p>}
           {warmup.length > 0 && (
@@ -169,7 +169,7 @@ function SetsSession({ workout, log, sport, day, week }: { workout: WorkoutRecor
       )}
 
       {items.length === 0 ? (
-        <div className="card rounded-2xl p-4">
+        <div className="card rounded-[1.375rem] p-4">
           <p className="text-small text-muted">Diese Einheit hat noch keine Übungen.</p>
           <Link to={`/sport/einheiten/${encodeURIComponent(workout.id)}`} className={`${quietButton} -ml-3`}>
             <Plus size={18} />
@@ -238,7 +238,7 @@ function ExerciseBlock({ item, exercise, log, last, countdown, onTick, onSave, o
   const doneCount = sets.filter((index) => log?.sets.some((entry) => entry.exerciseId === item.exerciseId && entry.set === index && entry.done)).length
 
   return (
-    <section className="card overflow-hidden rounded-2xl" aria-labelledby={`ex-${item.exerciseId}`}>
+    <section className="card overflow-hidden rounded-[1.375rem]" aria-labelledby={`ex-${item.exerciseId}`}>
       <div className="flex items-center gap-3 p-4 pb-3">
         <Link to={`/sport/uebung/${encodeURIComponent(exercise.id)}`} className="pressable shrink-0 overflow-hidden rounded-xl" aria-label={`${exercise.name}: Anleitung`}>
           <ExerciseMedia media={exercise.media} name={exercise.name} thumb className="size-14 bg-fill" />
@@ -490,7 +490,7 @@ function RunForm({ workout, log, sport, day }: { workout: WorkoutRecord; log: Wo
   return (
     <div className="flex max-w-xl flex-col gap-6">
       {previous && (
-        <p className="card rounded-2xl px-4 py-3 text-small text-muted">
+        <p className="card rounded-[1.375rem] px-4 py-3 text-small text-muted">
           Letzter Lauf am {formatDay(previous.day, { weekday: 'long', day: 'numeric', month: 'long' })}:{' '}
           {[previous.minutes ? `${previous.minutes} Min` : null, previous.km ? `${previous.km.toLocaleString('de-DE')} km` : null, previous.pain !== null ? `Schmerz ${previous.pain}` : null]
             .filter(Boolean)

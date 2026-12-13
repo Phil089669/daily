@@ -137,7 +137,7 @@ function AppointmentForm({ appointment, plan, today }: FormProps) {
                   type="button"
                   aria-pressed={selected}
                   onClick={() => setWarnDays(selected ? warnDays.filter((value) => value !== days) : [...warnDays, days])}
-                  className={`pressable h-9 rounded-full px-3.5 text-small font-medium ${selected ? 'bg-accent text-white' : 'bg-fill'}`}
+                  className={`pressable h-9 rounded-full px-3.5 text-small font-medium ${selected ? 'btn-accent' : 'bg-fill'}`}
                 >
                   {days === 1 ? '1 Tag' : `${days} Tage`}
                 </button>

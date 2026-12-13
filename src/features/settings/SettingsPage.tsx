@@ -11,6 +11,7 @@ import { useHabitData } from '../../data/hooks.ts'
 import { store } from '../../data/instance.ts'
 import { saveSetting } from '../../data/settings.ts'
 import { AccountSection } from './AccountSection.tsx'
+import { AiSection } from './AiSection.tsx'
 import { BackupSection } from './BackupSection.tsx'
 import { ProfileSection } from './ProfileSection.tsx'
 import { SchoolSection } from './SchoolSection.tsx'
@@ -49,6 +50,8 @@ export function SettingsPage() {
       {session.status === 'signedIn' && session.sync && <AccountSection email={session.email} sync={session.sync} />}
 
       {data && <SchoolSection status={data.settings.schoolStatus} />}
+
+      {data && <AiSection settings={data.settings} />}
 
       {data && <ProfileSection settings={data.settings} />}
 

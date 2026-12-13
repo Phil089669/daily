@@ -5,6 +5,7 @@ import type { FocusSession } from '../domain/focus.ts'
 import type { Appointment, Block, BlockChange, Project, Task } from '../domain/plan.ts'
 import type { Exercise, Workout, WorkoutLog } from '../domain/sport.ts'
 import type { SchoolItem, SchoolMark } from '../domain/school.ts'
+import type { CardState, Exam, StudyNode, StudyPack, StudyProgress } from '../domain/learn.ts'
 
 /** On every synced record: when it last changed (the newer change wins) and whether it is deleted. */
 export type SyncFields = { updatedAt: string; deleted: boolean }
@@ -28,6 +29,12 @@ export type WorkoutLogRecord = WorkoutLog & SyncFields
 /** Written by the edge function only; the app never saves these. */
 export type SchoolItemRecord = SchoolItem & SyncFields
 export type SchoolMarkRecord = SchoolMark & SyncFields
+export type ExamRecord = Exam & SyncFields
+export type StudyProgressRecord = StudyProgress & SyncFields
+export type CardStateRecord = CardState & SyncFields
+/** Written by the learn edge function only; the app never saves these. */
+export type StudyPackRecord = StudyPack & SyncFields
+export type StudyNodeRecord = StudyNode & SyncFields
 
 export type RecordOf = {
   categories: CategoryRecord
@@ -46,6 +53,11 @@ export type RecordOf = {
   workoutLogs: WorkoutLogRecord
   schoolItems: SchoolItemRecord
   schoolMarks: SchoolMarkRecord
+  exams: ExamRecord
+  studyPacks: StudyPackRecord
+  studyNodes: StudyNodeRecord
+  studyProgress: StudyProgressRecord
+  cardStates: CardStateRecord
 }
 
 export type SyncedTable = keyof RecordOf
@@ -67,6 +79,11 @@ export const syncedTables: SyncedTable[] = [
   'workoutLogs',
   'schoolItems',
   'schoolMarks',
+  'exams',
+  'studyPacks',
+  'studyNodes',
+  'studyProgress',
+  'cardStates',
 ]
 
 /** A locally changed record that still has to be uploaded. */
@@ -95,6 +112,11 @@ export class DailyDb extends Dexie {
   workoutLogs!: EntityTable<WorkoutLogRecord, 'id'>
   schoolItems!: EntityTable<SchoolItemRecord, 'id'>
   schoolMarks!: EntityTable<SchoolMarkRecord, 'id'>
+  exams!: EntityTable<ExamRecord, 'id'>
+  studyPacks!: EntityTable<StudyPackRecord, 'id'>
+  studyNodes!: EntityTable<StudyNodeRecord, 'id'>
+  studyProgress!: EntityTable<StudyProgressRecord, 'id'>
+  cardStates!: EntityTable<CardStateRecord, 'id'>
   outbox!: EntityTable<OutboxEntry, 'key'>
   meta!: EntityTable<MetaEntry, 'key'>
 
@@ -131,6 +153,14 @@ export class DailyDb extends Dexie {
     this.version(5).stores({
       schoolItems: 'id, day',
       schoolMarks: 'id',
+    })
+    // Lernen L2: exams with their plan, the generated material, progress and flashcard memory.
+    this.version(6).stores({
+      exams: 'id',
+      studyPacks: 'id',
+      studyNodes: 'id, examId',
+      studyProgress: 'id, examId',
+      cardStates: 'id, examId, dueAt',
     })
   }
 

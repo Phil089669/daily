@@ -26,10 +26,18 @@ export type Settings = {
   sportPlan: SportPlan
   /** WebUntis and IServ connections; written by the school edge function only. */
   schoolStatus: SchoolStatus
+  /** Lernen: the most the AI may cost per calendar month, in US dollars. */
+  aiMonthlyLimitUsd: number
+  /** School year (5–13), so explanations fit the level; null if not set. */
+  schoolYear: number | null
+  /** What the AI cost this month; written by the learn edge function only. */
+  aiUsage: AiUsage
 }
 
+export type AiUsage = { month: string; costUsd: number; calls: number }
+
 /** Settings rows the server owns: backups neither export nor replace them. */
-export const serverSettings = new Set<string>(['schoolStatus'])
+export const serverSettings = new Set<string>(['schoolStatus', 'aiUsage'])
 
 export function deviceTimeZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -45,6 +53,9 @@ export function readSettings(records: SettingRecord[]): Settings {
   const focusGoal = values.get('focusGoalMinutes')
   const screenGoal = values.get('screenGoalMinutes')
   const sportStart = values.get('sportStart')
+  const aiLimit = values.get('aiMonthlyLimitUsd')
+  const schoolYear = values.get('schoolYear')
+  const aiUsage = values.get('aiUsage') as Partial<AiUsage> | undefined
   return {
     dayStartMinutes: typeof dayStart === 'number' ? dayStart : DEFAULT_DAY_START_MINUTES,
     timeZone: typeof timeZone === 'string' ? timeZone : deviceTimeZone(),
@@ -56,6 +67,13 @@ export function readSettings(records: SettingRecord[]): Settings {
     sportStart: typeof sportStart === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(sportStart) ? sportStart : null,
     sportPlan: parseSportPlan(values.get('sportPlan'), defaultSportPlan),
     schoolStatus: parseSchoolStatus(values.get('schoolStatus')),
+    aiMonthlyLimitUsd: typeof aiLimit === 'number' && aiLimit >= 0 ? aiLimit : 10,
+    schoolYear: typeof schoolYear === 'number' && schoolYear >= 5 && schoolYear <= 13 ? schoolYear : null,
+    aiUsage: {
+      month: typeof aiUsage?.month === 'string' ? aiUsage.month : '',
+      costUsd: typeof aiUsage?.costUsd === 'number' ? aiUsage.costUsd : 0,
+      calls: typeof aiUsage?.calls === 'number' ? aiUsage.calls : 0,
+    },
   }
 }
 

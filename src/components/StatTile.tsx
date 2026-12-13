@@ -20,18 +20,18 @@ const withUnit = /^(.*\d)\s?(Min\.|Std\.|%)$/
 export function StatTile({ label, value, detail, tone = 'neutral', icon: Icon, color, compact = false }: Props) {
   const parts = withUnit.exec(value)
   return (
-    <div className={`card flex flex-col rounded-2xl ${compact ? 'p-3 sm:p-4' : 'p-4'}`}>
-      <p className={`flex items-center gap-1.5 font-semibold ${compact ? 'text-caption sm:text-small' : 'text-small'}`} style={{ color }}>
-        <Icon size={15} strokeWidth={2.4} aria-hidden="true" className="shrink-0" />
-        <span className="text-fg">{label}</span>
+    <div className={`card flex flex-col rounded-[1.375rem] ${compact ? 'p-3 sm:p-4' : 'p-4'}`}>
+      <p className={`flex items-center gap-2 font-medium ${compact ? 'text-caption sm:text-small' : 'text-small'}`}>
+        <span aria-hidden="true" className="chip-ring grid size-6 shrink-0 place-items-center rounded-full bg-fill" style={{ color }}>
+          <Icon size={12} strokeWidth={2.4} />
+        </span>
+        <span className="truncate text-muted">{label}</span>
       </p>
-      <p
-        className={`mt-2 leading-tight font-bold whitespace-nowrap [font-variant-numeric:normal] ${compact ? 'text-[1.45rem] sm:text-heading' : 'text-heading'}`}
-      >
+      <p className={`num-display mt-3 whitespace-nowrap ${compact ? 'text-[1.9rem] sm:text-[2.4rem]' : 'text-[2.5rem]'}`}>
         {parts ? (
           <>
             {parts[1]}
-            <span className="ml-1 text-small font-semibold text-muted">{parts[2]}</span>
+            <span className="ml-1 text-small font-normal tracking-normal text-muted">{parts[2]}</span>
           </>
         ) : (
           value

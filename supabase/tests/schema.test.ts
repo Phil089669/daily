@@ -303,3 +303,65 @@ describe('school tables', () => {
     ).rejects.toThrow(/check constraint/)
   })
 })
+
+describe('learn tables', () => {
+  const learnTables = ['exams', 'study_progress', 'card_states', 'study_packs', 'study_nodes', 'ai_usage']
+
+  function exam(userId: string, id: string, title: string, updatedAt: string, kind = 'test') {
+    return asUser(
+      userId,
+      `insert into public.exams (user_id, id, subject, title, kind, created_at, updated_at) values ($1, $2, 'Mathe', $3, $4, $5, $5)
+       on conflict (user_id, id) do update set title = excluded.title, updated_at = excluded.updated_at`,
+      [userId, id, title, kind, updatedAt],
+    )
+  }
+
+  it('keep rows private, with row level security on every table', async () => {
+    const rows = await db.query<{ relname: string; relrowsecurity: boolean }>(
+      `select relname, relrowsecurity from pg_class where relname = any($1) order by relname`,
+      [learnTables],
+    )
+    expect(rows.rows).toHaveLength(learnTables.length)
+    expect(rows.rows.every((row) => row.relrowsecurity)).toBe(true)
+  })
+
+  it('keep the newer exam and show it only to its owner', async () => {
+    await exam(alice, 'e1', 'Neu', '2026-12-14T10:00:02Z')
+    await exam(alice, 'e1', 'Alt', '2026-12-14T10:00:01Z')
+    expect(await asUser(alice, 'select title from public.exams')).toEqual([{ title: 'Neu' }])
+    expect(await asUser(bob, 'select title from public.exams')).toEqual([])
+    await expect(exam(alice, 'e2', 'x', '2026-12-14T10:00:00Z', 'party')).rejects.toThrow(/check constraint/)
+  })
+
+  it('let the app read built nodes and packs but not write them', async () => {
+    await db.query(
+      `insert into public.study_nodes (user_id, id, exam_id, type, title, content, updated_at) values ($1, 'e1:0:0', 'e1', 'quiz', 'Quiz', '{}', now())`,
+      [alice],
+    )
+    await db.query(`insert into public.study_packs (user_id, id, notes, updated_at) values ($1, 'e1', 'Notizen', now())`, [alice])
+    expect(await asUser(alice, 'select title from public.study_nodes')).toEqual([{ title: 'Quiz' }])
+    expect(await asUser(bob, 'select notes from public.study_packs')).toEqual([])
+    await expect(asUser(alice, `update public.study_nodes set title = 'x'`)).rejects.toThrow(/permission denied/)
+    await expect(
+      asUser(alice, `insert into public.study_packs (user_id, id, updated_at) values ($1, 'e2', now())`, [alice]),
+    ).rejects.toThrow(/permission denied/)
+  })
+
+  it('hide the cost log from every signed-in user', async () => {
+    await db.query(`insert into public.ai_usage (user_id, action, model, cost_usd) values ($1, 'build', 'claude-sonnet-5-5', 0.01)`, [alice])
+    await expect(asUser(alice, 'select cost_usd from public.ai_usage')).rejects.toThrow(/permission denied/)
+  })
+
+  it('accept only sensible progress and card values', async () => {
+    const progress = (best: number) =>
+      asUser(alice, `insert into public.study_progress (user_id, id, exam_id, best, updated_at) values ($1, 'e1:0:0', 'e1', $2, now())`, [alice, best])
+    await expect(progress(1.5)).rejects.toThrow(/check constraint/)
+    await progress(0.8)
+    await asUser(
+      alice,
+      `insert into public.card_states (user_id, id, exam_id, due_at, memory, updated_at) values ($1, 'e1:0:1:0', 'e1', now(), '{"stability": 1}', now())`,
+      [alice],
+    )
+    expect(await asUser(bob, 'select id from public.card_states')).toEqual([])
+  })
+})

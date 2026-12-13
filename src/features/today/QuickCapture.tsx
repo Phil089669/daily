@@ -35,7 +35,7 @@ export function QuickCapture({ day, entry, onUndoable }: Props) {
   }
 
   return (
-    <form onSubmit={(event) => void submit(event)} className="card flex h-13 items-center gap-2 rounded-2xl pr-1.5 pl-4">
+    <form onSubmit={(event) => void submit(event)} className="card flex h-13 items-center gap-2 rounded-[1.375rem] pr-1.5 pl-4">
       <Plus size={20} aria-hidden="true" className="shrink-0 text-accent" />
       <input
         value={title}
