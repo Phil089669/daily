@@ -1,6 +1,6 @@
 import { ChevronRight } from 'lucide-react'
-import { useState } from 'react'
-import { Link } from 'react-router'
+import { useEffect, useState } from 'react'
+import { Link, useLocation } from 'react-router'
 import { reloadWithUpdate, useUpdateReady } from '../../app/pwa'
 import { useSession } from '../../app/sessionContext.ts'
 import { applyTheme, readTheme, type ThemeChoice } from '../../app/theme'
@@ -13,6 +13,7 @@ import { saveSetting } from '../../data/settings.ts'
 import { AccountSection } from './AccountSection.tsx'
 import { BackupSection } from './BackupSection.tsx'
 import { ProfileSection } from './ProfileSection.tsx'
+import { SchoolSection } from './SchoolSection.tsx'
 
 const buildTime = new Date(__APP_BUILD__).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })
 
@@ -28,6 +29,13 @@ export function SettingsPage() {
   const session = useSession()
   const [theme, setTheme] = useState(readTheme)
   const updateReady = useUpdateReady()
+  const { hash } = useLocation()
+  const loaded = data !== undefined
+
+  // Links like "/einstellungen#schule" open the page at that section.
+  useEffect(() => {
+    if (loaded && hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' })
+  }, [loaded, hash])
 
   function chooseTheme(choice: ThemeChoice) {
     applyTheme(choice)
@@ -39,6 +47,8 @@ export function SettingsPage() {
       <PageHeader title="Einstellungen" showSettingsLink={false} />
 
       {session.status === 'signedIn' && session.sync && <AccountSection email={session.email} sync={session.sync} />}
+
+      {data && <SchoolSection status={data.settings.schoolStatus} />}
 
       {data && <ProfileSection settings={data.settings} />}
 

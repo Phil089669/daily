@@ -22,7 +22,9 @@
 - Tageseinträge (`day_entries`) haben den Tag als `id`. Sie enthalten Stimmung, Notiz, Top 3 (Aufgaben-IDs) und Bildschirmzeit. Schreiben über `updateDay` in `src/data/dayActions.ts`.
 - Sport: Übungen (`exercises`), Einheiten (`workouts`, Übungsliste als jsonb `items`) und Protokolle (`workout_logs`). Ein Protokoll hat die ID `<Tag>~<Einheit>`, damit alle Geräte denselben Eintrag schreiben. Schreiben über `src/data/sportActions.ts`; `changeLog` liest vorher den gespeicherten Stand, damit schnelle Taps sich nicht überschreiben. Wochenplan und Programmstart sind Einstellungen.
 - Übungsbilder: Fotos nur aus free-exercise-db nach `public/exercises/`, sonst Strichfiguren (`src/features/sport/figure.ts` rechnet Posen per Zwei-Knochen-IK, `figures.ts` enthält die Posen). Neue Zuordnungen auch in `docs/BILDQUELLEN.md` eintragen.
-- Datenbank-Tests laufen in PGlite (`supabase/tests`).
+- Schule: `school_items` schreibt nur die Edge Function `school` (Service-Key); die App liest sie über den normalen Sync, pusht sie aber nie. Abhaken liegt in `school_marks` (`src/data/schoolActions.ts`). Verbindungsstatus steht im Settings-Eintrag `schoolStatus`, den nur die Funktion schreibt; Backups lassen ihn aus (`serverSettings`). `school_accounts` hat RLS ohne Policy und ist für anon/authenticated gesperrt.
+- Edge Functions: Code in `supabase/functions`, ohne npm-Abhängigkeiten. Reine Logik in `_shared/*.ts`, getestet von Vitest (`supabase/tests/school.test.ts`). Deploy ohne Docker: `npx supabase functions deploy school --use-api`. `verify_jwt = false`, die Funktion prüft die Sitzung selbst.
+- Datenbank-Tests laufen in PGlite (`supabase/tests`). Der Stub gibt wie Supabase neuen Tabellen Rechte für anon/authenticated; wer das nicht will, muss in der Migration `revoke` schreiben.
 - Anmeldung per E-Mail und Passwort. Links aus Supabase-Mails (Passwort-Reset) liest `src/data/authCallback.ts`, bevor der Hash-Router die URL sieht; `detectSessionInUrl` bleibt deshalb aus.
 
 ## Design im Apple-Stil
@@ -46,4 +48,4 @@
 
 ## Geheimnisse
 
-Der Supabase-Service-Key liegt nur in den Edge-Function-Secrets, nie im Repo. URL und anon key kommen als Build-Variablen (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`).
+Der Supabase-Service-Key liegt nur in den Edge-Function-Secrets, nie im Repo. Ebenso `SCHOOL_KEY` (verschlüsselt die Schul-Passwörter; neu setzen macht gespeicherte Zugänge unlesbar, dann neu verbinden). Schul-Zugangsdaten gibt der User nur in der App ein, nie im Chat. URL und anon key kommen als Build-Variablen (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`).

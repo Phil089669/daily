@@ -18,7 +18,7 @@ describe('backup', () => {
     await stopFocus(phone.store, session, new Date('2026-10-24T10:20:00Z'))
     await updateDay(phone.store, '2026-10-24', undefined, { mood: 4, top: ['t1'], screenMinutes: 80 })
     const backup = parseBackup(JSON.stringify(await exportBackup(phone.db)))
-    expect(backup.version).toBe(4)
+    expect(backup.version).toBe(5)
     expect(backup.focusSessions).toHaveLength(1)
     expect(backup.dayEntries).toHaveLength(1)
 

@@ -1,6 +1,6 @@
 # Daily – Spezifikation
 
-Persönliche Web-App (PWA) mit fünf Bereichen: **Heute** (Daily Checker), **Sport**, **Denken** (Denktraining), **Fokus** und **Statistik**. Genutzt auf dem iPhone vom Homescreen und am PC im Browser, mit denselben Daten auf beiden Geräten.
+Persönliche Web-App (PWA) mit fünf Bereichen: **Heute** (Daily Checker), **Sport**, **Lernen** (Schule und Denktraining), **Fokus** und **Statistik**. Genutzt auf dem iPhone vom Homescreen und am PC im Browser, mit denselben Daten auf beiden Geräten.
 
 Stand: 17.11.2026. Grundlage sind die ursprüngliche Spezifikation, die Antworten auf die offenen Fragen, die Änderungen und die beiden Ergänzungen „Sync und iPhone-Widget“ und „Sport“ vom 25.10.2026. Die Ergänzungen haben Vorrang vor der ursprünglichen Spezifikation. Am 17.11.2026 geändert: Anmeldung per Passwort statt Code, Sport als Phase 2. Am 12.12.2026 ergänzt: Apple-Design und Tagesplan (Abschnitt 6) als neue Phase 2; alle weiteren Phasen rücken eins nach hinten.
 
@@ -10,7 +10,7 @@ Stand: 17.11.2026. Grundlage sind die ursprüngliche Spezifikation, die Antworte
 - PWA (vite-plugin-pwa): offline nutzbar, auf dem iPhone zum Homescreen hinzufügbar. Neue Versionen werden nie mitten in der Nutzung eingespielt, sondern beim nächsten Start.
 - Deployment auf GitHub Pages per GitHub Action, öffentliches Repo `daily`. Tests laufen vor jedem Deployment; schlägt einer fehl, wird nicht deployt.
 - Mobile-first, Dark Mode (Standard; Hell und „Wie System“ wählbar), große Touch-Ziele. Am PC eine Seitenleiste statt der Tab-Leiste. Gestaltung im Apple-Stil (Abschnitt 6).
-- Navigation: Tabs Heute · Sport · Denken · Fokus · Statistik, Einstellungen über das Zahnrad. Hash-Routing, weil GitHub Pages keine Client-Routen kennt.
+- Navigation: Tabs Heute · Sport · Lernen · Fokus · Statistik (am PC zusätzlich Planen), Einstellungen über das Zahnrad. `#/denken` leitet auf `#/lernen` um. Hash-Routing, weil GitHub Pages keine Client-Routen kennt.
 
 ## Sync und Anmeldung
 
@@ -130,6 +130,26 @@ Jede Übung hat eine Detailseite:
 - Heute zeigt die Einheiten des Tages unter „Sport“ in der Gewohnheiten-Karte. Der Kreis hakt die ganze Einheit ab, die Zeile öffnet sie. Einheiten zählen in Ringen und Zusammenfassung wie Gewohnheiten.
 - Wochenplan und Programmstart liegen in den Einstellungen (`sportPlan`, `sportStart`), jede Einheit im Plan mit „ab Woche“.
 
+## 3b. Lernen: Schule (seit 2026-12-13)
+
+Der Tab „Lernen“ ersetzt „Denken“. Das Denktraining (Abschnitt 4) wird später ein Teil davon.
+
+### L1 Schule verbinden (fertig)
+- WebUntis: Stundenplan mit Entfall und Vertretung (7 Tage zurück, 14 voraus), Hausaufgaben (±30 Tage), Prüfungen (bis 180 Tage voraus).
+- IServ: offene Aufgaben, kommende Termine, Benachrichtigungen. Zwei-Faktor-Anmeldung und Anmeldungen, die auf eine andere Seite umleiten (z. B. Schuldock), gehen noch nicht.
+- Beide Systeme haben keine offizielle Schnittstelle für Schüler. Genutzt werden die Endpunkte der eigenen Web-Oberflächen; ändert die Schule oder der Hersteller etwas, kann der Abgleich brechen. Fehler stehen dann in den Einstellungen und auf dem Lernen-Tab.
+- Zugangsdaten gibt man einmal in den Einstellungen ein. Die Edge Function `school` prüft die Anmeldung, speichert das Passwort AES-GCM-verschlüsselt (Schlüssel `SCHOOL_KEY` nur in den Function-Secrets) in `school_accounts`, die nur die Funktion lesen kann, und schreibt die Einträge nach `school_items` (für die App nur lesbar).
+- Abgleich beim Öffnen der App, wenn die Daten älter als 30 Minuten sind, und per Knopf. Stündlicher Abgleich im Hintergrund kommt mit L3.
+- Abhaken von Hausaufgaben und Aufgaben passiert nur in Daily (`school_marks`); Untis und IServ bleiben unverändert.
+- Lernen-Tab: Überblick (offene Aufgaben, nächste Prüfung, Stunden heute, Stundenplan, Neues aus IServ), Aufgaben (überfällig, heute, morgen, diese Woche, später; Erledigte einblendbar), Prüfungen mit Countdown.
+- Heute: Karte „Schule“ mit Entfall, Hausaufgaben bis morgen zum Abhaken und Prüfungen der nächsten 7 Tage; die Zusammenfassung nennt fällige Hausaufgaben.
+
+### L2 Lernstoff und Quiz (geplant)
+Zu einer Prüfung Fotos, PDFs oder Text ablegen. Claude erstellt Zusammenfassung, Karteikarten und Quiz (Multiple Choice, Wahr/Falsch, Lückentext, Zuordnen, Reihenfolge, Kurzantwort) und einen Lernplan bis zum Termin mit Wiederholungen. Modell wählbar, Standard Sonnet. Der API-Schlüssel liegt nur in den Function-Secrets.
+
+### L3 Erinnerungen (geplant)
+Push-Erinnerungen für Hausaufgaben, Prüfungen und Lerneinheiten, Abgleich im Hintergrund per Cron.
+
 ## 4. Denktraining (Kernstück)
 
 Tägliche Session von 30, 45 oder 60 Minuten (wählbar), automatisch aus Blöcken zusammengestellt. Die Session zählt als Gewohnheit im Daily Checker.
@@ -243,7 +263,7 @@ Anforderungen:
 6. Fokus, Statistik (auf Wunsch vorgezogen: Fokus-Tab, Statistik-Tab und Heute-Dashboard sind fertig)
 7. Restliche Module
 
-Reihenfolge seit 2026-12-12 auf Wunsch des Users: nach dem Dashboard zuerst Sport (3), dann Denktraining (5). 2c bis 2e folgen, sobald die Zugangsdaten vorliegen. Sport ist seit 2026-12-13 fertig.
+Reihenfolge seit 2026-12-12 auf Wunsch des Users: nach dem Dashboard zuerst Sport (3), dann Denktraining (5). 2c bis 2e folgen, sobald die Zugangsdaten vorliegen. Sport ist seit 2026-12-13 fertig. Danach auf Wunsch: Lernen mit Untis und IServ (Abschnitt 3b), L1 seit 2026-12-13 fertig.
 
 Nach jeder Phase: committen, kurz zusammenfassen, auf OK warten.
 

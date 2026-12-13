@@ -17,6 +17,8 @@ const tableNames: Record<SyncedTable, string> = {
   exercises: 'exercises',
   workouts: 'workouts',
   workoutLogs: 'workout_logs',
+  schoolItems: 'school_items',
+  schoolMarks: 'school_marks',
 }
 
 /** The sync tables through PostgREST; row level security limits everything to the signed-in user. */

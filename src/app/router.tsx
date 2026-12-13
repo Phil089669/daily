@@ -1,4 +1,4 @@
-import { createHashRouter } from 'react-router'
+import { createHashRouter, Navigate } from 'react-router'
 import { TodayPage } from '../features/today/TodayPage.tsx'
 import { AppShell } from './AppShell'
 
@@ -34,7 +34,9 @@ export const router = createHashRouter([
       { path: 'sport/einheiten/:id', lazy: page(() => import('../features/sport/WorkoutFormPage.tsx').then((m) => ({ default: m.WorkoutFormPage }))) },
       { path: 'sport/plan', lazy: page(() => import('../features/sport/SportPlanPage.tsx').then((m) => ({ default: m.SportPlanPage }))) },
       { path: 'sport/bildquellen', lazy: page(() => import('../features/sport/SourcesPage.tsx').then((m) => ({ default: m.SourcesPage }))) },
-      { path: 'denken', lazy: page(() => import('../features/think/ThinkPage.tsx').then((m) => ({ default: m.ThinkPage }))) },
+      { path: 'lernen', handle: { wide: true }, lazy: page(() => import('../features/learn/LearnPage.tsx').then((m) => ({ default: m.LearnPage }))) },
+      // Denken became Lernen; old links and home screen bookmarks still land there.
+      { path: 'denken', element: <Navigate to="/lernen" replace /> },
       { path: 'fokus', handle: { wide: true }, lazy: page(() => import('../features/focus/FocusPage.tsx').then((m) => ({ default: m.FocusPage }))) },
       { path: 'statistik', handle: { wide: true }, lazy: page(() => import('../features/stats/StatsPage.tsx').then((m) => ({ default: m.StatsPage }))) },
       { path: 'statistik/:id', lazy: page(() => import('../features/stats/HabitStatsPage.tsx').then((m) => ({ default: m.HabitStatsPage }))) },

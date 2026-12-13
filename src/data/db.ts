@@ -4,6 +4,7 @@ import type { DayEntry } from '../domain/dayEntry.ts'
 import type { FocusSession } from '../domain/focus.ts'
 import type { Appointment, Block, BlockChange, Project, Task } from '../domain/plan.ts'
 import type { Exercise, Workout, WorkoutLog } from '../domain/sport.ts'
+import type { SchoolItem, SchoolMark } from '../domain/school.ts'
 
 /** On every synced record: when it last changed (the newer change wins) and whether it is deleted. */
 export type SyncFields = { updatedAt: string; deleted: boolean }
@@ -24,6 +25,9 @@ export type DayEntryRecord = DayEntry & SyncFields
 export type ExerciseRecord = Exercise & SyncFields
 export type WorkoutRecord = Workout & SyncFields
 export type WorkoutLogRecord = WorkoutLog & SyncFields
+/** Written by the edge function only; the app never saves these. */
+export type SchoolItemRecord = SchoolItem & SyncFields
+export type SchoolMarkRecord = SchoolMark & SyncFields
 
 export type RecordOf = {
   categories: CategoryRecord
@@ -40,6 +44,8 @@ export type RecordOf = {
   exercises: ExerciseRecord
   workouts: WorkoutRecord
   workoutLogs: WorkoutLogRecord
+  schoolItems: SchoolItemRecord
+  schoolMarks: SchoolMarkRecord
 }
 
 export type SyncedTable = keyof RecordOf
@@ -59,6 +65,8 @@ export const syncedTables: SyncedTable[] = [
   'exercises',
   'workouts',
   'workoutLogs',
+  'schoolItems',
+  'schoolMarks',
 ]
 
 /** A locally changed record that still has to be uploaded. */
@@ -85,6 +93,8 @@ export class DailyDb extends Dexie {
   exercises!: EntityTable<ExerciseRecord, 'id'>
   workouts!: EntityTable<WorkoutRecord, 'id'>
   workoutLogs!: EntityTable<WorkoutLogRecord, 'id'>
+  schoolItems!: EntityTable<SchoolItemRecord, 'id'>
+  schoolMarks!: EntityTable<SchoolMarkRecord, 'id'>
   outbox!: EntityTable<OutboxEntry, 'key'>
   meta!: EntityTable<MetaEntry, 'key'>
 
@@ -116,6 +126,11 @@ export class DailyDb extends Dexie {
       exercises: 'id',
       workouts: 'id',
       workoutLogs: 'id, day',
+    })
+    // Lernen: what WebUntis and IServ list, and which of it is ticked off.
+    this.version(5).stores({
+      schoolItems: 'id, day',
+      schoolMarks: 'id',
     })
   }
 

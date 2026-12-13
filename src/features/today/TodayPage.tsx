@@ -13,10 +13,12 @@ import { useHabitData, type HabitData } from '../../data/hooks.ts'
 import { store } from '../../data/instance.ts'
 import { usePlanData, type PlanData } from '../../data/planHooks.ts'
 import { setWorkoutDone } from '../../data/sportActions.ts'
+import { useSchoolData, type SchoolData } from '../../data/schoolHooks.ts'
 import { useSportData, type SportData } from '../../data/sportHooks.ts'
 import { addDays, formatDay, logicalDay, startOfWeek, wallTime, type DayKey } from '../../domain/day.ts'
 import { minutesByDay } from '../../domain/focus.ts'
 import { itemsForDay, type DayItem } from '../../domain/habits.ts'
+import { isConnected, isDone, todosBetween } from '../../domain/school.ts'
 import { buildDayPlan, isProjectActive, nowAndNext, nowOnTimeline, upcoming, type PlanItem } from '../../domain/plan.ts'
 import { streak } from '../../domain/streaks.ts'
 import { useNow } from '../../hooks/useNow.ts'
@@ -33,6 +35,7 @@ import { HabitRow } from './HabitRow.tsx'
 import { NowCard } from './NowCard.tsx'
 import { QuickCapture } from './QuickCapture.tsx'
 import { Review } from './Review.tsx'
+import { SchoolWidget } from './SchoolWidget.tsx'
 import { SportRow } from './SportRow.tsx'
 import { TaskList } from './TaskList.tsx'
 import { TopThree } from './TopThree.tsx'
@@ -45,15 +48,16 @@ export function TodayPage() {
   const plan = usePlanData()
   const days = useDayData()
   const sport = useSportData()
+  const school = useSchoolData()
   const today = useToday(data?.settings.dayStartMinutes, data?.settings.timeZone)
   const [params, setParams] = useSearchParams()
   const requested = params.get('tag')
   // Past days can be filled in; the future cannot.
   const day = requested && dayPattern.test(requested) && requested < today ? requested : today
 
-  if (!data || !plan || !days || !sport) return null
+  if (!data || !plan || !days || !sport || !school) return null
   const goTo = (target: DayKey) => setParams(target === today ? {} : { tag: target }, { replace: true })
-  return <DayView data={data} plan={plan} days={days} sport={sport} day={day} today={today} goTo={goTo} />
+  return <DayView data={data} plan={plan} days={days} sport={sport} school={school} day={day} today={today} goTo={goTo} />
 }
 
 type Group = { id: string; name: string | null; items: DayItem[] }
@@ -118,9 +122,18 @@ const todayPanes: { value: TodayPane; label: string }[] = [
   { value: 'summary', label: 'Bilanz' },
 ]
 
-type DayViewProps = { data: HabitData; plan: PlanData; days: DayData; sport: SportData; day: DayKey; today: DayKey; goTo: (day: DayKey) => void }
+type DayViewProps = {
+  data: HabitData
+  plan: PlanData
+  days: DayData
+  sport: SportData
+  school: SchoolData
+  day: DayKey
+  today: DayKey
+  goTo: (day: DayKey) => void
+}
 
-function DayView({ data, plan, days, sport, day, today, goTo }: DayViewProps) {
+function DayView({ data, plan, days, sport, school, day, today, goTo }: DayViewProps) {
   const session = useSession()
   const showUndo = useUndo()
   const navigate = useNavigate()
@@ -226,9 +239,11 @@ function DayView({ data, plan, days, sport, day, today, goTo }: DayViewProps) {
 
   const stillLoading = session.status === 'signedIn' && !session.firstSyncDone && data.allHabits.length === 0
   const openTasks = openTaskList.length
+  const schoolDue = todosBetween(school.items, addDays(today, -7), today).filter((item) => !isDone(item, school.marks)).length
   const summary = [
     dueCount > 0 ? (doneCount === dueCount ? 'Alle Gewohnheiten erledigt' : `${doneCount} von ${dueCount} Gewohnheiten`) : null,
     isToday && openTasks > 0 ? `${openTasks} ${openTasks === 1 ? 'Aufgabe' : 'Aufgaben'} offen` : null,
+    isToday && schoolDue > 0 ? `${schoolDue} ${schoolDue === 1 ? 'Hausaufgabe' : 'Hausaufgaben'} fällig` : null,
   ]
     .filter(Boolean)
     .join(' · ')
@@ -389,6 +404,7 @@ function DayView({ data, plan, days, sport, day, today, goTo }: DayViewProps) {
             <DayRings score={score} week={week} focusGoalMinutes={focusGoalMinutes} today={today} day={day} onSelectDay={goTo} />,
           )}
           {slot('order-2', 'overview', habits)}
+          {isToday && isConnected(school.status) && slot('order-2', 'overview', <SchoolWidget school={school} today={today} />)}
           {isToday && slot('order-4', 'plan', <Upcoming entries={upcoming(activeAppointments, today)} projects={projects} />)}
           {isToday && slot('order-7', 'tasks', <TaskList tasks={visibleTasks} projects={projects} onUndoable={showUndo} />)}
           {slot('order-10', 'summary', <Review day={day} entry={entry} isToday={isToday} onUndoable={showUndo} />)}

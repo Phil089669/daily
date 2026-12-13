@@ -11,8 +11,12 @@ const supabaseStub = `
   create table auth.users (id uuid primary key);
   create function auth.uid() returns uuid language sql stable
     as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+  create role anon;
   create role authenticated;
   create publication supabase_realtime;
+  grant usage on schema public to anon, authenticated;
+  -- Like Supabase: new tables in public are open to the API roles unless a migration revokes it.
+  alter default privileges in schema public grant all on tables to anon, authenticated;
 `
 
 const alice = '00000000-0000-4000-8000-00000000000a'
@@ -26,11 +30,7 @@ beforeEach(async () => {
   for (const file of readdirSync(migrations).filter((name) => name.endsWith('.sql')).sort()) {
     await db.exec(readFileSync(migrations + file, 'utf8'))
   }
-  await db.exec(`
-    grant usage on schema public to authenticated;
-    grant all on all tables in schema public to authenticated;
-    insert into auth.users values ('${alice}'), ('${bob}');
-  `)
+  await db.exec(`insert into auth.users values ('${alice}'), ('${bob}')`)
 })
 
 /** Runs a query as a signed-in user, like PostgREST does. */
@@ -235,6 +235,71 @@ describe('sport tables', () => {
     ).rejects.toThrow(/check constraint/)
     await expect(
       asUser(alice, `insert into public.workouts (user_id, id, name, kind, updated_at) values ($1, 'w', 'Yoga', 'flow', now())`, [alice]),
+    ).rejects.toThrow(/check constraint/)
+  })
+})
+
+describe('school tables', () => {
+  /** What the edge function writes with the service role, which bypasses row level security. */
+  function serverItem(userId: string, id: string, title: string, updatedAt: string) {
+    return db.query(
+      `insert into public.school_items (user_id, id, source, kind, day, title, updated_at)
+       values ($1, $2, 'untis', 'homework', '2026-12-15', $3, $4)
+       on conflict (user_id, id) do update set title = excluded.title, updated_at = excluded.updated_at`,
+      [userId, id, title, updatedAt],
+    )
+  }
+
+  it('hide the stored logins from every signed-in user', async () => {
+    await db.query(
+      `insert into public.school_accounts (user_id, kind, server, school, username, secret) values ($1, 'untis', 'x.webuntis.com', 'gym', 'max', 'v1:a:b')`,
+      [alice],
+    )
+    await expect(asUser(alice, 'select secret from public.school_accounts')).rejects.toThrow(/permission denied/)
+    await expect(
+      asUser(alice, `insert into public.school_accounts (user_id, kind, server, username, secret) values ($1, 'iserv', 'x', 'max', 'y')`, [alice]),
+    ).rejects.toThrow(/permission denied/)
+  })
+
+  it('let the app read its own fetched items but not write them', async () => {
+    await serverItem(alice, 'untis-hw-1', 'Seite 12', '2026-12-13T10:00:00Z')
+    expect(await asUser(alice, 'select title from public.school_items')).toEqual([{ title: 'Seite 12' }])
+    expect(await asUser(bob, 'select title from public.school_items')).toEqual([])
+    await expect(
+      asUser(alice, `update public.school_items set title = 'x' where id = 'untis-hw-1'`),
+    ).rejects.toThrow(/permission denied/)
+    await expect(
+      asUser(
+        alice,
+        `insert into public.school_items (user_id, id, source, kind, day, title, updated_at) values ($1, 'x', 'untis', 'exam', '2026-12-15', 'x', now())`,
+        [alice],
+      ),
+    ).rejects.toThrow(/permission denied/)
+  })
+
+  it('keep the newer item and the newer mark', async () => {
+    await serverItem(alice, 'untis-hw-1', 'Neu', '2026-12-13T10:00:02Z')
+    await serverItem(alice, 'untis-hw-1', 'Alt', '2026-12-13T10:00:01Z')
+    expect(await asUser(alice, 'select title from public.school_items')).toEqual([{ title: 'Neu' }])
+    const mark = (userId: string, done: boolean, updatedAt: string) =>
+      asUser(
+        userId,
+        `insert into public.school_marks (user_id, id, done, updated_at) values ($1, 'untis-hw-1', $2, $3)
+         on conflict (user_id, id) do update set done = excluded.done, updated_at = excluded.updated_at`,
+        [userId, done, updatedAt],
+      )
+    await mark(alice, true, '2026-12-13T10:00:02Z')
+    await mark(alice, false, '2026-12-13T10:00:01Z')
+    expect(await asUser(alice, 'select done from public.school_marks')).toEqual([{ done: true }])
+    expect(await asUser(bob, 'select done from public.school_marks')).toEqual([])
+  })
+
+  it('accept only known sources and kinds', async () => {
+    await expect(
+      db.query(`insert into public.school_items (user_id, id, source, kind, day, title, updated_at) values ($1, 'x', 'moodle', 'task', '2026-12-15', 'x', now())`, [alice]),
+    ).rejects.toThrow(/check constraint/)
+    await expect(
+      db.query(`insert into public.school_items (user_id, id, source, kind, day, title, updated_at) values ($1, 'x', 'iserv', 'party', '2026-12-15', 'x', now())`, [alice]),
     ).rejects.toThrow(/check constraint/)
   })
 })

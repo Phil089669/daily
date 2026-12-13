@@ -1,5 +1,6 @@
 import { DEFAULT_DAY_START_MINUTES, type DayKey } from '../domain/day.ts'
 import { marketIds, type MarketId } from '../domain/markets.ts'
+import { parseSchoolStatus, type SchoolStatus } from '../domain/school.ts'
 import { parseSportPlan, type SportPlan } from '../domain/sport.ts'
 import { defaultSportPlan } from '../domain/sportCatalog.ts'
 import type { SettingRecord } from './db.ts'
@@ -23,7 +24,12 @@ export type Settings = {
   sportStart: DayKey | null
   /** Which workouts come on which weekday. */
   sportPlan: SportPlan
+  /** WebUntis and IServ connections; written by the school edge function only. */
+  schoolStatus: SchoolStatus
 }
+
+/** Settings rows the server owns: backups neither export nor replace them. */
+export const serverSettings = new Set<string>(['schoolStatus'])
 
 export function deviceTimeZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -49,6 +55,7 @@ export function readSettings(records: SettingRecord[]): Settings {
     screenGoalMinutes: typeof screenGoal === 'number' && screenGoal > 0 ? screenGoal : 120,
     sportStart: typeof sportStart === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(sportStart) ? sportStart : null,
     sportPlan: parseSportPlan(values.get('sportPlan'), defaultSportPlan),
+    schoolStatus: parseSchoolStatus(values.get('schoolStatus')),
   }
 }
 

@@ -1,6 +1,6 @@
 # Daily
 
-Persönliche PWA für Gewohnheiten, Sport, Denktraining und Fokus, für das iPhone (vom Homescreen) und den PC (im Browser). Die Spezifikation steht in [docs/SPEC.md](docs/SPEC.md).
+Persönliche PWA für Gewohnheiten, Sport, Schule (WebUntis und IServ), Denktraining und Fokus, für das iPhone (vom Homescreen) und den PC (im Browser). Die Spezifikation steht in [docs/SPEC.md](docs/SPEC.md).
 
 Stand: Phase 2b plus Dashboard. Fertig sind:
 - der Daily Checker mit Sync, Backup, Streaks, Heatmap und Erfüllungsquoten
@@ -16,10 +16,10 @@ Stand: Phase 2b plus Dashboard. Fertig sind:
 | --- | --- |
 | `src/domain` | Regeln ohne Browser-Bezug: Tageswechsel, Häufigkeiten, Streaks, Quoten, Heatmap, Tagesplan, US-Börsenkalender, Fokuszeiten, Tageseinträge. Die Edge Functions nutzen sie später mit. |
 | `src/data` | Lokale Datenbank (Dexie), Sync mit Supabase, Backup |
-| `src/features` | Seiten: Heute, Planen, Gewohnheiten, Sport, Fokus, Statistik, Einstellungen, Anmeldung |
+| `src/features` | Seiten: Heute, Planen, Gewohnheiten, Sport, Lernen, Fokus, Statistik, Einstellungen, Anmeldung |
 | `src/components` | Gemeinsame Bausteine wie Kästchen, Heatmap, Sheets, Widgets und Diagramme (`components/charts`) |
 | `public/exercises` | Übungsfotos aus free-exercise-db (gemeinfrei), Herkunft in [docs/BILDQUELLEN.md](docs/BILDQUELLEN.md) |
-| `supabase` | Migrationen, Auth-Konfiguration, Mail-Vorlage, Datenbank-Tests |
+| `supabase` | Migrationen, Auth-Konfiguration, Mail-Vorlage, Edge Function `school` (WebUntis und IServ), Tests |
 
 So funktioniert der Sync:
 - Jede Änderung landet zuerst in IndexedDB und in einer Warteschlange.
@@ -62,6 +62,17 @@ npx supabase config push    # Anmeldung per Passwort, Site-URL, Weiterleitungen
 ```
 
 Das Konto wurde einmalig über die App angelegt; die Registrierung ist seitdem abgeschaltet (`enable_signup = false` unter `[auth]` und `[auth.email]`). Für ein neues Konto: dort vorübergehend auf `true` setzen, `npx supabase config push`, Konto anlegen, zurücksetzen.
+
+Schul-Abgleich (Edge Function `school`):
+
+```sh
+# 32 zufällige Bytes als Schlüssel für die gespeicherten Schul-Passwörter, nur als Secret
+node -e "console.log('SCHOOL_KEY='+require('crypto').randomBytes(32).toString('base64'))" > school.env
+npx supabase secrets set --env-file school.env && rm school.env
+npx supabase functions deploy school --use-api
+```
+
+WebUntis und IServ haben keine offizielle Schnittstelle für Schüler; die Funktion nutzt die Endpunkte der Web-Oberflächen und kann brechen, wenn sich dort etwas ändert.
 
 Kostenlose Supabase-Projekte pausieren nach 7 Tagen ohne Nutzung. Die App läuft dann offline weiter. Der Sync startet erst wieder, wenn du das Projekt im Supabase-Dashboard fortsetzt.
 

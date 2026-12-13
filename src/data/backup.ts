@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { blockKinds, colorNames } from '../domain/plan.ts'
 import type { DailyDb, RecordOf, SyncedTable } from './db.ts'
 import type { Store } from './store.ts'
+import { serverSettings } from './settings.ts'
 
 const dayKey = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 const minute = z.number().int().min(0).max(1439)
@@ -173,10 +174,16 @@ const workoutLog = z.object({
   pain: z.number().int().min(0).max(10).nullable(),
 })
 
+const schoolMark = z.object({
+  id: z.string().min(1),
+  done: z.boolean(),
+  doneAt: z.string().nullable(),
+})
+
 export const backupSchema = z.object({
   app: z.literal('daily'),
   // Older versions lack the later tables; importing them leaves those tables as they are.
-  version: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
+  version: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]),
   exportedAt: z.string(),
   categories: z.array(category),
   habits: z.array(habit),
@@ -192,6 +199,8 @@ export const backupSchema = z.object({
   exercises: z.array(exercise).optional(),
   workouts: z.array(workout).optional(),
   workoutLogs: z.array(workoutLog).optional(),
+  // What WebUntis and IServ list is fetched again by the server; only the ticks are the user's own.
+  schoolMarks: z.array(schoolMark).optional(),
 })
 
 export type Backup = z.infer<typeof backupSchema>
@@ -228,6 +237,7 @@ const backupTables: BackupTable[] = [
   'exercises',
   'workouts',
   'workoutLogs',
+  'schoolMarks',
 ]
 
 function withoutSyncFields<T extends { updatedAt: string; deleted: boolean }>(record: T): Omit<T, 'updatedAt' | 'deleted'> {
@@ -256,6 +266,7 @@ export async function exportBackup(db: DailyDb, now = new Date()): Promise<Backu
     exercises,
     workouts,
     workoutLogs,
+    schoolMarks,
   ] = await Promise.all([
     db.categories.toArray(),
     db.habits.toArray(),
@@ -271,17 +282,18 @@ export async function exportBackup(db: DailyDb, now = new Date()): Promise<Backu
     db.exercises.toArray(),
     db.workouts.toArray(),
     db.workoutLogs.toArray(),
+    db.schoolMarks.toArray(),
   ])
   const liveHabits = habits.filter((record) => !record.deleted)
   const habitIds = new Set(liveHabits.map((record) => record.id))
   return {
     app: 'daily',
-    version: 4,
+    version: 5,
     exportedAt: now.toISOString(),
     categories: live(categories),
     habits: liveHabits.map(withoutSyncFields),
     habitEvents: habitEvents.filter((record) => !record.deleted && habitIds.has(record.habitId)).map(withoutSyncFields),
-    settings: live(settings) as Backup['settings'],
+    settings: live(settings).filter((record) => !serverSettings.has(record.id)) as Backup['settings'],
     projects: live(projects),
     tasks: live(tasks),
     blocks: live(blocks),
@@ -292,6 +304,7 @@ export async function exportBackup(db: DailyDb, now = new Date()): Promise<Backu
     exercises: live(exercises),
     workouts: live(workouts),
     workoutLogs: live(workoutLogs),
+    schoolMarks: live(schoolMarks),
   }
 }
 
@@ -332,10 +345,13 @@ export async function importBackup(store: Store, backup: Backup): Promise<void> 
   const tables = backupTables.filter((table) => backup[table] !== undefined)
   await db.transaction('rw', [...tables.map((table) => db.recordTable(table)), db.outbox], async () => {
     for (const table of tables) {
-      const incoming = backup[table] as Omit<RecordOf[typeof table], 'updatedAt' | 'deleted'>[]
+      const ownedByServer = (id: string) => table === 'settings' && serverSettings.has(id)
+      const incoming = (backup[table] as Omit<RecordOf[typeof table], 'updatedAt' | 'deleted'>[]).filter((record) => !ownedByServer(record.id))
       const keep = new Set(incoming.map((record) => record.id))
       const existing = await db.recordTable(table).toArray()
-      const removed = existing.filter((record) => !record.deleted && !keep.has(record.id)).map((record) => ({ ...record, deleted: true }))
+      const removed = existing
+        .filter((record) => !record.deleted && !keep.has(record.id) && !ownedByServer(record.id))
+        .map((record) => ({ ...record, deleted: true }))
       const added = incoming.map((record) => ({ ...record, updatedAt: '', deleted: false }))
       await store.save(table, [...removed, ...added] as never)
     }

@@ -1,6 +1,7 @@
 import { Outlet, useMatches } from 'react-router'
 import { UndoProvider } from '../components/Undo.tsx'
 import { FocusWatcher } from './FocusWatcher.tsx'
+import { SchoolWatcher } from './SchoolWatcher.tsx'
 import { TabBar } from './TabBar'
 
 /** Routes can ask for the wide layout with `handle: { wide: true }` (the dashboard on "Heute"). */
@@ -13,6 +14,7 @@ export function AppShell() {
   return (
     <UndoProvider>
       <FocusWatcher />
+      <SchoolWatcher />
       <div aria-hidden="true" className="ambient hidden md:block" />
       <div className="min-h-dvh md:flex">
         <TabBar />

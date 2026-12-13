@@ -1,4 +1,4 @@
-import { CalendarDays, ChartNoAxesColumn, CircleCheck, Dumbbell, Hourglass, Settings } from 'lucide-react'
+import { CalendarDays, ChartNoAxesColumn, CircleCheck, Dumbbell, GraduationCap, Hourglass, Settings } from 'lucide-react'
 import type { ComponentType } from 'react'
 import { Link, NavLink } from 'react-router'
 import { useDayData } from '../data/dayHooks.ts'
@@ -10,7 +10,6 @@ import { isProjectActive } from '../domain/plan.ts'
 import { colorVar, tint } from '../features/plan/format.ts'
 import { useClock } from '../hooks/useClock.ts'
 import { useToday } from '../hooks/useToday.ts'
-import { ThinkIcon } from './icons'
 
 type Icon = ComponentType<{ size?: number; strokeWidth?: number; className?: string }>
 
@@ -28,7 +27,7 @@ const tabs: Tab[] = [
   { to: '/', label: 'Heute', icon: CircleCheck, color: 'var(--sys-blue)' },
   { to: '/planen', label: 'Planen', icon: CalendarDays, color: 'var(--sys-red)', wideOnly: true },
   { to: '/sport', label: 'Sport', icon: Dumbbell, color: 'var(--sys-orange)' },
-  { to: '/denken', label: 'Denken', icon: ThinkIcon, color: 'var(--sys-purple)' },
+  { to: '/lernen', label: 'Lernen', icon: GraduationCap, color: 'var(--sys-purple)' },
   { to: '/fokus', label: 'Fokus', icon: Hourglass, color: 'var(--sys-indigo)' },
   { to: '/statistik', label: 'Statistik', icon: ChartNoAxesColumn, color: 'var(--sys-teal)' },
 ]
