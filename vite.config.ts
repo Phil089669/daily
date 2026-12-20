@@ -33,6 +33,20 @@ export default defineConfig({
       workbox: {
         // Exercise photos are precached too, so the sport pages work offline.
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,webp}'],
+        runtimeCaching: [
+          {
+            // Quant Lab: Python (Pyodide, ~10 MB) is versioned in its URL, so a cached copy never goes stale.
+            urlPattern: /^https:\/\/cdn\.jsdelivr\.net\/pyodide\//,
+            handler: 'CacheFirst',
+            options: { cacheName: 'pyodide', expiration: { maxEntries: 40, maxAgeSeconds: 60 * 60 * 24 * 365 }, cacheableResponse: { statuses: [0, 200] } },
+          },
+          {
+            // Lessons and exercises: shown from the cache at once, refreshed in the background.
+            urlPattern: ({ url }) => url.pathname.startsWith(`${base}quant/`) && url.pathname.endsWith('.json'),
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'quant-content', expiration: { maxEntries: 400 } },
+          },
+        ],
       },
     }),
   ],

@@ -52,3 +52,12 @@
 ## Geheimnisse
 
 Der Supabase-Service-Key liegt nur in den Edge-Function-Secrets, nie im Repo. Ebenso `SCHOOL_KEY` (verschlüsselt die Schul-Passwörter; neu setzen macht gespeicherte Zugänge unlesbar, dann neu verbinden). Schul-Zugangsdaten gibt der User nur in der App ein, nie im Chat. `ANTHROPIC_API_KEY` setzt der User selbst als Secret der Funktion `learn`, nie im Chat oder Repo. URL und anon key kommen als Build-Variablen (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`).
+
+## Quant Lab (Masterplan auf dem Handy)
+
+- Inhalte kommen aus Masterplan (`C:\dev\masterplan-app`, Ziel Jane Street / Citadel). Dort bearbeiten, dann `C:/dev/masterplan-app/.venv/Scripts/python scripts/quant-export.py C:/dev/masterplan-app` → `public/quant/` (index, Lektionen, Übungen mit Tests). Große Tests (`gross.yaml`, Dateien > 48 KB) bleiben weg.
+- Funktions-Tests (`args`, `erwartet`) sind JSON-**Text**: JavaScript würde Ganzzahlen über 2^53 runden.
+- Fortschritt liegt in `study_progress` mit `examId = 'quant'` und `id = quant:<Übung>` (keine eigene Tabelle). Schreiben über `recordAttempt` in `src/data/quantData.ts`. Code-Entwürfe nur lokal (`localStorage`).
+- Regeln (rein, getestet) in `src/domain/quant.ts`: Modul offen ab 70 % im Modul davor, Wiederholung nach 3/10/30/90 Tagen, Ausgabevergleich wie Masterplans Runner (`exakt`, `gleitkomma`, `json`).
+- Python läuft per Pyodide im Web Worker (`src/features/quant/py.worker.ts`, CDN jsdelivr, vom Service Worker gecacht). Zeitlimit: Masterplan-Limit × 6; bei Überschreitung wird der Worker beendet.
+- Look: immer dunkel, Ölgemälde hinter Glas, Bernstein-Haarlinien, Monospace-Zahlen (`.quant`, `.q-glass`, `.q-btn` in `src/index.css`). Die App zeigt nie eine Lösung.

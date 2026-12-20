@@ -36,6 +36,7 @@ import { NowCard } from './NowCard.tsx'
 import { QuickCapture } from './QuickCapture.tsx'
 import { Review } from './Review.tsx'
 import { SchoolWidget } from './SchoolWidget.tsx'
+import { QuantWidget } from '../quant/QuantWidget.tsx'
 import { SportRow } from './SportRow.tsx'
 import { TaskList } from './TaskList.tsx'
 import { TopThree } from './TopThree.tsx'
@@ -405,6 +406,7 @@ function DayView({ data, plan, days, sport, school, day, today, goTo }: DayViewP
           )}
           {slot('order-2', 'overview', habits)}
           {isToday && isConnected(school.status) && slot('order-2', 'overview', <SchoolWidget school={school} today={today} />)}
+          {isToday && slot('order-2', 'overview', <QuantWidget />)}
           {isToday && slot('order-4', 'plan', <Upcoming entries={upcoming(activeAppointments, today)} projects={projects} />)}
           {isToday && slot('order-7', 'tasks', <TaskList tasks={visibleTasks} projects={projects} onUndoable={showUndo} />)}
           {slot('order-10', 'summary', <Review day={day} entry={entry} isToday={isToday} onUndoable={showUndo} />)}

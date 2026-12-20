@@ -5,6 +5,7 @@ import { useLearnData, type ExamSummary } from '../../data/learnHooks.ts'
 import type { DayKey } from '../../domain/day.ts'
 import { countdownText, examDaysLeft, examKindLabel, subjectTile } from '../../domain/learn.ts'
 import type { SchoolItem } from '../../domain/school.ts'
+import { QuantBanner } from '../quant/QuantBanner.tsx'
 import { ArrowLink, Bar, ReadinessRing } from './ui.tsx'
 import { tileStyle } from './tiles.ts'
 
@@ -21,6 +22,7 @@ export function StudyBoard({ today, schoolExams }: Props) {
   return (
     <div className="flex flex-col gap-4 lg:gap-6">
       {next ? <NextExam summary={next} today={today} /> : <Empty />}
+      <QuantBanner />
 
       {(others.length > 0 || data.dueCards > 0) && (
         <div className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0">

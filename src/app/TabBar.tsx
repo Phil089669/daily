@@ -1,4 +1,4 @@
-import { CalendarDays, ChartNoAxesColumn, CircleCheck, Dumbbell, GraduationCap, Hourglass, Settings } from 'lucide-react'
+import { CalendarDays, ChartNoAxesColumn, CircleCheck, Dumbbell, GraduationCap, Hourglass, Settings, Sigma } from 'lucide-react'
 import type { ComponentType } from 'react'
 import { Link, NavLink } from 'react-router'
 import { useDayData } from '../data/dayHooks.ts'
@@ -28,6 +28,7 @@ const tabs: Tab[] = [
   { to: '/planen', label: 'Planen', icon: CalendarDays, color: 'var(--sys-red)', wideOnly: true },
   { to: '/sport', label: 'Sport', icon: Dumbbell, color: 'var(--sys-orange)' },
   { to: '/lernen', label: 'Lernen', icon: GraduationCap, color: 'var(--sys-purple)' },
+  { to: '/quant', label: 'Quant Lab', icon: Sigma, color: 'var(--sys-orange)', wideOnly: true },
   { to: '/fokus', label: 'Fokus', icon: Hourglass, color: 'var(--sys-indigo)' },
   { to: '/statistik', label: 'Statistik', icon: ChartNoAxesColumn, color: 'var(--sys-teal)' },
 ]

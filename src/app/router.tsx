@@ -41,6 +41,10 @@ export const router = createHashRouter([
       { path: 'lernen/:examId', handle: { wide: true }, lazy: page(() => import('../features/learn/PathPage.tsx').then((m) => ({ default: m.PathPage }))) },
       { path: 'lernen/:examId/karten', handle: { immersive: true }, lazy: page(() => import('../features/learn/CardsPage.tsx').then((m) => ({ default: m.CardsPage }))) },
       { path: 'lernen/:examId/:nodeId', handle: { immersive: true }, lazy: page(() => import('../features/learn/PlayerPage.tsx').then((m) => ({ default: m.PlayerPage }))) },
+      { path: 'quant', handle: { wide: true }, lazy: page(() => import('../features/quant/QuantHome.tsx')) },
+      { path: 'quant/grundlagen', handle: { wide: true }, lazy: page(() => import('../features/quant/Basics.tsx')) },
+      { path: 'quant/modul/:moduleId', handle: { wide: true }, lazy: page(() => import('../features/quant/ModulePage.tsx')) },
+      { path: 'quant/uebung/:exerciseId', handle: { wide: true, immersive: true }, lazy: page(() => import('../features/quant/ExercisePage.tsx')) },
       // Denken became Lernen; old links and home screen bookmarks still land there.
       { path: 'denken', element: <Navigate to="/lernen" replace /> },
       { path: 'fokus', handle: { wide: true }, lazy: page(() => import('../features/focus/FocusPage.tsx').then((m) => ({ default: m.FocusPage }))) },

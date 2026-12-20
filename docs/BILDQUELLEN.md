@@ -33,3 +33,9 @@ Wo kein Eintrag wirklich passt, zeigt die App eine eigene animierte Strichfigur 
 | Sprint | Kein Eintrag; `Wind_Sprints` ist Knieheben an der Klimmzugstange. |
 
 „Video ansehen“ öffnet nur eine YouTube-Suche nach „<Übungsname> richtige Ausführung“; es wird nichts eingebettet.
+
+## Quant Lab
+
+`public/quant/bg.webp` und `public/quant/bg-portrait.webp` (Ausschnitt): Jacques-Louis David, „Les Sabines“
+(Der Raub der Sabinerinnen), 1799, Louvre INV 3691. Gemeinfrei. Quelle: Wikimedia Commons,
+„File:The Intervention of the Sabine Women - David (Louvre INV 3691).jpg“, verkleinert und als WebP gespeichert.
