@@ -40,7 +40,7 @@ import {
 } from '../../lib/learning.js';
 import { prepareImageForUpload, preparePdfForUpload } from '../../lib/media.js';
 import { aiApi } from '../../lib/aiApi.js';
-import { PHOTO_ACCEPT, PHOTO_PRIVACY_NOTE_LOCAL } from '../../lib/photoImport.js';
+import { PHOTO_ACCEPT, PHOTO_PRIVACY_NOTE } from '../../lib/photoImport.js';
 
 const MAX_TEXT = 30000;
 
@@ -126,7 +126,11 @@ function MaterialAddModal({
       setTextOrigin('none');
     } catch (err) {
       setFile(null);
-      setFileError(err?.message || 'Das Bild konnte nicht vorbereitet werden.');
+      setFileError(
+        IS_PUBLIC_APP
+          ? 'Das Bild konnte nicht vorbereitet werden. Bitte wähle ein anderes Foto.'
+          : err?.message || 'Das Bild konnte nicht vorbereitet werden.',
+      );
     } finally {
       setPreparing(false);
     }
@@ -374,14 +378,16 @@ function MaterialAddModal({
         {mode === 'image' ? (
           <div className="learn-upload">
             <p className="learn-upload__hint">
-              {STATIC_HOSTED
-                ? 'Foto aus der Galerie wählen oder direkt mit der Handykamera aufnehmen. Das Bild wird auf höchstens 1600 px verkleinert (JPEG) und bleibt in diesem Browser.'
-                : 'Foto aus der Galerie wählen oder direkt mit der Handykamera aufnehmen. Bilder werden vor dem Speichern auf höchstens 1600 px verkleinert (JPEG).'}
+              {IS_PUBLIC_APP
+                ? 'Foto aus der Galerie wählen oder direkt mit der Handykamera aufnehmen.'
+                : STATIC_HOSTED
+                  ? 'Foto aus der Galerie wählen oder direkt mit der Handykamera aufnehmen. Das Bild wird auf höchstens 1600 px verkleinert (JPEG) und bleibt in diesem Browser.'
+                  : 'Foto aus der Galerie wählen oder direkt mit der Handykamera aufnehmen. Bilder werden vor dem Speichern auf höchstens 1600 px verkleinert (JPEG).'}
             </p>
             {IS_PUBLIC_APP ? (
               <p className="photo-privacy">
                 <ShieldCheck size={15} aria-hidden="true" />
-                <span>{PHOTO_PRIVACY_NOTE_LOCAL}</span>
+                <span>{PHOTO_PRIVACY_NOTE}</span>
               </p>
             ) : null}
             <div className="learn-upload__buttons">
@@ -425,7 +431,8 @@ function MaterialAddModal({
             />
             {preparing ? (
               <p className="learn-quiet">
-                <RefreshCw size={14} className="learn-spin" aria-hidden="true" /> Bild wird verkleinert …
+                <RefreshCw size={14} className="learn-spin" aria-hidden="true" />{' '}
+                {IS_PUBLIC_APP ? 'Foto wird vorbereitet …' : 'Bild wird verkleinert …'}
               </p>
             ) : null}
             {file && file.kind === 'image' ? (
@@ -434,7 +441,9 @@ function MaterialAddModal({
                 <div>
                   <strong>{file.name}</strong>
                   <small>
-                    {file.width} × {file.height} px · {formatFileSize(file.size)} (verkleinert)
+                    {IS_PUBLIC_APP
+                      ? `Foto · ${formatFileSize(file.size)}`
+                      : `${file.width} × ${file.height} px · ${formatFileSize(file.size)} (verkleinert)`}
                   </small>
                 </div>
               </div>
@@ -977,7 +986,7 @@ function MaterialDetailModal({
                     <AiCost quota={quota} />
                   </span>
                   <span className="learn-quiet">
-                    {ai.providerName ? `Mit ${ai.providerName}. ` : ''}
+                    {!IS_PUBLIC_APP && ai.providerName ? `Mit ${ai.providerName}. ` : ''}
                     Der Text wird aus dem {material.kind === 'pdf' ? 'PDF' : 'Foto'} gelesen.
                   </span>
                 </>

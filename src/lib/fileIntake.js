@@ -37,7 +37,7 @@ export const PDF_BROKEN_MESSAGE =
 export const PDF_LOAD_MESSAGE =
   'Die PDF-Funktion konnte nicht geladen werden. Bitte prüfe deine Internetverbindung und versuche es noch einmal.';
 export const HEIC_BROKEN_MESSAGE =
-  'Das HEIC-Foto konnte nicht umgewandelt werden. Die Datei ist beschädigt oder wird nicht unterstützt. Bitte wähle ein anderes Foto oder einen Screenshot.';
+  'Das Foto konnte nicht geöffnet werden. Die Datei ist beschädigt oder wird nicht unterstützt. Bitte wähle ein anderes Foto oder einen Screenshot.';
 export const IMAGE_BROKEN_MESSAGE =
   'Das Bild konnte nicht gelesen werden. Die Datei ist beschädigt oder kein gültiges Bild. Bitte wähle ein anderes Foto.';
 

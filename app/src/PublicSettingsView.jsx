@@ -914,12 +914,13 @@ export default function PublicSettingsView({
           <div className="settings-row__text">
             <strong>Sicherheit in einfachen Worten</strong>
             <p>
-              Deine Daten bleiben nur auf diesem Gerät in diesem Browser. Dayclear hat keinen
-              eigenen Server und kein Konto. An die KI geht nur der Text oder das Foto, das du in
-              ein KI-Feld eingibst oder auswählst – direkt an Google (Gemini). Zusätzliche
-              Einträge wie {schoolSelected ? 'Klasse oder Projekte' : 'Projekte oder Aufgaben'}{' '}
-              werden nicht mitgeschickt. Dein Schlüssel bleibt in diesem Browser. Dayclear hat
-              keine Werbung, kein Tracking und verkauft keine Daten.
+              Deine Daten sind bei uns sicher. Sie bleiben nur auf diesem Gerät in diesem
+              Browser. Dayclear hat keinen eigenen Server und kein Konto. An die KI geht nur der
+              Text oder das Foto, das du in ein KI-Feld eingibst oder auswählst – direkt an deinen
+              KI-Anbieter. Zusätzliche Einträge wie{' '}
+              {schoolSelected ? 'Klasse oder Projekte' : 'Projekte oder Aufgaben'} werden nicht
+              mitgeschickt. Dein Schlüssel bleibt in diesem Browser. Dayclear hat keine Werbung,
+              kein Tracking und verkauft keine Daten.
             </p>
           </div>
         </div>
@@ -931,13 +932,9 @@ export default function PublicSettingsView({
           <div className="settings-row__text">
             <strong>Fotos und PDFs nur zur Auswertung</strong>
             <p>
-              Fotos (auch HEIC vom iPhone) und PDFs für Stundenplan, Prüfungstermine und Materialien
-              werden auf diesem Gerät in Bilder umgewandelt und verkleinert. PDF-Seiten werden
-              höchstens 10 pro PDF gelesen. Für die Erkennung gehen nur diese Bilder einmal an
-              Google (Gemini) und werden danach nicht auf einem Server bei uns gespeichert –
-              Dayclear hat keinen eigenen Server. Materialbilder bleiben in diesem Browser, damit du
-              sie später wieder ansehen kannst. Gespeichert werden nur Bilder, keine PDFs. In die
-              Sicherungsdatei kommen Fotos und PDFs nicht hinein.
+              Deine Daten sind bei uns sicher. Fotos und PDFs bleiben in deinem Browser und werden
+              nur für die Auswertung verwendet. Materialien bleiben in diesem Browser, damit du sie
+              später wieder ansehen kannst. In die Sicherungsdatei kommen Fotos und PDFs nicht hinein.
             </p>
           </div>
         </div>

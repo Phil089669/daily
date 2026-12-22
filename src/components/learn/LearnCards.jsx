@@ -737,7 +737,8 @@ function CardGenerateModal({ state, learning, today, ai, onAiState, onCreated, o
             <TriangleAlert size={17} aria-hidden="true" />
             <p>
               <strong>Die KI kann Fehler machen.</strong> Die Grundlage wird an{' '}
-              {ai.providerName || 'den KI-Anbieter'} gesendet. Du siehst zuerst einen bearbeitbaren
+              {IS_PUBLIC_APP ? 'deinen KI-Anbieter' : ai.providerName || 'den KI-Anbieter'} gesendet. Du
+              siehst zuerst einen bearbeitbaren
               Vorschlag und übernimmst nur, was passt.
             </p>
           </div>

@@ -348,7 +348,7 @@ function ExamPhotoModal({
             disabled={reading}
             privacy={PHOTO_PRIVACY_NOTE}
             fileNotes={fileNotes}
-            hint="Fotos (JPG, PNG, WebP, HEIC) oder PDFs (höchstens 10 Seiten pro PDF) wählen – mehrere auf einmal oder per Ziehen auf die Seite. Das Gerät wandelt HEIC-Fotos und PDF-Seiten in Bilder um und verkleinert sie auf höchstens 1600 px."
+            hint="Fotos oder PDFs auswählen – mehrere auf einmal oder per Ziehen auf die Seite."
           />
           {shortfall && ai.hasKey && !ai.limitReached ? (
             <PhotoAiError

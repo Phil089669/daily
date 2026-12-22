@@ -24,26 +24,15 @@ let idCounter = 0;
 function progressTextFor(event) {
   switch (event?.phase) {
     case 'heic':
-      return 'HEIC-Foto wird in JPG umgewandelt …';
     case 'photo':
-      return 'Bild wird verkleinert …';
+      return 'Foto wird vorbereitet …';
     case 'pdf-open':
-      return 'PDF wird geöffnet …';
+      return 'PDF wird vorbereitet …';
     case 'pdf-page':
-      return `PDF: Seite ${event.page} von ${event.total} wird in ein Bild umgewandelt …`;
+      return `PDF: Seite ${event.page} von ${event.total} wird vorbereitet …`;
     default:
       return 'Datei wird vorbereitet …';
   }
-}
-
-function mimeLabel(mime) {
-  const type = String(mime || '').toLowerCase();
-  if (type === 'image/jpeg') return 'JPG';
-  if (type === 'image/png') return 'PNG';
-  if (type === 'image/webp') return 'WebP';
-  if (type === 'image/heic' || type === 'image/heif') return 'HEIC';
-  if (type === 'application/pdf') return 'PDF';
-  return 'Datei';
 }
 
 /**
@@ -105,13 +94,7 @@ export function usePublicIntake({ maxFiles = MAX_PUBLIC_FILES } = {}) {
           size: item.size,
           status: item.ok ? 'preparing' : 'error',
           error: item.ok ? '' : item.error,
-          progressText: item.ok
-            ? item.pdf
-              ? 'PDF wird vorbereitet …'
-              : item.heic
-                ? 'HEIC-Foto wird in JPG umgewandelt …'
-                : 'Bild wird verkleinert …'
-            : '',
+          progressText: item.ok ? (item.pdf ? 'PDF wird vorbereitet …' : 'Foto wird vorbereitet …') : '',
           pages: [],
           activePage: 0,
           readingPage: null,
@@ -278,12 +261,9 @@ function pageDescription(item, page, pageIndex) {
   }
   if (item.kind === 'pdf') {
     const pages = item.pages.length;
-    return `PDF · ${pages} ${pages === 1 ? 'Seite' : 'Seiten'} · Seite ${pageIndex + 1} von ${pages} · ${page.width} × ${page.height} px · ${formatFileSize(item.size)}`;
+    return `PDF · ${pages} ${pages === 1 ? 'Seite' : 'Seiten'} · Seite ${pageIndex + 1} von ${pages} · ${formatFileSize(item.size)}`;
   }
-  if (item.heic) {
-    return `HEIC → JPG · ${page.width} × ${page.height} px · ${formatFileSize(page.size)} (umgewandelt und verkleinert)`;
-  }
-  return `${mimeLabel(item.mime)} · ${page.width} × ${page.height} px · ${formatFileSize(page.size)} (verkleinert)`;
+  return `Foto · ${formatFileSize(page.size)}`;
 }
 
 function IntakeFileCard({ item, intake, disabled, note }) {
@@ -445,8 +425,7 @@ export function PublicIntakePicker({
   return (
     <div className={`photo-pick photo-drop${dragging ? ' is-dragging' : ''}`}>
       <p className="photo-pick__hint">
-        {hint ||
-          'Fotos (JPG, PNG, WebP, HEIC) oder PDFs bis 25 MB wählen. Du kannst mehrere Dateien auf einmal wählen oder hierher ziehen. Das Gerät wandelt HEIC-Fotos und PDF-Seiten in Bilder um und verkleinert sie auf höchstens 1600 px.'}
+        {hint || 'Fotos oder PDFs auswählen – mehrere auf einmal oder per Ziehen auf die Seite.'}
       </p>
       <div className="photo-pick__buttons">
         <button

@@ -261,7 +261,8 @@ function MockGenerateModal({ state, learning, ai, onAiState, onGenerated, onReus
             <TriangleAlert size={17} aria-hidden="true" />
             <p>
               <strong>Die KI kann Fehler machen.</strong> Die Grundlage wird an{' '}
-              {ai.providerName || 'den KI-Anbieter'} gesendet. Die Auswertung ist eine Übungshilfe
+              {IS_PUBLIC_APP ? 'deinen KI-Anbieter' : ai.providerName || 'den KI-Anbieter'} gesendet.
+              Die Auswertung ist eine Übungshilfe
               und ersetzt keine Note.
             </p>
           </div>

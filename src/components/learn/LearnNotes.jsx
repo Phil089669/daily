@@ -358,7 +358,8 @@ function NoteGenerateModal({ state, learning, ai, onAiState, onCreated, onReuse,
             <TriangleAlert size={17} aria-hidden="true" />
             <p>
               <strong>Die KI kann Fehler machen.</strong> Der Materialtext wird an{' '}
-              {ai.providerName || 'den KI-Anbieter'} gesendet. Prüfe den Entwurf danach am Material.
+              {IS_PUBLIC_APP ? 'deinen KI-Anbieter' : ai.providerName || 'den KI-Anbieter'} gesendet.
+              Prüfe den Entwurf danach am Material.
               Angaben ohne Quelle markiert die KI als „Ergänzung“ oder lässt sie weg.
             </p>
           </div>

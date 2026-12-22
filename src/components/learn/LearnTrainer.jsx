@@ -401,7 +401,8 @@ function TrainerGenerateModal({
           <TriangleAlert size={17} aria-hidden="true" />
           <p>
             <strong>Die KI kann Fehler machen.</strong> Deine Materialien werden an{' '}
-            {ai.providerName || 'den KI-Anbieter'} gesendet. Die Bewertung ist eine Übungshilfe
+            {IS_PUBLIC_APP ? 'deinen KI-Anbieter' : ai.providerName || 'den KI-Anbieter'} gesendet.
+            Die Bewertung ist eine Übungshilfe
             und ersetzt keine Note.
           </p>
         </div>

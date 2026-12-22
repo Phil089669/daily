@@ -18,7 +18,7 @@ import {
 } from '../../src/lib/library.js';
 import { formatWeekdayDate } from '../../src/lib/dates.js';
 import { examDisplayTitle, getAllExams, textPreview } from '../../src/lib/learning.js';
-import { PHOTO_PRIVACY_NOTE_LOCAL } from '../../src/lib/photoImport.js';
+import { PHOTO_PRIVACY_NOTE } from '../../src/lib/photoImport.js';
 import {
   baseNameFromFile,
   batchCostLabel,
@@ -412,7 +412,7 @@ export default function PublicMaterialAddModal({
           ? `Text aus ${pendingCount} Dateien erkennen`
           : `Noch ${pendingCount} Dateien erkennen`;
 
-  const subtitle = 'Foto, HEIC, PDF oder Text – bleibt in diesem Browser.';
+  const subtitle = 'Foto, PDF oder Text – bleibt in diesem Browser.';
 
   return (
     <Modal title="Material hinzufügen" subtitle={subtitle} onClose={onClose} size="lg">
@@ -448,9 +448,9 @@ export default function PublicMaterialAddModal({
             <PublicIntakePicker
               intake={intake}
               disabled={recognizing || busy}
-              privacy={PHOTO_PRIVACY_NOTE_LOCAL}
+              privacy={PHOTO_PRIVACY_NOTE}
               fileNotes={fileNotes}
-              hint="Fotos (JPG, PNG, WebP, HEIC) oder PDFs (höchstens 10 Seiten pro PDF) wählen – mehrere auf einmal oder per Ziehen auf die Seite. Das Gerät wandelt HEIC-Fotos und PDF-Seiten in Bilder um und verkleinert sie auf höchstens 1600 px."
+              hint="Fotos oder PDFs auswählen – mehrere auf einmal oder per Ziehen auf die Seite."
             />
             {readyFiles.length > 0 ? (
               <PhotoAiNotice
@@ -631,11 +631,7 @@ export default function PublicMaterialAddModal({
           </div>
         </div>
 
-        <p className="learn-quiet">
-          {mode === 'files'
-            ? 'Fotos (auch HEIC) und PDF-Seiten werden auf diesem Gerät in Bilder umgewandelt und bleiben in diesem Browser. Gespeichert werden nur diese Bilder, nicht das PDF. Die KI arbeitet direkt hier, wenn ein Schlüssel eingetragen ist.'
-            : 'Texte bleiben in diesem Browser. Die KI arbeitet direkt hier, wenn ein Schlüssel eingetragen ist.'}
-        </p>
+        {mode === 'text' ? <p className="learn-quiet">Deine Daten sind bei uns sicher.</p> : null}
 
         {duplicate ? (
           <div className="learn-reuse-offer" role="alert">

@@ -23,10 +23,7 @@ export const PHOTO_MIME_TYPES = Object.freeze([
 ]);
 export const PHOTO_ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif';
 
-export const PHOTO_PRIVACY_NOTE =
-  'Fotos und PDFs werden auf deinem Gerät vorbereitet: HEIC-Fotos und PDF-Seiten werden in Bilder umgewandelt und verkleinert. Nur diese Bilder gehen zur Auswertung einmal an Google (Gemini). Bei uns werden sie nicht auf einem Server gespeichert.';
-export const PHOTO_PRIVACY_NOTE_LOCAL =
-  'Das Foto oder PDF wird auf diesem Gerät in Bilder umgewandelt und verkleinert (auch HEIC). Die Bilder bleiben in diesem Browser als Material. Für die Text-Erkennung gehen sie einmal an Google (Gemini). Bei uns werden sie nicht auf einem Server gespeichert.';
+export const PHOTO_PRIVACY_NOTE = 'Deine Daten sind bei uns sicher.';
 export const PHOTO_BACKUP_NOTE =
   'Fotos und PDFs werden nicht in die Sicherungsdatei geschrieben. Dort stehen nur deine Einträge und Einstellungen.';
 

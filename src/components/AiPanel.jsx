@@ -649,9 +649,9 @@ export default function AiPanel({
               <ShieldCheck size={18} aria-hidden="true" />
               <span>
                 <strong>Dein Schlüssel bleibt nur in diesem Browser auf diesem Gerät.</strong> Die
-                App schickt ihn nur bei einer KI-Anfrage direkt an Google. Wer Zugriff auf dieses
-                Gerät und diesen Browser hat, kann ihn sehen und nutzen. Dayclear zeigt den
-                Schlüssel nie wieder an und schreibt ihn nicht in Sicherungen. Das Monatslimit
+                App schickt ihn nur bei einer KI-Anfrage direkt an deinen KI-Anbieter. Wer Zugriff
+                auf dieses Gerät und diesen Browser hat, kann ihn sehen und nutzen. Dayclear zeigt
+                den Schlüssel nie wieder an und schreibt ihn nicht in Sicherungen. Das Monatslimit
                 zählt Dayclear hier auf diesem Gerät.
               </span>
             </div>
@@ -1321,11 +1321,11 @@ export default function AiPanel({
               {IS_PUBLIC_APP ? (
                 <>
                   Datenschutz in einfachen Worten: Nur der Text oder das Foto, das du in ein
-                  KI-Feld eingibst oder auswählst, wird direkt von deinem Browser an Google
-                  (Gemini) geschickt. Zusätzliche Einträge wie{' '}
+                  KI-Feld eingibst oder auswählst, wird direkt von deinem Browser an deinen
+                  KI-Anbieter geschickt. Zusätzliche Einträge wie{' '}
                   {showLearning ? 'Klasse oder Projekte' : 'Projekte oder Aufgaben'} werden nicht
                   mitgeschickt. Der KI-Schlüssel bleibt in diesem Browser auf diesem Gerät
-                  gespeichert. Google verarbeitet die Anfrage nach seinen eigenen Regeln.
+                  gespeichert. Dein KI-Anbieter verarbeitet die Anfrage nach seinen eigenen Regeln.
                 </>
               ) : STATIC_HOSTED ? (
                 <>

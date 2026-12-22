@@ -15,7 +15,6 @@ import {
   PHOTO_MAX_BYTES,
   PHOTO_MIME_TYPES,
   PHOTO_PRIVACY_NOTE,
-  PHOTO_PRIVACY_NOTE_LOCAL,
   TIMETABLE_UNREADABLE_MARK,
   applyTimetableRows,
   clearExamUnclearField,
@@ -59,7 +58,12 @@ import {
   quotaShortageMessage,
   validateIntakeFiles,
 } from '../../src/lib/fileIntake.js';
-import { prepareIntakeFile, readPdfPages } from '../../src/lib/publicFileReader.js';
+import {
+  HEIC_LIBRARY_UNAVAILABLE_MESSAGE,
+  HEIC_TOO_BIG_MESSAGE,
+  prepareIntakeFile,
+  readPdfPages,
+} from '../../src/lib/publicFileReader.js';
 import { buildPublicSetupChanges } from '../../app/src/publicSetup.js';
 import { createEmptyState } from '../../src/data/sampleData.js';
 
@@ -719,14 +723,8 @@ test('Datenschutz: public Speicher behält Wochen, Sicherung enthält keine Foto
   assert.equal(result.backupWeeks, 1);
   assert.equal(result.containsSecrets, false);
 
-  assert.match(PHOTO_PRIVACY_NOTE, /Google \(Gemini\)/);
-  assert.match(PHOTO_PRIVACY_NOTE, /HEIC/);
-  assert.match(PHOTO_PRIVACY_NOTE, /PDF/);
-  assert.match(PHOTO_PRIVACY_NOTE, /nicht auf einem Server gespeichert/);
-  assert.match(PHOTO_PRIVACY_NOTE_LOCAL, /auf diesem Gerät in Bilder umgewandelt und verkleinert/);
-  assert.match(PHOTO_PRIVACY_NOTE_LOCAL, /auch HEIC/);
-  assert.match(PHOTO_PRIVACY_NOTE_LOCAL, /PDF/);
-  assert.match(PHOTO_PRIVACY_NOTE_LOCAL, /einmal an Google \(Gemini\)/);
+  assert.equal(PHOTO_PRIVACY_NOTE, 'Deine Daten sind bei uns sicher.');
+  assert.doesNotMatch(PHOTO_PRIVACY_NOTE, /Google|Gemini|HEIC|PDF|umgewandelt|verkleinert|Gerät/i);
   assert.match(PHOTO_BACKUP_NOTE, /Fotos und PDFs/);
   assert.match(PHOTO_BACKUP_NOTE, /nicht in die Sicherungsdatei/);
 });
@@ -999,6 +997,23 @@ test('Foto-Oberfläche: Datenschutz, Kosten, manueller Weg und ehrliche Hinweise
   assert.match(source('src/views/LearnView.jsx'), /<LearnExams[\s\S]{0,1200}renderPhotoExam=/);
   assert.match(examSource, /Unklar/);
 
+  // Upload dialogs use the short hint and the simple privacy line, not internal details.
+  for (const [label, dialog] of [
+    ['Stundenplan', timetableUi],
+    ['Prüfungstermin', examUi],
+  ]) {
+    assert.match(
+      dialog,
+      /Fotos oder PDFs auswählen – mehrere auf einmal oder per Ziehen auf die Seite\./,
+      `${label}: kurzer Upload-Hinweis`,
+    );
+    assert.doesNotMatch(
+      dialog,
+      /1600 px|umgewandelt|verkleinert|Google|Gemini|HEIC/i,
+      `${label}: keine technischen Details im Upload-Dialog`,
+    );
+  }
+
   // Shared UI: errors always have a sentence and options; offline guidance.
   assert.match(photoUi, /missing_key/);
   assert.match(photoUi, /quota_exhausted/);
@@ -1013,7 +1028,8 @@ test('Foto-Oberfläche: Datenschutz, Kosten, manueller Weg und ehrliche Hinweise
   assert.match(library, /onAddMaterial/);
   assert.match(materials, /Vorher wird nichts gespeichert|Erst speichern|onCreated\(\{/);
   assert.match(materials, /renderPublicMaterialModal/);
-  assert.match(materials, /PHOTO_PRIVACY_NOTE_LOCAL/);
+  assert.match(materials, /PHOTO_PRIVACY_NOTE/);
+  assert.match(materials, /!IS_PUBLIC_APP && ai\.providerName/);
   assert.match(materials, /PHOTO_ACCEPT/);
   assert.match(materials, /Text aus Foto erkennen/);
   assert.match(materials, /aiApi\.extractPhotoText/);
@@ -1043,16 +1059,15 @@ test('Foto-Oberfläche: Datenschutz, Kosten, manueller Weg und ehrliche Hinweise
   assert.match(wizard, /Vorgemerkte Stunden verwerfen/);
   assert.match(wizard, /ohne KI|Ohne KI-Schlüssel/);
 
-  // "Über Dayclear" explains photos honestly.
+  // "Über Dayclear" gives a simple privacy statement without internal details.
   assert.match(settings, /Fotos und PDFs nur zur Auswertung/);
-  assert.match(settings, /HEIC vom iPhone/);
-  assert.match(settings, /höchstens 10 pro PDF/);
+  assert.match(settings, /Deine Daten sind bei uns sicher\./);
   assert.match(settings, /Sicherungsdatei kommen Fotos und PDFs nicht hinein/);
-  assert.match(settings, /Fotos und PDFs werden nicht/);
-  assert.match(settings, /auf diesem Gerät/);
-  assert.match(settings, /Google \(Gemini\)/);
-  assert.match(settings, /nicht auf einem Server bei uns gespeichert/);
-  assert.match(settings, /Materialbilder bleiben in diesem Browser/);
+  assert.match(settings, /Materialien bleiben in diesem Browser/);
+  assert.doesNotMatch(
+    settings,
+    /Google \(Gemini\)|HEIC vom iPhone|höchstens 10 pro PDF|umgewandelt und verkleinert|Gespeichert werden nur Bilder, keine PDFs/,
+  );
 });
 
 test('Datei-Eingang: HEIC, PDF, Batches, Seitenplan und deutsche Fehlersätze', () => {
@@ -1137,7 +1152,12 @@ test('Datei-Eingang: HEIC, PDF, Batches, Seitenplan und deutsche Fehlersätze', 
   assert.match(PDF_BROKEN_MESSAGE, /beschädigt oder kein gültiges PDF/);
   assert.match(pdfTooManyPagesMessage(11), /zu viele Seiten \(11\).*höchstens 10 Seiten pro PDF/);
   assert.match(pdfPageFailedMessage(2), /Seite 2 des PDFs konnte nicht als Bild gelesen werden/);
-  assert.match(HEIC_BROKEN_MESSAGE, /HEIC-Foto konnte nicht umgewandelt werden/);
+  assert.match(HEIC_BROKEN_MESSAGE, /Foto konnte nicht geöffnet werden/);
+  assert.doesNotMatch(HEIC_BROKEN_MESSAGE, /HEIC|umgewandelt/i);
+  assert.match(HEIC_LIBRARY_UNAVAILABLE_MESSAGE, /Foto konnte nicht geöffnet werden/);
+  assert.doesNotMatch(HEIC_LIBRARY_UNAVAILABLE_MESSAGE, /HEIC|Umwandlung/i);
+  assert.match(HEIC_TOO_BIG_MESSAGE, /Foto ist zu groß/);
+  assert.doesNotMatch(HEIC_TOO_BIG_MESSAGE, /HEIC|Gerät|umzuwandeln/i);
 
   // Material titles per page.
   assert.equal(baseNameFromFile('mathe_heft.heic'), 'mathe heft');
@@ -1424,14 +1444,16 @@ test('HEIC/PDF/Batch-Oberfläche: Dateitypen, Seiten, Kosten, 44 px und Datensch
   assert.match(picker, /addEventListener\('drop'/);
   assert.match(picker, /dataTransfer/);
   assert.match(picker, /fileNotes/);
-  assert.match(picker, /HEIC → JPG/);
+  assert.match(picker, /Foto wird vorbereitet/);
+  assert.match(picker, /PDF: Seite \$\{event\.page\} von \$\{event\.total\} wird vorbereitet/);
   assert.match(picker, /Seite \{pageIndex \+ 1\} von \{pageCount\}/);
   assert.match(picker, /Seite \$\{pageIndex \+ 1\} von \$\{item\.pages\.length\} wird gelesen/);
-  assert.match(picker, /PDF: Seite \$\{event\.page\} von \$\{event\.total\} wird in ein Bild umgewandelt/);
+  assert.doesNotMatch(picker, /HEIC → JPG|HEIC-Foto wird|wird verkleinert|in ein Bild umgewandelt|Google|Gemini/i);
   assert.match(picker, /aria-label="Vorherige Seite"/);
   assert.match(picker, /aria-label="Nächste Seite"/);
   assert.match(picker, /formatFileSize/);
   assert.match(picker, /PHOTO_PRIVACY_NOTE/);
+  assert.match(picker, /Fotos oder PDFs auswählen – mehrere auf einmal oder per Ziehen auf die Seite\./);
   assert.match(picker, /Datei auswählen/);
   assert.match(picker, /Foto aufnehmen/);
 
@@ -1462,7 +1484,7 @@ test('HEIC/PDF/Batch-Oberfläche: Dateitypen, Seiten, Kosten, 44 px und Datensch
   // Public material dialog: batch pages, text recognition per file, rollback of uploaded files, no half-saved batch.
   assert.match(materialModal, /usePublicIntake/);
   assert.match(materialModal, /PublicIntakePicker/);
-  assert.match(materialModal, /PHOTO_PRIVACY_NOTE_LOCAL/);
+  assert.match(materialModal, /PHOTO_PRIVACY_NOTE/);
   assert.match(materialModal, /batchCostLabel\(pendingCount\)/);
   assert.match(materialModal, /quotaShortageMessage\(pendingCount, quota\.remaining\)/);
   assert.match(materialModal, /aiApi\.extractPhotoText/);
@@ -1472,8 +1494,8 @@ test('HEIC/PDF/Batch-Oberfläche: Dateitypen, Seiten, Kosten, 44 px und Datensch
   assert.match(materialModal, /learnApi\.deleteFile\(fileId\)/);
   assert.match(materialModal, /onCreatedMany\(records\)/);
   assert.match(materialModal, /Text-Erkennung: 1 Aktion pro Datei\. Speichern kostet keine Aktion\./);
-  assert.match(materialModal, /auch HEIC/);
-  assert.match(materialModal, /nicht das PDF/);
+  assert.match(materialModal, /Deine Daten sind bei uns sicher\./);
+  assert.doesNotMatch(materialModal, /Das Gerät wandelt|auf diesem Gerät in Bilder|Die KI arbeitet direkt hier|Google|Gemini/i);
   assert.match(materialModal, /Seite \{index \+ 1\} von \{file\.pages\.length\}/);
   assert.doesNotMatch(materialModal, /localStorage[^\n]*foto/i);
 
@@ -1495,10 +1517,9 @@ test('HEIC/PDF/Batch-Oberfläche: Dateitypen, Seiten, Kosten, 44 px und Datensch
 
   // Privacy: About Dayclear, backup section and the new file types.
   assert.match(settings, /<strong>Fotos und PDFs nur zur Auswertung<\/strong>/);
-  assert.match(settings, /HEIC vom iPhone/);
-  assert.match(settings, /höchstens 10 pro PDF/);
-  assert.match(settings, /Gespeichert werden nur Bilder, keine PDFs/);
+  assert.match(settings, /Deine Daten sind bei uns sicher\./);
   assert.match(settings, /Sicherungsdatei kommen Fotos und PDFs nicht hinein/);
+  assert.doesNotMatch(settings, /HEIC vom iPhone|höchstens 10 pro PDF|Gespeichert werden nur Bilder, keine PDFs/);
   assert.match(backup, /Fotos und PDFs: nicht in dieser Sicherung enthalten/);
   assert.match(backup, /Fotos, PDFs und KI-Schlüssel sind nicht enthalten/);
 

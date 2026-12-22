@@ -24,9 +24,9 @@ import {
 
 const JPEG_QUALITY = 0.85;
 export const HEIC_LIBRARY_UNAVAILABLE_MESSAGE =
-  'Die HEIC-Umwandlung konnte nicht geladen werden. Bitte prüfe deine Internetverbindung und versuche es noch einmal.';
+  'Das Foto konnte nicht geöffnet werden. Bitte prüfe deine Internetverbindung und versuche es noch einmal.';
 export const HEIC_TOO_BIG_MESSAGE =
-  'Das HEIC-Foto ist zu groß, um es auf diesem Gerät umzuwandeln. Bitte wähle ein kleineres Foto oder einen Screenshot.';
+  'Das Foto ist zu groß. Bitte wähle ein kleineres Foto oder einen Screenshot.';
 
 function jpegName(name) {
   const base = String(name || 'Foto')
