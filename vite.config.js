@@ -21,7 +21,6 @@ export default defineConfig(({ mode }) => {
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: 'auto',
-        includeAssets: ['icons/icon.svg', 'icons/apple-touch-icon.png'],
         manifest: {
           name: 'Tagesklar – Dein Alltag. Ein Ort.',
           short_name: 'Tagesklar',
@@ -33,24 +32,30 @@ export default defineConfig(({ mode }) => {
           scope: base,
           display: 'standalone',
           orientation: 'any',
-          background_color: '#e8eaee',
-          theme_color: '#e8eaee',
+          background_color: '#1c1c1d',
+          theme_color: '#1c1c1d',
           categories: ['productivity', 'education'],
           icons: [
             {
-              src: `${base}icons/icon-192.png`,
+              src: `${base}icons/tagesklar-icon-192.png`,
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: `${base}icons/icon-512.png`,
+              src: `${base}icons/tagesklar-icon-512.png`,
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: `${base}icons/icon-maskable-512.png`,
+              src: `${base}icons/tagesklar-icon-1024.png`,
+              sizes: '1024x1024',
+              type: 'image/png',
+              purpose: 'any',
+            },
+            {
+              src: `${base}icons/tagesklar-icon-maskable-512.png`,
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
@@ -58,7 +63,7 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
+          globPatterns: ['**/*.{js,css,html,svg,png,ico,webp,woff2}'],
           navigateFallback: 'index.html',
           navigateFallbackDenylist: [/^\/api\//],
           cleanupOutdatedCaches: true,

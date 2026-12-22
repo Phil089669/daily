@@ -10,6 +10,7 @@
     "api": "node server/index.mjs --api-only --port=4174",
     "build": "vite build",
     "build:web": "vite build --mode web",
+    "icons": "node scripts/make-icons.mjs",
     "preview": "vite preview",
     "server": "node server/index.mjs",
     "app": "npm run build && node server/index.mjs",

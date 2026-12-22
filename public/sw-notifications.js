@@ -1,6 +1,6 @@
 // Loaded into the generated service worker (see vite.config.js).
 // A click on a system notification brings Tagesklar to the front.
-// Version: 2
+// Version: 3 (Strich-Icon)
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   event.waitUntil(

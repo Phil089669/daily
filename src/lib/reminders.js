@@ -295,8 +295,8 @@ function notificationContent(item) {
     options: {
       body: item?.notificationBody || item?.meta || '',
       tag: `tagesklar-${String(item?.key || 'hinweis').replace(/[^a-zA-Z0-9_-]/g, '-')}`.slice(0, 120),
-      icon: '/icons/icon-192.png',
-      badge: '/icons/icon-192.png',
+      icon: 'icons/tagesklar-icon-192.png',
+      badge: 'icons/tagesklar-icon-192.png',
       lang: 'de',
       data: { url: '/' },
     },
