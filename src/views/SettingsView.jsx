@@ -282,6 +282,36 @@ export default function SettingsView({
         </p>
       </section>
 
+      <section className="card glass settings-section" aria-labelledby="weekly-settings-title">
+        <CardHead
+          icon={CalendarClock}
+          tone="teal"
+          titleId="weekly-settings-title"
+          title="Wochenübersicht"
+          subtitle="Die letzten sieben Tage im Rückblick."
+        />
+
+        <div className="settings-row">
+          <span className="icon-tile icon-tile--sm tone-teal" aria-hidden="true">
+            <CalendarClock size={17} />
+          </span>
+          <div className="settings-row__text">
+            <strong>Was in dieser Woche lief</strong>
+            <p>
+              Erledigte Aufgaben, Lernzeit und Tagesabschluss – ehrlich gezählt, ohne
+              Schätzwerte. Tage ohne Eintrag bleiben leer.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="btn btn--soft btn--sm settings-row__btn"
+            onClick={() => onNavigate('weekly')}
+          >
+            Ansehen
+          </button>
+        </div>
+      </section>
+
       <section className="card glass settings-section" aria-labelledby="design-title">
         <CardHead
           icon={Palette}
@@ -688,7 +718,7 @@ export default function SettingsView({
             <strong>Was Tagesklar kann</strong>
             <p>
               Aufgaben, Termine, Projekte, Lernen mit Prüfungstrainer, Lernplan, Karteikarten und
-              Quiz sowie ein Trading-Buch.
+              Quiz, Tagesabschluss und Wochenübersicht sowie ein Trading-Buch.
             </p>
           </div>
         </div>
@@ -697,9 +727,9 @@ export default function SettingsView({
           <div className="settings-row__text">
             <strong>Wo deine Daten liegen</strong>
             <p>
-              Deine Einträge bleiben in diesem Browser auf diesem Gerät. Mit Abgleich-Code oder
-              Sicherung bringst du sie auf ein anderes Gerät. Nur KI-Anfragen gehen an deinen
-              KI-Anbieter.
+              Deine Einträge bleiben in diesem Browser auf diesem Gerät. Mit einer Sicherung
+              bringst du sie auf ein anderes Gerät. Aufgaben und Lerninhalte gehen auch per
+              Abgleich-Code. Nur KI-Anfragen gehen an deinen KI-Anbieter.
             </p>
           </div>
         </div>

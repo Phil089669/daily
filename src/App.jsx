@@ -23,6 +23,7 @@ import { normalizeRepeat } from './lib/format.js';
 import { pickText } from './lib/runtime.js';
 import { buildSetupChanges, normalizeFirstName } from './lib/setup.js';
 import { toggleTaskOccurrence } from './lib/tasks.js';
+import { buildDayClosure } from './lib/weekly.js';
 import { NAV_ITEMS, VIEW_HINTS } from './navigation.js';
 import TodayView from './views/TodayView.jsx';
 
@@ -35,6 +36,7 @@ const LearnView = lazy(() => import('./views/LearnView.jsx'));
 const TradingView = lazy(() => import('./views/TradingView.jsx'));
 const SourcesView = lazy(() => import('./views/SourcesView.jsx'));
 const SettingsView = lazy(() => import('./views/SettingsView.jsx'));
+const WeeklyView = lazy(() => import('./views/WeeklyView.jsx'));
 
 // Glass refraction is a visual extra: load it after the start is usable.
 const LIQUID_GLASS_DELAY_MS = 700;
@@ -359,6 +361,18 @@ export default function App() {
     }));
   };
 
+  const saveDayClosure = (date, draft) => {
+    const now = nowIso();
+    mutate((previous) => {
+      const entry = buildDayClosure(draft, {
+        now,
+        previous: previous.dayClosures?.[date] || null,
+      });
+      if (!entry) return {};
+      return { dayClosures: { ...(previous.dayClosures || {}), [date]: entry } };
+    });
+  };
+
   // ---------- Appointments ----------
 
   const addEvent = ({ title, date, start, end, note = '' }) => {
@@ -600,7 +614,7 @@ export default function App() {
     setConfirm({
       title: 'Beispieldaten löschen?',
       message:
-        'Alle Beispiel-Aufgaben, Stundenplan-Einträge, Projekte, Termine, Prioritäten, Lerninhalte (Fächer, Arbeiten, Materialien, Lernzettel, Karteikarten) und Trading-Daten (Trades, Notizen) werden gelöscht. Danach startet Tagesklar leer. Ein gespeicherter Kraken-Schlüssel auf dem Server bleibt bestehen und kann im Trading-Bereich getrennt werden.',
+        'Alle Beispiel-Aufgaben, Stundenplan-Einträge, Projekte, Termine, Prioritäten, Tagesabschlüsse, Lerninhalte (Fächer, Arbeiten, Materialien, Lernzettel, Karteikarten) und Trading-Daten (Trades, Notizen) werden gelöscht. Danach startet Tagesklar leer. Ein gespeicherter Kraken-Schlüssel auf dem Server bleibt bestehen und kann im Trading-Bereich getrennt werden.',
       confirmLabel: 'Beispieldaten löschen',
       onConfirm: () => {
         const fileIds = new Set(
@@ -667,7 +681,10 @@ export default function App() {
     pct: dayTasks.length ? Math.round((dayDone / dayTasks.length) * 100) : 0,
   };
 
-  const viewTitle = NAV_ITEMS.find((item) => item.id === view)?.label || 'Heute';
+  const viewTitle =
+    view === 'weekly'
+      ? 'Wochenübersicht'
+      : NAV_ITEMS.find((item) => item.id === view)?.label || 'Heute';
   const viewHint = VIEW_HINTS[view] || '';
 
   return (
@@ -699,7 +716,9 @@ export default function App() {
             today={today}
             onSelectDate={setSelectedDate}
             progress={progress}
-            showCalendar={view !== 'settings' && view !== 'learn' && view !== 'trading'}
+            showCalendar={
+              view !== 'settings' && view !== 'learn' && view !== 'trading' && view !== 'weekly'
+            }
           />
 
           <main className="main" id="main" tabIndex={-1}>
@@ -796,8 +815,13 @@ export default function App() {
                 onDeleteTask={deleteTask}
                 onAddEvent={addEvent}
                 onDeleteEvent={deleteEvent}
+                onSaveDayClosure={saveDayClosure}
                 onNavigate={navigate}
               />
+            ) : null}
+
+            {view === 'weekly' ? (
+              <WeeklyView state={state} today={today} onNavigate={navigate} />
             ) : null}
 
             {view === 'timetable' ? (

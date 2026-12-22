@@ -1,4 +1,5 @@
 import {
+  ArrowRight,
   BarChart3,
   BookOpenCheck,
   CheckCircle2,
@@ -36,7 +37,7 @@ function MasteryBar({ stats }) {
   );
 }
 
-export default function LearnProgress({ state, learning, today, onOpenTab }) {
+export default function LearnProgress({ state, learning, today, onOpenTab, onNavigate }) {
   const exams = getAllExams(state);
   const report = buildProgressReport({ learning, exams, today, days: 14 });
   const { totals, subjects, withoutSubject, history } = report;
@@ -52,6 +53,25 @@ export default function LearnProgress({ state, learning, today, onOpenTab }) {
 
   return (
     <div className="learn-panel">
+      <div className="learn-section-head">
+        <div>
+          <h2 className="learn-section-title">Statistik</h2>
+          <p className="learn-quiet">
+            Welche Themen sitzen und wie viel du gelernt hast. Ehrlich gezählt.
+          </p>
+        </div>
+        {onNavigate ? (
+          <button
+            type="button"
+            className="btn btn--soft btn--sm"
+            onClick={() => onNavigate('weekly')}
+          >
+            Wochenübersicht
+            <ArrowRight size={15} aria-hidden="true" />
+          </button>
+        ) : null}
+      </div>
+
       <div className="learn-progress-stats">
         <article className="glass learn-progress-stat">
           <span className="learn-progress-stat__icon tone-blue" aria-hidden="true">

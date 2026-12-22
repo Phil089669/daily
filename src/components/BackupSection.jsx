@@ -53,6 +53,7 @@ function contentsLine(info) {
     `${c.tasks} ${c.tasks === 1 ? 'Aufgabe' : 'Aufgaben'}`,
     `${c.events} ${c.events === 1 ? 'Termin' : 'Termine'}`,
     `${c.projects} ${c.projects === 1 ? 'Projekt' : 'Projekte'}`,
+    `${c.dayClosures} ${c.dayClosures === 1 ? 'Tagesabschluss' : 'Tagesabschlüsse'}`,
     `Lernen (${c.subjects} ${c.subjects === 1 ? 'Fach' : 'Fächer'}, ${c.cards} ${c.cards === 1 ? 'Karte' : 'Karten'}, ${c.exams} ${c.exams === 1 ? 'Arbeit' : 'Arbeiten'})`,
     `${c.trades} ${c.trades === 1 ? 'Trade' : 'Trades'}`,
     `Design ${c.design}`,
@@ -282,10 +283,10 @@ export default function BackupSection({ requestConfirm, backupStatus, onBackupSt
       </div>
 
       <p className="settings-backup-text">
-        Eine Sicherung enthält Aufgaben, Termine, Projekte, Lernen (Fächer, Arbeiten, Materialien,
-        Lernzettel, Karteikarten, Quiz, Lernpläne), Trading, Erinnerungen sowie Design und
-        Einstellungen. Hochgeladene Fotos und PDFs fürs Lernen liegen ebenfalls darin. Alles bleibt
-        bei dir, ohne Konto.
+        Eine Sicherung enthält Aufgaben, Termine, Projekte, Tagesabschlüsse, Lernen (Fächer,
+        Arbeiten, Materialien, Lernzettel, Karteikarten, Quiz, Lernpläne), Trading, Erinnerungen
+        sowie Design und Einstellungen. Hochgeladene Fotos und PDFs fürs Lernen liegen ebenfalls
+        darin. Alles bleibt bei dir, ohne Konto.
       </p>
 
       <label className={`backup-toggle${includeAccess ? ' is-on' : ''}`}>

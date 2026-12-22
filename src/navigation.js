@@ -29,4 +29,5 @@ export const VIEW_HINTS = {
   trading: 'Trades, PnL und Journal',
   sources: 'Kalender und WebUntis',
   settings: 'Design und Daten',
+  weekly: 'Deine letzten sieben Tage',
 };

@@ -43,6 +43,8 @@ function baseState(now) {
     projects: [],
     priorities: {},
     events: [],
+    // Evening closure per day (key YYYY-MM-DD): achieved, hard, tomorrow.
+    dayClosures: {},
     // Imported school data (WebUntis): date-specific lessons and absences.
     schoolLessons: [],
     absences: [],

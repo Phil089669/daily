@@ -7,6 +7,7 @@ import {
 } from './sampleData.js';
 import { emptyLearning, normalizeLearning } from '../lib/learning.js';
 import { emptyTrading, normalizeTrading } from '../lib/trading.js';
+import { normalizeDayClosures } from '../lib/weekly.js';
 
 export const STORAGE_KEY = 'tagesklar.store.v1';
 
@@ -51,6 +52,7 @@ function normalizeState(state) {
     },
     schoolLessons: Array.isArray(state.schoolLessons) ? state.schoolLessons : [],
     absences: Array.isArray(state.absences) ? state.absences : [],
+    dayClosures: normalizeDayClosures(state.dayClosures),
     learning,
     trading,
   };

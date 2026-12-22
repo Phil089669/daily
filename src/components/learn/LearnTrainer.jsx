@@ -1700,6 +1700,15 @@ export default function LearnTrainer({
                     Ehrliche Werte aus deinen bewerteten Aufgaben. Nichts wird beschönigt.
                   </p>
                 </div>
+                {onNavigate ? (
+                  <button
+                    type="button"
+                    className="btn btn--soft btn--sm"
+                    onClick={() => onNavigate('weekly')}
+                  >
+                    Wochenübersicht
+                  </button>
+                ) : null}
               </div>
               <div className="learn-trainer-stats">
                 <div className="learn-trainer-stat">

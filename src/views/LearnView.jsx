@@ -653,6 +653,7 @@ export default function LearnView({
             learning={learning}
             today={today}
             onOpenTab={switchTab}
+            onNavigate={onNavigate}
           />
         ) : null}
         </Suspense>

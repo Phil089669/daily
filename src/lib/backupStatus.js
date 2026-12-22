@@ -125,6 +125,9 @@ export function hasBackupWorthyData(state) {
   ) {
     return true;
   }
+  if (isObject(state.dayClosures) && Object.keys(state.dayClosures).length > 0) {
+    return true;
+  }
   if (
     isObject(state.trading) &&
     Array.isArray(state.trading.trades) &&

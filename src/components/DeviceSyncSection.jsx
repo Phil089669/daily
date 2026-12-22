@@ -448,8 +448,8 @@ export default function DeviceSyncSection({ state, onMergeSync }) {
       <p className="settings-backup-text">
         Erzeuge auf einem Gerät einen Abgleich-Code und füge ihn auf dem anderen Gerät ein.
         Aufgaben, Fächer, Prüfungen, Lernfortschritt, Karteikarten und Trainingsdaten werden
-        zusammengeführt statt überschrieben. Beide Geräte brauchen dafür kein Internet und kein
-        Konto.
+        zusammengeführt statt überschrieben. Tagesabschlüsse kommen nur über die Sicherung mit.
+        Beide Geräte brauchen dafür kein Internet und kein Konto.
       </p>
 
       <div className="sync-flow" aria-hidden="true">
@@ -492,7 +492,7 @@ export default function DeviceSyncSection({ state, onMergeSync }) {
         </p>
         <p className="sync-exclude">
           <strong>Fotos und PDFs bleiben außen vor.</strong> Termine, Projekte, Trading,
-          Einstellungen und Zugänge sind ebenfalls nicht im Code.
+          Tagesabschlüsse, Einstellungen und Zugänge sind ebenfalls nicht im Code.
         </p>
 
         <div className="backup-actions">
@@ -509,6 +509,7 @@ export default function DeviceSyncSection({ state, onMergeSync }) {
         {!canSync ? (
           <p className="sync-hint" role="note">
             Es gibt noch keine Aufgaben oder Lerndaten, die übertragen werden könnten.
+            Tagesabschlüsse überträgst du mit der Sicherungsdatei.
           </p>
         ) : null}
         {genError ? (
@@ -814,6 +815,7 @@ export default function DeviceSyncSection({ state, onMergeSync }) {
             </p>
             <ul className="sync-note-list">
               <li>Fotos und PDFs bleiben außen vor.</li>
+              <li>Tagesabschlüsse sind nicht im Code; dafür gibt es die Sicherung.</li>
               {preview.bundle.scope === 'important' ? (
                 <li>
                   „Nur Wichtiges“ enthält keine Lernzettel, Textmaterialien, Quizverläufe,
@@ -864,8 +866,9 @@ export default function DeviceSyncSection({ state, onMergeSync }) {
       <p className="settings-note">
         <ShieldCheck size={14} aria-hidden="true" />
         Der Abgleich läuft direkt zwischen deinen Geräten – ohne Konto und ohne Internet. Der
-        Code ist nicht verschlüsselt; teile ihn nur mit deinen eigenen Geräten.
-        Für ein vollständiges Abbild inklusive Fotos und Einstellungen nutze die Sicherungsdatei.
+        Code ist nicht verschlüsselt; teile ihn nur mit deinen eigenen Geräten. Für ein
+        vollständiges Abbild inklusive Fotos, Tagesabschlüssen und Einstellungen nutze die
+        Sicherungsdatei.
       </p>
     </section>
   );

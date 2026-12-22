@@ -8,9 +8,11 @@ import {
   CircleCheckBig,
   Clock,
   Flag,
+  Flame,
   FolderKanban,
   GraduationCap,
   ListTodo,
+  NotebookPen,
   Plus,
   Trash2,
 } from 'lucide-react';
@@ -39,6 +41,14 @@ import {
   tradingGlance,
 } from '../lib/today.js';
 import { formatMoney, formatPercent, pnlTone } from '../lib/trading.js';
+import {
+  buildTomorrowPreview,
+  closureHasContent,
+  collectActivityDays,
+  computeStreak,
+  isEveningClosureTime,
+  normalizeDayClosures,
+} from '../lib/weekly.js';
 
 const PRIORITY_PLACEHOLDERS = [
   'Was ist heute am wichtigsten?',
@@ -64,6 +74,7 @@ export default function TodayView({
   onDeleteTask,
   onAddEvent,
   onDeleteEvent,
+  onSaveDayClosure,
   onNavigate,
 }) {
   const [now, setNow] = useState(() => new Date());
@@ -75,6 +86,10 @@ export default function TodayView({
   const [eventStart, setEventStart] = useState('16:00');
   const [eventEnd, setEventEnd] = useState('17:00');
   const [eventError, setEventError] = useState('');
+  const [closureDraft, setClosureDraft] = useState({ achieved: '', hard: '', tomorrow: '' });
+  const [closureEditing, setClosureEditing] = useState(false);
+  const [closureHidden, setClosureHidden] = useState(false);
+  const [closureNote, setClosureNote] = useState('');
   const priorityRefs = useRef([]);
   const eventsSectionRef = useRef(null);
 
@@ -82,6 +97,12 @@ export default function TodayView({
     setEventFormOpen(false);
     setEventError('');
   }, [selectedDate]);
+
+  useEffect(() => {
+    setClosureHidden(false);
+    setClosureEditing(false);
+    setClosureNote('');
+  }, [selectedDate, today]);
 
   useEffect(() => {
     if (!eventFormOpen) return;
@@ -160,6 +181,23 @@ export default function TodayView({
     : '';
   const learningToday = summarizeLearningToday(state, today);
   const learningSubjects = normalizeLearning(state.learning).subjects;
+  const todayClosure = normalizeDayClosures(state.dayClosures)[today] || null;
+  const tomorrowPreview = todayClosure ? buildTomorrowPreview(state, today) : null;
+  const streak = computeStreak(collectActivityDays(state), today);
+  const showClosure =
+    selectedDate === today &&
+    !closureHidden &&
+    (Boolean(todayClosure) || isEveningClosureTime(now));
+  const closureFormOpen = !todayClosure || closureEditing;
+
+  useEffect(() => {
+    if (!todayClosure) return;
+    setClosureDraft({
+      achieved: todayClosure.achieved,
+      hard: todayClosure.hard,
+      tomorrow: todayClosure.tomorrow,
+    });
+  }, [todayClosure?.achieved, todayClosure?.hard, todayClosure?.tomorrow]);
   const nextExam = learningToday.nextExam;
   const nextExamSubject = nextExam
     ? learningSubjects.find((subject) => subject.id === nextExam.subjectId) || null
@@ -185,6 +223,65 @@ export default function TodayView({
     : doneOnDay > 0
       ? 'Alles für heute erledigt. Gut gemacht.'
       : 'Noch nichts geplant – starte mit deinen Top 3.';
+
+  const streakTitle =
+    streak.current > 0
+      ? `${streak.current} ${streak.current === 1 ? 'Tag' : 'Tage'} in Folge`
+      : streak.broken
+        ? 'Serie beendet'
+        : streak.lastActiveDate
+          ? 'Keine laufende Serie'
+          : 'Noch keine Serie';
+  let streakNote = 'Beginnt, sobald du eine Aufgabe erledigst oder lernst.';
+  if (streak.current > 0) {
+    streakNote = streak.todayActive
+      ? 'Heute zählt sie schon mit.'
+      : 'Heute ist noch offen. Die Serie bleibt bis Tagesende.';
+  } else if (streak.broken) {
+    streakNote = `Deine Serie von ${streak.endedDays} Tagen ist gerissen. Kein Stress – heute kannst du neu starten.`;
+  } else if (streak.lastActiveDate) {
+    streakNote = `Dein letzter erledigter Tag ist ${streak.gapDays} Tage her. Heute beginnt eine neue Serie, wenn du magst.`;
+  }
+
+  const updateClosureDraft = (field) => (event) => {
+    setClosureDraft((previous) => ({ ...previous, [field]: event.target.value }));
+    setClosureNote('');
+  };
+
+  const startClosureEdit = () => {
+    if (todayClosure) {
+      setClosureDraft({
+        achieved: todayClosure.achieved,
+        hard: todayClosure.hard,
+        tomorrow: todayClosure.tomorrow,
+      });
+    }
+    setClosureEditing(true);
+    setClosureNote('');
+  };
+
+  const cancelClosureEdit = () => {
+    if (todayClosure) {
+      setClosureDraft({
+        achieved: todayClosure.achieved,
+        hard: todayClosure.hard,
+        tomorrow: todayClosure.tomorrow,
+      });
+    }
+    setClosureEditing(false);
+    setClosureNote('');
+  };
+
+  const handleClosureSubmit = (event) => {
+    event.preventDefault();
+    if (!closureHasContent(closureDraft)) {
+      setClosureNote('Schreib zu mindestens einer Frage etwas.');
+      return;
+    }
+    onSaveDayClosure?.(today, closureDraft);
+    setClosureEditing(false);
+    setClosureNote('');
+  };
 
   const revealEventForm = () => {
     setEventFormOpen(true);
@@ -285,6 +382,187 @@ export default function TodayView({
               ? 'Noch keine Aufgaben für diesen Tag'
               : `${doneOnDay} von ${dayTasks.length} Aufgaben erledigt`}
           </p>
+        </div>
+      </section>
+
+      {showClosure ? (
+        <section className="card glass day-closure" aria-labelledby="day-closure-title">
+          <CardHead
+            icon={NotebookPen}
+            tone="violet"
+            titleId="day-closure-title"
+            title="Tagesabschluss"
+            subtitle={
+              todayClosure ? 'Für heute abgeschlossen.' : 'Freiwillig. Zwei Minuten für heute.'
+            }
+            action={
+              <span className={`pill${todayClosure ? ' pill--accent' : ' pill--muted'}`}>
+                {todayClosure ? 'Erledigt' : 'Ab 18 Uhr'}
+              </span>
+            }
+          />
+
+          {closureFormOpen ? (
+            <form className="day-closure__form" onSubmit={handleClosureSubmit} noValidate>
+              <p className="day-closure__intro">
+                Drei kurze Fragen. Keine Pflicht – schreib nur, was dir hilft.
+              </p>
+              <div className="day-closure__field">
+                <label htmlFor="closure-achieved">Was hast du heute geschafft?</label>
+                <textarea
+                  id="closure-achieved"
+                  rows={2}
+                  maxLength={500}
+                  value={closureDraft.achieved}
+                  onChange={updateClosureDraft('achieved')}
+                  placeholder="z. B. Mathe-Blatt fertig, 20 Karten geübt"
+                />
+              </div>
+              <div className="day-closure__field">
+                <label htmlFor="closure-hard">Was war schwer?</label>
+                <textarea
+                  id="closure-hard"
+                  rows={2}
+                  maxLength={500}
+                  value={closureDraft.hard}
+                  onChange={updateClosureDraft('hard')}
+                  placeholder="z. B. Ableitungen waren noch unsicher"
+                />
+              </div>
+              <div className="day-closure__field">
+                <label htmlFor="closure-tomorrow">Was nimmst du dir für morgen vor?</label>
+                <textarea
+                  id="closure-tomorrow"
+                  rows={2}
+                  maxLength={500}
+                  value={closureDraft.tomorrow}
+                  onChange={updateClosureDraft('tomorrow')}
+                  placeholder="z. B. 15 Minuten Vokabeln"
+                />
+              </div>
+              {closureNote ? (
+                <p className="day-closure__note" role="status">
+                  {closureNote}
+                </p>
+              ) : null}
+              <div className="day-closure__actions">
+                <button type="submit" className="btn btn--primary btn--sm">
+                  <CircleCheckBig size={15} aria-hidden="true" />
+                  Tag abschließen
+                </button>
+                {todayClosure ? (
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    onClick={cancelClosureEdit}
+                  >
+                    Abbrechen
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    onClick={() => setClosureHidden(true)}
+                  >
+                    Später
+                  </button>
+                )}
+              </div>
+            </form>
+          ) : todayClosure && tomorrowPreview ? (
+            <div className="day-closure__done">
+              <p className="day-closure__lead">
+                <strong>Tag abgeschlossen.</strong> Für morgen steht das an:
+              </p>
+              {tomorrowPreview.hasTomorrow ? (
+                <ul className="day-closure__tomorrow">
+                  {tomorrowPreview.openTaskCount > 0 ? (
+                    <li>
+                      <strong>Offen bis morgen:</strong>{' '}
+                      {tomorrowPreview.openTasks.join(', ')}
+                      {tomorrowPreview.openTaskCount > 3
+                        ? ` und ${tomorrowPreview.openTaskCount - 3} weitere`
+                        : ''}
+                    </li>
+                  ) : null}
+                  {tomorrowPreview.eventCount > 0 ? (
+                    <li>
+                      <strong>
+                        {tomorrowPreview.eventCount === 1 ? 'Termin' : 'Termine'}:
+                      </strong>{' '}
+                      {tomorrowPreview.events
+                        .map((item) => (item.start ? `${item.start} ${item.title}` : item.title))
+                        .join(' · ')}
+                      {tomorrowPreview.eventCount > 3
+                        ? ` und ${tomorrowPreview.eventCount - 3} weitere`
+                        : ''}
+                    </li>
+                  ) : null}
+                  {tomorrowPreview.learningDetails.length > 0 ? (
+                    <li>
+                      <strong>Lernen:</strong> {tomorrowPreview.learningDetails.join(' · ')}
+                    </li>
+                  ) : null}
+                </ul>
+              ) : (
+                <p className="day-closure__quiet">
+                  Für morgen ist nichts eingetragen. Ein freier Tag.
+                </p>
+              )}
+              {tomorrowPreview.examLabel ? (
+                <p className="day-closure__exam">
+                  Nächste Prüfung: {tomorrowPreview.examLabel}
+                </p>
+              ) : null}
+              <details className="day-closure__saved">
+                <summary>Deinen Eintrag ansehen</summary>
+                <dl>
+                  <div>
+                    <dt>Geschafft</dt>
+                    <dd>{todayClosure.achieved || '–'}</dd>
+                  </div>
+                  <div>
+                    <dt>Schwer</dt>
+                    <dd>{todayClosure.hard || '–'}</dd>
+                  </div>
+                  <div>
+                    <dt>Für morgen</dt>
+                    <dd>{todayClosure.tomorrow || '–'}</dd>
+                  </div>
+                </dl>
+              </details>
+              <div className="day-closure__actions">
+                <button
+                  type="button"
+                  className="btn btn--soft btn--sm"
+                  onClick={startClosureEdit}
+                >
+                  Eintrag ändern
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--sm"
+                  onClick={() => onNavigate('weekly')}
+                >
+                  Wochenübersicht
+                  <ArrowRight size={15} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
+      <section
+        className="today-streak glass tone-amber"
+        aria-label={`Serie: ${streakTitle}. ${streakNote}`}
+      >
+        <span className="today-tile__icon" aria-hidden="true">
+          <Flame size={18} />
+        </span>
+        <div className="today-streak__copy">
+          <strong>{streakTitle}</strong>
+          <p>{streakNote}</p>
         </div>
       </section>
 
