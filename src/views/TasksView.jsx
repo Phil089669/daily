@@ -3,6 +3,7 @@ import { CircleCheckBig, Filter, ListChecks, Plus } from 'lucide-react';
 import EmptyState from '../components/EmptyState.jsx';
 import TaskRow from '../components/TaskRow.jsx';
 import { IS_PUBLIC_APP } from '../lib/appVariant.js';
+import { cleanAndNotify } from '../lib/cleanInput.js';
 import {
   PRIORITY_LABELS,
   PRIORITY_OPTIONS,
@@ -106,12 +107,16 @@ export default function TasksView({
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    const cleanTitle = title.trim();
+    const cleanTitle = IS_PUBLIC_APP
+      ? cleanAndNotify(title, { singleLine: true, maxLength: 120 })
+      : title.trim();
     if (!cleanTitle) return;
 
     onAddTask({
       title: cleanTitle,
-      subject: context.trim(),
+      subject: IS_PUBLIC_APP
+        ? cleanAndNotify(context, { singleLine: true, maxLength: 60 })
+        : context.trim(),
       projectId: null,
       dueDate: dueDate || selectedDate,
       priority,

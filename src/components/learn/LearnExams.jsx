@@ -26,6 +26,7 @@ import { defaultExamTitle } from '../../lib/photoImport.js';
 import { normalizeSubjectName } from '../../lib/setup.js';
 import { rebuildPlanData } from '../../lib/study.js';
 import { IS_PUBLIC_APP } from '../../lib/appVariant.js';
+import { cleanAndNotify } from '../../lib/cleanInput.js';
 
 const PHOTO_SUBJECT_COLORS = ['blue', 'violet', 'sky', 'teal', 'amber', 'indigo'];
 
@@ -60,7 +61,9 @@ function ExamModal({ exam, subjects, today, onSave, onClose, renderPhotoExam }) 
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    const cleanTitle = title.trim();
+    const cleanTitle = IS_PUBLIC_APP
+      ? cleanAndNotify(title, { singleLine: true, maxLength: 100 })
+      : title.trim();
     if (!cleanTitle) {
       setError('Bitte gib einen Titel für die Arbeit ein.');
       return;
@@ -73,10 +76,15 @@ function ExamModal({ exam, subjects, today, onSave, onClose, renderPhotoExam }) 
       id: exam?.id || null,
       title: cleanTitle,
       subjectId,
-      newSubjectName: subjectId === '__new__' ? newSubjectName : '',
+      newSubjectName:
+        subjectId === '__new__'
+          ? IS_PUBLIC_APP
+            ? cleanAndNotify(newSubjectName, { singleLine: true, maxLength: 40 })
+            : newSubjectName
+          : '',
       date,
       type,
-      note: note.trim(),
+      note: IS_PUBLIC_APP ? cleanAndNotify(note).trim() : note.trim(),
     });
   };
 

@@ -14,6 +14,7 @@ import { STORAGE_KEY, prepareImportedState } from '../data/store.js';
 import { REMINDER_LOG_KEY } from './reminders.js';
 import { quotaSummary } from './aiPlans.js';
 import { IS_PUBLIC_APP, PUBLIC_LEGACY_KEYS, STORAGE_KEYS } from './appVariant.js';
+import { cleanDeepStrings, hasHiddenInput } from './cleanInput.js';
 import {
   PUBLIC_BACKUP_MAX_CHARS,
   PUBLIC_JSON_MAX_DEPTH,
@@ -228,13 +229,21 @@ export function validateBackup(input) {
     );
   }
   const data = isObject(raw.data) ? raw.data : {};
+  const publicMode = IS_PUBLIC_APP;
+  const hiddenInBackup = publicMode
+    ? hasHiddenInput({
+        store: data.store,
+        settings: data.settings,
+        reminderLog: data.reminderLog,
+        timer: data.timer,
+      })
+    : false;
   const store = prepareImportedState(data.store);
   if (!store) {
     throw new Error(
       'Die Sicherung enthält keine gültigen Tagesklar-Daten. Bitte wähle eine andere Sicherung.',
     );
   }
-  const publicMode = IS_PUBLIC_APP;
   const settingsSource = isObject(data.settings) ? data.settings : {};
   const serverRaw = isObject(raw.server) ? raw.server : {};
   const accessIncluded = !publicMode && serverRaw.accessIncluded === true && isObject(serverRaw.access);
@@ -254,7 +263,7 @@ export function validateBackup(input) {
   const secretFound = publicMode
     ? containsSecretData(raw) || hasAccessPayload || raw.server?.accessIncluded === true
     : false;
-  return {
+  const backup = {
     app: BACKUP_APP,
     kind: BACKUP_KIND,
     version: BACKUP_VERSION,
@@ -284,6 +293,12 @@ export function validateBackup(input) {
           filesIncluded: serverRaw.filesIncluded !== false,
           learnFiles: normalizeServerLearnFiles(serverRaw.learnFiles),
         },
+  };
+  if (!publicMode) return backup;
+  const cleaned = cleanDeepStrings(backup);
+  return {
+    ...cleaned.value,
+    cleanedInput: hiddenInBackup || cleaned.removed > 0,
   };
 }
 

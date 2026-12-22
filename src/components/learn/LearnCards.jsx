@@ -21,6 +21,7 @@ import { formatShortDate, formatWeekdayDate, toDateKey } from '../../lib/dates.j
 import { learnApi } from '../../lib/learnApi.js';
 import { pickText } from '../../lib/runtime.js';
 import { IS_PUBLIC_APP } from '../../lib/appVariant.js';
+import { cleanAndNotify } from '../../lib/cleanInput.js';
 import {
   buildGenerationContext,
   createCardsArtifact,
@@ -82,18 +83,20 @@ function CardModal({ card, learning, defaultSubjectId, onSave, onClose }) {
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    if (!front.trim()) {
+    const cleanFront = IS_PUBLIC_APP ? cleanAndNotify(front).trim() : front.trim();
+    const cleanBack = IS_PUBLIC_APP ? cleanAndNotify(back).trim() : back.trim();
+    if (!cleanFront) {
       setError('Bitte gib die Vorderseite der Karte ein.');
       return;
     }
-    if (!back.trim()) {
+    if (!cleanBack) {
       setError('Bitte gib die Rückseite der Karte ein.');
       return;
     }
     onSave({
       id: card?.id || null,
-      front: front.trim(),
-      back: back.trim(),
+      front: cleanFront,
+      back: cleanBack,
       subjectId,
     });
   };

@@ -5,6 +5,8 @@ import Modal from '../Modal.jsx';
 import { SubjectGlyph } from './SubjectGlyph.jsx';
 import { formatWeekdayDate } from '../../lib/dates.js';
 import { pickText } from '../../lib/runtime.js';
+import { IS_PUBLIC_APP } from '../../lib/appVariant.js';
+import { cleanAndNotify } from '../../lib/cleanInput.js';
 import {
   examCountdown,
   examDisplayTitle,
@@ -25,7 +27,9 @@ function SubjectModal({ subject, subjects, onSave, onClose }) {
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    const clean = name.trim();
+    const clean = IS_PUBLIC_APP
+      ? cleanAndNotify(name, { singleLine: true, maxLength: 40 })
+      : name.trim();
     if (!clean) {
       setError('Bitte gib einen Namen für das Fach ein.');
       return;

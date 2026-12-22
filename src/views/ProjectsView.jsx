@@ -11,6 +11,8 @@ import {
 import EmptyState from '../components/EmptyState.jsx';
 import Modal from '../components/Modal.jsx';
 import { shortDueLabel } from '../lib/dates.js';
+import { IS_PUBLIC_APP } from '../lib/appVariant.js';
+import { cleanAndNotify } from '../lib/cleanInput.js';
 import {
   hostFromUrl,
   normalizeUrl,
@@ -206,7 +208,9 @@ function ProjectModal({ project, onSave, onClose, showSchoolTerms = true }) {
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    const cleanTitle = title.trim();
+    const cleanTitle = IS_PUBLIC_APP
+      ? cleanAndNotify(title, { singleLine: true, maxLength: 70 })
+      : title.trim();
     if (!cleanTitle) {
       setError('Bitte gib einen Titel für das Projekt ein.');
       return;
@@ -221,7 +225,7 @@ function ProjectModal({ project, onSave, onClose, showSchoolTerms = true }) {
     onSave({
       id: project?.id || null,
       title: cleanTitle,
-      note: note.trim(),
+      note: IS_PUBLIC_APP ? cleanAndNotify(note).trim() : note.trim(),
       link: parsedLink.url,
       status,
     });

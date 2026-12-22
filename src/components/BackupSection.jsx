@@ -26,6 +26,7 @@ import {
 } from '../lib/backupStatus.js';
 import { pickText } from '../lib/runtime.js';
 import { IS_PUBLIC_APP, STORAGE_KEYS } from '../lib/appVariant.js';
+import { INPUT_CLEANED_STORAGE_KEY } from '../lib/cleanInput.js';
 import { cleanPublicFileName, publicErrorMessage } from '../lib/publicInput.js';
 
 const PUBLIC_BACKUP_FILE_LIMIT = 5 * 1024 * 1024;
@@ -271,6 +272,9 @@ export default function BackupSection({
       onBackupStatusChange?.(nextStatus);
       try {
         sessionStorage.setItem(STORAGE_KEYS.backupRestored, '1');
+        if (IS_PUBLIC_APP && backup.cleanedInput) {
+          sessionStorage.setItem(INPUT_CLEANED_STORAGE_KEY, '1');
+        }
       } catch {
         // Session storage may be blocked; the reload still restores everything.
       }

@@ -10,6 +10,7 @@ import { emptyTrading, normalizeTrading } from '../lib/trading.js';
 import { normalizeDayClosures } from '../lib/weekly.js';
 import { IS_PUBLIC_APP, STORAGE_KEYS } from '../lib/appVariant.js';
 import { normalizeAiQuota } from '../lib/aiPlans.js';
+import { cleanDeepStrings } from '../lib/cleanInput.js';
 import { parsePublicJson } from '../lib/publicInput.js';
 import { normalizePublicProfileFields } from '../../app/src/publicSetup.js';
 import { resolvePublicAccess } from '../../app/src/modules.js';
@@ -91,7 +92,7 @@ function sanitizePublicState(state) {
         .map((entry) => entry.slice(0, 120));
     }
   }
-  return {
+  const sanitized = {
     schemaVersion: state.schemaVersion,
     aiQuota: normalizeAiQuota(state.aiQuota),
     meta: {
@@ -124,6 +125,8 @@ function sanitizePublicState(state) {
     learning: state.learning,
     trading: state.trading,
   };
+  // Hidden/control characters (tag smuggling, zero-width, bidi) never reach storage.
+  return cleanDeepStrings(sanitized).value;
 }
 
 /** Adds fields that were introduced after the first schema version. */

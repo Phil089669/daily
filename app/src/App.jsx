@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { ArchiveRestore, CheckCircle2, TriangleAlert, WifiOff, X } from 'lucide-react';
+import { ArchiveRestore, CheckCircle2, Sparkles, TriangleAlert, WifiOff, X } from 'lucide-react';
 import BottomNav from './BottomNav.jsx';
 import ConfirmDialog from '../../src/components/ConfirmDialog.jsx';
 import IntroSlides from './IntroSlides.jsx';
@@ -23,6 +23,13 @@ import { buildDayClosure } from '../../src/lib/weekly.js';
 import { INTRO_STORAGE_KEY, IS_PUBLIC_APP, STORAGE_KEYS } from '../../src/lib/appVariant.js';
 import { createAiQuotaQueue } from '../../src/lib/aiActionGate.js';
 import { normalizeAiQuota, quotaSummary } from '../../src/lib/aiPlans.js';
+import {
+  INVISIBLE_INPUT_NOTICE,
+  INPUT_CLEANED_STORAGE_KEY,
+  announceInputCleaned,
+  cleanDeepStrings,
+  subscribeInputCleaned,
+} from '../../src/lib/cleanInput.js';
 import { SourceApiError } from '../../src/lib/sourcesApi.js';
 import { VIEW_HINTS } from './navigation.js';
 import {
@@ -125,6 +132,17 @@ export default function App() {
     return false;
   });
   const [backupStatus, setBackupStatus] = useState(() => loadBackupStatus());
+  const [inputNotice, setInputNotice] = useState(() => {
+    try {
+      if (sessionStorage.getItem(INPUT_CLEANED_STORAGE_KEY) === '1') {
+        sessionStorage.removeItem(INPUT_CLEANED_STORAGE_KEY);
+        return true;
+      }
+    } catch {
+      // Session storage may be blocked; no reload notice then.
+    }
+    return false;
+  });
   const [shareImportCode, setShareImportCode] = useState(() => readShareCodeFromLocation());
   const gestureRef = useRef(null);
 
@@ -155,6 +173,17 @@ export default function App() {
   useEffect(() => {
     setStorageOk(saveState(state));
   }, [state]);
+
+  useEffect(() => {
+    const unsubscribe = subscribeInputCleaned(() => setInputNotice(true));
+    return unsubscribe;
+  }, []);
+
+  useEffect(() => {
+    if (!inputNotice) return undefined;
+    const timer = window.setTimeout(() => setInputNotice(false), 6500);
+    return () => window.clearTimeout(timer);
+  }, [inputNotice]);
 
   useEffect(() => {
     quotaQueueRef.current?.setQuota(state.aiQuota);
@@ -256,7 +285,13 @@ export default function App() {
   /** Applies a partial change and bumps the local revision for a later sync. */
   const mutate = (updater) => {
     setState((previous) => {
-      const changes = (typeof updater === 'function' ? updater(previous) : updater) || {};
+      const rawChanges = (typeof updater === 'function' ? updater(previous) : updater) || {};
+      // Public Dayclear: hidden/control characters never get saved.
+      const cleaned = cleanDeepStrings(rawChanges);
+      if (cleaned.removed > 0) {
+        queueMicrotask(() => announceInputCleaned());
+      }
+      const changes = cleaned.value || {};
       const { meta: metaChanges, ...rest } = changes;
       return {
         ...previous,
@@ -905,6 +940,23 @@ export default function App() {
 
           <main className="main" id="main" tabIndex={-1}>
             <div key={view} className={`dc-stage dc-stage--${navDir}`}>
+            {inputNotice ? (
+              <div className="notice-banner notice-banner--ok" role="status" aria-live="polite">
+                <Sparkles size={18} aria-hidden="true" />
+                <div>
+                  <p>{INVISIBLE_INPUT_NOTICE}</p>
+                </div>
+                <button
+                  type="button"
+                  className="icon-btn icon-btn--quiet notice-banner__close"
+                  onClick={() => setInputNotice(false)}
+                  aria-label="Hinweis schließen"
+                  title="Schließen"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+            ) : null}
             {restoreNotice ? (
               <div className="notice-banner notice-banner--ok" role="status" aria-live="polite">
                 <CheckCircle2 size={18} aria-hidden="true" />

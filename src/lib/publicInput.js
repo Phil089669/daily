@@ -5,6 +5,8 @@
  * stored settings, provider responses) is untrusted data. These small, pure
  * helpers bound sizes, reject prototype-polluting keys and find secrets.
  */
+import { IS_PUBLIC_APP } from './appVariant.js';
+import { announceInputCleaned, cleanUserText } from './cleanInput.js';
 
 const UNSAFE_KEYS = new Set(['__proto__', 'prototype', 'constructor']);
 
@@ -107,7 +109,13 @@ export function containsSecretData(value, { maxDepth = 20, maxNodes = 200000 } =
 
 /** Keeps a display or download filename short and free of path/control tricks. */
 export function cleanPublicFileName(value, fallback = 'datei', max = 120) {
-  const raw = String(value ?? '').replace(/\\/g, '/');
+  let cleanedValue = value;
+  if (IS_PUBLIC_APP) {
+    const cleaned = cleanUserText(value, { singleLine: true });
+    if (cleaned.removed > 0) announceInputCleaned();
+    cleanedValue = cleaned.text;
+  }
+  const raw = String(cleanedValue ?? '').replace(/\\/g, '/');
   const base = raw.split('/').pop() || '';
   const clean = base
     .replace(/[\u0000-\u001f\u007f<>:"|?*]/g, ' ')

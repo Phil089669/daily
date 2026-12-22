@@ -10,6 +10,7 @@ import Modal from '../../src/components/Modal.jsx';
 import { AiCost } from '../../src/components/AiPlanUi.jsx';
 import { aiApi } from '../../src/lib/aiApi.js';
 import { learnApi } from '../../src/lib/learnApi.js';
+import { cleanAndNotify } from '../../src/lib/cleanInput.js';
 import {
   fileChecksumFor,
   findDuplicateFileMaterial,
@@ -270,7 +271,9 @@ export default function PublicMaterialAddModal({
     const uploadedIds = [];
     try {
       const records = [];
-      const customTitle = titleTouched ? title : '';
+      const customTitle = titleTouched
+        ? cleanAndNotify(title, { singleLine: true, maxLength: 80 })
+        : '';
       for (const file of files) {
         const textState = texts[file.id];
         for (let pageIndex = 0; pageIndex < file.pages.length; pageIndex += 1) {
@@ -334,7 +337,7 @@ export default function PublicMaterialAddModal({
       return;
     }
     if (mode === 'text') {
-      const cleanText = text.trim().slice(0, MAX_TEXT);
+      const cleanText = cleanAndNotify(text, { maxLength: MAX_TEXT }).trim();
       if (!cleanText) {
         setError('Bitte füge den Text ein.');
         return;
@@ -346,7 +349,7 @@ export default function PublicMaterialAddModal({
       }
       onCreatedMany([
         {
-          title: title.trim() || 'Notiz',
+          title: cleanAndNotify(title, { singleLine: true, maxLength: 80 }) || 'Notiz',
           subjectId,
           examId: examId || null,
           kind: 'text',
