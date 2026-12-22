@@ -51,6 +51,7 @@ import {
   toggleModule,
 } from './modules.js';
 import { ModulePreview, RoleGlyph } from './moduleUi.jsx';
+import { legalHref } from './legal.js';
 
 const STEP_DEFS = {
   role: { key: 'role', label: 'Rolle', icon: GraduationCap },
@@ -976,6 +977,11 @@ export default function PublicSetupWizard({
         <p className="setup-footnote">
           Alles lässt sich später in den Einstellungen ändern – ohne Konto und ohne Kosten.
         </p>
+        <nav className="setup-legal" aria-label="Rechtliches">
+          <a href={legalHref('')}>Rechtliches</a>
+          <a href={legalHref('impressum')}>Impressum</a>
+          <a href={legalHref('datenschutz')}>Datenschutz</a>
+        </nav>
       </main>
     </div>
   );

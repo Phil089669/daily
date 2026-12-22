@@ -54,6 +54,7 @@ import PhotoTimetableButton from './PhotoTimetable.jsx';
 import PhotoExamButton from './PhotoExam.jsx';
 import PublicMaterialAddModal from './PublicMaterialAddModal.jsx';
 import { applyTimetableRows } from '../../src/lib/photoImport.js';
+import { legalHref } from './legal.js';
 
 // Areas other than the home page load on first open, so the start stays small.
 const SetupWizard = lazy(() => import('./PublicSetupWizard.jsx'));
@@ -1229,6 +1230,17 @@ export default function App() {
             ) : null}
             </Suspense>
             </div>
+            <footer className="app-footer">
+              <nav aria-label="Rechtliches">
+                <a className="app-footer__overview" href={legalHref('')}>
+                  Rechtliches
+                </a>
+                <a href={legalHref('impressum')}>Impressum</a>
+                <a href={legalHref('datenschutz')}>Datenschutz</a>
+                <a href={legalHref('agb')}>AGB</a>
+                <a href={legalHref('widerruf')}>Widerruf</a>
+              </nav>
+            </footer>
           </main>
         </div>
 

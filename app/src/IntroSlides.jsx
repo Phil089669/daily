@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, CalendarDays, Settings, Sparkles } from 'lucide-react';
 import { MODULE_BY_ID, moduleLabels, normalizeModules, roleById } from './modules.js';
 import { ModulePreview, RoleGlyph, moduleIcon } from './moduleUi.jsx';
+import { legalHref } from './legal.js';
 
 function buildSlides(roleEntry, selected) {
   const labels = moduleLabels(selected);
@@ -272,6 +273,9 @@ export default function IntroSlides({ onDone, role = 'schueler', modules = [] })
             <CalendarDays size={13} aria-hidden="true" />
             Tippen oder seitlich wischen
           </p>
+          <nav className="dc-intro__legal" aria-label="Rechtliches">
+            <a href={legalHref('')}>Rechtliches</a>
+          </nav>
         </footer>
       </div>
     </div>

@@ -8,22 +8,30 @@ import './public.css';
 import App from './App.jsx';
 import { migrateDayclearStorage } from '../../src/lib/appVariant.js';
 import { initBrowserFiles } from '../../src/lib/browserFiles.js';
+import { legalRedirectTarget } from './legal.js';
 
-// One-time data-safe move from the old public keys ("tagesklar.public.*") to
-// the Dayclear keys. Private ("tagesklar.*") data is never touched.
-try {
-  migrateDayclearStorage(window.localStorage);
-  migrateDayclearStorage(window.sessionStorage, { markLegacyIntro: false });
-} catch {
-  // Blocked storage: the app still starts; old keys stay untouched.
+// When the SPA fallback or an installed app opens a legal path without its
+// trailing slash, load the standalone legal page. Those pages need no script.
+const legalTarget = legalRedirectTarget(window.location.pathname, window.location.search, window.location.hash);
+if (legalTarget) {
+  window.location.replace(legalTarget);
+} else {
+  // One-time data-safe move from the old public keys ("tagesklar.public.*") to
+  // the Dayclear keys. Private ("tagesklar.*") data is never touched.
+  try {
+    migrateDayclearStorage(window.localStorage);
+    migrateDayclearStorage(window.sessionStorage, { markLegacyIntro: false });
+  } catch {
+    // Blocked storage: the app still starts; old keys stay untouched.
+  }
+
+  createRoot(document.getElementById('root')).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+
+  // Photos live in this browser's IndexedDB (Dayclear database, migrated once
+  // from the old public database; private photos stay in "tagesklar-learn-files").
+  initBrowserFiles().catch(() => {});
 }
-
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
-
-// Photos live in this browser's IndexedDB (Dayclear database, migrated once
-// from the old public database; private photos stay in "tagesklar-learn-files").
-initBrowserFiles().catch(() => {});

@@ -6,6 +6,8 @@ import {
   formatPlanActionLine,
   formatPlanPriceLine,
 } from '../../src/lib/aiPlans.js';
+import CheckoutLegalNotice from './CheckoutLegalNotice.jsx';
+import { legalHref } from './legal.js';
 
 /**
  * Dayclear Pro: honest plan overview. Payment is not connected yet, so the
@@ -59,6 +61,8 @@ export default function ProView({ quota, onNavigate, hasLearning = false }) {
           </div>
         </div>
 
+        <CheckoutLegalNotice className="pro-checkout-legal" />
+
         <div className="pro-hero__actions">
           <button type="button" className="btn btn--soft btn--sm" onClick={() => onNavigate?.('settings')}>
             <ArrowLeft size={15} aria-hidden="true" />
@@ -69,6 +73,9 @@ export default function ProView({ quota, onNavigate, hasLearning = false }) {
               Zum Lernen
             </button>
           ) : null}
+          <a className="btn btn--ghost btn--sm" href={legalHref('')}>
+            Rechtliches
+          </a>
         </div>
       </section>
 
