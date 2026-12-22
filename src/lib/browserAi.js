@@ -914,22 +914,60 @@ Regeln:
 
 const MOCK_GRADE_SYSTEM = `Du bewertest in der App Tagesklar die Lösungen einer Probeklausur.
 Bewerte nach dem Sinn, nicht nach dem Wortlaut. Antworte NUR mit gültigem JSON, ohne Erklärung und ohne Markdown.
-Format: {"results":[{"id":"T1","points":4,"feedback":"..."}]}
+Format: {"results":[{"id":"T1","points":4,"feedback":"...","missing":"...","repeat":"..."}]}
 Regeln:
 - Bewerte jede Aufgabe einzeln anhand der Aufgabenstellung, der Musterlösung und der Antwort des Lernenden.
-- points: erreichte Punkte zwischen 0 und der vorgegebenen Höchstpunktzahl. Teilpunkte sind erlaubt (halbe Punkte möglich). Andere Formulierungen, Synonyme und äquivalente Rechenwege sind richtig. Schreibfehler zählen nicht.
+- points: erreichte Punkte zwischen 0 und der vorgegebenen Höchstpunktzahl. Teilpunkte sind erlaubt (halbe Punkte möglich). Andere Formulierungen, Synonyme und äquivalente Rechenwege sind richtig. Schreibfehler zählen nicht. Bewerte nach Sinn, nicht nach Wortlaut.
 - Wenn eine Antwort leer ist oder die Aufgabe verfehlt, gibt es 0 Punkte. Erfinde keine Leistung und runde nicht auf.
 - feedback: ein kurzer, sachlicher deutscher Satz pro Aufgabe: was stimmt, was fehlt.
+- missing: in einfachen Worten, was inhaltlich gefehlt hat. Leer lassen, wenn alles Wichtige da ist.
+- repeat: in einfachen Worten, was der Lernende wiederholen soll (kurzer Satz oder Stichpunkt). Leer lassen, wenn die Aufgabe vollständig sitzt.
 - Gib für jede Aufgabe genau eine Zeile mit ihrer id zurück (T1, T2, ...). Keine Anrede, keine Floskeln.`;
 
-function prepareSources(rawList) {
-  if (!Array.isArray(rawList) || rawList.length === 0) {
+function trainerSystemPrompt(mode, hasSources) {
+  const sourceRule = hasSources
+    ? '- Nutze ausschließlich die oben genannten Quellen. Jede Aufgabe braucht sources (Kürzel der Quelle, z. B. "M1") und sourceQuote (wörtlicher, kurzer Beleg bis 200 Zeichen aus der Quelle, nur kopieren). Wenn kein wörtlicher Beleg möglich ist, sourceQuote leer lassen und sources leer lassen. Erfinde keine Inhalte und keine Quellen.'
+    : '- Es liegen keine Materialien vor. Erstelle die Aufgaben aus allgemeinem Lehrplanwissen der 10. Klasse. sources immer [], sourceQuote immer "". Erfinde keine Quellenangaben.';
+  if (mode === 'single') {
+    return `Du erstellst eine Probeklausur für die Prüfungsvorbereitung in der App Tagesklar: genau eine Aufgabe im Stil der deutschen Abschlussprüfung (10. Klasse).
+Antworte NUR mit gültigem JSON, ohne Erklärung und ohne Markdown.
+Format:
+{"title":"...","durationMinutes":20,"instructions":"...","tasks":[{"topic":"...","prompt":"...","points":8,"minutes":20,"answer":"...","explanation":"...","sources":["M1"],"sourceQuote":"..."}]}
+Regeln:
+- Erstelle genau eine Aufgabe zum vorgegebenen Thema im Stil der deutschen Abschlussprüfung (10. Klasse).
+- prompt: vollständige Aufgabenstellung wie in der Prüfung, ggf. mit Teilaufgaben a), b), c); keine Nummerierung davor.
+- points: ganze Zahl oder halbe Punkte zwischen 6 und 15.
+- minutes: Zeitrichtwert für diese Aufgabe zwischen 10 und 30 Minuten. durationMinutes muss diesem Wert entsprechen.
+- answer: vollständige Musterlösung. explanation: kurzer Hinweis, worauf es bei der Bewertung ankommt.
+- topic: kurzes Thema der Aufgabe (höchstens 5 Wörter).
+- title: kurzer, prüfungsnaher Titel. instructions: kurze Bearbeitungshinweise (1 bis 2 Sätze).
+${sourceRule}
+- Sprache: Deutsch, sachlich, erwachsen. Keine Floskeln, keine Werbung, keine Anrede.`;
+  }
+  return `Du erstellst eine Probeklausur für die Prüfungsvorbereitung in der App Tagesklar: einen ganzen Durchlauf im Stil der deutschen Abschlussprüfung (10. Klasse).
+Antworte NUR mit gültigem JSON, ohne Erklärung und ohne Markdown.
+Format:
+{"title":"...","durationMinutes":75,"instructions":"...","tasks":[{"topic":"...","prompt":"...","points":8,"minutes":15,"answer":"...","explanation":"...","sources":["M1"],"sourceQuote":"..."}]}
+Regeln:
+- Erstelle 4 bis 6 Aufgaben, höchstens 8, als Querschnitt durch die Themen des Fachs im Stil der deutschen Abschlussprüfung (10. Klasse).
+- prompt: vollständige Aufgabenstellungen wie in der Prüfung, ggf. mit Teilaufgaben a), b), c); keine Nummerierung davor.
+- points: ganze Zahl oder halbe Punkte zwischen 4 und 12 je Aufgabe. Summe der Punkte etwa 30 bis 60.
+- minutes: Zeitrichtwert je Aufgabe zwischen 5 und 45 Minuten. durationMinutes: realistische Gesamtzeit zwischen 60 und 120 Minuten.
+- answer: vollständige Musterlösung je Aufgabe. explanation: kurzer Hinweis, worauf es bei der Bewertung ankommt.
+- topic: kurzes Thema je Aufgabe (höchstens 5 Wörter). title: kurzer, prüfungsnaher Titel. instructions: kurze Bearbeitungshinweise (1 bis 2 Sätze).
+${sourceRule}
+- Sprache: Deutsch, sachlich, erwachsen. Keine Floskeln, keine Werbung, keine Anrede.`;
+}
+
+function prepareSources(rawList, { optional = false } = {}) {
+  const rawItems = Array.isArray(rawList) ? rawList : [];
+  if (!optional && rawItems.length === 0) {
     throw new BrowserAiError(400, 'Wähle mindestens ein Material mit Text aus.', 'validation');
   }
   const sources = [];
   const seen = new Set();
   let total = 0;
-  for (const item of rawList) {
+  for (const item of rawItems) {
     if (!item || typeof item !== 'object') continue;
     const id = cleanLine(item.id, 80);
     const text = cleanBlock(item.text, MAX_SOURCE_CHARS + 1);
@@ -948,7 +986,7 @@ function prepareSources(rawList) {
       text,
     });
   }
-  if (!sources.length) {
+  if (!sources.length && !optional) {
     throw new BrowserAiError(400, 'Wähle mindestens ein Material mit Text aus.', 'validation');
   }
   return sources.map((item, index) => ({ ...item, code: `M${index + 1}` }));
@@ -1224,13 +1262,19 @@ export function normalizeQuizGrade(parsed) {
   return { value: { correct, feedback } };
 }
 
-export function normalizeMockExam(parsed, sources = [], fallbackTitle = 'Probeklausur') {
+export function normalizeMockExam(parsed, sources = [], fallbackTitle = 'Probeklausur', options = {}) {
   const source = parsed && typeof parsed === 'object' && parsed.exam && typeof parsed.exam === 'object' ? parsed.exam : parsed;
   if (!source || typeof source !== 'object' || Array.isArray(source)) return { error: EMPTY_MOCK_MESSAGE };
+  const minTasks = Number.isFinite(options.minTasks)
+    ? Math.max(1, Math.min(MAX_MOCK_TASKS, Math.round(options.minTasks)))
+    : 3;
+  const maxTasks = Number.isFinite(options.maxTasks)
+    ? Math.max(minTasks, Math.min(MAX_MOCK_TASKS, Math.round(options.maxTasks)))
+    : MAX_MOCK_TASKS;
   const baseTitle = cleanLine(source.title ?? source.name ?? '', 100);
   const fallback = cleanLine(fallbackTitle, 90) || 'Probeklausur';
   const title = baseTitle || (/^probeklausur/i.test(fallback) ? fallback : `Probeklausur: ${fallback}`);
-  const rawDuration = Number(source.durationMinutes ?? source.duration ?? source.zeit ?? 45);
+  const rawDuration = Number(source.durationMinutes ?? source.duration ?? source.zeit ?? options.defaultDuration ?? 45);
   const durationMinutes = Number.isFinite(rawDuration) ? Math.min(180, Math.max(10, Math.round(rawDuration))) : 45;
   const instructions = cleanBlock(source.instructions ?? source.hinweise ?? '', 600);
   const tasks = [];
@@ -1253,10 +1297,14 @@ export function normalizeMockExam(parsed, sources = [], fallbackTitle = 'Probekl
     const sourceIds = resolveSourceCodes(raw.sources ?? raw.sourceIds ?? raw.quellen, sources);
     const sourceQuote = verifiedSourceQuote(raw.sourceQuote ?? raw.quote ?? raw.beleg ?? raw.zitat, sourceIds, sources);
     const explanation = cleanBlock(raw.explanation ?? raw.hint ?? raw.hinweis ?? '', 600);
-    tasks.push({ id: `T${tasks.length + 1}`, topic, prompt, points, answer, explanation, sourceIds, sourceQuote });
-    if (tasks.length >= MAX_MOCK_TASKS) break;
+    const rawMinutes = Number(raw.minutes ?? raw.timeMinutes ?? raw.dauer ?? raw.zeit);
+    const minutes = Number.isFinite(rawMinutes)
+      ? Math.min(90, Math.max(5, Math.round(rawMinutes)))
+      : Math.min(90, Math.max(5, Math.round(points * 1.5)));
+    tasks.push({ id: `T${tasks.length + 1}`, topic, prompt, points, minutes, answer, explanation, sourceIds, sourceQuote });
+    if (tasks.length >= maxTasks) break;
   }
-  if (tasks.length < 3) return { error: EMPTY_MOCK_MESSAGE };
+  if (tasks.length < minTasks) return { error: EMPTY_MOCK_MESSAGE };
   return { value: { title, durationMinutes, instructions, tasks } };
 }
 
@@ -1280,12 +1328,22 @@ export function normalizeMockGrade(parsed, tasks = []) {
   const results = tasks.map((task, index) => {
     const fallback = positional && rawList[index] && typeof rawList[index] === 'object' ? rawList[index] : null;
     const raw = byId.get(String(task.id).toUpperCase()) || fallback;
-    if (!raw) return { id: task.id, points: 0, feedback: 'Keine Bewertung erhalten.' };
+    if (!raw) {
+      return {
+        id: task.id,
+        points: 0,
+        feedback: 'Keine Bewertung erhalten.',
+        missing: '',
+        repeat: '',
+      };
+    }
     matched += 1;
     const rawPoints = Number(raw.points ?? raw.earnedPoints ?? raw.punkte ?? raw.score);
     const earned = Number.isFinite(rawPoints) ? Math.min(task.points, Math.max(0, Math.round(rawPoints * 2) / 2)) : 0;
     const feedback = cleanLine(raw.feedback ?? raw.comment ?? raw.kommentar ?? '', 320);
-    return { id: task.id, points: earned, feedback };
+    const missing = cleanLine(raw.missing ?? raw.fehlendes ?? raw.wasFehlt ?? '', 300);
+    const repeat = cleanLine(raw.repeat ?? raw.zuWiederholen ?? raw.wiederholung ?? '', 300);
+    return { id: task.id, points: earned, feedback, missing, repeat };
   });
   if (!matched) return { error: MOCK_GRADE_FALLBACK_MESSAGE };
   return { value: { results } };
@@ -1982,31 +2040,69 @@ export function createBrowserAiService({
 
   async function createMockExam(body) {
     const input = body && typeof body === 'object' ? body : {};
-    const sources = prepareSources(input.sources);
+    const trainerMode =
+      input.trainerMode === 'single' || input.trainerMode === 'full' ? input.trainerMode : '';
+    const focusTopic = cleanLine(input.focusTopic, 90);
+    if (trainerMode === 'single' && !focusTopic) {
+      throw new BrowserAiError(400, 'Bitte wähle ein Thema für die Aufgabe aus.', 'validation');
+    }
+    const allowGeneral = Boolean(trainerMode) && input.allowGeneralKnowledge === true;
+    const sources = prepareSources(input.sources, { optional: allowGeneral });
     const subjectName = cleanLine(input.subjectName, 80);
     const examTitle = cleanLine(input.examTitle, 100);
     const examType = cleanLine(input.examType, 60);
     const requestedDuration = Number(input.durationMinutes);
-    const scope = [
+    const scopeParts = [
       subjectName ? `Fach: ${subjectName}` : '',
       examTitle ? `Arbeit: ${examTitle}` : '',
       examType ? `Art: ${examType}` : '',
       Number.isFinite(requestedDuration) && requestedDuration > 0
-        ? `Gewünschte Dauer: ${Math.min(180, Math.max(10, Math.round(requestedDuration)))} Minuten`
+        ? `Gewünschte Dauer: ${Math.min(180, Math.max(5, Math.round(requestedDuration)))} Minuten`
         : '',
-    ]
-      .filter(Boolean)
-      .join(' · ');
-    const fallbackTitle = examTitle || subjectName || 'Probeklausur';
-    const user = `Lernbereich: ${scope || 'Allgemein'}\n\nQuellen:\n${sourcesText(
-      sources,
-    )}\n\nErstelle die Probeklausur nur aus diesen Quellen.`;
+    ];
+    if (trainerMode) {
+      scopeParts.push('Niveau: deutsche Abschlussprüfung, 10. Klasse');
+      if (focusTopic) scopeParts.push(`Thema: ${focusTopic}`);
+      scopeParts.push(trainerMode === 'single' ? 'Umfang: genau eine Aufgabe' : 'Umfang: ganzer Durchlauf');
+    }
+    const scope = scopeParts.filter(Boolean).join(' · ');
+    const fallbackTitle = trainerMode
+      ? trainerMode === 'single'
+        ? focusTopic
+        : examTitle || subjectName || 'Abschlussprüfung'
+      : examTitle || subjectName || 'Probeklausur';
+    let user;
+    if (!trainerMode) {
+      user = `Lernbereich: ${scope || 'Allgemein'}\n\nQuellen:\n${sourcesText(
+        sources,
+      )}\n\nErstelle die Probeklausur nur aus diesen Quellen.`;
+    } else if (sources.length) {
+      user = `Lernbereich: ${scope || 'Allgemein'}\n\nQuellen:\n${sourcesText(
+        sources,
+      )}\n\nErstelle die Probeklausur nur aus diesen Quellen.${
+        trainerMode === 'single'
+          ? `\nKonzentriere dich auf das Thema „${focusTopic}“ und erstelle genau eine Aufgabe.`
+          : '\nErstelle einen ganzen Durchlauf mit mehreren Aufgaben zu den Themen des Fachs.'
+      }`;
+    } else {
+      user = `Lernbereich: ${scope || 'Allgemein'}\n\nEs liegen keine Materialien vor. Erstelle die Aufgaben aus allgemeinem Lehrplanwissen der 10. Klasse. Erfinde keine Quellenangaben.${
+        trainerMode === 'single'
+          ? `\nKonzentriere dich auf das Thema „${focusTopic}“ und erstelle genau eine Aufgabe.`
+          : '\nErstelle einen ganzen Durchlauf mit mehreren Aufgaben zu den Themen des Fachs.'
+      }`;
+    }
+    const single = trainerMode === 'single';
     const run = await runJsonTask({
       kind: 'mock',
-      system: MOCK_SYSTEM,
+      system: trainerMode ? trainerSystemPrompt(trainerMode, sources.length > 0) : MOCK_SYSTEM,
       user,
-      maxTokens: 6000,
-      normalize: (parsed) => normalizeMockExam(parsed, sources, fallbackTitle),
+      maxTokens: single ? 2600 : 6000,
+      normalize: (parsed) =>
+        normalizeMockExam(parsed, sources, fallbackTitle, {
+          minTasks: single ? 1 : 3,
+          maxTasks: single ? 1 : MAX_MOCK_TASKS,
+          defaultDuration: single ? 20 : 45,
+        }),
     });
     return {
       result: run.result,
@@ -2057,7 +2153,13 @@ export function createBrowserAiService({
     if (tasks.every((task) => !task.userAnswer)) {
       return {
         result: {
-          results: tasks.map((task) => ({ id: task.id, points: 0, feedback: 'Keine Antwort abgegeben.' })),
+          results: tasks.map((task) => ({
+            id: task.id,
+            points: 0,
+            feedback: 'Keine Antwort abgegeben.',
+            missing: 'Die Aufgabe wurde nicht bearbeitet.',
+            repeat: '',
+          })),
         },
         estimate: null,
         state: await getState(),

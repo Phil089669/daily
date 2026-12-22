@@ -193,6 +193,13 @@ export default function LearnSubjects({ state, learning, mutate, today, requestC
           cards: current.cards.map((card) =>
             card.subjectId === subjectId ? { ...card, subjectId: '', updatedAt: now } : card,
           ),
+          trainerTopics: current.trainerTopics.filter((topic) => topic.subjectId !== subjectId),
+          trainerAttempts: current.trainerAttempts.filter(
+            (attempt) => attempt.subjectId !== subjectId,
+          ),
+          trainerReviews: current.trainerReviews.filter(
+            (review) => review.subjectId !== subjectId,
+          ),
           examSubjects,
         },
       };

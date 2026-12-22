@@ -44,8 +44,8 @@ Die gleichen Schritte zeigt auch die Karte **„Tagesklar als App auf dem Handy�
 **Online auf <https://phil089669.github.io/daily/> verfügbar** (Daten im Browser dieses Geräts):
 
 - Heute, Stundenplan, Aufgaben, Projekte, Termine und Prioritäten
-- Lernen mit Fächern, Arbeiten, Materialien (Text und Fotos), Lernzetteln, Karteikarten, Quizzen, Probeklausur, Lernplan, Lerntimer und Fortschritt
-- KI direkt im Browser mit eigenem Schlüssel: Aufgaben und Projekte aus Text, Texterkennung aus Fotos, Lernzettel, Karteikarten, Quiz (auch Bewertung freier Antworten) und Probeklausur
+- Lernen mit Fächern, Arbeiten, Materialien (Text und Fotos), Lernzetteln, Karteikarten, Prüfungstrainer, Quizzen, Probeklausur, Lernplan, Lerntimer und Fortschritt
+- KI direkt im Browser mit eigenem Schlüssel: Aufgaben und Projekte aus Text, Texterkennung aus Fotos, Lernzettel, Karteikarten, Quiz (auch Bewertung freier Antworten), Probeklausur und Prüfungstrainer
 - Trading mit Handeinträgen, Übersicht, PnL-Kalender, Statistik und Journal
 - Design-Wechsel, Erinnerungen (solange die App offen ist) und Sicherung der Browser-Daten als JSON-Datei
 
@@ -72,7 +72,7 @@ Die bisherige Daily-Adresse gehört zum öffentlichen Repo `Phil089669/daily`. G
 - **Stundenplan** – Stunden pro Wochentag mit Fach, Raum und Zeit; hinzufügen, bearbeiten, löschen.
 - **Aufgaben** – hinzufügen (einmalig, täglich, werktags oder wöchentlich), abhaken, löschen, nach Status und Fach/Projekt filtern. Wiederkehrende Aufgaben legen beim Abhaken automatisch den nächsten Termin an.
 - **Projekte** – Karten mit Titel, Notiz, Link, Status und verknüpften Aufgaben.
-- **Lernen** – Fächer, Arbeiten (eigene und aus WebUntis), Materialien (Foto, PDF, Text), Lernzettel und Karteikarten mit Übungsmodus sowie die gezielte Prüfungsvorbereitung: Quiz mit KI-Bewertung freier Antworten, Probeklausur, Lernplan mit Aufgaben im Tagesplan, Lernmethoden, ruhiger Lerntimer und ehrlicher Fortschritt. Oben stehen die nächsten Arbeiten mit Countdown und was gerade ansteht.
+- **Lernen** – Fächer, Arbeiten (eigene und aus WebUntis), Materialien (Foto, PDF, Text), Lernzettel und Karteikarten mit Übungsmodus sowie die gezielte Prüfungsvorbereitung: Prüfungstrainer je Fach, Quiz mit KI-Bewertung freier Antworten, Probeklausur, Lernplan mit Aufgaben im Tagesplan, Lernmethoden, ruhiger Lerntimer und ehrlicher Fortschritt. Oben stehen die nächsten Arbeiten mit Countdown und was gerade ansteht.
 - **Trading** – eigenes Dashboard für Futures und Meme Coins: Übersicht mit Konto-Kennzahlen, offenen und geschlossenen Trades, PnL je Trade und je Tag; PnL-Kalender mit grünen und roten Tagen, Tagesdetails sowie Wochen- und Monatssumme; Statistik; Journal mit Notiz und Grund je Trade; manuelles Eintragen und optionaler Read-only-Abgleich mit Kraken (Spot und Futures).
 - **Quellen** – echte Verbindungen: Kalender per ICS-Link und WebUntis. Jede Quelle hat eine Karte mit Status (Verbunden / Nicht verbunden / Fehler), letztem Abgleich, Zugangsdaten-Feldern, **Verbindung testen**, **Jetzt aktualisieren** und **Trennen**. Ohne Verbindung bleiben Beispieltermine aktiv und ein Hinweis erklärt, was fehlt.
 - **Einstellungen** – Design-Auswahl mit Vorschaukarten, der Abschnitt **KI** (Anbieter, Schlüssel, Kostenbremse, Aufgaben/Projekte aus Text), Erinnerungen (an/aus, Zeiten je Art, ruhige Zeiten, Browser-Benachrichtigung), Installationskarte fürs Handy, Beispieldaten löschen und der Abschnitt **Konten** mit Link zu den Quellen.
@@ -109,13 +109,23 @@ In **Einstellungen → KI** lässt sich ein eigener API-Schlüssel eintragen. Oh
 
 Der Bereich **Lernen** bündelt die Vorbereitung auf Arbeiten und Prüfungen. Alle Lerndaten liegen lokal in `localStorage` (siehe **Daten**), es gibt kein Konto und keine Cloud.
 
-- **Fächer:** eigene Fächer anlegen, umbenennen und löschen, jeweils mit Farbe und Symbol. Beim Löschen bleiben Arbeiten, Materialien, Lernzettel und Karteikarten erhalten und sind danach keinem Fach mehr zugeordnet.
+- **Fächer:** eigene Fächer anlegen, umbenennen und löschen, jeweils mit Farbe und Symbol. Beim Löschen bleiben Arbeiten, Materialien, Lernzettel und Karteikarten erhalten und sind danach keinem Fach mehr zugeordnet. Themen, Aufgaben und Wiederholungen des Prüfungstrainers werden mit dem Fach entfernt.
 - **Überblick:** oben auf der Seite stehen die nächsten Arbeiten mit Countdown in Tagen („heute“, „morgen“, „in X Tagen“), die nächste Arbeit und was gerade ansteht (fällige Karteikarten, fehlende Lernzettel, Materialien ohne Text). Mit **Jetzt üben** startet der Übungsmodus direkt für alle fälligen Karten.
 - **Arbeiten:** Titel, Fach, Datum, Art (Klassenarbeit, Test, mündlich, Präsentation) und Notiz; anlegen, bearbeiten, löschen. Prüfungen aus WebUntis erscheinen automatisch mit dem Hinweis „WebUntis“ und lassen sich einem Fach zuordnen. Eine automatische Zuordnung über den Fachnamen im Titel wird angeboten; eine eigene Zuordnung (auch „Ohne Fach“) hat Vorrang. WebUntis-Arbeiten selbst sind nicht bearbeitbar oder löschbar – sie kommen aus dem Abgleich.
 - **Materialien:** pro Fach oder pro Arbeit Fotos (Galerie oder Handykamera), PDFs oder Text hinzufügen. Fotos verkleinert der Browser vor dem Hochladen auf höchstens 1600 px (JPEG). Am PC werden Dateien in `server/.data/learn/files/` gespeichert (Bilder max. 5 MB, PDFs max. 10 MB); online liegen Fotos (JPG, PNG, WebP, bis 80 Stück) im Browser in IndexedDB (`tagesklar-learn-files`), PDFs sind online nicht verfügbar und gehen nur am PC mit `start.cmd`. Mit gespeichertem KI-Schlüssel holt **Text mit KI holen** den Text aus Foto (online und am PC) oder PDF (nur am PC); ohne Schlüssel gibt es ein Textfeld zum Einfügen und einen klaren Hinweis. Der Text bleibt bearbeitbar und wird am Original geprüft.
 - **Lernzettel:** Die KI fasst die Materialien einer Arbeit oder eines Faches zu Kernpunkten, Definitionen und typischen Prüfungsfragen zusammen. Jede Aussage trägt einen Quellenverweis (M1, M2 …) auf das Material, aus dem sie stammt; Angaben ohne Quelle sind als **Ergänzung** markiert oder werden weggelassen. Der Entwurf ist vor dem Speichern bearbeitbar (Text ändern, Quellen umschalten, Punkte, Definitionen und Fragen ergänzen oder entfernen). Eigene Lernzettel ohne Materialquellen sind ebenfalls möglich. Ein Hinweis nennt ehrlich, dass die KI Fehler machen kann.
 - **Karteikarten:** aus einem Lernzettel, aus Materialien mit Text oder als eigene Karte. Vorder- und Rückseite sind bearbeitbar, eigene Karten lassen sich ergänzen. Neue Karten starten in Box 1 und sind am selben Tag fällig. Der Übungsmodus bewertet mit **Nochmal**, **Schwer**, **Gut** und **Leicht** und plant die Wiederholung wie ein Karteikasten: Nochmal → Box 1 und heute erneut in derselben Runde; Schwer → gleiche Box und gleicher Abstand; Gut → eine Box weiter; Leicht → zwei Boxen weiter. Die Abstände der Boxen 1–5 sind 1, 3, 7, 16 und 35 Tage. Fällige Karten und der nächste Wiederholungstermin werden angezeigt.
-- **Kostenbremse:** KI-Anfragen für Lernen (Text auslesen, Lernzettel, Karteikarten, Quiz, Bewertung, Probeklausur) laufen über denselben Schlüssel, dasselbe Monatslimit und dieselbe Kostenschätzung wie in **Einstellungen → KI** (online im Browser, mit Limit je Browser/Gerät). Ist das Limit erreicht oder fehlt der Schlüssel, erklärt die Oberfläche das und bietet die Handeingabe an; es bleibt kein Ladekreis hängen.
+- **Kostenbremse:** KI-Anfragen für Lernen (Text auslesen, Lernzettel, Karteikarten, Quiz, Bewertung, Probeklausur, Prüfungstrainer) laufen über denselben Schlüssel, dasselbe Monatslimit und dieselbe Kostenschätzung wie in **Einstellungen → KI** (online im Browser, mit Limit je Browser/Gerät). Ist das Limit erreicht oder fehlt der Schlüssel, erklärt die Oberfläche das und bietet die Handeingabe an; es bleibt kein Ladekreis hängen.
+
+### Prüfungstrainer
+
+- **Je Fach:** Der Bereich **Prüfungstrainer** führt pro Fach durch die Vorbereitung. Oben stehen die Tage bis zur nächsten eingetragenen Prüfung aus dem vorhandenen Countdown, der Prüfungstitel und ein konkreter nächster sinnvoller Schritt (Themen anlegen, erste Aufgabe, fällige Wiederholung, schwächstes Thema, neues Thema oder ganzer Durchlauf unter Zeit).
+- **Themenliste:** Themen von Hand anlegen oder aus den eigenen Lernzetteln und Materialien des Fachs übernehmen (Überschriften, Lernzettel-Titel und Materialtitel als Vorschläge). Noch nicht geübte Themen lassen sich entfernen; bereits geübte Themen bleiben wegen ihrer Ergebnisse in der Liste und im Fortschritt.
+- **Aufgabe erzeugen:** Die KI erstellt wahlweise eine Aufgabe zum gewählten Thema oder einen ganzen Durchlauf (4 bis 6 Aufgaben) im Stil der deutschen Abschlussprüfung (10. Klasse), mit Punkten, Zeitvorgabe, Hinweisen, Musterlösung und Bewertungshinweis. Als Quellen nutzt die App automatisch passende Lernzettel und Materialien mit Text des Fachs (höchstens 6 Quellen, zusammen höchstens 36.000 Zeichen). Gibt es keine Materialien, wird das klar angezeigt und die Aufgabe aus allgemeinem Lehrplanwissen der 10. Klasse erstellt; erfundene Quellenangaben werden verworfen.
+- **Schreiben und bewerten:** Während der Aufgabe läuft ein Countdown mit automatischer Abgabe; eine Abgabe mit offenen Antworten fragt vorher nach, Abbrechen ebenfalls. Die KI bewertet nach dem Sinn, nicht nach dem Wortlaut, vergibt Teilpunkte und sagt in einfachen Worten, was gefehlt hat (`missing`) und was Phil wiederholen soll (`repeat`). Danach stehen Punkte, Prozent, Themenauswertung, Antwort, Feedback und Musterlösung bereit.
+- **Trainingsplan:** Aus den Ergebnissen entsteht die Liste **„Das solltest du wiederholen“**, sortiert nach schwächsten Themen zuerst, mit Prozentwert, Punkten und direktem Üben-Knopf. Für jedes geübte Thema plant die App Wiederholungen nach 1, 3 und 7 Tagen: neue Themen starten mit einer Wiederholung nach 1 Tag, ein starkes Ergebnis (ab 67 %) am fälligen Tag schiebt auf 3 und dann 7 Tage, ein schwaches Ergebnis setzt auf 1 Tag zurück. Fällige Wiederholungen werden oben angezeigt.
+- **Fortschritt in einfachen Zahlen:** Aufgaben geschafft, durchschnittliche Punkte je Aufgabe (ohne Aufrunden auf schöne Werte), Punktquote insgesamt, Themen, die sitzen (ab 67 % der Punkte in allen Aufgaben zum Thema), schwache Themen und noch nicht geübte Themen. Ohne Bewertungen stehen dort Striche und ehrliche Hinweise statt erfundener Werte.
+- **Ohne Schlüssel oder offline:** Klare Hinweise oben und im Erzeugen-Dialog, deaktivierte KI-Knöpfe (Aufgabe erzeugen, ganzer Durchlauf, Üben, Jetzt üben) mit Begründung und Link zu den KI-Einstellungen. Themenliste, gespeicherte Musterlösungen aus Prüfungstrainer und Probeklausuren (aufklappbar) sowie Karteikarten des Fachs bleiben trotzdem nutzbar; Karten lassen sich direkt im Trainingsbereich üben.
 
 ### Prüfungsvorbereitung
 
@@ -154,7 +164,7 @@ Der Bereich **Trading** bündelt Phils Futures- und Meme-Coin-Trades. Alle Trade
 In **Einstellungen → Sicherung** erstellt Tagesklar mit **Sicherung herunterladen** eine einzelne JSON-Datei mit allen lokalen Daten:
 
 - Aufgaben, Termine, Projekte, Stundenplan, Prioritäten, Fehlzeiten
-- Lernen (Fächer, Arbeiten, Materialien, Lernzettel, Karteikarten, Quiz, Lernpläne, Fortschritt) und die hochgeladenen Lernmaterialien (Fotos/PDFs)
+- Lernen (Fächer, Arbeiten, Materialien, Lernzettel, Karteikarten, Prüfungstrainer, Quiz, Lernpläne, Fortschritt) und die hochgeladenen Lernmaterialien (Fotos/PDFs)
 - Trading (Trades, Notizen, Kraken-Kontostand)
 - Einstellungen (Design, Erinnerungen) sowie Erinnerungsverlauf und laufender Lerntimer
 
@@ -182,7 +192,7 @@ Die App-Daten liegen lokal in `localStorage` unter `tagesklar.store.v1`:
 - Aufgaben mit `repeat` (`none`, `daily`, `weekdays`, `weekly`); die nächste Wiederholung bekommt eine neue `id`
 - Termine mit `externalId`, `calendarId` und `calendarName`; importierte Termine sind nicht bearbeitbar
 - `schoolLessons` (WebUntis-Stundenplan der nächsten zwei Wochen) und `absences` (Fehlzeiten) – beide werden beim Trennen oder Löschen der Beispieldaten geleert
-- `learning` mit `subjects`, `exams`, `materials`, `notes`, `cards`, `examSubjects` (manuelle Zuordnung von WebUntis-Arbeiten zu Fächern; `""` heißt ausdrücklich „Ohne Fach“) sowie `quizzes`, `missedQuestions`, `mockAttempts`, `plans`, `sessions` und `reviews` für die Prüfungsvorbereitung
+- `learning` mit `subjects`, `exams`, `materials`, `notes`, `cards`, `examSubjects` (manuelle Zuordnung von WebUntis-Arbeiten zu Fächern; `""` heißt ausdrücklich „Ohne Fach“) sowie `quizzes`, `missedQuestions`, `mockAttempts`, `plans`, `sessions`, `reviews` und `trainerTopics`, `trainerAttempts`, `trainerReviews` für die Prüfungsvorbereitung und den Prüfungstrainer
 - `trading` mit `trades` (Markt, Symbol, Richtung, Einstieg, Ausstieg, Größe, Datum, Strategie, Notiz, Grund, Quelle, `externalId` für Importe) und `krakenAccount` (zuletzt bekannter Futures-Portfoliowert, unrealisierter PnL, Spot-Guthaben)
 - `sources` als Platzhalter für spätere Verbindungen
 
@@ -202,7 +212,7 @@ Am PC liegen die Quellen-Zugangsdaten in `server/.data/sources.json` (siehe oben
 | `npm run server` | Lokaler Server: App + Quellen auf `127.0.0.1:4173` (Port mit `--port=` änderbar, `--api-only` nur API) |
 | `npm run preview` | Build auf `127.0.0.1:4173` anzeigen (ohne Quellen-Server) |
 | `npm run app` | Build und lokaler Server nacheinander |
-| `npm test` | Tests für ICS-Parser, Zusammenführen, lokalen Server, KI-Bereich (Server und Browser), Lernen, Trading/Kraken, Erinnerungen, Heute-Logik sowie Sicherung und Wiederherstellung (mit Testdaten und Attrappe) |
+| `npm test` | Tests für ICS-Parser, Zusammenführen, lokalen Server, KI-Bereich (Server und Browser), Lernen, Prüfungstrainer, Trading/Kraken, Erinnerungen, Heute-Logik sowie Sicherung und Wiederherstellung (mit Testdaten und Attrappe) |
 | `node scripts/make-icons.mjs` | PWA-Icons aus den SVGs neu erzeugen |
 
 ## Kraken-CLI & MCP (optional, für Entwickler)

@@ -162,6 +162,42 @@ function createGeminiFetch(mock) {
     if (system.includes('Du bewertest in der App Tagesklar die freie Antwort')) {
       return geminiReply(JSON.stringify({ correct: true, feedback: 'Inhaltlich richtig.' }));
     }
+    if (system.includes('genau eine Aufgabe')) {
+      return geminiReply(
+        JSON.stringify({
+          title: 'Pythagoras – Prüfungsaufgabe',
+          durationMinutes: 20,
+          instructions: 'Rechenweg angeben.',
+          tasks: [
+            {
+              topic: 'Satz des Pythagoras',
+              prompt: 'Berechne die Hypotenuse bei a = 3 cm und b = 4 cm.',
+              points: 8,
+              minutes: 20,
+              answer: 'c = 5 cm',
+              explanation: 'Satz des Pythagoras anwenden und die Wurzel ziehen.',
+              sources: ['M1'],
+              sourceQuote: 'Satz des Pythagoras: a² + b² = c²',
+            },
+          ],
+        }),
+      );
+    }
+    if (system.includes('Erstelle 4 bis 6 Aufgaben')) {
+      return geminiReply(
+        JSON.stringify({
+          title: 'Pythagoras Abschlussprüfung',
+          durationMinutes: 70,
+          instructions: 'Alle Aufgaben bearbeiten.',
+          tasks: [
+            { topic: 'Satz des Pythagoras', prompt: 'Aufgabe 1', points: 8, minutes: 15, answer: 'c = 5 cm', explanation: 'Formel', sources: ['M1'] },
+            { topic: 'Höhensatz', prompt: 'Aufgabe 2', points: 6, minutes: 12, answer: 'h² = p · q', explanation: 'Höhensatz', sources: ['M1'] },
+            { topic: 'Kathetensatz', prompt: 'Aufgabe 3', points: 6, minutes: 12, answer: 'a² = c · p', explanation: 'Kathetensatz', sources: ['M1'] },
+            { topic: 'Anwendung', prompt: 'Aufgabe 4', points: 5, minutes: 15, answer: '5 m', explanation: 'Skizze', sources: ['M1'] },
+          ],
+        }),
+      );
+    }
     if (system.includes('Du erstellst eine Probeklausur')) {
       return geminiReply(
         JSON.stringify({
@@ -180,9 +216,9 @@ function createGeminiFetch(mock) {
       return geminiReply(
         JSON.stringify({
           results: [
-            { id: 'T1', points: 4, feedback: 'Stimmt.' },
-            { id: 'T2', points: 1.5, feedback: 'Teilweise.' },
-            { id: 'T3', points: 5, feedback: 'Gut.' },
+            { id: 'T1', points: 4, feedback: 'Stimmt.', missing: '', repeat: '' },
+            { id: 'T2', points: 1.5, feedback: 'Teilweise.', missing: 'Der Rechenweg fehlt.', repeat: 'Satz des Pythagoras wiederholen.' },
+            { id: 'T3', points: 5, feedback: 'Gut.', missing: '', repeat: '' },
           ],
         }),
       );
@@ -345,6 +381,103 @@ test('Browser-KI: Gemini komplett – Test, Aufgaben, Lernen, Quiz, Probeklausur
   assert.ok(state.usage.costUsd > 0);
   assert.equal(state.usage.month, '2026-12');
   assert.equal(JSON.stringify(state).includes(GOOD_GEMINI_KEY), false);
+});
+
+test('Browser-KI: Prüfungstrainer – Einzelaufgabe, Durchlauf, allgemeines Wissen und Lücken', async () => {
+  const storage = memoryStorage();
+  const mock = { calls: [], network: false };
+  const service = createBrowserAiService({
+    storage,
+    fetchImpl: createGeminiFetch(mock),
+    now: () => new Date('2026-12-22T10:00:00Z'),
+  });
+  await service.updateSettings({ provider: 'gemini', model: 'gemini-3.8-flash', key: GOOD_GEMINI_KEY });
+
+  const general = await service.createMockExam({
+    trainerMode: 'single',
+    focusTopic: 'Satz des Pythagoras',
+    subjectName: 'Mathematik',
+    examTitle: 'Abschlussprüfung (10. Klasse)',
+    examType: 'Abschlussprüfung',
+    allowGeneralKnowledge: true,
+    sources: [],
+  });
+  assert.equal(general.result.tasks.length, 1);
+  assert.equal(general.result.tasks[0].minutes, 20);
+  assert.equal(general.result.durationMinutes, 20);
+  assert.deepEqual(general.sources, []);
+  assert.deepEqual(general.result.tasks[0].sourceIds, [], 'erfundene Quelle ohne Material wird verworfen');
+  assert.equal(general.result.tasks[0].sourceQuote, '');
+  const generalCall = mock.calls.at(-1).body;
+  assert.match(generalCall.systemInstruction.parts[0].text, /allgemeinem Lehrplanwissen/);
+  assert.match(generalCall.systemInstruction.parts[0].text, /Abschlussprüfung \(10\. Klasse\)/);
+  assert.match(generalCall.contents[0].parts[0].text, /keine Materialien vor/);
+  assert.match(generalCall.contents[0].parts[0].text, /Konzentriere dich auf das Thema/);
+
+  await assert.rejects(
+    () =>
+      service.createMockExam({
+        trainerMode: 'single',
+        subjectName: 'Mathematik',
+        allowGeneralKnowledge: true,
+        sources: [],
+      }),
+    (error) => error instanceof BrowserAiError && error.code === 'validation' && /Thema/.test(error.message),
+  );
+  await assert.rejects(
+    () =>
+      service.createMockExam({
+        trainerMode: 'single',
+        focusTopic: 'Satz des Pythagoras',
+        sources: [],
+      }),
+    (error) => error instanceof BrowserAiError && error.code === 'validation' && /Material/.test(error.message),
+  );
+
+  const sourced = await service.createMockExam({
+    trainerMode: 'single',
+    focusTopic: 'Satz des Pythagoras',
+    subjectName: 'Mathematik',
+    allowGeneralKnowledge: true,
+    sources: [SOURCE],
+  });
+  assert.equal(sourced.sources.length, 1);
+  assert.equal(sourced.result.tasks[0].sourceIds[0], 'mat-1');
+  assert.match(mock.calls.at(-1).body.contents[0].parts[0].text, /nur aus diesen Quellen/);
+
+  const full = await service.createMockExam({
+    trainerMode: 'full',
+    subjectName: 'Mathematik',
+    examType: 'Abschlussprüfung',
+    allowGeneralKnowledge: true,
+    sources: [],
+  });
+  assert.equal(full.result.tasks.length, 4);
+  assert.equal(full.result.durationMinutes, 70);
+  assert.deepEqual(full.result.tasks.map((task) => task.minutes), [15, 12, 12, 15]);
+  assert.match(mock.calls.at(-1).body.contents[0].parts[0].text, /ganzen Durchlauf/);
+
+  const graded = await service.gradeMockExam({
+    subjectName: 'Mathematik',
+    tasks: full.result.tasks,
+    answers: { T1: 'c = 5 cm', T2: 'h² = p · q', T3: '', T4: '' },
+  });
+  assert.equal(graded.result.results.length, 4);
+  assert.equal(graded.result.results[1].points, 1.5);
+  assert.equal(graded.result.results[1].missing, 'Der Rechenweg fehlt.');
+  assert.equal(graded.result.results[1].repeat, 'Satz des Pythagoras wiederholen.');
+  assert.equal(graded.result.results[0].missing, '');
+  const gradeSystem = mock.calls.at(-1).body.systemInstruction.parts[0].text;
+  assert.match(gradeSystem, /missing/);
+  assert.match(gradeSystem, /repeat/);
+
+  const emptyGrade = await service.gradeMockExam({
+    tasks: [full.result.tasks[0]],
+    answers: {},
+  });
+  assert.equal(emptyGrade.result.results[0].points, 0);
+  assert.match(emptyGrade.result.results[0].feedback, /Keine Antwort/);
+  assert.equal(emptyGrade.result.results[0].missing, 'Die Aufgabe wurde nicht bearbeitet.');
 });
 
 test('Browser-KI: Monatslimit stoppt Anfragen und schützt das Budget', async () => {

@@ -1015,6 +1015,8 @@ test('Lernen: Probeklausur wird je Aufgabe ausgewertet, leere Abgabe ohne KI', a
     id: 'T1',
     points: 3,
     feedback: 'Gut',
+    missing: '',
+    repeat: '',
   });
   // An explicit id never awards points to a different task; a typo id is ignored.
   const shifted = normalizeMockGrade(
@@ -1022,9 +1024,9 @@ test('Lernen: Probeklausur wird je Aufgabe ausgewertet, leere Abgabe ohne KI', a
     tasks,
   );
   assert.deepEqual(shifted.value.results, [
-    { id: 'T1', points: 0, feedback: 'Keine Bewertung erhalten.' },
-    { id: 'T2', points: 2, feedback: 'Für T2' },
-    { id: 'T3', points: 0, feedback: 'Keine Bewertung erhalten.' },
+    { id: 'T1', points: 0, feedback: 'Keine Bewertung erhalten.', missing: '', repeat: '' },
+    { id: 'T2', points: 2, feedback: 'Für T2', missing: '', repeat: '' },
+    { id: 'T3', points: 0, feedback: 'Keine Bewertung erhalten.', missing: '', repeat: '' },
   ]);
   // Without any ids, the order of the results matches the task order.
   const positional = normalizeMockGrade(
@@ -1044,4 +1046,188 @@ test('Lernen: Probeklausur wird je Aufgabe ausgewertet, leere Abgabe ohne KI', a
     'Keine Antwort abgegeben.',
     'Keine Antwort abgegeben.',
   ]);
+});
+
+test('Lernen: Prüfungstrainer erzeugt Einzelaufgabe und Durchlauf im Abschlussprüfungs-Stil', async () => {
+  await configure('gemini');
+  mock.reply = JSON.stringify({
+    title: 'Ableitung – Prüfungsaufgabe',
+    durationMinutes: 20,
+    instructions: 'Rechenweg angeben.',
+    tasks: [
+      {
+        topic: 'Ableitungsbegriff',
+        prompt: 'Erkläre die Ableitung an einer Stelle und berechne f\'(2) für f(x) = x².',
+        points: 8,
+        minutes: 20,
+        answer: 'Die Ableitung ist die Tangentensteigung. f\'(x) = 2x, also f\'(2) = 4.',
+        explanation: 'Steigung und Rechenweg prüfen.',
+        sources: ['M1'],
+        sourceQuote: 'Steigung der Tangente an dieser Stelle',
+      },
+    ],
+  });
+  const single = await api('/api/learn/mock', {
+    method: 'POST',
+    body: {
+      trainerMode: 'single',
+      focusTopic: 'Ableitungsbegriff',
+      subjectName: 'Mathematik',
+      examTitle: 'Abschlussprüfung (10. Klasse)',
+      examType: 'Abschlussprüfung',
+      allowGeneralKnowledge: true,
+      sources: [],
+    },
+  });
+  assert.equal(single.status, 200, single.text);
+  assert.equal(single.data.result.tasks.length, 1);
+  assert.equal(single.data.result.tasks[0].minutes, 20);
+  assert.equal(single.data.result.tasks[0].sourceQuote, '');
+  assert.deepEqual(single.data.sources, []);
+  assert.equal(single.data.estimate.kind, 'mock');
+  const singleCall = mock.calls.at(-1);
+  const singlePrompt = singleCall.body.contents[0].parts[0].text;
+  const singleSystem = singleCall.body.systemInstruction.parts[0].text;
+  assert.match(singlePrompt, /keine Materialien vor/);
+  assert.match(singlePrompt, /allgemeinem Lehrplanwissen der 10\. Klasse/);
+  assert.match(singlePrompt, /Konzentriere dich auf das Thema/);
+  assert.match(singleSystem, /Abschlussprüfung \(10\. Klasse\)/);
+  assert.match(singleSystem, /genau eine Aufgabe/);
+  assert.match(singleSystem, /allgemeinem Lehrplanwissen/);
+
+  mock.calls.length = 0;
+  const noTopic = await api('/api/learn/mock', {
+    method: 'POST',
+    body: { trainerMode: 'single', subjectName: 'Mathematik', allowGeneralKnowledge: true, sources: [] },
+  });
+  assert.equal(noTopic.status, 400);
+  assert.match(noTopic.data.error, /Thema/);
+  assert.equal(mock.calls.length, 0);
+
+  const noSourcesAllowed = await api('/api/learn/mock', {
+    method: 'POST',
+    body: { trainerMode: 'single', focusTopic: 'Ableitung', sources: [] },
+  });
+  assert.equal(noSourcesAllowed.status, 400);
+  assert.equal(mock.calls.length, 0);
+
+  const SOURCE = {
+    id: 'mat-1',
+    title: 'Ableitungen',
+    kind: 'material',
+    text: 'Die Ableitung gibt die Steigung der Tangente an dieser Stelle an.',
+  };
+  mock.reply = JSON.stringify({
+    title: 'Ableitung – Prüfungsaufgabe',
+    durationMinutes: 20,
+    instructions: 'Rechenweg angeben.',
+    tasks: [
+      {
+        topic: 'Ableitungsbegriff',
+        prompt: 'Erkläre die Ableitung.',
+        points: 8,
+        minutes: 18,
+        answer: 'Steigung der Tangente.',
+        explanation: 'Auf die Steigung achten.',
+        sources: ['M1'],
+        sourceQuote: 'Steigung der Tangente an dieser Stelle',
+      },
+      { topic: 'Zusatz', prompt: 'Wird bei Einzelaufgabe verworfen.', points: 4, answer: 'x', sources: ['M1'] },
+    ],
+  });
+  const sourced = await api('/api/learn/mock', {
+    method: 'POST',
+    body: {
+      trainerMode: 'single',
+      focusTopic: 'Ableitungsbegriff',
+      subjectName: 'Mathematik',
+      allowGeneralKnowledge: true,
+      sources: [SOURCE],
+    },
+  });
+  assert.equal(sourced.status, 200, sourced.text);
+  assert.equal(sourced.data.result.tasks.length, 1, 'Einzelaufgabe liefert genau eine Aufgabe');
+  assert.equal(sourced.data.result.tasks[0].sourceIds[0], 'mat-1');
+  assert.equal(sourced.data.result.tasks[0].sourceQuote, 'Steigung der Tangente an dieser Stelle');
+  assert.equal(sourced.data.result.tasks[0].minutes, 18);
+  assert.equal(sourced.data.sources.length, 1);
+  assert.match(mock.calls.at(-1).body.contents[0].parts[0].text, /Erstelle die Probeklausur nur aus diesen Quellen/);
+  assert.match(mock.calls.at(-1).body.contents[0].parts[0].text, /Konzentriere dich auf das Thema/);
+
+  mock.reply = JSON.stringify({
+    title: 'Ableitungen Abschlussprüfung',
+    durationMinutes: 75,
+    instructions: 'Alle Aufgaben bearbeiten.',
+    tasks: [
+      { topic: 'Ableitungsbegriff', prompt: 'Aufgabe 1', points: 8, minutes: 15, answer: 'A1', explanation: 'Hinweis 1' },
+      { topic: 'Potenzregel', prompt: 'Aufgabe 2', points: 6, minutes: 12, answer: 'A2', explanation: 'Hinweis 2' },
+      { topic: 'Kettenregel', prompt: 'Aufgabe 3', points: 6, minutes: 12, answer: 'A3', explanation: 'Hinweis 3' },
+      { topic: 'Anwendung', prompt: 'Aufgabe 4', points: 5, minutes: 15, answer: 'A4', explanation: 'Hinweis 4' },
+    ],
+  });
+  const full = await api('/api/learn/mock', {
+    method: 'POST',
+    body: {
+      trainerMode: 'full',
+      subjectName: 'Mathematik',
+      examType: 'Abschlussprüfung',
+      allowGeneralKnowledge: true,
+      sources: [],
+    },
+  });
+  assert.equal(full.status, 200, full.text);
+  assert.equal(full.data.result.tasks.length, 4);
+  assert.equal(full.data.result.durationMinutes, 75);
+  assert.deepEqual(full.data.result.tasks.map((task) => task.minutes), [15, 12, 12, 15]);
+  assert.match(mock.calls.at(-1).body.contents[0].parts[0].text, /ganzen Durchlauf/);
+  assert.match(mock.calls.at(-1).body.systemInstruction.parts[0].text, /Erstelle 4 bis 6 Aufgaben/);
+
+  const limited = normalizeMockExam(
+    {
+      durationMinutes: 20,
+      tasks: [
+        { prompt: 'A', answer: 'B', points: 8, minutes: 99 },
+        { prompt: 'C', answer: 'D', points: 5 },
+      ],
+    },
+    [],
+    'Thema',
+    { minTasks: 1, maxTasks: 1, defaultDuration: 20 },
+  );
+  assert.equal(limited.value.tasks.length, 1);
+  assert.equal(limited.value.tasks[0].minutes, 90);
+  assert.equal(limited.value.durationMinutes, 20);
+
+  mock.reply = JSON.stringify({
+    results: [
+      {
+        id: 'T1',
+        points: 4,
+        feedback: 'Fast richtig, der Rechenweg fehlt.',
+        missing: 'Der Rechenweg und die Einheit fehlen.',
+        repeat: 'Ableitungsbegriff und Tangentensteigung wiederholen.',
+      },
+    ],
+  });
+  const graded = await api('/api/learn/mock/grade', {
+    method: 'POST',
+    body: {
+      tasks: [{ id: 'T1', prompt: 'Erkläre die Ableitung.', answer: 'Steigung der Tangente.', points: 8, topic: 'Ableitungsbegriff' }],
+      answers: { T1: 'Das ist die Steigung.' },
+      subjectName: 'Mathematik',
+      examTitle: 'Abschlussprüfung (10. Klasse) · Mathematik',
+    },
+  });
+  assert.equal(graded.status, 200, graded.text);
+  assert.deepEqual(graded.data.result.results[0], {
+    id: 'T1',
+    points: 4,
+    feedback: 'Fast richtig, der Rechenweg fehlt.',
+    missing: 'Der Rechenweg und die Einheit fehlen.',
+    repeat: 'Ableitungsbegriff und Tangentensteigung wiederholen.',
+  });
+  const gradeSystem = mock.calls.at(-1).body.systemInstruction.parts[0].text;
+  assert.match(gradeSystem, /nach Sinn, nicht nach Wortlaut/);
+  assert.match(gradeSystem, /missing/);
+  assert.match(gradeSystem, /repeat/);
 });

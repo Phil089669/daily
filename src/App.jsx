@@ -678,6 +678,7 @@ export default function App() {
                 onNavigate={navigate}
                 tab={learnTab}
                 onTabChange={setLearnTab}
+                online={online}
               />
             ) : null}
 

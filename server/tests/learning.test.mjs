@@ -68,6 +68,9 @@ test('Lernen: normalizeLearning füllt Fehlendes und verwirft Ungültiges', () =
     plans: [],
     sessions: [],
     reviews: [],
+    trainerTopics: [],
+    trainerAttempts: [],
+    trainerReviews: [],
   });
 
   const learning = normalizeLearning({

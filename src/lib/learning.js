@@ -119,6 +119,9 @@ export function emptyLearning() {
     plans: [],
     sessions: [],
     reviews: [],
+    trainerTopics: [],
+    trainerAttempts: [],
+    trainerReviews: [],
   };
 }
 
@@ -565,6 +568,95 @@ export function normalizeLearning(raw) {
     });
   }
 
+  // ---------- Prüfungstrainer: Themen, Aufgaben, Wiederholungen ----------
+
+  const trainerTopics = [];
+  const trainerTopicKeys = new Set();
+  for (const item of (Array.isArray(raw.trainerTopics) ? raw.trainerTopics : []).slice(0, 120)) {
+    if (!isObject(item)) continue;
+    const id = cleanLine(item.id, 80);
+    const title = cleanLine(item.title, 90);
+    const owner = subjectId(item.subjectId);
+    if (!id || !title || !owner) continue;
+    const key = `${owner}|${title.toLowerCase()}`;
+    if (trainerTopicKeys.has(key)) continue;
+    trainerTopicKeys.add(key);
+    trainerTopics.push({
+      id,
+      subjectId: owner,
+      title,
+      source: ['manual', 'note', 'material'].includes(item.source) ? item.source : 'manual',
+      createdAt: item.createdAt || '',
+      updatedAt: item.updatedAt || '',
+    });
+    if (trainerTopics.length >= 80) break;
+  }
+
+  const trainerAttempts = [];
+  for (const item of (Array.isArray(raw.trainerAttempts) ? raw.trainerAttempts : []).slice(0, 160)) {
+    if (!isObject(item)) continue;
+    const id = cleanLine(item.id, 80);
+    const owner = subjectId(item.subjectId);
+    const topic = cleanLine(item.topic, 80);
+    const prompt = cleanBlock(item.prompt, 1600);
+    if (!id || !owner || !topic || !prompt) continue;
+    const sources = cleanStudySources(item.sources);
+    const allowedSourceIds = new Set(sources.map((source) => source.id));
+    const maxPoints = Math.min(20, Math.max(0.5, Math.round((Number(item.points) || 5) * 2) / 2));
+    const rawEarned = Number(item.earnedPoints);
+    const earnedPoints = Number.isFinite(rawEarned)
+      ? Math.min(maxPoints, Math.max(0, Math.round(rawEarned * 2) / 2))
+      : 0;
+    trainerAttempts.push({
+      id,
+      runId: cleanLine(item.runId, 80) || id,
+      subjectId: owner,
+      mode: item.mode === 'full' ? 'full' : 'single',
+      title: cleanLine(item.title, 100) || topic,
+      topic,
+      prompt,
+      points: maxPoints,
+      answer: cleanBlock(item.answer, 2500),
+      explanation: cleanBlock(item.explanation, 600),
+      sourceIds: cleanIdList(item.sourceIds, allowedSourceIds),
+      sourceQuote: cleanBlock(item.sourceQuote, 300),
+      sources,
+      userAnswer: cleanBlock(item.userAnswer, 2000),
+      earnedPoints,
+      feedback: cleanLine(item.feedback, 320),
+      missing: cleanLine(item.missing, 300),
+      repeat: cleanLine(item.repeat, 300),
+      durationMinutes: Math.min(180, Math.max(5, Math.round(Number(item.durationMinutes) || 5))),
+      timeUsedSeconds: Math.min(12 * 3600, Math.max(0, Math.round(Number(item.timeUsedSeconds) || 0))),
+      createdAt: item.createdAt || item.completedAt || '',
+      completedAt: item.completedAt || item.createdAt || '',
+    });
+  }
+
+  const trainerReviews = [];
+  const trainerReviewKeys = new Set();
+  for (const item of (Array.isArray(raw.trainerReviews) ? raw.trainerReviews : []).slice(0, 200)) {
+    if (!isObject(item)) continue;
+    const owner = subjectId(item.subjectId);
+    const topic = cleanLine(item.topic, 80);
+    if (!owner || !topic) continue;
+    const key = `${owner}|${topic.toLowerCase()}`;
+    if (trainerReviewKeys.has(key)) continue;
+    trainerReviewKeys.add(key);
+    const rawStep = Math.round(Number(item.step) || 1);
+    const rawPct = Number(item.lastPct);
+    trainerReviews.push({
+      id: cleanLine(item.id, 80) || `treview-${trainerReviews.length + 1}`,
+      subjectId: owner,
+      topic,
+      step: Math.min(3, Math.max(1, rawStep)),
+      nextDueDate: isValidDateKey(item.nextDueDate) ? item.nextDueDate : '',
+      lastPct: Number.isFinite(rawPct) ? Math.min(100, Math.max(0, Math.round(rawPct))) : null,
+      lastAttemptAt: item.lastAttemptAt || '',
+      updatedAt: item.updatedAt || '',
+    });
+  }
+
   const reviews = [];
   for (const item of Array.isArray(raw.reviews) ? raw.reviews : []) {
     if (!isObject(item)) continue;
@@ -597,6 +689,9 @@ export function normalizeLearning(raw) {
     plans,
     sessions,
     reviews: reviews.slice(-2000),
+    trainerTopics,
+    trainerAttempts,
+    trainerReviews,
   };
 }
 

@@ -29,6 +29,7 @@ import LearnProgress from '../components/learn/LearnProgress.jsx';
 import LearnQuiz from '../components/learn/LearnQuiz.jsx';
 import LearnStudyPlan from '../components/learn/LearnStudyPlan.jsx';
 import LearnSubjects from '../components/learn/LearnSubjects.jsx';
+import LearnTrainer from '../components/learn/LearnTrainer.jsx';
 import PracticeSession from '../components/learn/PracticeSession.jsx';
 import StudyTimer from '../components/learn/StudyTimer.jsx';
 import { SubjectBadge } from '../components/learn/SubjectGlyph.jsx';
@@ -58,6 +59,7 @@ const TABS = [
 ];
 
 const EXAM_TABS = [
+  { id: 'trainer', label: 'Prüfungstrainer', icon: GraduationCap },
   { id: 'quiz', label: 'Quiz', icon: ListChecks },
   { id: 'mock', label: 'Probeklausur', icon: BookOpenCheck },
   { id: 'plan', label: 'Lernplan', icon: CalendarDays },
@@ -76,6 +78,7 @@ export default function LearnView({
   onNavigate,
   tab,
   onTabChange,
+  online = true,
 }) {
   const activeTab = ALL_TABS.some((entry) => entry.id === tab) ? tab : 'subjects';
   const [materialAddRequest, setMaterialAddRequest] = useState(0);
@@ -264,6 +267,13 @@ export default function LearnView({
   };
 
   const examTabBadge = (id) => {
+    if (id === 'trainer') {
+      return (
+        learning.trainerReviews.filter(
+          (review) => review.nextDueDate && review.nextDueDate <= today,
+        ).length || null
+      );
+    }
     if (id === 'quiz') return learning.missedQuestions.length || null;
     if (id === 'plan') {
       return (
@@ -555,6 +565,22 @@ export default function LearnView({
             onNavigate={onNavigate}
             onOpenTab={switchTab}
             onStartMaterials={openMaterialAdd}
+          />
+        ) : null}
+
+        {activeTab === 'trainer' ? (
+          <LearnTrainer
+            state={state}
+            learning={learning}
+            mutate={mutate}
+            today={today}
+            requestConfirm={requestConfirm}
+            ai={ai}
+            onAiState={applyAiState}
+            onNavigate={onNavigate}
+            onOpenTab={switchTab}
+            onStartCards={(cards) => setPractice(cards)}
+            online={online}
           />
         ) : null}
 
