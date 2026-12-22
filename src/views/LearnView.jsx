@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import CardHead from '../components/CardHead.jsx';
 import ViewLoading from '../components/ViewLoading.jsx';
+import { PlanStatusCard } from '../components/AiPlanUi.jsx';
 import LearnSubjects from '../components/learn/LearnSubjects.jsx';
 import PracticeSession from '../components/learn/PracticeSession.jsx';
 import StudyTimer from '../components/learn/StudyTimer.jsx';
@@ -129,6 +130,8 @@ export default function LearnView({
   online = true,
   moduleScope = '',
   showWeeklyLink = true,
+  quota = null,
+  onRunAiAction,
 }) {
   const publicScope = PUBLIC_SCOPES[moduleScope] ? moduleScope : '';
   const scope = publicScope ? PUBLIC_SCOPES[publicScope] : null;
@@ -378,6 +381,7 @@ export default function LearnView({
     : 'Noch keine kommende Arbeit eingetragen.';
 
   const canStartMaterials = learning.subjects.length > 0 || exams.length > 0;
+  const quotaBlocked = Boolean(quota && quota.remaining <= 0);
   const showStart =
     activeTab === 'subjects' && learning.cards.length === 0 && canStartMaterials;
   let firstEntryNote = '';
@@ -395,6 +399,9 @@ export default function LearnView({
       'Für die KI fehlt ein KI-Schlüssel. Trage ihn in den Einstellungen ein – dann arbeitet die KI direkt in diesem Browser. Eigene Karten gehen auch ohne.',
       'Für die KI fehlt ein KI-Schlüssel. In den Einstellungen einrichten – eigene Karten gehen auch ohne.',
     );
+  } else if (quotaBlocked) {
+    firstEntryNote =
+      'Alle KI-Aktionen für diesen Monat sind aufgebraucht. Eigene Karten, gespeicherte Materialien und das Wiederholen gehen weiter. Neue Aktionen gibt es im nächsten Monat oder mit Dayclear Pro.';
   } else if (ai.limitReached) {
     firstEntryNote =
       'Das Monatslimit für KI ist erreicht. Eigene Karten und Texte einfügen gehen weiter.';
@@ -409,6 +416,12 @@ export default function LearnView({
 
   return (
     <div className="view learn-view">
+      {quota ? (
+        <PlanStatusCard
+          quota={quota}
+          onOpenPro={onNavigate ? () => onNavigate('plans') : undefined}
+        />
+      ) : null}
       {!publicScope || publicScope === 'learn' ? (
       <>
       <section className="learn-overview glass" aria-labelledby="learn-overview-title">
@@ -680,6 +693,8 @@ export default function LearnView({
             onOpenTab={switchTab}
             openAddRequest={materialAddRequest}
             onAddRequestHandled={() => setMaterialAddRequest(0)}
+            quota={quota}
+            onRunAiAction={onRunAiAction}
           />
         ) : null}
 
@@ -695,6 +710,8 @@ export default function LearnView({
             onOpenTab={switchTab}
             openNoteRequest={openLibraryNoteId}
             onOpenNoteRequestHandled={() => setOpenLibraryNoteId('')}
+            quota={quota}
+            onRunAiAction={onRunAiAction}
           />
         ) : null}
 
@@ -721,6 +738,8 @@ export default function LearnView({
             onNavigate={onNavigate}
             onOpenTab={switchTab}
             onStartMaterials={openMaterialAdd}
+            quota={quota}
+            onRunAiAction={onRunAiAction}
           />
         ) : null}
 
@@ -740,6 +759,8 @@ export default function LearnView({
             showWeeklyLink={showWeeklyLink}
             trainerRequest={trainerRequest}
             onTrainerRequestHandled={() => setTrainerRequest(null)}
+            quota={quota}
+            onRunAiAction={onRunAiAction}
           />
         ) : null}
 
@@ -753,6 +774,8 @@ export default function LearnView({
             onAiState={applyAiState}
             onNavigate={onNavigate}
             onOpenTab={switchTab}
+            quota={quota}
+            onRunAiAction={onRunAiAction}
           />
         ) : null}
 
@@ -766,6 +789,8 @@ export default function LearnView({
             onAiState={applyAiState}
             onNavigate={onNavigate}
             onOpenTab={switchTab}
+            quota={quota}
+            onRunAiAction={onRunAiAction}
           />
         ) : null}
 

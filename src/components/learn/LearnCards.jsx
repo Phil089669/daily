@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import EmptyState from '../EmptyState.jsx';
 import Modal from '../Modal.jsx';
+import { AiCost } from '../AiPlanUi.jsx';
 import PracticeSession from './PracticeSession.jsx';
 import ReuseOffer from './ReuseOffer.jsx';
 import { SubjectBadge } from './SubjectGlyph.jsx';
@@ -182,7 +183,7 @@ function CardModal({ card, learning, defaultSubjectId, onSave, onClose }) {
 // Karten mit KI erstellen
 // ---------------------------------------------------------------------------
 
-function CardGenerateModal({ state, learning, today, ai, onAiState, onCreated, onReuse, onClose, onOpenTab }) {
+function CardGenerateModal({ state, learning, today, ai, onAiState, onCreated, onReuse, onClose, onOpenTab, onNavigate, quota = null, onRunAiAction }) {
   const notes = [...learning.notes]
     .filter(noteHasContent)
     .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
@@ -204,6 +205,7 @@ function CardGenerateModal({ state, learning, today, ai, onAiState, onCreated, o
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [preview, setPreview] = useState(null);
+  const quotaBlocked = Boolean(quota && quota.remaining <= 0);
 
   const exams = getAllExams(state);
   const subject = learning.subjects.find((entry) => entry.id === subjectId) || null;
@@ -302,6 +304,10 @@ function CardGenerateModal({ state, learning, today, ai, onAiState, onCreated, o
   const handleGenerate = async (event) => {
     event.preventDefault();
     if (busy) return;
+    if (quotaBlocked) {
+      setError('Alle KI-Aktionen für diesen Monat sind aufgebraucht. Öffne „Dayclear Pro“ für die Pläne.');
+      return;
+    }
     setError('');
     let topic = '';
     let sources = [];
@@ -351,7 +357,8 @@ function CardGenerateModal({ state, learning, today, ai, onAiState, onCreated, o
 
     setBusy(true);
     try {
-      const data = await learnApi.generateCards({ topic, sources });
+      const generate = () => learnApi.generateCards({ topic, sources });
+      const data = await (onRunAiAction ? onRunAiAction('cards', generate) : generate());
       if (data.state) onAiState(data.state);
       const cards = (data.result.cards || []).map((card, index) => ({
         key: `draft-${Date.now()}-${index}`,
@@ -738,25 +745,51 @@ function CardGenerateModal({ state, learning, today, ai, onAiState, onCreated, o
             </p>
           ) : null}
 
+          {quotaBlocked ? (
+            <div className="learn-hint" role="note">
+              <Info size={17} aria-hidden="true" />
+              <div>
+                <p>
+                  Keine KI-Aktionen mehr übrig. Eigene Karten und gespeicherte Kartensets bleiben
+                  nutzbar.{' '}
+                  <button
+                    type="button"
+                    className="text-link"
+                    onClick={() => {
+                      onClose();
+                      onNavigate?.('plans');
+                    }}
+                  >
+                    Dayclear Pro ansehen
+                  </button>
+                </p>
+              </div>
+            </div>
+          ) : null}
+
           <div className="modal__actions">
             <button type="button" className="btn btn--ghost" onClick={onClose} disabled={busy}>
               Abbrechen
             </button>
-            <button
-              type="submit"
-              className="btn btn--primary"
-              disabled={
-                busy ||
-                (mode === 'note' ? !selectedNote : !selectedMaterials.length || tooLong)
-              }
-            >
-              <Sparkles size={16} aria-hidden="true" />
-              {busy
-                ? 'Karten werden erstellt …'
-                : IS_PUBLIC_APP && existing
-                  ? 'Neu erstellen'
-                  : 'Karten erstellen'}
-            </button>
+            <span className="ai-action-stack">
+              <button
+                type="submit"
+                className="btn btn--primary"
+                disabled={
+                  busy ||
+                  quotaBlocked ||
+                  (mode === 'note' ? !selectedNote : !selectedMaterials.length || tooLong)
+                }
+              >
+                <Sparkles size={16} aria-hidden="true" />
+                {busy
+                  ? 'Karten werden erstellt …'
+                  : IS_PUBLIC_APP && existing
+                    ? 'Neu erstellen'
+                    : 'Karten erstellen'}
+              </button>
+              <AiCost quota={quota} />
+            </span>
           </div>
         </form>
       )}
@@ -779,6 +812,8 @@ export default function LearnCards({
   onNavigate,
   onOpenTab,
   onStartMaterials,
+  quota = null,
+  onRunAiAction,
 }) {
   const [filterSubject, setFilterSubject] = useState('all');
   const [cardModal, setCardModal] = useState(null);
@@ -811,7 +846,8 @@ export default function LearnCards({
     .sort();
   const nextFuture = futureDates[0] || '';
 
-  const aiReady = ai.hasKey && !ai.limitReached && !ai.offline;
+  const quotaBlocked = Boolean(quota && quota.remaining <= 0);
+  const aiReady = ai.hasKey && !ai.limitReached && !ai.offline && !quotaBlocked;
   const defaultSubject =
     filterSubject !== 'all' && filterSubject !== 'none'
       ? filterSubject
@@ -971,25 +1007,30 @@ export default function LearnCards({
               <Play size={16} aria-hidden="true" />
               Üben{due.length ? ` (${due.length})` : ''}
             </button>
-            <button
-              type="button"
-              className="btn btn--soft"
-              onClick={() => setGenerateOpen(true)}
-              disabled={!aiReady}
-              title={
-                !aiReady
-                  ? ai.hasKey
-                    ? pickText(
-                        'Die KI ist gerade nicht verfügbar (Limit erreicht oder Einstellungen nicht geladen).',
-                        'Die KI ist gerade nicht verfügbar. Prüfe deine Einstellungen.',
-                      )
-                    : 'Dafür brauchst du einen KI-Schlüssel in den Einstellungen.'
-                  : undefined
-              }
-            >
-              <Sparkles size={16} aria-hidden="true" />
-              Karten mit KI
-            </button>
+            <span className="ai-action-stack ai-action-stack--toolbar">
+              <button
+                type="button"
+                className="btn btn--soft"
+                onClick={() => setGenerateOpen(true)}
+                disabled={!aiReady}
+                title={
+                  !aiReady
+                    ? quotaBlocked
+                      ? 'Alle KI-Aktionen für diesen Monat sind aufgebraucht.'
+                      : ai.hasKey
+                        ? pickText(
+                            'Die KI ist gerade nicht verfügbar (Limit erreicht oder Einstellungen nicht geladen).',
+                            'Die KI ist gerade nicht verfügbar. Prüfe deine Einstellungen.',
+                          )
+                        : 'Dafür brauchst du einen KI-Schlüssel in den Einstellungen.'
+                    : undefined
+                }
+              >
+                <Sparkles size={16} aria-hidden="true" />
+                Karten mit KI
+              </button>
+              <AiCost quota={quota} />
+            </span>
             <button type="button" className="btn btn--soft" onClick={() => setCardModal({ card: null })}>
               <Plus size={16} aria-hidden="true" />
               Eigene Karte
@@ -1015,6 +1056,14 @@ export default function LearnCards({
                 anlegen und üben.{' '}
                 <button type="button" className="text-link" onClick={() => onNavigate('settings')}>
                   KI in den Einstellungen einrichten
+                </button>
+              </p>
+            ) : quotaBlocked ? (
+              <p>
+                Alle KI-Aktionen für diesen Monat sind aufgebraucht. Eigene Karten, gespeicherte
+                Kartensets und das Üben gehen weiter.{' '}
+                <button type="button" className="text-link" onClick={() => onNavigate('plans')}>
+                  Dayclear Pro ansehen
                 </button>
               </p>
             ) : (
@@ -1045,9 +1094,11 @@ export default function LearnCards({
             text={
               aiReady
                 ? 'Erstelle Karten mit KI aus deinen Materialien oder einem Lernzettel – oder lege eigene Karten an. Fällige Karten werden dir hier und in der Übersicht angezeigt.'
-                : ai.limitReached
-                  ? 'Das Monatslimit für KI ist erreicht. Lege eigene Karten von Hand an oder erhöhe das Limit in den Einstellungen.'
-                  : pickText(
+                : quotaBlocked
+                  ? 'Alle KI-Aktionen für diesen Monat sind aufgebraucht. Lege eigene Karten von Hand an; Üben und gespeicherte Kartensets bleiben frei.'
+                  : ai.limitReached
+                    ? 'Das Monatslimit für KI ist erreicht. Lege eigene Karten von Hand an oder erhöhe das Limit in den Einstellungen.'
+                    : pickText(
                       'Lege eigene Karten von Hand an. Für Karten mit KI trägst du in den Einstellungen deinen KI-Schlüssel ein – dann erstellt die KI sie direkt in diesem Browser aus deinen Unterlagen.',
                       'Lege eigene Karten von Hand an. Für Karten mit KI trägst du in den Einstellungen deinen KI-Schlüssel ein – dann erstellt die KI sie aus deinen Unterlagen.',
                     )
@@ -1076,15 +1127,19 @@ export default function LearnCards({
                   Erstes Fach anlegen
                 </button>
               ) : null}
-              {hasCardSources && aiReady ? (
-                <button
-                  type="button"
-                  className="btn btn--primary btn--sm"
-                  onClick={() => setGenerateOpen(true)}
-                >
-                  <Sparkles size={16} aria-hidden="true" />
-                  Karten mit KI erstellen
-                </button>
+              {hasCardSources ? (
+                <span className="ai-action-stack ai-action-stack--toolbar">
+                  <button
+                    type="button"
+                    className="btn btn--primary btn--sm"
+                    onClick={() => setGenerateOpen(true)}
+                    disabled={!aiReady}
+                  >
+                    <Sparkles size={16} aria-hidden="true" />
+                    Karten mit KI erstellen
+                  </button>
+                  <AiCost quota={quota} />
+                </span>
               ) : null}
               <button
                 type="button"
@@ -1230,6 +1285,9 @@ export default function LearnCards({
           ai={ai}
           onAiState={onAiState}
           onOpenTab={onOpenTab}
+          onNavigate={onNavigate}
+          quota={quota}
+          onRunAiAction={onRunAiAction}
           onReuse={handleReuse}
           onClose={() => setGenerateOpen(false)}
           onCreated={addGeneratedCards}

@@ -390,6 +390,7 @@ export function resolveNavigation(modules, requestedView, requestedTab = '') {
   }
 
   if (requestedView === 'settings') return { view: 'settings', tab: '' };
+  if (requestedView === 'plans') return { view: 'plans', tab: '' };
   if (has(requestedView)) return { view: requestedView, tab: '' };
   return null;
 }

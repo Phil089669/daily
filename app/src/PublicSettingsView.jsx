@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import AiPanel from '../../src/components/AiPanel.jsx';
 import BackupSection from '../../src/components/BackupSection.jsx';
+import { PlanStatusCard } from '../../src/components/AiPlanUi.jsx';
 import CardHead from '../../src/components/CardHead.jsx';
 import InstallCard from '../../src/components/InstallCard.jsx';
 import { REMINDER_LEADS, normalizeReminders } from '../../src/data/settings.js';
@@ -89,6 +90,8 @@ export default function PublicSettingsView({
   requestConfirm,
   backupStatus,
   onBackupStatusChange,
+  quota = null,
+  onRunAiAction,
 }) {
   const [areasNote, setAreasNote] = useState('');
   const [permission, setPermission] = useState(() => notificationPermission());
@@ -211,6 +214,22 @@ export default function PublicSettingsView({
           <ShieldCheck size={22} />
         </span>
       </section>
+
+      {quota ? (
+        <section className="card glass settings-section" aria-labelledby="plan-settings-title">
+          <CardHead
+            icon={Sparkles}
+            tone="blue"
+            titleId="plan-settings-title"
+            title="Dein Plan"
+            subtitle="KI-Aktionen pro Monat – auf diesem Gerät gezählt."
+          />
+          <PlanStatusCard
+            quota={quota}
+            onOpenPro={onNavigate ? () => onNavigate('plans') : undefined}
+          />
+        </section>
+      ) : null}
 
       <section className="card glass settings-section settings-areas" aria-labelledby="areas-title">
         <CardHead
@@ -614,6 +633,8 @@ export default function PublicSettingsView({
         onImportProject={onImportProject}
         onNavigate={onNavigate}
         showLearning={learningSelected}
+        quota={quota}
+        onRunAiAction={onRunAiAction}
       />
 
       <section className="card glass settings-section" aria-labelledby="reminders-title">

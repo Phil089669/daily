@@ -20,7 +20,10 @@ import { normalizeRepeat } from '../../src/lib/format.js';
 import { normalizeFirstName } from '../../src/lib/setup.js';
 import { toggleTaskOccurrence } from '../../src/lib/tasks.js';
 import { buildDayClosure } from '../../src/lib/weekly.js';
-import { INTRO_STORAGE_KEY, STORAGE_KEYS } from '../../src/lib/appVariant.js';
+import { INTRO_STORAGE_KEY, IS_PUBLIC_APP, STORAGE_KEYS } from '../../src/lib/appVariant.js';
+import { createAiQuotaQueue } from '../../src/lib/aiActionGate.js';
+import { normalizeAiQuota, quotaSummary } from '../../src/lib/aiPlans.js';
+import { SourceApiError } from '../../src/lib/sourcesApi.js';
 import { VIEW_HINTS } from './navigation.js';
 import {
   buildPublicSetupChanges,
@@ -48,6 +51,7 @@ const TasksView = lazy(() => import('../../src/views/TasksView.jsx'));
 const ProjectsView = lazy(() => import('../../src/views/ProjectsView.jsx'));
 const LearnView = lazy(() => import('../../src/views/LearnView.jsx'));
 const SettingsView = lazy(() => import('./PublicSettingsView.jsx'));
+const ProView = lazy(() => import('./ProView.jsx'));
 const WeeklyView = lazy(() => import('../../src/views/WeeklyView.jsx'));
 const CalendarView = lazy(() => import('./CalendarView.jsx'));
 const FocusView = lazy(() => import('./FocusView.jsx'));
@@ -72,7 +76,13 @@ const newId = (prefix) =>
 
 export default function App() {
   useMobileViewport();
-  const [state, setState] = useState(() => withPublicProfile(loadState()));
+  const [state, setState] = useState(() => {
+    const loaded = withPublicProfile(loadState());
+    return IS_PUBLIC_APP ? { ...loaded, aiQuota: normalizeAiQuota(loaded.aiQuota) } : loaded;
+  });
+  const quotaQueueRef = useRef(null);
+  if (!quotaQueueRef.current) quotaQueueRef.current = createAiQuotaQueue(state.aiQuota);
+  const [quotaTick, setQuotaTick] = useState(() => Date.now());
   const initialAccess = resolvePublicAccess(state.meta);
   const { reminders, setReminders, activeReminders, dismissReminder } = useReminders({
     events: state.events,
@@ -133,7 +143,41 @@ export default function App() {
   }, [state]);
 
   useEffect(() => {
-    if (view !== 'settings' && !selectedModules.includes(view)) {
+    quotaQueueRef.current?.setQuota(state.aiQuota);
+  }, [state.aiQuota]);
+
+  useEffect(() => {
+    if (!IS_PUBLIC_APP) return undefined;
+    const refreshQuota = () => {
+      setQuotaTick(Date.now());
+      setState((previous) => {
+        const next = normalizeAiQuota(previous.aiQuota);
+        const current = previous.aiQuota;
+        if (
+          current &&
+          current.planId === next.planId &&
+          current.month === next.month &&
+          current.used === next.used
+        ) {
+          return previous;
+        }
+        quotaQueueRef.current?.setQuota(next);
+        return { ...previous, aiQuota: next };
+      });
+    };
+    const timer = window.setInterval(refreshQuota, 60000);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') refreshQuota();
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (view !== 'settings' && view !== 'plans' && !selectedModules.includes(view)) {
       setView('today');
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
@@ -209,6 +253,41 @@ export default function App() {
     });
   };
 
+  const quota = quotaSummary(state.aiQuota, new Date(quotaTick));
+
+  /**
+   * Single place where every public AI action is counted. It asks the
+   * exchangeable gate (aiActionGate.js) before the call and gives the action
+   * back when the request fails. Replay, reuse, share and manual work never
+   * pass through here and therefore cost nothing.
+   */
+  const runAiAction = async (kind, task) => {
+    if (!IS_PUBLIC_APP) return task();
+    const queue = quotaQueueRef.current;
+    let decision;
+    try {
+      decision = await queue.reserve(kind, new Date());
+    } catch (error) {
+      if (error?.code === 'quota_exhausted' && error.decision) {
+        throw new SourceApiError(
+          `Für diesen Monat sind keine KI-Aktionen mehr übrig. Neue Aktionen gibt es ab ${error.decision.summary.resetLabel} oder mit einem größeren Plan unter „Dayclear Pro“.`,
+          'quota_exhausted',
+          { quota: error.decision.summary },
+        );
+      }
+      throw error;
+    }
+    const reserved = decision.quota;
+    mutate({ aiQuota: reserved });
+    try {
+      return await task();
+    } catch (error) {
+      const refunded = await queue.release(reserved, new Date());
+      mutate({ aiQuota: refunded });
+      throw error;
+    }
+  };
+
   const backupInfo = backupStatusInfo(backupStatus, new Date());
   const showBackupReminder =
     view === 'today' &&
@@ -220,7 +299,7 @@ export default function App() {
     if (!target) return;
     const nextView = target.view;
     const nextTab = target.tab;
-    if (nextView !== 'settings' && !viewOrder.includes(nextView)) return;
+    if (nextView !== 'settings' && nextView !== 'plans' && !viewOrder.includes(nextView)) return;
     if (nextView === 'learn' || nextView === 'trainer' || nextView === 'cards' || nextView === 'quiz') {
       setLearnTab(nextTab || (nextView === 'learn' ? 'subjects' : nextView));
     }
@@ -938,6 +1017,8 @@ export default function App() {
                 online={online}
                 moduleScope={view}
                 showWeeklyLink={weeklyEnabled}
+                quota={IS_PUBLIC_APP ? quota : null}
+                onRunAiAction={runAiAction}
               />
             ) : null}
 
@@ -995,6 +1076,14 @@ export default function App() {
               />
             ) : null}
 
+            {view === 'plans' ? (
+              <ProView
+                quota={IS_PUBLIC_APP ? quota : null}
+                onNavigate={navigate}
+                hasLearning={learningEnabled}
+              />
+            ) : null}
+
             {view === 'settings' ? (
               <SettingsView
                 reminders={reminders}
@@ -1018,6 +1107,8 @@ export default function App() {
                 requestConfirm={setConfirm}
                 backupStatus={backupStatus}
                 onBackupStatusChange={setBackupStatus}
+                quota={IS_PUBLIC_APP ? quota : null}
+                onRunAiAction={runAiAction}
               />
             ) : null}
             </Suspense>

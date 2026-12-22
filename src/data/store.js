@@ -9,6 +9,7 @@ import { emptyLearning, normalizeLearning } from '../lib/learning.js';
 import { emptyTrading, normalizeTrading } from '../lib/trading.js';
 import { normalizeDayClosures } from '../lib/weekly.js';
 import { IS_PUBLIC_APP, STORAGE_KEYS } from '../lib/appVariant.js';
+import { normalizeAiQuota } from '../lib/aiPlans.js';
 import { parsePublicJson } from '../lib/publicInput.js';
 import { normalizePublicProfileFields } from '../../app/src/publicSetup.js';
 import { resolvePublicAccess } from '../../app/src/modules.js';
@@ -91,6 +92,7 @@ function sanitizePublicState(state) {
   }
   return {
     schemaVersion: state.schemaVersion,
+    aiQuota: normalizeAiQuota(state.aiQuota),
     meta: {
       ownerName: typeof meta.ownerName === 'string' ? meta.ownerName.slice(0, 120) : '',
       sampleData: meta.sampleData === true,
@@ -146,6 +148,7 @@ function normalizeState(state) {
       // Older saved states were already in use before the setup wizard existed.
       onboardingDone: cleanState.meta?.onboardingDone !== false,
     },
+    ...(IS_PUBLIC_APP ? { aiQuota: normalizeAiQuota(cleanState.aiQuota) } : {}),
     schoolLessons: Array.isArray(cleanState.schoolLessons) ? cleanState.schoolLessons : [],
     absences: Array.isArray(cleanState.absences) ? cleanState.absences : [],
     dayClosures: normalizeDayClosures(cleanState.dayClosures),

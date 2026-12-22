@@ -65,6 +65,9 @@ function contentsLine(info, showLearning = true, showGrades = true) {
     );
   }
   if (IS_PUBLIC_APP) {
+    parts.push(
+      `Plan ${c.plan || 'Frei'} (${c.aiActionsUsed || 0} KI-Aktionen in diesem Monat verbraucht)`,
+    );
     parts.push(`${c.notes || 0} ${c.notes === 1 ? 'Notiz' : 'Notizen'}`);
     if (showGrades || c.grades > 0) {
       parts.push(`${c.grades || 0} ${c.grades === 1 ? 'Note' : 'Noten'}`);
@@ -351,7 +354,7 @@ export default function BackupSection({
               showLearning
                 ? ', Lernen (Fächer, Arbeiten, Materialien, Lernzettel, Karteikarten, Quiz, Lernpläne), Erinnerungen'
                 : ', Erinnerungen',
-              'sowie Einstellungen. Fotos und dein KI-Schlüssel werden nicht in der Sicherung gespeichert. Alles bleibt bei dir, ohne Konto.',
+              ', Plan und KI-Aktionszähler sowie Einstellungen. Fotos und dein KI-Schlüssel werden nicht in der Sicherung gespeichert. Alles bleibt bei dir, ohne Konto.',
             ].join('')
           : 'Eine Sicherung enthält Aufgaben, Termine, Projekte, Tagesabschlüsse, Lernen (Fächer, Arbeiten, Materialien, Lernzettel, Karteikarten, Quiz, Lernpläne), Trading, Erinnerungen sowie Design und Einstellungen. Hochgeladene Fotos und PDFs fürs Lernen liegen ebenfalls darin. Alles bleibt bei dir, ohne Konto.'}
       </p>

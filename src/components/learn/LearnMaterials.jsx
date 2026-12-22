@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import EmptyState from '../EmptyState.jsx';
 import Modal from '../Modal.jsx';
+import { AiCost } from '../AiPlanUi.jsx';
 import { SubjectBadge } from './SubjectGlyph.jsx';
 import { formatWeekdayDate } from '../../lib/dates.js';
 import { learnApi, learnFileUrl } from '../../lib/learnApi.js';
@@ -544,6 +545,9 @@ function MaterialDetailModal({
   onAiState,
   requestConfirm,
   autoExtract = false,
+  quota = null,
+  onRunAiAction,
+  onNavigate,
 }) {
   const isFile = material.kind !== 'text' && Boolean(material.fileId);
   const exams = getAllExams(state);
@@ -567,18 +571,27 @@ function MaterialDetailModal({
       exam.id === (material.examId || '') ||
       (exam.refId && exam.refId === (material.examId || '')),
   );
-  const canExtract = isFile && ai.hasKey && !ai.limitReached && !ai.offline;
+  const quotaBlocked = Boolean(quota && quota.remaining <= 0);
+  const canExtract = isFile && ai.hasKey && !ai.limitReached && !ai.offline && !quotaBlocked;
 
   const startExtract = async () => {
     if (extracting) return;
+    if (quotaBlocked) {
+      setExtractError(
+        'Alle KI-Aktionen für diesen Monat sind aufgebraucht. Füge den Text von Hand ein oder öffne „Dayclear Pro“ für die Pläne.',
+      );
+      return;
+    }
     setExtracting(true);
     setExtractError('');
     setExtractNote('');
     try {
-      const data = await learnApi.extractText({
-        fileId: material.fileId,
-        name: material.fileName || material.title,
-      });
+      const extract = () =>
+        learnApi.extractText({
+          fileId: material.fileId,
+          name: material.fileName || material.title,
+        });
+      const data = await (onRunAiAction ? onRunAiAction('extract', extract) : extract());
       if (data.state) onAiState(data.state);
       setText(data.text || '');
       setOrigin('ai');
@@ -772,23 +785,26 @@ function MaterialDetailModal({
             <div className="learn-extract-row">
               {canExtract ? (
                 <>
-                  <button
-                    type="button"
-                    className="btn btn--soft btn--sm"
-                    onClick={startExtract}
-                    disabled={extracting}
-                  >
-                    {extracting ? (
-                      <RefreshCw size={15} className="learn-spin" aria-hidden="true" />
-                    ) : (
-                      <Sparkles size={15} aria-hidden="true" />
-                    )}
-                    {extracting
-                      ? 'Text wird geholt …'
-                      : text.trim()
-                        ? 'Text neu mit KI holen'
-                        : 'Text mit KI holen'}
-                  </button>
+                  <span className="ai-action-stack">
+                    <button
+                      type="button"
+                      className="btn btn--soft btn--sm"
+                      onClick={startExtract}
+                      disabled={extracting}
+                    >
+                      {extracting ? (
+                        <RefreshCw size={15} className="learn-spin" aria-hidden="true" />
+                      ) : (
+                        <Sparkles size={15} aria-hidden="true" />
+                      )}
+                      {extracting
+                        ? 'Text wird geholt …'
+                        : text.trim()
+                          ? 'Text neu mit KI holen'
+                          : 'Text mit KI holen'}
+                    </button>
+                    <AiCost quota={quota} />
+                  </span>
                   <span className="learn-quiet">
                     {ai.providerName ? `Mit ${ai.providerName}. ` : ''}
                     Der Text wird aus dem {material.kind === 'pdf' ? 'PDF' : 'Foto'} gelesen.
@@ -806,7 +822,24 @@ function MaterialDetailModal({
                           'Ohne KI-Schlüssel: Füge den Text unten von Hand ein. Den Schlüssel trägst du in den Einstellungen ein.',
                           'Ohne KI-Schlüssel: Füge den Text unten von Hand ein.',
                         )
-                      : 'Das Monatslimit ist erreicht: Füge den Text von Hand ein oder erhöhe das Limit in den Einstellungen.'}
+                      : quotaBlocked
+                        ? (
+                            <>
+                              Alle KI-Aktionen für diesen Monat sind aufgebraucht. Füge den Text von
+                              Hand ein.{' '}
+                              <button
+                                type="button"
+                                className="text-link"
+                                onClick={() => {
+                                  onClose();
+                                  onNavigate?.('plans');
+                                }}
+                              >
+                                Dayclear Pro ansehen
+                              </button>
+                            </>
+                          )
+                        : 'Das Monatslimit ist erreicht: Füge den Text von Hand ein oder erhöhe das Limit in den Einstellungen.'}
                 </span>
               )}
             </div>
@@ -894,7 +927,7 @@ function MaterialDetailModal({
   );
 }
 
-function MaterialCard({ material, subject, exam, ai, onOpen, onDelete }) {
+function MaterialCard({ material, subject, exam, ai, onOpen, onDelete, quota = null }) {
   const hasText = Boolean(material.text.trim());
   const originLabel =
     material.textOrigin === 'ai'
@@ -909,7 +942,7 @@ function MaterialCard({ material, subject, exam, ai, onOpen, onDelete }) {
     if (hasText) {
       return { label: 'Text prüfen', autoExtract: false, icon: Pencil };
     }
-    if (ai.hasKey && !ai.limitReached && !ai.offline) {
+    if (ai.hasKey && !ai.limitReached && !ai.offline && !(quota && quota.remaining <= 0)) {
       return { label: 'Text mit KI holen', autoExtract: true, icon: Sparkles };
     }
     return { label: 'Text einfügen', autoExtract: false, icon: Pencil };
@@ -984,14 +1017,17 @@ function MaterialCard({ material, subject, exam, ai, onOpen, onDelete }) {
         )}
 
         <div className="learn-material__actions">
-          <button
-            type="button"
-            className="btn btn--soft btn--sm"
-            onClick={() => onOpen(action.autoExtract)}
-          >
-            <ActionIcon size={15} aria-hidden="true" />
-            {action.label}
-          </button>
+          <span className="ai-action-stack">
+            <button
+              type="button"
+              className="btn btn--soft btn--sm"
+              onClick={() => onOpen(action.autoExtract)}
+            >
+              <ActionIcon size={15} aria-hidden="true" />
+              {action.label}
+            </button>
+            {action.autoExtract ? <AiCost quota={quota} /> : null}
+          </span>
         </div>
       </div>
     </article>
@@ -1009,6 +1045,8 @@ export default function LearnMaterials({
   onOpenTab,
   openAddRequest = 0,
   onAddRequestHandled,
+  quota = null,
+  onRunAiAction,
 }) {
   const [addOpen, setAddOpen] = useState(false);
   const [detail, setDetail] = useState(null);
@@ -1171,7 +1209,9 @@ export default function LearnMaterials({
         </button>
       </div>
 
-      {materials.length > 0 && !ai.loading && (!ai.hasKey || ai.limitReached || ai.offline) ? (
+      {materials.length > 0 &&
+      !ai.loading &&
+      (!ai.hasKey || ai.limitReached || ai.offline || (quota && quota.remaining <= 0)) ? (
         <div className="learn-hint" role="note">
           <Info size={17} aria-hidden="true" />
           <div>
@@ -1190,6 +1230,14 @@ export default function LearnMaterials({
                 )}{' '}
                 <button type="button" className="text-link" onClick={() => onNavigate('settings')}>
                   KI in den Einstellungen einrichten
+                </button>
+              </p>
+            ) : quota && quota.remaining <= 0 ? (
+              <p>
+                Alle KI-Aktionen für diesen Monat sind aufgebraucht. Text kannst du weiterhin von
+                Hand einfügen; gespeicherte Materialien bleiben nutzbar.{' '}
+                <button type="button" className="text-link" onClick={() => onNavigate('plans')}>
+                  Dayclear Pro ansehen
                 </button>
               </p>
             ) : (
@@ -1302,6 +1350,7 @@ export default function LearnMaterials({
                           subject={subjectLookup.get(material.subjectId) || null}
                           exam={exam}
                           ai={ai}
+                          quota={quota}
                           onOpen={(autoExtract) => setDetail({ id: material.id, autoExtract })}
                           onDelete={requestDelete}
                         />
@@ -1338,6 +1387,9 @@ export default function LearnMaterials({
           onAiState={onAiState}
           requestConfirm={requestConfirm}
           autoExtract={detail.autoExtract}
+          quota={quota}
+          onRunAiAction={onRunAiAction}
+          onNavigate={onNavigate}
           onSaved={(message) => {
             setDetail(null);
             setFeedback(message);

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import EmptyState from '../EmptyState.jsx';
 import Modal from '../Modal.jsx';
+import { AiCost } from '../AiPlanUi.jsx';
 import ReuseOffer from './ReuseOffer.jsx';
 import { MockSession } from './LearnMockExam.jsx';
 import { SubjectBadge } from './SubjectGlyph.jsx';
@@ -75,7 +76,7 @@ function formatClock(totalSeconds) {
   return hours > 0 ? `${hours}:${pad(minutes)}:${pad(rest)}` : `${pad(minutes)}:${pad(rest)}`;
 }
 
-function aiUnavailableText(ai, online = true) {
+function aiUnavailableText(ai, online = true, quotaBlocked = false) {
   if (online === false) {
     return pickText(
       'Du bist offline. Aufgaben erzeugen und bewerten geht erst wieder mit Internetverbindung. Themen, gespeicherte Musterlösungen und Karteikarten bleiben nutzbar.',
@@ -90,6 +91,7 @@ function aiUnavailableText(ai, online = true) {
     );
   }
   if (!ai.hasKey) return 'Für Aufgaben und Bewertung fehlt ein KI-Schlüssel.';
+  if (quotaBlocked) return 'Alle KI-Aktionen für diesen Monat sind aufgebraucht.';
   if (ai.limitReached) return 'Das Monatslimit für KI ist erreicht.';
   return '';
 }
@@ -122,6 +124,8 @@ function TrainerGenerateModal({
   onReuse,
   onClose,
   onNavigate,
+  quota = null,
+  onRunAiAction,
 }) {
   const subject = report.subject;
   const topics = useMemo(() => {
@@ -141,8 +145,15 @@ function TrainerGenerateModal({
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const quotaBlocked = Boolean(quota && quota.remaining <= 0);
+  const quotaNeedsSecondAction = Boolean(quota && quota.remaining === 1);
   const aiReady = Boolean(
-    ai.hasKey && !ai.limitReached && !ai.offline && !ai.loading && online !== false,
+    ai.hasKey &&
+      !ai.limitReached &&
+      !ai.offline &&
+      !ai.loading &&
+      online !== false &&
+      !quotaBlocked,
   );
   const preview = useMemo(
     () => buildTrainerSources(learning, subject.id, mode === 'single' ? topic : ''),
@@ -165,7 +176,12 @@ function TrainerGenerateModal({
 
   const handleGenerate = async (event) => {
     event.preventDefault();
-    if (busy || !aiReady) return;
+    if (busy) return;
+    if (quotaBlocked) {
+      setError('Alle KI-Aktionen für diesen Monat sind aufgebraucht. Öffne „Dayclear Pro“ für die Pläne.');
+      return;
+    }
+    if (!aiReady) return;
     setError('');
     if (mode === 'single' && !topic) {
       setError('Bitte wähle ein Thema für die Aufgabe aus.');
@@ -174,15 +190,17 @@ function TrainerGenerateModal({
     setBusy(true);
     let session = null;
     try {
-      const data = await learnApi.generateMockExam({
-        trainerMode: mode,
-        focusTopic: mode === 'single' ? topic : '',
-        subjectName: subject.name,
-        examTitle: IS_PUBLIC_APP ? 'Abschlussprüfung' : 'Abschlussprüfung (10. Klasse)',
-        examType: 'Abschlussprüfung',
-        allowGeneralKnowledge: true,
-        sources: preview.sources,
-      });
+      const generate = () =>
+        learnApi.generateMockExam({
+          trainerMode: mode,
+          focusTopic: mode === 'single' ? topic : '',
+          subjectName: subject.name,
+          examTitle: IS_PUBLIC_APP ? 'Abschlussprüfung' : 'Abschlussprüfung (10. Klasse)',
+          examType: 'Abschlussprüfung',
+          allowGeneralKnowledge: true,
+          sources: preview.sources,
+        });
+      const data = await (onRunAiAction ? onRunAiAction('trainer', generate) : generate());
       if (data.state) onAiState(data.state);
       const result = data.result;
       if (!result?.tasks?.length) {
@@ -324,13 +342,36 @@ function TrainerGenerateModal({
 
         {IS_PUBLIC_APP ? <ReuseOffer artifact={existing} onUse={onReuse} busy={busy} /> : null}
 
+        {quotaNeedsSecondAction ? (
+          <div className="learn-hint" role="note">
+            <Info size={17} aria-hidden="true" />
+            <div>
+              <p>
+                Du hast noch 1 Aktion. Für die Bewertung nach der Abgabe wird eine weitere Aktion
+                benötigt. Ohne Bewertung bleibt die Aufgabe gespeichert.
+              </p>
+            </div>
+          </div>
+        ) : null}
+
         {!aiReady ? (
           <div className="learn-hint" role="note">
             <Info size={17} aria-hidden="true" />
             <div>
               <p>
-                {aiUnavailableText(ai, online)}{' '}
-                {online !== false && !ai.loading && !ai.offline ? (
+                {aiUnavailableText(ai, online, quotaBlocked)}{' '}
+                {online !== false && !ai.loading && !ai.offline && quotaBlocked ? (
+                  <button
+                    type="button"
+                    className="text-link"
+                    onClick={() => {
+                      onClose();
+                      if (onNavigate) onNavigate('plans');
+                    }}
+                  >
+                    Dayclear Pro ansehen
+                  </button>
+                ) : online !== false && !ai.loading && !ai.offline ? (
                   <button
                     type="button"
                     className="text-link"
@@ -366,20 +407,23 @@ function TrainerGenerateModal({
           <button type="button" className="btn btn--ghost" onClick={onClose} disabled={busy}>
             Abbrechen
           </button>
-          <button
-            type="submit"
-            className="btn btn--primary"
-            disabled={busy || !aiReady || (mode === 'single' && !topic)}
-          >
-            <Sparkles size={16} aria-hidden="true" />
-            {busy
-              ? 'Aufgabe wird erstellt …'
-              : IS_PUBLIC_APP && existing
-                ? 'Neu erstellen'
-                : mode === 'single'
-                  ? 'Aufgabe erzeugen'
-                  : 'Durchlauf erzeugen'}
-          </button>
+          <span className="ai-action-stack">
+            <button
+              type="submit"
+              className="btn btn--primary"
+              disabled={busy || !aiReady || quotaBlocked || (mode === 'single' && !topic)}
+            >
+              <Sparkles size={16} aria-hidden="true" />
+              {busy
+                ? 'Aufgabe wird erstellt …'
+                : IS_PUBLIC_APP && existing
+                  ? 'Neu erstellen'
+                  : mode === 'single'
+                    ? 'Aufgabe erzeugen'
+                    : 'Durchlauf erzeugen'}
+            </button>
+            <AiCost quota={quota} />
+          </span>
         </div>
       </form>
     </Modal>
@@ -461,7 +505,8 @@ function TrainerSuggestModal({ subject, suggestions, onAdd, onClose }) {
 // Trainer-Sitzung: Aufgabe schreiben, abgeben, bewerten lassen
 // ---------------------------------------------------------------------------
 
-function TrainerSession({ session, onComplete, onClose, requestConfirm, onAiState }) {
+function TrainerSession({ session, onComplete, onClose, requestConfirm, onAiState, quota = null, onRunAiAction, onNavigatePlans }) {
+  const quotaBlocked = Boolean(quota && quota.remaining <= 0);
   const defaultMinutes = useMemo(() => {
     const raw = Number(
       session.mode === 'single'
@@ -500,6 +545,12 @@ function TrainerSession({ session, onComplete, onClose, requestConfirm, onAiStat
   }, [phase, remaining]);
 
   const submitSession = async () => {
+    if (quotaBlocked) {
+      setError(
+        'Alle KI-Aktionen für diesen Monat sind aufgebraucht. Für die Bewertung wird 1 Aktion benötigt; öffne „Dayclear Pro“ für die Pläne.',
+      );
+      return;
+    }
     setPhase('grading');
     setError('');
     const usedSeconds = startedAtMs
@@ -519,12 +570,14 @@ function TrainerSession({ session, onComplete, onClose, requestConfirm, onAiStat
       session.tasks.map((task, index) => [`T${index + 1}`, String(answers[task.id] || '').trim()]),
     );
     try {
-      const data = await learnApi.gradeMockExam({
-        tasks: payloadTasks,
-        answers: answerPayload,
-        subjectName: session.subjectName,
-        examTitle: session.examTitle,
-      });
+      const grade = () =>
+        learnApi.gradeMockExam({
+          tasks: payloadTasks,
+          answers: answerPayload,
+          subjectName: session.subjectName,
+          examTitle: session.examTitle,
+        });
+      const data = await (onRunAiAction ? onRunAiAction('trainer-grade', grade) : grade());
       if (data.state) onAiState(data.state);
       const results = data.result?.results || [];
       const evaluated = session.tasks.map((task, index) => {
@@ -583,6 +636,12 @@ function TrainerSession({ session, onComplete, onClose, requestConfirm, onAiStat
   submitRef.current = submitSession;
 
   const startSession = () => {
+    if (quotaBlocked) {
+      setIntroError(
+        'Alle KI-Aktionen für diesen Monat sind aufgebraucht. Die Bewertung braucht 1 Aktion; öffne „Dayclear Pro“ für die Pläne.',
+      );
+      return;
+    }
     const minutes = Number(durationMinutes);
     if (!Number.isFinite(minutes) || minutes < 5 || minutes > 180) {
       setIntroError('Bitte wähle eine Zeitvorgabe zwischen 5 und 180 Minuten.');
@@ -713,6 +772,28 @@ function TrainerSession({ session, onComplete, onClose, requestConfirm, onAiStat
             </div>
           </div>
 
+          {quotaBlocked ? (
+            <div className="learn-hint" role="note">
+              <Info size={17} aria-hidden="true" />
+              <div>
+                <p>
+                  Keine KI-Aktionen mehr übrig: Die Bewertung nach der Abgabe braucht 1 Aktion.
+                  Deine Aufgaben bleiben gespeichert.{' '}
+                  <button
+                    type="button"
+                    className="text-link"
+                    onClick={() => {
+                      onClose();
+                      onNavigatePlans?.();
+                    }}
+                  >
+                    Dayclear Pro ansehen
+                  </button>
+                </p>
+              </div>
+            </div>
+          ) : null}
+
           {introError ? (
             <p className="form-error" role="alert">
               {introError}
@@ -723,7 +804,13 @@ function TrainerSession({ session, onComplete, onClose, requestConfirm, onAiStat
             <button type="button" className="btn btn--ghost" onClick={onClose}>
               Abbrechen
             </button>
-            <button type="button" className="btn btn--primary" onClick={startSession} data-autofocus>
+            <button
+              type="button"
+              className="btn btn--primary"
+              onClick={startSession}
+              disabled={quotaBlocked}
+              data-autofocus
+            >
               <Clock size={16} aria-hidden="true" />
               {session.mode === 'full' ? 'Probeklausur starten' : 'Aufgabe starten'}
             </button>
@@ -753,16 +840,20 @@ function TrainerSession({ session, onComplete, onClose, requestConfirm, onAiStat
               <button type="button" className="btn btn--ghost" onClick={onClose}>
                 Schließen
               </button>
-              <button
-                type="button"
-                className="btn btn--primary"
-                onClick={() => {
-                  submittedRef.current = true;
-                  submitSession();
-                }}
-              >
-                Erneut bewerten
-              </button>
+              <span className="ai-action-stack">
+                <button
+                  type="button"
+                  className="btn btn--primary"
+                  onClick={() => {
+                    submittedRef.current = true;
+                    submitSession();
+                  }}
+                  disabled={quotaBlocked}
+                >
+                  Erneut bewerten
+                </button>
+                <AiCost quota={quota} />
+              </span>
             </div>
           ) : (
             <p className="learn-quiet">
@@ -929,11 +1020,46 @@ function TrainerSession({ session, onComplete, onClose, requestConfirm, onAiStat
           <span className="learn-quiet">
             {session.tasks.length - unanswered} von {session.tasks.length} beantwortet
           </span>
-          <button type="button" className="btn btn--primary" onClick={requestSubmit}>
-            Abgeben
-          </button>
+          <span className="ai-action-stack">
+            <button
+              type="button"
+              className="btn btn--primary"
+              onClick={requestSubmit}
+              disabled={quotaBlocked}
+            >
+              Abgeben
+            </button>
+            <AiCost quota={quota} />
+          </span>
         </div>
       </div>
+
+      {quotaBlocked ? (
+        <div className="learn-hint" role="note">
+          <Info size={17} aria-hidden="true" />
+          <div>
+            <p>
+              Die Bewertung braucht 1 Aktion, aber für diesen Monat ist keine mehr übrig.{' '}
+              <button
+                type="button"
+                className="text-link"
+                onClick={() => {
+                  onClose();
+                  onNavigatePlans?.();
+                }}
+              >
+                Dayclear Pro ansehen
+              </button>
+            </p>
+          </div>
+        </div>
+      ) : null}
+
+      {error ? (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      ) : null}
 
       <div className="learn-mock-tasks">
         {session.tasks.map((task, index) => (
@@ -967,9 +1093,17 @@ function TrainerSession({ session, onComplete, onClose, requestConfirm, onAiStat
         <button type="button" className="btn btn--ghost" onClick={requestClose}>
           Abbrechen
         </button>
-        <button type="button" className="btn btn--primary" onClick={requestSubmit}>
-          Abgeben
-        </button>
+        <span className="ai-action-stack">
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={requestSubmit}
+            disabled={quotaBlocked}
+          >
+            Abgeben
+          </button>
+          <AiCost quota={quota} />
+        </span>
       </div>
     </Modal>
   );
@@ -994,6 +1128,8 @@ export default function LearnTrainer({
   showWeeklyLink = true,
   trainerRequest = null,
   onTrainerRequestHandled,
+  quota = null,
+  onRunAiAction,
 }) {
   const [selectedId, setSelectedId] = useState('');
   const [generate, setGenerate] = useState(null);
@@ -1018,8 +1154,14 @@ export default function LearnTrainer({
   const activeId = subjects.some((subject) => subject.id === selectedId)
     ? selectedId
     : nearestSubjectId;
+  const quotaBlocked = Boolean(quota && quota.remaining <= 0);
   const aiReady = Boolean(
-    ai.hasKey && !ai.limitReached && !ai.offline && !ai.loading && online !== false,
+    ai.hasKey &&
+      !ai.limitReached &&
+      !ai.offline &&
+      !ai.loading &&
+      online !== false &&
+      !quotaBlocked,
   );
 
   const report = useMemo(
@@ -1331,7 +1473,7 @@ export default function LearnTrainer({
       openGenerate(mode, mode === 'single' ? trainerRequest.topic : '');
     } else {
       const label = mode === 'full' ? '„Alle Themen“' : `„${trainerRequest.topic}“`;
-      setFeedback(`Heute dran: ${label}. ${aiUnavailableText(ai, online)}`);
+      setFeedback(`Heute dran: ${label}. ${aiUnavailableText(ai, online, quotaBlocked)}`);
     }
     if (onTrainerRequestHandled) onTrainerRequestHandled();
     // Only react to a new request from the study plan.
@@ -1494,7 +1636,7 @@ export default function LearnTrainer({
     setFeedback('Gespeicherte Aufgabe geöffnet – ohne neuen KI-Aufruf.');
   };
 
-  const unavailable = aiUnavailableText(ai, online);
+  const unavailable = aiUnavailableText(ai, online, quotaBlocked);
   const needsAiDisabled = !aiReady;
 
   return (
@@ -1541,6 +1683,18 @@ export default function LearnTrainer({
                   onClick={() => onNavigate && onNavigate('settings')}
                 >
                   KI in den Einstellungen einrichten
+                </button>
+              </p>
+            ) : quotaBlocked ? (
+              <p>
+                Alle KI-Aktionen für diesen Monat sind aufgebraucht. Themen, gespeicherte
+                Musterlösungen und Karteikarten bleiben nutzbar.{' '}
+                <button
+                  type="button"
+                  className="text-link"
+                  onClick={() => onNavigate && onNavigate('plans')}
+                >
+                  Dayclear Pro ansehen
                 </button>
               </p>
             ) : (
@@ -1637,34 +1791,40 @@ export default function LearnTrainer({
               <strong>{report.nextStep.title}</strong>
               <p>{report.nextStep.text}</p>
               <div className="learn-trainer-next__actions">
-                <button
-                  type="button"
-                  className="btn btn--primary"
-                  disabled={report.nextStep.action !== 'topics' && needsAiDisabled}
-                  title={
-                    report.nextStep.action !== 'topics' && needsAiDisabled
-                      ? unavailable
-                      : undefined
-                  }
-                  onClick={runNextStep}
-                >
-                  {report.nextStep.action === 'topics' ? (
-                    <Plus size={16} aria-hidden="true" />
-                  ) : (
-                    <Sparkles size={16} aria-hidden="true" />
-                  )}
-                  {report.nextStep.label}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn--soft"
-                  disabled={needsAiDisabled}
-                  title={needsAiDisabled ? unavailable : undefined}
-                  onClick={() => openGenerate('full')}
-                >
-                  <BookOpenCheck size={16} aria-hidden="true" />
-                  Ganzer Durchlauf
-                </button>
+                <span className="ai-action-stack ai-action-stack--toolbar">
+                  <button
+                    type="button"
+                    className="btn btn--primary"
+                    disabled={report.nextStep.action !== 'topics' && needsAiDisabled}
+                    title={
+                      report.nextStep.action !== 'topics' && needsAiDisabled
+                        ? unavailable
+                        : undefined
+                    }
+                    onClick={runNextStep}
+                  >
+                    {report.nextStep.action === 'topics' ? (
+                      <Plus size={16} aria-hidden="true" />
+                    ) : (
+                      <Sparkles size={16} aria-hidden="true" />
+                    )}
+                    {report.nextStep.label}
+                  </button>
+                  {report.nextStep.action !== 'topics' ? <AiCost quota={quota} /> : null}
+                </span>
+                <span className="ai-action-stack ai-action-stack--toolbar">
+                  <button
+                    type="button"
+                    className="btn btn--soft"
+                    disabled={needsAiDisabled}
+                    title={needsAiDisabled ? unavailable : undefined}
+                    onClick={() => openGenerate('full')}
+                  >
+                    <BookOpenCheck size={16} aria-hidden="true" />
+                    Ganzer Durchlauf
+                  </button>
+                  <AiCost quota={quota} />
+                </span>
               </div>
             </div>
           </section>
@@ -1709,20 +1869,23 @@ export default function LearnTrainer({
                           {entry.done ? ' · erledigt' : ''}
                         </small>
                       </div>
-                      <button
-                        type="button"
-                        className="btn btn--primary btn--sm"
-                        disabled={needsAiDisabled}
-                        title={needsAiDisabled ? unavailable : undefined}
-                        onClick={() =>
-                          entry.kind === 'final'
-                            ? openGenerate('full')
-                            : openGenerate('single', entry.topic)
-                        }
-                      >
-                        <Play size={14} aria-hidden="true" />
-                        Jetzt üben
-                      </button>
+                      <span className="ai-action-stack ai-action-stack--toolbar">
+                        <button
+                          type="button"
+                          className="btn btn--primary btn--sm"
+                          disabled={needsAiDisabled}
+                          title={needsAiDisabled ? unavailable : undefined}
+                          onClick={() =>
+                            entry.kind === 'final'
+                              ? openGenerate('full')
+                              : openGenerate('single', entry.topic)
+                          }
+                        >
+                          <Play size={14} aria-hidden="true" />
+                          Jetzt üben
+                        </button>
+                        <AiCost quota={quota} />
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -1967,16 +2130,19 @@ export default function LearnTrainer({
                             : 'Wiederholung wird nach der nächsten Aufgabe geplant'}
                         </span>
                       </div>
-                      <button
-                        type="button"
-                        className="btn btn--soft btn--sm"
-                        disabled={needsAiDisabled}
-                        title={needsAiDisabled ? unavailable : undefined}
-                        onClick={() => openGenerate('single', item.title)}
-                      >
-                        <RotateCcw size={15} aria-hidden="true" />
-                        Jetzt üben
-                      </button>
+                      <span className="ai-action-stack ai-action-stack--toolbar">
+                        <button
+                          type="button"
+                          className="btn btn--soft btn--sm"
+                          disabled={needsAiDisabled}
+                          title={needsAiDisabled ? unavailable : undefined}
+                          onClick={() => openGenerate('single', item.title)}
+                        >
+                          <RotateCcw size={15} aria-hidden="true" />
+                          Jetzt üben
+                        </button>
+                        <AiCost quota={quota} />
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -2076,15 +2242,18 @@ export default function LearnTrainer({
                       </span>
                     </div>
                     <div className="learn-trainer-topic-list__actions">
-                      <button
-                        type="button"
-                        className="btn btn--soft btn--sm"
-                        disabled={needsAiDisabled}
-                        title={needsAiDisabled ? unavailable : undefined}
-                        onClick={() => openGenerate('single', topic.title)}
-                      >
-                        Üben
-                      </button>
+                      <span className="ai-action-stack ai-action-stack--toolbar">
+                        <button
+                          type="button"
+                          className="btn btn--soft btn--sm"
+                          disabled={needsAiDisabled}
+                          title={needsAiDisabled ? unavailable : undefined}
+                          onClick={() => openGenerate('single', topic.title)}
+                        >
+                          Üben
+                        </button>
+                        <AiCost quota={quota} />
+                      </span>
                       {topic.topicId && topic.count === 0 ? (
                         <button
                           type="button"
@@ -2260,6 +2429,8 @@ export default function LearnTrainer({
           onReuse={handleTrainerReuse}
           onClose={() => setGenerate(null)}
           onNavigate={onNavigate}
+          quota={quota}
+          onRunAiAction={onRunAiAction}
         />
       ) : null}
 
@@ -2270,6 +2441,12 @@ export default function LearnTrainer({
           onClose={() => setSession(null)}
           requestConfirm={requestConfirm}
           onAiState={onAiState}
+          quota={quota}
+          onRunAiAction={onRunAiAction}
+          onNavigatePlans={() => {
+            setSession(null);
+            onNavigate?.('plans');
+          }}
         />
       ) : null}
 

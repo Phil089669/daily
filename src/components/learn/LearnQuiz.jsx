@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import EmptyState from '../EmptyState.jsx';
 import Modal from '../Modal.jsx';
+import { AiCost } from '../AiPlanUi.jsx';
 import SourcePickerFields, { useSourceSelection } from './SourcePickerFields.jsx';
 import ReuseOffer from './ReuseOffer.jsx';
 import { formatWeekdayDate, toDateKey } from '../../lib/dates.js';
@@ -57,10 +58,11 @@ function sourceSections(sources, question) {
 // Quiz erstellen
 // ---------------------------------------------------------------------------
 
-function QuizGenerateModal({ state, learning, ai, onAiState, onGenerated, onReuse, onClose, onOpenTab }) {
+function QuizGenerateModal({ state, learning, ai, onAiState, onGenerated, onReuse, onClose, onOpenTab, onNavigate, quota = null, onRunAiAction }) {
   const selection = useSourceSelection(state, learning);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const quotaBlocked = Boolean(quota && quota.remaining <= 0);
   const nothingAvailable = !selection.notesAvailable && !selection.materialsAvailable;
   const previewInput = nothingAvailable
     ? null
@@ -94,6 +96,10 @@ function QuizGenerateModal({ state, learning, ai, onAiState, onGenerated, onReus
   const handleGenerate = async (event) => {
     event.preventDefault();
     if (busy) return;
+    if (quotaBlocked) {
+      setError('Alle KI-Aktionen für diesen Monat sind aufgebraucht. Öffne „Dayclear Pro“ für die Pläne.');
+      return;
+    }
     setError('');
     const input = buildGenerationInput({
       state,
@@ -114,12 +120,14 @@ function QuizGenerateModal({ state, learning, ai, onAiState, onGenerated, onReus
     }
     setBusy(true);
     try {
-      const data = await learnApi.generateQuiz({
-        topic: input.topic,
-        subjectName: input.subjectName,
-        examTitle: input.examTitle,
-        sources: input.sources,
-      });
+      const generate = () =>
+        learnApi.generateQuiz({
+          topic: input.topic,
+          subjectName: input.subjectName,
+          examTitle: input.examTitle,
+          sources: input.sources,
+        });
+      const data = await (onRunAiAction ? onRunAiAction('quiz', generate) : generate());
       if (data.state) onAiState(data.state);
       const questions = (data.result?.questions || []).map((question) => ({
         ...question,
@@ -216,27 +224,52 @@ function QuizGenerateModal({ state, learning, ai, onAiState, onGenerated, onReus
             </p>
           ) : null}
 
+          {quotaBlocked ? (
+            <div className="learn-hint" role="note">
+              <Info size={17} aria-hidden="true" />
+              <div>
+                <p>
+                  Keine KI-Aktionen mehr übrig. Gespeicherte Quizze kannst du weiter wiederholen.{' '}
+                  <button
+                    type="button"
+                    className="text-link"
+                    onClick={() => {
+                      onClose();
+                      onNavigate?.('plans');
+                    }}
+                  >
+                    Dayclear Pro ansehen
+                  </button>
+                </p>
+              </div>
+            </div>
+          ) : null}
+
           <div className="modal__actions">
             <button type="button" className="btn btn--ghost" onClick={onClose} disabled={busy}>
               Abbrechen
             </button>
-            <button
-              type="submit"
-              className="btn btn--primary"
-              disabled={
-                busy ||
-                (selection.mode === 'note'
-                  ? !selection.selectedNote
-                  : !selection.selectedMaterials.length || selection.tooLong)
-              }
-            >
-              <Sparkles size={16} aria-hidden="true" />
-              {busy
-                ? 'Quiz wird erstellt …'
-                : IS_PUBLIC_APP && existing
-                  ? 'Neu erstellen'
-                  : 'Quiz erstellen'}
-            </button>
+            <span className="ai-action-stack">
+              <button
+                type="submit"
+                className="btn btn--primary"
+                disabled={
+                  busy ||
+                  quotaBlocked ||
+                  (selection.mode === 'note'
+                    ? !selection.selectedNote
+                    : !selection.selectedMaterials.length || selection.tooLong)
+                }
+              >
+                <Sparkles size={16} aria-hidden="true" />
+                {busy
+                  ? 'Quiz wird erstellt …'
+                  : IS_PUBLIC_APP && existing
+                    ? 'Neu erstellen'
+                    : 'Quiz erstellen'}
+              </button>
+              <AiCost quota={quota} />
+            </span>
           </div>
         </form>
       )}
@@ -283,8 +316,9 @@ function buildAttempt(session, questions) {
   };
 }
 
-export function QuizSession({ session, onComplete, onClose }) {
+export function QuizSession({ session, onComplete, onClose, quota = null, onRunAiAction, onNavigatePlans }) {
   const selfCheck = session.selfCheck === true;
+  const quotaBlocked = Boolean(quota && quota.remaining <= 0 && !selfCheck);
   const [questions, setQuestions] = useState(() =>
     session.questions.map((question) => ({
       ...question,
@@ -347,16 +381,22 @@ export function QuizSession({ session, onComplete, onClose }) {
       setStatus('self');
       return;
     }
+    if (quotaBlocked) {
+      setError('Alle KI-Aktionen für diesen Monat sind aufgebraucht. Du kannst die Frage überspringen oder „Dayclear Pro“ öffnen.');
+      return;
+    }
     setError('');
     setStatus('grading');
     try {
-      const data = await learnApi.gradeQuizAnswer({
-        prompt: current.prompt,
-        modelAnswer: current.answer,
-        explanation: current.explanation,
-        userAnswer: text,
-        maxPoints: current.points,
-      });
+      const grade = () =>
+        learnApi.gradeQuizAnswer({
+          prompt: current.prompt,
+          modelAnswer: current.answer,
+          explanation: current.explanation,
+          userAnswer: text,
+          maxPoints: current.points,
+        });
+      const data = await (onRunAiAction ? onRunAiAction('quiz-grade', grade) : grade());
       if (data.state) session.onAiState?.(data.state);
       applyResult(data.result || { correct: false, feedback: '' }, text);
     } catch (err) {
@@ -490,6 +530,12 @@ export function QuizSession({ session, onComplete, onClose }) {
         <span style={{ width: `${Math.round((index / questions.length) * 100)}%` }} />
       </div>
 
+      {selfCheck ? (
+        <p className="ai-cost ai-cost--free ai-cost--block">
+          Wiederholung ohne KI – kostet keine Aktion.
+        </p>
+      ) : null}
+
       <article className="learn-quiz-card">
         <div className="learn-practice-card__meta">
           <span className="learn-pill">{isMc ? 'Multiple Choice' : 'Freie Antwort'}</span>
@@ -601,6 +647,28 @@ export function QuizSession({ session, onComplete, onClose }) {
           </div>
         ) : null}
 
+        {!isMc && !selfCheck && quotaBlocked ? (
+          <div className="learn-hint" role="note">
+            <Info size={17} aria-hidden="true" />
+            <div>
+              <p>
+                Alle KI-Aktionen für diesen Monat sind aufgebraucht. Du kannst die Frage
+                überspringen; die Musterlösung wird danach angezeigt.{' '}
+                <button
+                  type="button"
+                  className="text-link"
+                  onClick={() => {
+                    onClose();
+                    onNavigatePlans?.();
+                  }}
+                >
+                  Dayclear Pro ansehen
+                </button>
+              </p>
+            </div>
+          </div>
+        ) : null}
+
         {error ? (
           <p className="form-error" role="alert">
             {error}
@@ -637,23 +705,26 @@ export function QuizSession({ session, onComplete, onClose }) {
             </button>
           ) : (
             <>
-              {error ? (
+              {error || quotaBlocked ? (
                 <button type="button" className="btn btn--ghost" onClick={skipOpen}>
                   Überspringen
                 </button>
               ) : null}
-              <button
-                type="button"
-                className="btn btn--primary"
-                disabled={status === 'grading'}
-                onClick={checkOpen}
-              >
-                {status === 'grading'
-                  ? 'Antwort wird geprüft …'
-                  : selfCheck
-                    ? 'Mit Musterantwort vergleichen'
-                    : 'Antwort prüfen'}
-              </button>
+              <span className="ai-action-stack">
+                <button
+                  type="button"
+                  className="btn btn--primary"
+                  disabled={status === 'grading' || quotaBlocked}
+                  onClick={checkOpen}
+                >
+                  {status === 'grading'
+                    ? 'Antwort wird geprüft …'
+                    : selfCheck
+                      ? 'Mit Musterantwort vergleichen'
+                      : 'Antwort prüfen'}
+                </button>
+                {selfCheck ? <AiCost free /> : <AiCost quota={quota} />}
+              </span>
             </>
           )}
         </div>
@@ -666,12 +737,13 @@ export function QuizSession({ session, onComplete, onClose }) {
 // Quiz-Bereich
 // ---------------------------------------------------------------------------
 
-export default function LearnQuiz({ state, learning, mutate, today, ai, onAiState, onNavigate, onOpenTab }) {
+export default function LearnQuiz({ state, learning, mutate, today, ai, onAiState, onNavigate, onOpenTab, quota = null, onRunAiAction }) {
   const [generateOpen, setGenerateOpen] = useState(false);
   const [session, setSession] = useState(null);
   const [feedback, setFeedback] = useState('');
 
-  const aiReady = ai.hasKey && !ai.limitReached && !ai.offline;
+  const quotaBlocked = Boolean(quota && quota.remaining <= 0);
+  const aiReady = ai.hasKey && !ai.limitReached && !ai.offline && !quotaBlocked;
   const missed = [...learning.missedQuestions].sort(
     (a, b) => String(a.dueDate || '').localeCompare(String(b.dueDate || '')),
   );
@@ -714,6 +786,7 @@ export default function LearnQuiz({ state, learning, mutate, today, ai, onAiStat
     }));
     setSession({
       mode: 'review',
+      selfCheck: true,
       title: 'Falsche Fragen wiederholen',
       subjectId: subjectIds.size === 1 ? [...subjectIds][0] : '',
       examId: examIds.size === 1 ? [...examIds][0] || null : null,
@@ -779,16 +852,27 @@ export default function LearnQuiz({ state, learning, mutate, today, ai, onAiStat
         <p className="view-toolbar__lead">{lead}</p>
         <div className="learn-toolbar-actions">
           {missed.length > 0 ? (
-            <button type="button" className="btn btn--soft" onClick={startReview}>
-              <RotateCcw size={16} aria-hidden="true" />
-              Falsche Fragen wiederholen ({missed.length})
-            </button>
+            <span className="ai-action-stack ai-action-stack--toolbar">
+              <button type="button" className="btn btn--soft" onClick={startReview}>
+                <RotateCcw size={16} aria-hidden="true" />
+                Falsche Fragen wiederholen ({missed.length})
+              </button>
+              <AiCost free />
+            </span>
           ) : null}
           {learning.quizzes.length > 0 || missed.length > 0 ? (
-            <button type="button" className="btn btn--primary" onClick={() => setGenerateOpen(true)}>
-              <Plus size={18} aria-hidden="true" />
-              Quiz erstellen
-            </button>
+            <span className="ai-action-stack ai-action-stack--toolbar">
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={() => setGenerateOpen(true)}
+                disabled={IS_PUBLIC_APP && !aiReady}
+              >
+                <Plus size={18} aria-hidden="true" />
+                Quiz erstellen
+              </button>
+              <AiCost quota={quota} />
+            </span>
           ) : null}
         </div>
       </div>
@@ -809,6 +893,14 @@ export default function LearnQuiz({ state, learning, mutate, today, ai, onAiStat
                 Für Quiz und Bewertung fehlt ein KI-Schlüssel.{' '}
                 <button type="button" className="text-link" onClick={() => onNavigate('settings')}>
                   KI in den Einstellungen einrichten
+                </button>
+              </p>
+            ) : quotaBlocked ? (
+              <p>
+                Alle KI-Aktionen für diesen Monat sind aufgebraucht. Gespeicherte Quizze und
+                falsche Fragen kannst du weiter ohne KI wiederholen.{' '}
+                <button type="button" className="text-link" onClick={() => onNavigate('plans')}>
+                  Dayclear Pro ansehen
                 </button>
               </p>
             ) : (
@@ -842,10 +934,13 @@ export default function LearnQuiz({ state, learning, mutate, today, ai, onAiStat
                 wieder.
               </p>
             </div>
-            <button type="button" className="btn btn--soft btn--sm" onClick={startReview}>
-              <RotateCcw size={15} aria-hidden="true" />
-              Jetzt wiederholen
-            </button>
+            <span className="ai-action-stack ai-action-stack--toolbar">
+              <button type="button" className="btn btn--soft btn--sm" onClick={startReview}>
+                <RotateCcw size={15} aria-hidden="true" />
+                Jetzt wiederholen
+              </button>
+              <AiCost free />
+            </span>
           </div>
           <ul className="learn-missed-list">
             {missed.slice(0, 5).map((item) => (
@@ -870,14 +965,18 @@ export default function LearnQuiz({ state, learning, mutate, today, ai, onAiStat
             title="Noch keine Quizze"
             text="Erstelle ein Quiz aus einem Lernzettel oder aus Materialien. Es mischt Fragen mit Auswahl und freie Fragen. Falsche Fragen kommen später zur Wiederholung wieder."
           >
-            <button
-              type="button"
-              className="btn btn--primary btn--sm"
-              onClick={() => setGenerateOpen(true)}
-            >
-              <Plus size={16} aria-hidden="true" />
-              Quiz erstellen
-            </button>
+            <span className="ai-action-stack ai-action-stack--toolbar">
+              <button
+                type="button"
+                className="btn btn--primary btn--sm"
+                onClick={() => setGenerateOpen(true)}
+                disabled={IS_PUBLIC_APP && !aiReady}
+              >
+                <Plus size={16} aria-hidden="true" />
+                Quiz erstellen
+              </button>
+              <AiCost quota={quota} />
+            </span>
           </EmptyState>
         </div>
       ) : recentQuizzes.length > 0 ? (
@@ -921,6 +1020,9 @@ export default function LearnQuiz({ state, learning, mutate, today, ai, onAiStat
           onReuse={handleReuse}
           onClose={() => setGenerateOpen(false)}
           onOpenTab={onOpenTab}
+          onNavigate={onNavigate}
+          quota={quota}
+          onRunAiAction={onRunAiAction}
         />
       ) : null}
 
@@ -928,6 +1030,12 @@ export default function LearnQuiz({ state, learning, mutate, today, ai, onAiStat
         <QuizSession
           key={`${session.mode}-${session.startedAt}`}
           session={session}
+          quota={quota}
+          onRunAiAction={onRunAiAction}
+          onNavigatePlans={() => {
+            setSession(null);
+            onNavigate?.('plans');
+          }}
           onComplete={(attempt) => recordAttempt(attempt, session.mode)}
           onClose={() => setSession(null)}
         />

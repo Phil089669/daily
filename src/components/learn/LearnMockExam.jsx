@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import EmptyState from '../EmptyState.jsx';
 import Modal from '../Modal.jsx';
+import { AiCost } from '../AiPlanUi.jsx';
 import SourcePickerFields, { useSourceSelection } from './SourcePickerFields.jsx';
 import ReuseOffer from './ReuseOffer.jsx';
 import { formatWeekdayDate, toDateKey } from '../../lib/dates.js';
@@ -72,10 +73,12 @@ function sourceLine(sources, task) {
 // Probeklausur erstellen
 // ---------------------------------------------------------------------------
 
-function MockGenerateModal({ state, learning, ai, onAiState, onGenerated, onReuse, onClose, onOpenTab }) {
+function MockGenerateModal({ state, learning, ai, onAiState, onGenerated, onReuse, onClose, onOpenTab, onNavigate, quota = null, onRunAiAction }) {
   const selection = useSourceSelection(state, learning);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const quotaBlocked = Boolean(quota && quota.remaining <= 0);
+  const quotaNeedsSecondAction = Boolean(quota && quota.remaining === 1);
   const nothingAvailable = !selection.notesAvailable && !selection.materialsAvailable;
   const exams = getAllExams(state);
   const previewInput = nothingAvailable
@@ -119,6 +122,10 @@ function MockGenerateModal({ state, learning, ai, onAiState, onGenerated, onReus
   const handleGenerate = async (event) => {
     event.preventDefault();
     if (busy) return;
+    if (quotaBlocked) {
+      setError('Alle KI-Aktionen für diesen Monat sind aufgebraucht. Öffne „Dayclear Pro“ für die Pläne.');
+      return;
+    }
     setError('');
     const input = buildGenerationInput({
       state,
@@ -139,13 +146,15 @@ function MockGenerateModal({ state, learning, ai, onAiState, onGenerated, onReus
     }
     setBusy(true);
     try {
-      const data = await learnApi.generateMockExam({
-        topic: input.topic,
-        subjectName: input.subjectName,
-        examTitle: input.examTitle,
-        examType: chosenExam ? examTypeLabel(chosenExam.type) : '',
-        sources: input.sources,
-      });
+      const generate = () =>
+        learnApi.generateMockExam({
+          topic: input.topic,
+          subjectName: input.subjectName,
+          examTitle: input.examTitle,
+          examType: chosenExam ? examTypeLabel(chosenExam.type) : '',
+          sources: input.sources,
+        });
+      const data = await (onRunAiAction ? onRunAiAction('mock', generate) : generate());
       if (data.state) onAiState(data.state);
       const result = data.result;
       if (!result?.tasks?.length) {
@@ -227,6 +236,18 @@ function MockGenerateModal({ state, learning, ai, onAiState, onGenerated, onReus
 
           {IS_PUBLIC_APP ? <ReuseOffer artifact={existing} onUse={onReuse} busy={busy} /> : null}
 
+          {quotaNeedsSecondAction ? (
+            <div className="learn-hint" role="note">
+              <Info size={17} aria-hidden="true" />
+              <div>
+                <p>
+                  Du hast noch 1 Aktion. Für die Auswertung nach der Abgabe wird eine weitere
+                  Aktion benötigt. Ohne Auswertung bleiben deine Aufgaben gespeichert.
+                </p>
+              </div>
+            </div>
+          ) : null}
+
           <div className="learn-disclaimer" role="note">
             <TriangleAlert size={17} aria-hidden="true" />
             <p>
@@ -242,27 +263,52 @@ function MockGenerateModal({ state, learning, ai, onAiState, onGenerated, onReus
             </p>
           ) : null}
 
+          {quotaBlocked ? (
+            <div className="learn-hint" role="note">
+              <Info size={17} aria-hidden="true" />
+              <div>
+                <p>
+                  Keine KI-Aktionen mehr übrig. Gespeicherte Probeklausuren bleiben nutzbar.{' '}
+                  <button
+                    type="button"
+                    className="text-link"
+                    onClick={() => {
+                      onClose();
+                      onNavigate?.('plans');
+                    }}
+                  >
+                    Dayclear Pro ansehen
+                  </button>
+                </p>
+              </div>
+            </div>
+          ) : null}
+
           <div className="modal__actions">
             <button type="button" className="btn btn--ghost" onClick={onClose} disabled={busy}>
               Abbrechen
             </button>
-            <button
-              type="submit"
-              className="btn btn--primary"
-              disabled={
-                busy ||
-                (selection.mode === 'note'
-                  ? !selection.selectedNote
-                  : !selection.selectedMaterials.length || selection.tooLong)
-              }
-            >
-              <Sparkles size={16} aria-hidden="true" />
-              {busy
-                ? 'Probeklausur wird erstellt …'
-                : IS_PUBLIC_APP && existing
-                  ? 'Neu erstellen'
-                  : 'Probeklausur erstellen'}
-            </button>
+            <span className="ai-action-stack">
+              <button
+                type="submit"
+                className="btn btn--primary"
+                disabled={
+                  busy ||
+                  quotaBlocked ||
+                  (selection.mode === 'note'
+                    ? !selection.selectedNote
+                    : !selection.selectedMaterials.length || selection.tooLong)
+                }
+              >
+                <Sparkles size={16} aria-hidden="true" />
+                {busy
+                  ? 'Probeklausur wird erstellt …'
+                  : IS_PUBLIC_APP && existing
+                    ? 'Neu erstellen'
+                    : 'Probeklausur erstellen'}
+              </button>
+              <AiCost quota={quota} />
+            </span>
           </div>
         </form>
       )}
@@ -274,7 +320,8 @@ function MockGenerateModal({ state, learning, ai, onAiState, onGenerated, onReus
 // Probeklausur-Sitzung
 // ---------------------------------------------------------------------------
 
-export function MockSession({ session, onComplete, onClose, requestConfirm, onAiState, replay = false, previousAttempt = null }) {
+export function MockSession({ session, onComplete, onClose, requestConfirm, onAiState, replay = false, previousAttempt = null, quota = null, onRunAiAction, onNavigatePlans }) {
+  const quotaBlocked = Boolean(quota && quota.remaining <= 0 && !replay);
   const [phase, setPhase] = useState('intro');
   const [durationMinutes, setDurationMinutes] = useState(session.durationMinutes || 45);
   const [introError, setIntroError] = useState('');
@@ -350,6 +397,12 @@ export function MockSession({ session, onComplete, onClose, requestConfirm, onAi
       setPhase('result');
       return;
     }
+    if (quotaBlocked) {
+      setError(
+        'Alle KI-Aktionen für diesen Monat sind aufgebraucht. Für die Auswertung wird 1 Aktion benötigt; öffne „Dayclear Pro“ für die Pläne.',
+      );
+      return;
+    }
     setPhase('grading');
     setError('');
     const payloadTasks = session.tasks.map((task, index) => ({
@@ -366,12 +419,14 @@ export function MockSession({ session, onComplete, onClose, requestConfirm, onAi
       session.tasks.map((task, index) => [`T${index + 1}`, String(answers[task.id] || '').trim()]),
     );
     try {
-      const data = await learnApi.gradeMockExam({
-        tasks: payloadTasks,
-        answers: answerPayload,
-        subjectName: session.subjectName,
-        examTitle: session.examTitle,
-      });
+      const grade = () =>
+        learnApi.gradeMockExam({
+          tasks: payloadTasks,
+          answers: answerPayload,
+          subjectName: session.subjectName,
+          examTitle: session.examTitle,
+        });
+      const data = await (onRunAiAction ? onRunAiAction('mock-grade', grade) : grade());
       if (data.state) onAiState(data.state);
       const results = data.result?.results || [];
       const evaluated = session.tasks.map((task, index) => {
@@ -426,6 +481,12 @@ export function MockSession({ session, onComplete, onClose, requestConfirm, onAi
   submitExamRef.current = submitExam;
 
   const startExam = () => {
+    if (!replay && quotaBlocked) {
+      setIntroError(
+        'Alle KI-Aktionen für diesen Monat sind aufgebraucht. Die Auswertung braucht 1 Aktion; öffne „Dayclear Pro“ für die Pläne.',
+      );
+      return;
+    }
     const minutes = Number(durationMinutes);
     if (!Number.isFinite(minutes) || minutes < 10 || minutes > 180) {
       setIntroError('Bitte wähle eine Zeitvorgabe zwischen 10 und 180 Minuten.');
@@ -556,6 +617,28 @@ export function MockSession({ session, onComplete, onClose, requestConfirm, onAi
             </p>
           ) : null}
 
+          {!replay && quotaBlocked ? (
+            <div className="learn-hint" role="note">
+              <Info size={17} aria-hidden="true" />
+              <div>
+                <p>
+                  Keine KI-Aktionen mehr übrig: Die Auswertung nach der Abgabe braucht 1 Aktion.
+                  Deine Aufgaben bleiben gespeichert.{' '}
+                  <button
+                    type="button"
+                    className="text-link"
+                    onClick={() => {
+                      onClose();
+                      onNavigatePlans?.();
+                    }}
+                  >
+                    Dayclear Pro ansehen
+                  </button>
+                </p>
+              </div>
+            </div>
+          ) : null}
+
           <div className="learn-hint" role="note">
             <Info size={17} aria-hidden="true" />
             <div>
@@ -567,6 +650,12 @@ export function MockSession({ session, onComplete, onClose, requestConfirm, onAi
             </div>
           </div>
 
+          {replay ? (
+            <p className="ai-cost ai-cost--free ai-cost--block">
+              Wiederholung ohne KI – kostet keine Aktion.
+            </p>
+          ) : null}
+
           {introError ? (
             <p className="form-error" role="alert">
               {introError}
@@ -577,7 +666,13 @@ export function MockSession({ session, onComplete, onClose, requestConfirm, onAi
             <button type="button" className="btn btn--ghost" onClick={onClose}>
               Abbrechen
             </button>
-            <button type="button" className="btn btn--primary" onClick={startExam} data-autofocus>
+            <button
+              type="button"
+              className="btn btn--primary"
+              onClick={startExam}
+              disabled={!replay && quotaBlocked}
+              data-autofocus
+            >
               <Clock size={16} aria-hidden="true" />
               {replay ? 'Erneut durchgehen' : 'Probeklausur starten'}
             </button>
@@ -613,16 +708,20 @@ export function MockSession({ session, onComplete, onClose, requestConfirm, onAi
               <button type="button" className="btn btn--ghost" onClick={onClose}>
                 Schließen
               </button>
-              <button
-                type="button"
-                className="btn btn--primary"
-                onClick={() => {
-                  submittedRef.current = true;
-                  submitExam();
-                }}
-              >
-                Erneut auswerten
-              </button>
+              <span className="ai-action-stack">
+                <button
+                  type="button"
+                  className="btn btn--primary"
+                  onClick={() => {
+                    submittedRef.current = true;
+                    submitExam();
+                  }}
+                  disabled={!replay && quotaBlocked}
+                >
+                  Erneut auswerten
+                </button>
+                {replay ? <AiCost free /> : <AiCost quota={quota} />}
+              </span>
             </div>
           ) : (
             <p className="learn-quiet">
@@ -797,13 +896,42 @@ export function MockSession({ session, onComplete, onClose, requestConfirm, onAi
           <span className="learn-quiet">
             {session.tasks.length - unanswered} von {session.tasks.length} beantwortet
           </span>
-          <button type="button" className="btn btn--primary" onClick={requestSubmit}>
-            {replay ? 'Lösungen ansehen' : 'Abgeben'}
-          </button>
+          <span className="ai-action-stack">
+            <button
+              type="button"
+              className="btn btn--primary"
+              onClick={requestSubmit}
+              disabled={!replay && quotaBlocked}
+            >
+              {replay ? 'Lösungen ansehen' : 'Abgeben'}
+            </button>
+            {replay ? <AiCost free /> : <AiCost quota={quota} />}
+          </span>
         </div>
       </div>
 
-      {error && phase === 'grading-error' ? (
+      {!replay && quotaBlocked ? (
+        <div className="learn-hint" role="note">
+          <Info size={17} aria-hidden="true" />
+          <div>
+            <p>
+              Die Auswertung braucht 1 Aktion, aber für diesen Monat ist keine mehr übrig.{' '}
+              <button
+                type="button"
+                className="text-link"
+                onClick={() => {
+                  onClose();
+                  onNavigatePlans?.();
+                }}
+              >
+                Dayclear Pro ansehen
+              </button>
+            </p>
+          </div>
+        </div>
+      ) : null}
+
+      {error ? (
         <p className="form-error" role="alert">
           {error}
         </p>
@@ -862,12 +990,15 @@ export default function LearnMockExam({
   onAiState,
   onNavigate,
   onOpenTab,
+  quota = null,
+  onRunAiAction,
 }) {
   const [generateOpen, setGenerateOpen] = useState(false);
   const [session, setSession] = useState(null);
   const [feedback, setFeedback] = useState('');
 
-  const aiReady = ai.hasKey && !ai.limitReached && !ai.offline;
+  const quotaBlocked = Boolean(quota && quota.remaining <= 0);
+  const aiReady = ai.hasKey && !ai.limitReached && !ai.offline && !quotaBlocked;
   const attempts = [...learning.mockAttempts].sort((a, b) =>
     String(b.completedAt || '').localeCompare(String(a.completedAt || '')),
   );
@@ -940,10 +1071,18 @@ export default function LearnMockExam({
     <div className="learn-panel">
       <div className="view-toolbar">
         <p className="view-toolbar__lead">{lead}</p>
-        <button type="button" className="btn btn--primary" onClick={() => setGenerateOpen(true)}>
-          <Plus size={18} aria-hidden="true" />
-          Probeklausur erstellen
-        </button>
+        <span className="ai-action-stack ai-action-stack--toolbar">
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={() => setGenerateOpen(true)}
+            disabled={IS_PUBLIC_APP && !aiReady}
+          >
+            <Plus size={18} aria-hidden="true" />
+            Probeklausur erstellen
+          </button>
+          <AiCost quota={quota} />
+        </span>
       </div>
 
       {!ai.loading && !aiReady && (learning.materials.length > 0 || learning.notes.length > 0) ? (
@@ -962,6 +1101,14 @@ export default function LearnMockExam({
                 Für Probeklausur und Auswertung fehlt ein KI-Schlüssel.{' '}
                 <button type="button" className="text-link" onClick={() => onNavigate('settings')}>
                   KI in den Einstellungen einrichten
+                </button>
+              </p>
+            ) : quotaBlocked ? (
+              <p>
+                Alle KI-Aktionen für diesen Monat sind aufgebraucht. Gespeicherte Probeklausuren
+                kannst du weiter ohne KI durchgehen.{' '}
+                <button type="button" className="text-link" onClick={() => onNavigate('plans')}>
+                  Dayclear Pro ansehen
                 </button>
               </p>
             ) : (
@@ -991,14 +1138,18 @@ export default function LearnMockExam({
             title="Noch keine Probeklausur"
             text="Die KI erstellt Aufgaben im Stil deiner Arbeit, mit Zeitvorgabe und Punkten. Nach der Abgabe siehst du, welche Themen sitzen und welche nicht."
           >
-            <button
-              type="button"
-              className="btn btn--soft btn--sm"
-              onClick={() => setGenerateOpen(true)}
-            >
-              <Plus size={16} aria-hidden="true" />
-              Erste Probeklausur erstellen
-            </button>
+            <span className="ai-action-stack ai-action-stack--toolbar">
+              <button
+                type="button"
+                className="btn btn--soft btn--sm"
+                onClick={() => setGenerateOpen(true)}
+                disabled={IS_PUBLIC_APP && !aiReady}
+              >
+                <Plus size={16} aria-hidden="true" />
+                Erste Probeklausur erstellen
+              </button>
+              <AiCost quota={quota} />
+            </span>
           </EmptyState>
         </div>
       ) : (
@@ -1068,6 +1219,9 @@ export default function LearnMockExam({
           onReuse={handleReuse}
           onClose={() => setGenerateOpen(false)}
           onOpenTab={onOpenTab}
+          onNavigate={onNavigate}
+          quota={quota}
+          onRunAiAction={onRunAiAction}
         />
       ) : null}
 
@@ -1081,6 +1235,12 @@ export default function LearnMockExam({
           onAiState={onAiState}
           onComplete={recordAttempt}
           onClose={() => setSession(null)}
+          quota={quota}
+          onRunAiAction={onRunAiAction}
+          onNavigatePlans={() => {
+            setSession(null);
+            onNavigate?.('plans');
+          }}
         />
       ) : null}
     </div>

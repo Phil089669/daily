@@ -12,6 +12,7 @@ import {
 } from '../data/settings.js';
 import { STORAGE_KEY, prepareImportedState } from '../data/store.js';
 import { REMINDER_LOG_KEY } from './reminders.js';
+import { quotaSummary } from './aiPlans.js';
 import { IS_PUBLIC_APP, PUBLIC_LEGACY_KEYS, STORAGE_KEYS } from './appVariant.js';
 import {
   PUBLIC_BACKUP_MAX_CHARS,
@@ -349,6 +350,7 @@ export function describeBackup(rawBackup) {
   const learning = store.learning || {};
   const trading = store.trading || {};
   const design = DESIGNS.find((item) => item.id === backup.data.settings.design);
+  const planQuota = IS_PUBLIC_APP ? quotaSummary(store.aiQuota, new Date()) : null;
   const credentialKinds = backup.server.accessIncluded
     ? backupCredentialKinds(backup.server.access)
     : [];
@@ -382,6 +384,13 @@ export function describeBackup(rawBackup) {
       trades: Array.isArray(trading.trades) ? trading.trades.length : 0,
       learnFiles: backup.server.learnFiles.length,
       design: design?.name || backup.data.settings.design,
+      ...(planQuota
+        ? {
+            plan: planQuota.plan.name,
+            aiActionsUsed: planQuota.used,
+            aiActionsLimit: planQuota.limit,
+          }
+        : {}),
     },
   };
 }

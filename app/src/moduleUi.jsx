@@ -73,6 +73,7 @@ export function buildNavItems(modules = []) {
 
 export function moduleTitle(id) {
   if (id === 'settings') return 'Einstellungen';
+  if (id === 'plans') return 'Dayclear Pro';
   if (id === 'weekly') return 'Wochenübersicht';
   if (id === 'calendar') return 'Kalender & Termine';
   return moduleById(id)?.label || 'Dayclear';

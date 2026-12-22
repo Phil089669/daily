@@ -34,4 +34,5 @@ export const VIEW_HINTS = {
   topics: 'Fertige Themenlisten',
   grades: 'Noten und Schnitt',
   settings: 'Profil, Erinnerungen und Daten',
+  plans: 'Pläne und KI-Aktionen',
 };

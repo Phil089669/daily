@@ -18,6 +18,7 @@ import {
   WandSparkles,
 } from 'lucide-react';
 import CardHead from './CardHead.jsx';
+import { AiCost } from './AiPlanUi.jsx';
 import { aiApi } from '../lib/aiApi.js';
 import '../ai.css';
 import { pickText, STATIC_HOSTED } from '../lib/runtime.js';
@@ -111,6 +112,8 @@ export default function AiPanel({
   onImportProject,
   onNavigate,
   showLearning = true,
+  quota = null,
+  onRunAiAction,
 }) {
   const [ai, setAi] = useState(null);
   const [loadState, setLoadState] = useState('loading');
@@ -228,7 +231,8 @@ export default function AiPanel({
   const remaining = Math.max(0, limitUsd - spent);
   const percentUsed = limitUsd > 0 ? Math.min(100, Math.round((spent / limitUsd) * 100)) : 100;
   const activeMonth = monthLabel(usage?.month);
-  const canAsk = hasKey && !limitReached && !busy.generate;
+  const quotaBlocked = Boolean(quota && quota.remaining <= 0);
+  const canAsk = hasKey && !limitReached && !quotaBlocked && !busy.generate;
 
   const selectProvider = (id) => {
     if (id === form.provider) return;
@@ -418,11 +422,13 @@ export default function AiPanel({
     setPreviewError('');
     setApplied(null);
     try {
-      const data = await aiApi.generate({
-        kind: tool,
-        text: trimmed,
-        ...(IS_PUBLIC_APP ? {} : { projects: suggestions.projects, subjects: suggestions.subjects }),
-      });
+      const generate = () =>
+        aiApi.generate({
+          kind: tool,
+          text: trimmed,
+          ...(IS_PUBLIC_APP ? {} : { projects: suggestions.projects, subjects: suggestions.subjects }),
+        });
+      const data = await (onRunAiAction ? onRunAiAction('assistant', generate) : generate());
       setAi(data.state);
       if (data.kind === 'project') {
         setPreview({
@@ -867,6 +873,11 @@ export default function AiPanel({
                     {busy.removeKey ? 'Lösche…' : 'Schlüssel löschen'}
                   </button>
                 ) : null}
+                {quota ? (
+                  <span className="ai-cost ai-cost--free">
+                    Verbindungstest und Modellliste kosten keine Aktion.
+                  </span>
+                ) : null}
               </div>
               {limitReached ? (
                 <p className="source-note">
@@ -1068,6 +1079,22 @@ export default function AiPanel({
                 </span>
               </p>
             ) : null}
+            {hasKey && !limitReached && quotaBlocked ? (
+              <p className="ai-info" role="status">
+                <Info size={15} aria-hidden="true" />
+                <span>
+                  Alle KI-Aktionen für diesen Monat sind aufgebraucht. Eigene Aufgaben und
+                  Projekte gehen weiter von Hand.{' '}
+                  <button
+                    type="button"
+                    className="text-link"
+                    onClick={() => onNavigate && onNavigate('plans')}
+                  >
+                    Dayclear Pro ansehen
+                  </button>
+                </span>
+              </p>
+            ) : null}
 
             <form className="source-form" onSubmit={submitText} noValidate>
               <div className="field">
@@ -1110,6 +1137,7 @@ export default function AiPanel({
                   )}
                   {busy.generate ? 'Die KI denkt nach…' : 'Vorschau erstellen'}
                 </button>
+                <AiCost quota={quota} />
               </div>
             </form>
             <Feedback feedback={feedback.tool} />

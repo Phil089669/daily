@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import EmptyState from '../EmptyState.jsx';
 import Modal from '../Modal.jsx';
+import { AiCost } from '../AiPlanUi.jsx';
 import ReuseOffer from './ReuseOffer.jsx';
 import { SubjectBadge } from './SubjectGlyph.jsx';
 import { formatShortDate, formatWeekdayDate, toDateKey } from '../../lib/dates.js';
@@ -70,7 +71,7 @@ function dateFromIso(value) {
 // Lernzettel mit KI erstellen
 // ---------------------------------------------------------------------------
 
-function NoteGenerateModal({ state, learning, ai, onAiState, onCreated, onReuse, onClose, onOpenTab }) {
+function NoteGenerateModal({ state, learning, ai, onAiState, onCreated, onReuse, onClose, onOpenTab, onNavigate, quota = null, onRunAiAction }) {
   const subjects = learning.subjects;
   const initialSubject =
     subjects.find((subject) => eligibleMaterials(learning, subject.id, '').length > 0) || subjects[0] || null;
@@ -82,6 +83,7 @@ function NoteGenerateModal({ state, learning, ai, onAiState, onCreated, onReuse,
   const [customTitle, setCustomTitle] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const quotaBlocked = Boolean(quota && quota.remaining <= 0);
 
   const exams = getAllExams(state);
   const subject = subjects.find((entry) => entry.id === subjectId) || null;
@@ -147,6 +149,10 @@ function NoteGenerateModal({ state, learning, ai, onAiState, onCreated, onReuse,
   const handleSubmit = async (event) => {
     event.preventDefault();
     if (busy) return;
+    if (quotaBlocked) {
+      setError('Alle KI-Aktionen für diesen Monat sind aufgebraucht. Öffne „Dayclear Pro“ für die Pläne.');
+      return;
+    }
     if (!subjectId) {
       setError('Bitte wähle ein Fach aus.');
       return;
@@ -172,11 +178,13 @@ function NoteGenerateModal({ state, learning, ai, onAiState, onCreated, onReuse,
         kind: 'material',
         text: material.text.trim(),
       }));
-      const data = await learnApi.generateNotes({
-        subjectName,
-        examTitle,
-        sources,
-      });
+      const generate = () =>
+        learnApi.generateNotes({
+          subjectName,
+          examTitle,
+          sources,
+        });
+      const data = await (onRunAiAction ? onRunAiAction('notes', generate) : generate());
       if (data.state) onAiState(data.state);
       const now = nowIso();
       onCreated(
@@ -361,22 +369,46 @@ function NoteGenerateModal({ state, learning, ai, onAiState, onCreated, onReuse,
             </p>
           ) : null}
 
+          {quotaBlocked ? (
+            <div className="learn-hint" role="note">
+              <Info size={17} aria-hidden="true" />
+              <div>
+                <p>
+                  Keine KI-Aktionen mehr übrig. Deine gespeicherten Lernzettel bleiben nutzbar.{' '}
+                  <button
+                    type="button"
+                    className="text-link"
+                    onClick={() => {
+                      onClose();
+                      onNavigate?.('plans');
+                    }}
+                  >
+                    Dayclear Pro ansehen
+                  </button>
+                </p>
+              </div>
+            </div>
+          ) : null}
+
           <div className="modal__actions">
             <button type="button" className="btn btn--ghost" onClick={onClose} disabled={busy}>
               Abbrechen
             </button>
-            <button
-              type="submit"
-              className="btn btn--primary"
-              disabled={busy || !selectedMaterials.length || tooLong}
-            >
-              <Sparkles size={16} aria-hidden="true" />
-              {busy
-                ? 'Lernzettel wird erstellt …'
-                : IS_PUBLIC_APP && existing
-                  ? 'Neu erstellen'
-                  : 'Lernzettel erstellen'}
-            </button>
+            <span className="ai-action-stack">
+              <button
+                type="submit"
+                className="btn btn--primary"
+                disabled={busy || quotaBlocked || !selectedMaterials.length || tooLong}
+              >
+                <Sparkles size={16} aria-hidden="true" />
+                {busy
+                  ? 'Lernzettel wird erstellt …'
+                  : IS_PUBLIC_APP && existing
+                    ? 'Neu erstellen'
+                    : 'Lernzettel erstellen'}
+              </button>
+              <AiCost quota={quota} />
+            </span>
           </div>
         </form>
       )}
@@ -901,6 +933,8 @@ export default function LearnNotes({
   onOpenTab,
   openNoteRequest = '',
   onOpenNoteRequestHandled,
+  quota = null,
+  onRunAiAction,
 }) {
   const [generateOpen, setGenerateOpen] = useState(false);
   const [editor, setEditor] = useState(null);
@@ -921,7 +955,8 @@ export default function LearnNotes({
     String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')),
   );
   const materialsWithText = learning.materials.filter((material) => material.text.trim());
-  const aiReady = ai.hasKey && !ai.limitReached && !ai.offline;
+  const quotaBlocked = Boolean(quota && quota.remaining <= 0);
+  const aiReady = ai.hasKey && !ai.limitReached && !ai.offline && !quotaBlocked;
   const canGenerate = aiReady && materialsWithText.length > 0 && learning.subjects.length > 0;
 
   const examFor = (note) =>
@@ -1060,20 +1095,23 @@ export default function LearnNotes({
       <div className="view-toolbar">
         <p className="view-toolbar__lead">{lead}</p>
         <div className="learn-toolbar-actions">
-          <button
-            type="button"
-            className="btn btn--primary"
-            onClick={() => setGenerateOpen(true)}
-            disabled={!canGenerate}
-            title={
-              aiReady && materialsWithText.length === 0
-                ? 'Lege zuerst Materialien mit Text an.'
-                : undefined
-            }
-          >
-            <Sparkles size={17} aria-hidden="true" />
-            Mit KI erstellen
-          </button>
+          <span className="ai-action-stack ai-action-stack--toolbar">
+            <button
+              type="button"
+              className="btn btn--primary"
+              onClick={() => setGenerateOpen(true)}
+              disabled={!canGenerate}
+              title={
+                aiReady && materialsWithText.length === 0
+                  ? 'Lege zuerst Materialien mit Text an.'
+                  : undefined
+              }
+            >
+              <Sparkles size={17} aria-hidden="true" />
+              Mit KI erstellen
+            </button>
+            <AiCost quota={quota} />
+          </span>
           <button type="button" className="btn btn--soft" onClick={createBlankNote}>
             <Plus size={17} aria-hidden="true" />
             Eigener Zettel
@@ -1098,6 +1136,14 @@ export default function LearnNotes({
                 anlegen.{' '}
                 <button type="button" className="text-link" onClick={() => onNavigate('settings')}>
                   KI in den Einstellungen einrichten
+                </button>
+              </p>
+            ) : quotaBlocked ? (
+              <p>
+                Alle KI-Aktionen für diesen Monat sind aufgebraucht. Eigene Lernzettel und deine
+                gespeicherten Materialien bleiben nutzbar.{' '}
+                <button type="button" className="text-link" onClick={() => onNavigate('plans')}>
+                  Dayclear Pro ansehen
                 </button>
               </p>
             ) : (
@@ -1171,14 +1217,17 @@ export default function LearnNotes({
           >
             <div className="learn-empty-actions">
               {canGenerate ? (
-                <button
-                  type="button"
-                  className="btn btn--soft btn--sm"
-                  onClick={() => setGenerateOpen(true)}
-                >
-                  <Sparkles size={16} aria-hidden="true" />
-                  Lernzettel mit KI erstellen
-                </button>
+                <span className="ai-action-stack ai-action-stack--toolbar">
+                  <button
+                    type="button"
+                    className="btn btn--soft btn--sm"
+                    onClick={() => setGenerateOpen(true)}
+                  >
+                    <Sparkles size={16} aria-hidden="true" />
+                    Lernzettel mit KI erstellen
+                  </button>
+                  <AiCost quota={quota} />
+                </span>
               ) : null}
               <button type="button" className="btn btn--ghost btn--sm" onClick={createBlankNote}>
                 <Plus size={16} aria-hidden="true" />
@@ -1274,6 +1323,9 @@ export default function LearnNotes({
           ai={ai}
           onAiState={onAiState}
           onOpenTab={onOpenTab}
+          onNavigate={onNavigate}
+          quota={quota}
+          onRunAiAction={onRunAiAction}
           onReuse={handleReuse}
           onClose={() => setGenerateOpen(false)}
           onCreated={
