@@ -21,6 +21,7 @@ import {
 import AiPanel from '../components/AiPanel.jsx';
 import BackupSection from '../components/BackupSection.jsx';
 import CardHead from '../components/CardHead.jsx';
+import DeviceSyncSection from '../components/DeviceSyncSection.jsx';
 import InstallCard from '../components/InstallCard.jsx';
 import { DESIGNS, REMINDER_LEADS, normalizeReminders } from '../data/settings.js';
 import {
@@ -95,6 +96,9 @@ export default function SettingsView({
   installed = false,
   onInstall,
   requestConfirm,
+  backupStatus,
+  onBackupStatusChange,
+  onMergeSync,
 }) {
   const [permission, setPermission] = useState(() => notificationPermission());
   const [asking, setAsking] = useState(false);
@@ -170,7 +174,8 @@ export default function SettingsView({
           <p>
             Passe Name, Fächer und Prüfungen an, wähle das Design für Tagesklar, richte deinen
             KI-Zugang ein, stelle Erinnerungen ein und installiere Tagesklar aufs Handy. Alles
-            bleibt lokal auf diesem Gerät gespeichert.
+            bleibt lokal auf diesem Gerät gespeichert; Handy und PC gleichst du per Abgleich-Code
+            ab.
           </p>
         </div>
         <span className="icon-tile tone-violet settings-hero__icon" aria-hidden="true">
@@ -560,7 +565,13 @@ export default function SettingsView({
         installed={installed}
       />
 
-      <BackupSection requestConfirm={requestConfirm} />
+      <BackupSection
+        requestConfirm={requestConfirm}
+        backupStatus={backupStatus}
+        onBackupStatusChange={onBackupStatusChange}
+      />
+
+      <DeviceSyncSection state={state} onMergeSync={onMergeSync} />
 
       <section className="card glass settings-section" aria-labelledby="sample-title">
         <CardHead

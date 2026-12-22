@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, Sparkles, TriangleAlert, WifiOff, X } from 'lucide-react';
+import { ArchiveRestore, CheckCircle2, Sparkles, TriangleAlert, WifiOff, X } from 'lucide-react';
 import BottomNav from './components/BottomNav.jsx';
 import ConfirmDialog from './components/ConfirmDialog.jsx';
 import LiquidBackdrop from './components/LiquidBackdrop.jsx';
@@ -12,7 +12,13 @@ import { isGlassDesign, loadDesign, saveDesign } from './data/settings.js';
 import { loadState, saveState } from './data/store.js';
 import { useReminders } from './hooks/useReminders.js';
 import { useSources } from './hooks/useSources.js';
+import {
+  backupStatusInfo,
+  hasBackupWorthyData,
+  loadBackupStatus,
+} from './lib/backupStatus.js';
 import { DAY_KEYS, todayKey } from './lib/dates.js';
+import { mergeSyncState } from './lib/deviceSync.js';
 import { normalizeRepeat } from './lib/format.js';
 import { learnApi } from './lib/learnApi.js';
 import { initLiquidGlass } from './lib/liquidGlass.js';
@@ -76,6 +82,7 @@ export default function App() {
     }
     return false;
   });
+  const [backupStatus, setBackupStatus] = useState(() => loadBackupStatus());
 
   const today = todayKey();
 
@@ -127,6 +134,19 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    const refreshBackupStatus = () => setBackupStatus(loadBackupStatus());
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') refreshBackupStatus();
+    };
+    window.addEventListener('focus', refreshBackupStatus);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener('focus', refreshBackupStatus);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, []);
+
   /** Applies a partial change and bumps the local revision for a later sync. */
   const mutate = (updater) => {
     setState((previous) => {
@@ -141,6 +161,20 @@ export default function App() {
     });
   };
 
+  /** Merges a scanned or pasted device-sync code into the current state. */
+  const mergeDeviceSync = (bundle) => {
+    const merged = mergeSyncState(state, bundle, { now: new Date() });
+    setState(merged.state);
+    return merged.summary;
+  };
+
+  const backupInfo = backupStatusInfo(backupStatus, new Date());
+  const showBackupReminder =
+    view === 'today' &&
+    backupInfo.due &&
+    !state.meta.sampleData &&
+    hasBackupWorthyData(state);
+
   // Local server: source status, manual actions and the automatic sync at start.
   const sources = useSources(mutate);
 
@@ -148,6 +182,15 @@ export default function App() {
     if (nextView === 'learn') setLearnTab(tab || 'subjects');
     setView(nextView);
     window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  const openBackup = () => {
+    navigate('settings');
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        document.getElementById('backup-title')?.scrollIntoView({ block: 'start' });
+      });
+    });
   };
 
   const finishSetup = (setup) => {
@@ -596,6 +639,26 @@ export default function App() {
               </div>
             ) : null}
 
+            {showBackupReminder ? (
+              <div className="notice-banner notice-banner--backup" role="status">
+                <ArchiveRestore size={18} aria-hidden="true" />
+                <div>
+                  <strong>{backupInfo.label}.</strong>
+                  <p>
+                    {backupInfo.reminder} Eine Sicherungsdatei reicht – ohne Server und ohne
+                    Konto.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn--soft btn--sm notice-banner__action"
+                  onClick={openBackup}
+                >
+                  Zur Sicherung
+                </button>
+              </div>
+            ) : null}
+
             {!storageOk ? (
               <div className="alert-banner" role="alert">
                 <TriangleAlert size={17} aria-hidden="true" />
@@ -719,6 +782,9 @@ export default function App() {
                 installed={installed}
                 onInstall={installApp}
                 requestConfirm={setConfirm}
+                backupStatus={backupStatus}
+                onBackupStatusChange={setBackupStatus}
+                onMergeSync={mergeDeviceSync}
               />
             ) : null}
           </main>

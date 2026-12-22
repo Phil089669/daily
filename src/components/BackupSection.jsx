@@ -6,6 +6,7 @@ import {
   FileUp,
   KeyRound,
   ShieldAlert,
+  ShieldCheck,
   TriangleAlert,
 } from 'lucide-react';
 import CardHead from './CardHead.jsx';
@@ -17,6 +18,11 @@ import {
   validateBackup,
 } from '../lib/backup.js';
 import { backupApi } from '../lib/backupApi.js';
+import {
+  backupStatusInfo,
+  markBackupDone,
+  markRestoreDone,
+} from '../lib/backupStatus.js';
 import { pickText } from '../lib/runtime.js';
 
 function formatFileSize(bytes) {
@@ -94,7 +100,8 @@ function BackupContents({ info }) {
  * data, uploaded learning files and — only when explicitly selected — access
  * data (calendar link, WebUntis login, AI key, Kraken read-only keys).
  */
-export default function BackupSection({ requestConfirm }) {
+export default function BackupSection({ requestConfirm, backupStatus, onBackupStatusChange }) {
+  const status = backupStatusInfo(backupStatus, new Date());
   const [includeAccess, setIncludeAccess] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [exportMessage, setExportMessage] = useState('');
@@ -156,6 +163,8 @@ export default function BackupSection({ requestConfirm }) {
       const name = backupFileName({ includeCredentials: includeAccess, now });
       const info = describeBackup(backup);
       downloadTextFile(name, text);
+      const nextStatus = markBackupDone(now, window.localStorage);
+      onBackupStatusChange?.(nextStatus);
       setExportMessage(
         `Sicherung „${name}“ heruntergeladen (${formatFileSize(new Blob([text]).size)}). ${credentialsLine(info)}.`,
       );
@@ -198,6 +207,11 @@ export default function BackupSection({ requestConfirm }) {
         });
       }
       applyBackupLocal(backup);
+      const nextStatus = markRestoreDone(
+        { exportedAt: backup.exportedAt, now: new Date() },
+        window.localStorage,
+      );
+      onBackupStatusChange?.(nextStatus);
       try {
         sessionStorage.setItem('tagesklar.backup.restored', '1');
       } catch {
@@ -249,10 +263,28 @@ export default function BackupSection({ requestConfirm }) {
         subtitle="Alle lokalen Daten in einer Datei sichern und wieder einlesen."
       />
 
+      <div className={`backup-status${status.due ? ' is-due' : ''}`} role="status">
+        <span className="backup-status__icon" aria-hidden="true">
+          {status.due ? <ShieldAlert size={18} /> : <ShieldCheck size={18} />}
+        </span>
+        <div className="backup-status__text">
+          <strong>{status.label}</strong>
+          <p>
+            {status.due
+              ? status.reminder
+              : 'Deine Daten sind in einer Datei gesichert. Neue Änderungen seitdem sind noch nicht in der Datei.'}
+          </p>
+        </div>
+        <span className={`pill${status.due ? ' backup-status__pill' : ' pill--muted'}`}>
+          {status.due ? 'Sicherung fällig' : 'Gesichert'}
+        </span>
+      </div>
+
       <p className="settings-backup-text">
         Eine Sicherung enthält Aufgaben, Termine, Projekte, Lernen (Fächer, Arbeiten, Materialien,
         Lernzettel, Karteikarten, Quiz, Lernpläne), Trading, Erinnerungen sowie Design und
-        Einstellungen. Hochgeladene Fotos und PDFs fürs Lernen liegen ebenfalls darin.
+        Einstellungen. Hochgeladene Fotos und PDFs fürs Lernen liegen ebenfalls darin. Alles läuft
+        ohne Server und ohne Konto.
       </p>
 
       <label className={`backup-toggle${includeAccess ? ' is-on' : ''}`}>

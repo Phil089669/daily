@@ -21,7 +21,7 @@ npm run dev        # Entwicklung: http://127.0.0.1:5173/ (dazu in einem zweiten 
 
 ## Am Handy und online nutzen
 
-Tagesklar ist eine PWA (Manifest, Symbole, Startbildschirm und Service Worker für Offline-Betrieb). Die gehostete Adresse <https://phil089669.github.io/daily/> zeigt Tagesklar und lässt sich auf Handy und PC installieren. Deine Eingaben werden nur im Browser dieses Geräts gespeichert; es gibt keine Konten und keinen Abgleich zwischen Geräten.
+Tagesklar ist eine PWA (Manifest, Symbole, Startbildschirm und Service Worker für Offline-Betrieb). Die gehostete Adresse <https://phil089669.github.io/daily/> zeigt Tagesklar und lässt sich auf Handy und PC installieren. Deine Eingaben werden nur im Browser dieses Geräts gespeichert; es gibt keine Konten. Handy und PC gleichst du ohne Server über einen Abgleich-Code ab, für ein vollständiges Abbild nutzt du die Sicherungsdatei.
 
 **1. Adresse öffnen:** Auf dem Handy <https://phil089669.github.io/daily/> in Safari (iPhone) oder Chrome (Android) öffnen. Am PC reicht ein normaler Browser.
 
@@ -47,7 +47,7 @@ Die gleichen Schritte zeigt auch die Karte **„Tagesklar als App auf dem Handy�
 - Lernen mit Fächern, Arbeiten, Materialien (Text und Fotos), Lernzetteln, Karteikarten, Prüfungstrainer, Quizzen, Probeklausur, Lernplan, Lerntimer und Fortschritt
 - KI direkt im Browser mit eigenem Schlüssel: Aufgaben und Projekte aus Text, Texterkennung aus Fotos, Lernzettel, Karteikarten, Quiz (auch Bewertung freier Antworten), Probeklausur und Prüfungstrainer
 - Trading mit Handeinträgen, Übersicht, PnL-Kalender, Statistik und Journal
-- Design-Wechsel, Erinnerungen (solange die App offen ist) und Sicherung der Browser-Daten als JSON-Datei
+- Design-Wechsel, Erinnerungen (solange die App offen ist), Sicherung der Browser-Daten als JSON-Datei mit Sicherungsstatus und Erinnerung sowie Geräte-Abgleich per Code oder QR (ohne Fotos und PDFs)
 
 **Braucht den lokalen Server am PC (`start.cmd`):**
 
@@ -56,7 +56,7 @@ Die gleichen Schritte zeigt auch die Karte **„Tagesklar als App auf dem Handy�
 - Kraken-Abgleich (Spot und Futures)
 - Sicherung und Wiederherstellung von Zugängen, Schlüsseln und am PC hochgeladenen Lernmaterialien
 
-Die Online-Version ist statisch auf GitHub Pages gehostet. Dort gibt es keinen Tagesklar-Server; KI-Aufrufe rufen den gewählten Anbieter direkt aus dem Browser auf. Für die übrigen Serverfunktionen zeigt die App einen klaren Hinweis, statt still zu scheitern. Online angelegte Fotos liegen im Browser (IndexedDB) und sind nicht Teil der JSON-Sicherung. Jedes Gerät hat eigene Daten; für den Umzug hilft die Sicherung in **Einstellungen → Sicherung** (online Browser-Daten, am PC mit Zugängen).
+Die Online-Version ist statisch auf GitHub Pages gehostet. Dort gibt es keinen Tagesklar-Server; KI-Aufrufe rufen den gewählten Anbieter direkt aus dem Browser auf. Für die übrigen Serverfunktionen zeigt die App einen klaren Hinweis, statt still zu scheitern. Online angelegte Fotos liegen im Browser (IndexedDB) und sind nicht Teil der JSON-Sicherung. Jedes Gerät speichert zunächst eigene Daten; in **Einstellungen** bringst du Handy und PC per **Geräte-Abgleich** (Code oder QR) zusammen oder überträgst mit **Sicherung** ein vollständiges Abbild (online Browser-Daten, am PC mit Zugängen).
 
 ### Online veröffentlichen (GitHub Pages)
 
@@ -75,7 +75,7 @@ Die bisherige Daily-Adresse gehört zum öffentlichen Repo `Phil089669/daily`. G
 - **Lernen** – Fächer, Arbeiten (eigene und aus WebUntis), Materialien (Foto, PDF, Text), Lernzettel und Karteikarten mit Übungsmodus sowie die gezielte Prüfungsvorbereitung: Prüfungstrainer je Fach, Quiz mit KI-Bewertung freier Antworten, Probeklausur, Lernplan mit Aufgaben im Tagesplan, Lernmethoden, ruhiger Lerntimer und ehrlicher Fortschritt. Oben stehen die nächsten Arbeiten mit Countdown und was gerade ansteht.
 - **Trading** – eigenes Dashboard für Futures und Meme Coins: Übersicht mit Konto-Kennzahlen, offenen und geschlossenen Trades, PnL je Trade und je Tag; PnL-Kalender mit grünen und roten Tagen, Tagesdetails sowie Wochen- und Monatssumme; Statistik; Journal mit Notiz und Grund je Trade; manuelles Eintragen und optionaler Read-only-Abgleich mit Kraken (Spot und Futures).
 - **Quellen** – echte Verbindungen: Kalender per ICS-Link und WebUntis. Jede Quelle hat eine Karte mit Status (Verbunden / Nicht verbunden / Fehler), letztem Abgleich, Zugangsdaten-Feldern, **Verbindung testen**, **Jetzt aktualisieren** und **Trennen**. Ohne Verbindung bleiben Beispieltermine aktiv und ein Hinweis erklärt, was fehlt.
-- **Einstellungen** – Design-Auswahl mit Vorschaukarten, der Abschnitt **KI** (Anbieter, Schlüssel, Kostenbremse, Aufgaben/Projekte aus Text), Erinnerungen (an/aus, Zeiten je Art, ruhige Zeiten, Browser-Benachrichtigung), Installationskarte fürs Handy, Beispieldaten löschen und der Abschnitt **Konten** mit Link zu den Quellen.
+- **Einstellungen** – Design-Auswahl mit Vorschaukarten, der Abschnitt **KI** (Anbieter, Schlüssel, Kostenbremse, Aufgaben/Projekte aus Text), Erinnerungen (an/aus, Zeiten je Art, ruhige Zeiten, Browser-Benachrichtigung), Installationskarte fürs Handy, **Sicherung** mit Status und Erinnerung, **Geräte-Abgleich** per Code oder QR, Beispieldaten löschen und der Abschnitt **Konten** mit Link zu den Quellen.
 
 Der Datumswechsel oben funktioniert über die Pfeile, den Datumsknopf (Gestern/Heute/Morgen + freies Datum) und am PC über die drei Schnellknöpfe. Beim ersten Start führt eine kurze Einrichtung in fünf freiwilligen Schritten durch Name, Fächer (Vorschlag für Klasse 10), Abschlussprüfungen, Erinnerungen und den Hinweis zu den Unterlagen. Daraus entsteht auf der Startseite der Prüfungs-Countdown; die Einrichtung lässt sich überspringen und alles später in **Einstellungen** ändern. Beispielinhalte aus älteren Ständen lassen sich dort nach einer Rückfrage komplett löschen. Die Design-Auswahl gilt sofort und wird in `localStorage` unter `tagesklar.settings.v1` gespeichert.
 
@@ -161,7 +161,7 @@ Der Bereich **Trading** bündelt Phils Futures- und Meme-Coin-Trades. Alle Trade
 
 ## Sicherung & Wiederherstellung
 
-In **Einstellungen → Sicherung** erstellt Tagesklar mit **Sicherung herunterladen** eine einzelne JSON-Datei mit allen lokalen Daten:
+In **Einstellungen → Sicherung** erstellt Tagesklar mit **Sicherung herunterladen** eine einzelne JSON-Datei mit allen lokalen Daten – ohne Server und ohne Konto. Die Karte zeigt immer **„Letzte Sicherung: vor X Tagen“** (bzw. „heute“); nach 7 Tagen ohne Sicherung oder wenn noch nie gesichert wurde, erscheint eine Erinnerung und bei echten Daten zusätzlich ein Banner auf **Heute** mit **Zur Sicherung**.
 
 - Aufgaben, Termine, Projekte, Stundenplan, Prioritäten, Fehlzeiten
 - Lernen (Fächer, Arbeiten, Materialien, Lernzettel, Karteikarten, Prüfungstrainer, Quiz, Lernpläne, Fortschritt) und die hochgeladenen Lernmaterialien (Fotos/PDFs)
@@ -172,7 +172,18 @@ Online (ohne lokalen Server) enthält die Sicherung nur die Daten aus dem Browse
 
 Mit dem Häkchen **„Zugänge und Schlüssel einschließen“** enthält die Datei zusätzlich die ICS-Kalenderadresse, den WebUntis-Zugang, den KI-Schlüssel mit Kostenstand und die Kraken-Read-only-Schlüssel. Die Datei ist dann **nicht verschlüsselt** – Phil sollte sie sicher aufbewahren und nicht weitergeben. Ohne Häkchen bleiben alle Zugänge auf dem PC unverändert.
 
-**Sicherung wiederherstellen:** Datei auswählen, Inhalt prüfen und bestätigen. Alle aktuellen Daten werden ersetzt; Zugänge und Lernmaterialien nur, wenn sie in der Sicherung enthalten sind. Danach lädt Tagesklar neu. Ohne Zugänge in der Datei bleiben Kalender-, WebUntis-, KI- und Kraken-Zugänge auf diesem PC erhalten.
+**Sicherung wiederherstellen:** Datei auswählen, Inhalt prüfen und bestätigen. Alle aktuellen Daten werden ersetzt; Zugänge und Lernmaterialien nur, wenn sie in der Sicherung enthalten sind. Danach lädt Tagesklar neu. Ohne Zugänge in der Datei bleiben Kalender-, WebUntis-, KI- und Kraken-Zugänge erhalten.
+
+## Handy und PC abgleichen (ohne Server)
+
+In **Einstellungen → Geräte-Abgleich** erzeugt ein Gerät einen Abgleich-Code als kopierbaren Text und – wenn er kurz genug ist – zusätzlich als QR-Bild. Der QR-Encoder ist selbst geschrieben (`src/lib/qr.js`, SVG, keine extra Bibliothek); das QR-Bild lässt sich auch als SVG speichern. Ist der Code länger als 2.000 Zeichen, zeigt die App stattdessen einen Hinweis und bietet **Nur Wichtiges mit QR erzeugen** an. Der Code ist nicht verschlüsselt; teile ihn nur mit deinen eigenen Geräten.
+
+**Umfang:**
+
+- **Alles:** Aufgaben, Fächer, Prüfungen, `examSubjects`, Karten, Lernfortschritt (Trainerdaten, Quizze, Fehlantworten, Probeklausuren, Lernpläne, Lern-Sitzungen, Kartenverlauf), Lernzettel und Textmaterialien. Fotos und PDFs bleiben außen vor; Termine, Projekte, Trading, Einstellungen und Zugänge ebenfalls. Für ein vollständiges Abbild inklusive Fotos und Einstellungen dient die Sicherungsdatei.
+- **Nur Wichtiges:** Aufgaben, Fächer, Prüfungen, `examSubjects`, Karten sowie Trainingsdaten (Themen, Aufgaben, Wiederholungen) – ohne Lernzettel, Textmaterialien, Quizverlauf, Probeklausuren, Lernpläne, Sitzungen und Kartenverlauf. Reicht das für die Grenze von 120.000 Zeichen noch nicht, kürzt die App ältere Trainingsaufgaben; passt es weiterhin nicht, erscheint eine klare Fehlermeldung.
+
+**Code einfügen:** Auf dem anderen Gerät in **Geräte-Abgleich** einfügen und **Code prüfen**. Vor dem Übernehmen zeigt die Vorschau die Anzahl Aufgaben, Fächer, Karten und Prüfungen, weitere Lern- und Trainingsinhalte sowie die Beziehung zum eigenen Stand („neuer“, „älter“, „gleich alt“) mit beiden Zeitstempeln. **Zusammenführen** führt beide Stände zusammen, statt zu überschreiben: Gleiche IDs werden anhand des neueren Zeitstempels aufgelöst, lokale einzigartige Daten bleiben erhalten, Trainings-Themen und -Wiederholungen werden nach Fach und Thema zusammengeführt. Ein zweiter Import desselben Codes legt nichts doppelt an („Nichts Neues“).
 
 ## Design
 
@@ -196,7 +207,7 @@ Die App-Daten liegen lokal in `localStorage` unter `tagesklar.store.v1`:
 - `trading` mit `trades` (Markt, Symbol, Richtung, Einstieg, Ausstieg, Größe, Datum, Strategie, Notiz, Grund, Quelle, `externalId` für Importe) und `krakenAccount` (zuletzt bekannter Futures-Portfoliowert, unrealisierter PnL, Spot-Guthaben)
 - `sources` als Platzhalter für spätere Verbindungen
 
-Einstellungen und Erinnerungen liegen getrennt davon unter `tagesklar.settings.v1` (`design` und `reminders: { enabled, eventsEnabled, eventLeadMinutes, tasksEnabled, taskTime, learnEnabled, learnTime, quietEnabled, quietStart, quietEnd }`) sowie `tagesklar.reminders.v1` (bereits gemeldete Hinweise, maximal 200). Alte gespeicherte Einstellungen mit nur `enabled`/`leadMinutes` werden beim Laden automatisch übernommen.
+Einstellungen und Erinnerungen liegen getrennt davon unter `tagesklar.settings.v1` (`design` und `reminders: { enabled, eventsEnabled, eventLeadMinutes, tasksEnabled, taskTime, learnEnabled, learnTime, quietEnabled, quietStart, quietEnd }`) sowie `tagesklar.reminders.v1` (bereits gemeldete Hinweise, maximal 200). Der Sicherungsstatus liegt separat unter `tagesklar.backup-status.v1` (`lastBackupAt`, `lastRestoreAt`). Alte gespeicherte Einstellungen mit nur `enabled`/`leadMinutes` werden beim Laden automatisch übernommen.
 
 Am PC liegen die Quellen-Zugangsdaten in `server/.data/sources.json` (siehe oben), der KI-Schlüssel und die geschätzten Kosten in `server/.data/ai.json`, hochgeladene Lernmaterialien in `server/.data/learn/files/` und der optionale Kraken-Read-only-Schlüssel in `server/.data/kraken.json`. Online liegt der KI-Schlüssel mit Anbieter, Modell, Adresse, Limit und Kostenschätzung nur in diesem Browser unter `tagesklar.ai.browser.v1`; online angelegte Fotos liegen in IndexedDB (`tagesklar-learn-files`). Es gibt keinen Cloud-Dienst, kein Konto und keine Weitergabe an Dritte; IServ und weitere Plattformen sind noch nicht angebunden. Für KI-Anfragen gehen der eingegebene Text oder das Foto an den selbst gewählten KI-Anbieter.
 
@@ -212,7 +223,7 @@ Am PC liegen die Quellen-Zugangsdaten in `server/.data/sources.json` (siehe oben
 | `npm run server` | Lokaler Server: App + Quellen auf `127.0.0.1:4173` (Port mit `--port=` änderbar, `--api-only` nur API) |
 | `npm run preview` | Build auf `127.0.0.1:4173` anzeigen (ohne Quellen-Server) |
 | `npm run app` | Build und lokaler Server nacheinander |
-| `npm test` | Tests für ICS-Parser, Zusammenführen, lokalen Server, KI-Bereich (Server und Browser), Lernen, Prüfungstrainer, Trading/Kraken, Erinnerungen, Heute-Logik sowie Sicherung und Wiederherstellung (mit Testdaten und Attrappe) |
+| `npm test` | Tests für ICS-Parser, Zusammenführen, lokalen Server, KI-Bereich (Server und Browser), Lernen, Prüfungstrainer, Trading/Kraken, Erinnerungen, Heute-Logik, Sicherung und Wiederherstellung sowie Geräte-Abgleich (Code, QR, Grenzen, Zusammenführen) mit Testdaten und Attrappe |
 | `node scripts/make-icons.mjs` | PWA-Icons aus den SVGs neu erzeugen |
 
 ## Kraken-CLI & MCP (optional, für Entwickler)
@@ -222,6 +233,6 @@ Die Kraken-CLI ist in WSL (Ubuntu) installiert und als MCP-Server in Claude Code
 ## Nächste sinnvolle Schritte
 
 1. Weitere Quellen wie IServ anbinden.
-2. Anmeldung/Konten, Abgleich zwischen Handy und PC und gemeinsame Backups (die Online-Version speichert nur im jeweiligen Browser).
-3. Hintergrund-Push über einen Server, damit Erinnerungen auch bei ganz geschlossener App ankommen.
-4. Serverfunktionen (Quellen, PDF-Upload, Kraken, Server-Sicherung) auch online bereitstellen, falls gewünscht – dafür wäre ein Server-Hosting mit Functions nötig.
+2. Hintergrund-Push über einen Server, damit Erinnerungen auch bei ganz geschlossener App ankommen.
+3. Serverfunktionen (Quellen, PDF-Upload, Kraken, Server-Sicherung) auch online bereitstellen, falls gewünscht – dafür wäre ein Server-Hosting mit Functions nötig.
+4. Optional: verschlüsselter Abgleich-Code oder automatische Synchronisation über einen Server; der Abgleich ohne Server ist bereits in **Einstellungen → Geräte-Abgleich** enthalten.
