@@ -935,6 +935,8 @@ export default function PublicSettingsView({
               Deine Daten sind bei uns sicher. Fotos und PDFs bleiben in deinem Browser und werden
               nur für die Auswertung verwendet. Materialien bleiben in diesem Browser, damit du sie
               später wieder ansehen kannst. In die Sicherungsdatei kommen Fotos und PDFs nicht hinein.
+              Prüfungsinhalte aus dem Prüfungsmodus (Aufgaben und Antworten) stehen nicht in der
+              Sicherungsdatei; darin stehen nur die Ergebnisse.
             </p>
           </div>
         </div>
@@ -946,7 +948,8 @@ export default function PublicSettingsView({
               Deine Einträge bleiben in diesem Browser auf diesem Gerät. Es gibt kein Konto und
               keine Anmeldung. Für ein anderes Gerät lädst du in den Einstellungen eine
               Sicherungsdatei herunter und liest sie dort wieder ein. Fotos und PDFs werden nicht
-              in der Sicherung gespeichert.
+              in der Sicherung gespeichert. Prüfungsinhalte aus dem Prüfungsmodus werden auch
+              nicht gesichert; in der Sicherung stehen nur die Ergebnisse.
             </p>
           </div>
         </div>

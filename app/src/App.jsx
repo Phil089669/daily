@@ -53,6 +53,7 @@ import TodayView from '../../src/views/TodayView.jsx';
 import PhotoTimetableButton from './PhotoTimetable.jsx';
 import PhotoExamButton from './PhotoExam.jsx';
 import PublicMaterialAddModal from './PublicMaterialAddModal.jsx';
+import ExamModeEntry from './ExamModeEntry.jsx';
 import { applyTimetableRows } from '../../src/lib/photoImport.js';
 import { legalHref } from './legal.js';
 import { paymentPreviewAvailable } from './payment.js';
@@ -72,6 +73,7 @@ const ClosureView = lazy(() => import('./ClosureView.jsx'));
 const NotesView = lazy(() => import('./NotesView.jsx'));
 const GradesView = lazy(() => import('./GradesView.jsx'));
 const TopicsView = lazy(() => import('./TopicsView.jsx'));
+const ExamMode = lazy(() => import('./ExamMode.jsx'));
 
 const nowIso = () => new Date().toISOString();
 
@@ -108,6 +110,7 @@ export default function App() {
     () => state.meta.onboardingDone === true && state.meta.tourDone === false,
   );
   const [learnTab, setLearnTab] = useState('subjects');
+  const [examOpen, setExamOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState(() => todayKey());
   const [confirm, setConfirm] = useState(null);
   const [installPrompt, setInstallPrompt] = useState(null);
@@ -344,6 +347,38 @@ export default function App() {
     }
   };
 
+  /** Reserves one AI action before the exam clock starts, so grading cannot run out mid-exam. */
+  const reserveAiAction = async (kind) => {
+    if (!IS_PUBLIC_APP) return null;
+    const queue = quotaQueueRef.current;
+    let decision;
+    try {
+      decision = await queue.reserve(kind, new Date());
+    } catch (error) {
+      if (error?.code === 'quota_exhausted' && error.decision) {
+        throw new SourceApiError(
+          `Für diesen Monat sind keine KI-Aktionen mehr übrig. Neue Aktionen gibt es ab ${error.decision.summary.resetLabel} oder mit einem größeren Plan unter „Dayclear Pro“.`,
+          'quota_exhausted',
+          { quota: error.decision.summary },
+        );
+      }
+      throw error;
+    }
+    mutate({ aiQuota: decision.quota });
+    return { month: decision.quota.month, kind };
+  };
+
+  const releaseAiAction = async (reserved) => {
+    if (!IS_PUBLIC_APP || !reserved) return;
+    const refunded = await quotaQueueRef.current.release(reserved, new Date());
+    mutate({ aiQuota: refunded });
+  };
+
+  const runReservedAiAction = async (reserved, task) => {
+    void reserved;
+    return task();
+  };
+
   const backupInfo = backupStatusInfo(backupStatus, new Date());
   const showBackupReminder =
     view === 'today' &&
@@ -356,6 +391,7 @@ export default function App() {
     const nextView = target.view;
     const nextTab = target.tab;
     if (nextView !== 'settings' && nextView !== 'plans' && !viewOrder.includes(nextView)) return;
+    setExamOpen(false);
     if (nextView === 'learn' || nextView === 'trainer' || nextView === 'cards' || nextView === 'quiz') {
       setLearnTab(nextTab || (nextView === 'learn' ? 'subjects' : nextView));
     }
@@ -1109,40 +1145,65 @@ export default function App() {
             ) : null}
 
             {view === 'learn' || view === 'trainer' || view === 'cards' || view === 'quiz' ? (
-              <LearnView
-                key={view}
-                state={state}
-                today={today}
-                mutate={mutate}
-                requestConfirm={setConfirm}
-                onNavigate={navigate}
-                tab={learnTab}
-                onTabChange={setLearnTab}
-                online={online}
-                moduleScope={view}
-                showWeeklyLink={weeklyEnabled}
-                quota={IS_PUBLIC_APP ? quota : null}
-                onRunAiAction={runAiAction}
-                canOpenTrainer={trainerEnabled}
-                renderPhotoExam={
-                  IS_PUBLIC_APP
-                    ? (options) => (
-                        <PhotoExamButton
-                          {...options}
-                          quota={quota}
-                          onRunAiAction={runAiAction}
-                          onOpenPlans={() => navigate('plans')}
-                          onOpenSettings={() => navigate('settings')}
-                        />
-                      )
-                    : undefined
-                }
-                renderPublicMaterialModal={
-                  IS_PUBLIC_APP
-                    ? (options) => <PublicMaterialAddModal {...options} />
-                    : undefined
-                }
-              />
+              IS_PUBLIC_APP && examOpen ? (
+                <ExamMode
+                  state={state}
+                  mutate={mutate}
+                  requestConfirm={setConfirm}
+                  quota={quota}
+                  onRunAiAction={runAiAction}
+                  onReserveAiAction={reserveAiAction}
+                  onReleaseAiAction={releaseAiAction}
+                  onRunReservedAiAction={runReservedAiAction}
+                  onNavigate={navigate}
+                  onClose={() => setExamOpen(false)}
+                />
+              ) : (
+                <>
+                  {IS_PUBLIC_APP ? (
+                    <ExamModeEntry
+                      onOpen={() => {
+                        setExamOpen(true);
+                        window.scrollTo({ top: 0, behavior: 'auto' });
+                      }}
+                    />
+                  ) : null}
+                  <LearnView
+                    key={view}
+                    state={state}
+                    today={today}
+                    mutate={mutate}
+                    requestConfirm={setConfirm}
+                    onNavigate={navigate}
+                    tab={learnTab}
+                    onTabChange={setLearnTab}
+                    online={online}
+                    moduleScope={view}
+                    showWeeklyLink={weeklyEnabled}
+                    quota={IS_PUBLIC_APP ? quota : null}
+                    onRunAiAction={runAiAction}
+                    canOpenTrainer={trainerEnabled}
+                    renderPhotoExam={
+                      IS_PUBLIC_APP
+                        ? (options) => (
+                            <PhotoExamButton
+                              {...options}
+                              quota={quota}
+                              onRunAiAction={runAiAction}
+                              onOpenPlans={() => navigate('plans')}
+                              onOpenSettings={() => navigate('settings')}
+                            />
+                          )
+                        : undefined
+                    }
+                    renderPublicMaterialModal={
+                      IS_PUBLIC_APP
+                        ? (options) => <PublicMaterialAddModal {...options} />
+                        : undefined
+                    }
+                  />
+                </>
+              )
             ) : null}
 
             {view === 'calendar' ? (
