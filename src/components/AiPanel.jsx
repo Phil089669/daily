@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import CardHead from './CardHead.jsx';
 import { aiApi } from '../lib/aiApi.js';
+import '../ai.css';
 import { pickText, STATIC_HOSTED } from '../lib/runtime.js';
 import { SourceApiError } from '../lib/sourcesApi.js';
 import { PRIORITY_LABELS, PRIORITY_OPTIONS } from '../lib/format.js';

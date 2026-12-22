@@ -8,7 +8,10 @@ const STORE_NAME = 'files';
 const MAX_FILES = 80;
 
 let dbPromise = null;
+let initPromise = null;
+let loaded = false;
 const cache = new Map();
+const readyListeners = new Set();
 
 function openDb() {
   if (typeof indexedDB === 'undefined') return Promise.resolve(null);
@@ -48,8 +51,18 @@ function requestResult(request) {
   });
 }
 
-/** Loads stored photos into memory before the app renders. Never throws. */
-export async function initBrowserFiles() {
+export function browserFilesReady() {
+  return loaded;
+}
+
+/** Lets a view refresh once stored photos are loaded in the background. */
+export function subscribeBrowserFiles(listener) {
+  if (typeof listener !== 'function') return () => {};
+  readyListeners.add(listener);
+  return () => readyListeners.delete(listener);
+}
+
+async function loadBrowserFiles() {
   const db = await openDb();
   if (!db) return;
   try {
@@ -65,6 +78,23 @@ export async function initBrowserFiles() {
   } catch {
     // The app still works without preview images if the browser blocks IndexedDB.
   }
+}
+
+/** Loads stored photos into memory in the background. Never throws. */
+export function initBrowserFiles() {
+  if (!initPromise) {
+    initPromise = loadBrowserFiles().then(() => {
+      loaded = true;
+      for (const listener of [...readyListeners]) {
+        try {
+          listener();
+        } catch {
+          // A view listener must never break startup.
+        }
+      }
+    });
+  }
+  return initPromise;
 }
 
 function newFileId(mime) {
@@ -156,6 +186,9 @@ export async function deleteBrowserFile(fileId) {
 /** Test helper: clears the in-memory cache and closes the cached connection. */
 export async function resetBrowserFilesForTests() {
   cache.clear();
+  initPromise = null;
+  loaded = false;
+  readyListeners.clear();
   if (dbPromise) {
     try {
       const db = await dbPromise;

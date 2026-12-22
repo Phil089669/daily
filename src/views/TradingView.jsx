@@ -37,6 +37,7 @@ import {
   tradePnl,
 } from '../lib/trading.js';
 import { TradingApiError, tradingApi } from '../lib/tradingApi.js';
+import '../trading.css';
 
 const TABS = [
   { id: 'overview', label: 'Übersicht', icon: ChartCandlestick },

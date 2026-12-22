@@ -1913,19 +1913,6 @@ html[data-family='glass'] .learn-choice.is-active {
 }
 
 @media (max-width: 860px) {
-  /* Seven tabs in the floating bottom bar (extra tab "Lernen"). */
-  .bottom-nav {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 1px;
-    padding: 6px 4px;
-  }
-
-  .bottom-nav__item {
-    padding-right: 1px;
-    padding-left: 1px;
-    font-size: 9px;
-  }
-
   .learn-tab {
     flex: 0 0 auto;
   }
@@ -2034,16 +2021,6 @@ html[data-family='glass'] .learn-choice.is-active {
 
   .learn-practice-done__stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 380px) {
-  .bottom-nav__item {
-    font-size: 8.3px;
-  }
-
-  html:is([data-design='liquid'], [data-family='glass']) .bottom-nav__item {
-    font-size: 8.3px;
   }
 }
 

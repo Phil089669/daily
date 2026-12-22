@@ -16,6 +16,17 @@ export default defineConfig(({ mode }) => {
     define: {
       __TAGESKLAR_STATIC__: JSON.stringify(hosted),
     },
+    // Preact's React-compatible layer keeps the phone start small and fast.
+    resolve: {
+      alias: [
+        { find: /^react-dom\/client$/, replacement: 'preact/compat/client' },
+        { find: /^react-dom\/test-utils$/, replacement: 'preact/test-utils' },
+        { find: /^react-dom$/, replacement: 'preact/compat' },
+        { find: /^react$/, replacement: 'preact/compat' },
+        { find: /^react\/jsx-runtime$/, replacement: 'preact/jsx-runtime' },
+        { find: /^react\/jsx-dev-runtime$/, replacement: 'preact/jsx-dev-runtime' },
+      ],
+    },
     plugins: [
       react(),
       VitePWA({
@@ -64,6 +75,17 @@ export default defineConfig(({ mode }) => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,svg,png,ico,webp,woff2}'],
+          // Big icons and theme backgrounds stay online-only; the app shell, fonts and
+          // small install icons are precached so background loading stays light.
+          globIgnores: [
+            'icons/tagesklar-icon-1024.png',
+            'icons/tagesklar-icon-512.png',
+            'icons/tagesklar-icon-maskable-512.png',
+            'icons/tagesklar-icon-hell-1024.png',
+            'icons/tagesklar-icon-hell-512.png',
+            'icons/tagesklar-icon-hell-192.png',
+            'assets/liquid-painting-*.webp',
+          ],
           navigateFallback: 'index.html',
           navigateFallbackDenylist: [/^\/api\//],
           cleanupOutdatedCaches: true,

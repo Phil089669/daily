@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ArchiveRestore, CheckCircle2, Sparkles, TriangleAlert, WifiOff, X } from 'lucide-react';
 import BottomNav from './components/BottomNav.jsx';
 import ConfirmDialog from './components/ConfirmDialog.jsx';
 import LiquidBackdrop from './components/LiquidBackdrop.jsx';
 import Rail from './components/Rail.jsx';
 import ReminderToast from './components/ReminderToast.jsx';
-import SetupWizard from './components/SetupWizard.jsx';
 import Topbar from './components/Topbar.jsx';
+import ViewLoading from './components/ViewLoading.jsx';
+import useMobileViewport from './hooks/useMobileViewport.js';
 import { clearAllContent } from './data/sampleData.js';
 import { isGlassDesign, loadDesign, saveDesign } from './data/settings.js';
 import { loadState, saveState } from './data/store.js';
@@ -18,22 +19,25 @@ import {
   loadBackupStatus,
 } from './lib/backupStatus.js';
 import { DAY_KEYS, todayKey } from './lib/dates.js';
-import { mergeSyncState } from './lib/deviceSync.js';
 import { normalizeRepeat } from './lib/format.js';
-import { learnApi } from './lib/learnApi.js';
-import { initLiquidGlass } from './lib/liquidGlass.js';
 import { pickText } from './lib/runtime.js';
 import { buildSetupChanges, normalizeFirstName } from './lib/setup.js';
 import { toggleTaskOccurrence } from './lib/tasks.js';
 import { NAV_ITEMS, VIEW_HINTS } from './navigation.js';
-import LearnView from './views/LearnView.jsx';
-import ProjectsView from './views/ProjectsView.jsx';
-import SettingsView from './views/SettingsView.jsx';
-import SourcesView from './views/SourcesView.jsx';
-import TasksView from './views/TasksView.jsx';
-import Timetable from './views/Timetable.jsx';
 import TodayView from './views/TodayView.jsx';
-import TradingView from './views/TradingView.jsx';
+
+// Areas other than the home page load on first open, so the start stays small.
+const SetupWizard = lazy(() => import('./components/SetupWizard.jsx'));
+const Timetable = lazy(() => import('./views/Timetable.jsx'));
+const TasksView = lazy(() => import('./views/TasksView.jsx'));
+const ProjectsView = lazy(() => import('./views/ProjectsView.jsx'));
+const LearnView = lazy(() => import('./views/LearnView.jsx'));
+const TradingView = lazy(() => import('./views/TradingView.jsx'));
+const SourcesView = lazy(() => import('./views/SourcesView.jsx'));
+const SettingsView = lazy(() => import('./views/SettingsView.jsx'));
+
+// Glass refraction is a visual extra: load it after the start is usable.
+const LIQUID_GLASS_DELAY_MS = 700;
 
 const THEME_COLORS = {
   silber: '#e8eaee',
@@ -48,6 +52,7 @@ const newId = (prefix) =>
   `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
 export default function App() {
+  useMobileViewport();
   const [state, setState] = useState(() => loadState());
   const [design, setDesign] = useState(() => loadDesign());
   const { reminders, setReminders, activeReminders, dismissReminder } = useReminders({
@@ -83,6 +88,7 @@ export default function App() {
     return false;
   });
   const [backupStatus, setBackupStatus] = useState(() => loadBackupStatus());
+  const gestureRef = useRef(null);
 
   const today = todayKey();
 
@@ -102,7 +108,21 @@ export default function App() {
 
   useEffect(() => {
     if (design === 'midnight') return undefined;
-    return initLiquidGlass();
+    let cancelled = false;
+    let cleanup;
+    // Refraction is a visual extra: load and apply it after the start is usable.
+    const timer = window.setTimeout(() => {
+      import('./lib/liquidGlass.js')
+        .then(({ initLiquidGlass }) => {
+          if (!cancelled) cleanup = initLiquidGlass();
+        })
+        .catch(() => {});
+    }, LIQUID_GLASS_DELAY_MS);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      if (typeof cleanup === 'function') cleanup();
+    };
   }, [design]);
 
   useEffect(() => {
@@ -162,7 +182,8 @@ export default function App() {
   };
 
   /** Merges a scanned or pasted device-sync code into the current state. */
-  const mergeDeviceSync = (bundle) => {
+  const mergeDeviceSync = async (bundle) => {
+    const { mergeSyncState } = await import('./lib/deviceSync.js');
     const merged = mergeSyncState(state, bundle, { now: new Date() });
     setState(merged.state);
     return merged.summary;
@@ -191,6 +212,65 @@ export default function App() {
         document.getElementById('backup-title')?.scrollIntoView({ block: 'start' });
       });
     });
+  };
+
+  const canStartSwipe = (target) => {
+    if (!(target instanceof Element)) return false;
+    if (
+      target.closest(
+        'input, textarea, select, [contenteditable="true"], dialog, .modal, .learn-tabs, .learn-exam-nav, .date-nav, .date-popover, .sync-qr, [data-swipe-ignore]',
+      )
+    ) {
+      return false;
+    }
+    let node = target;
+    while (node && node !== document.body) {
+      if (node.scrollWidth > node.clientWidth + 8) {
+        const style = window.getComputedStyle(node);
+        if (/(auto|scroll)/.test(style.overflowX)) return false;
+      }
+      node = node.parentElement;
+    }
+    return true;
+  };
+
+  const handleWorkspaceTouchStart = (event) => {
+    if (event.touches.length !== 1 || !canStartSwipe(event.target)) {
+      gestureRef.current = null;
+      return;
+    }
+    const touch = event.touches[0];
+    gestureRef.current = {
+      x: touch.clientX,
+      y: touch.clientY,
+      at: Date.now(),
+      view,
+    };
+  };
+
+  const handleWorkspaceTouchEnd = (event) => {
+    const start = gestureRef.current;
+    gestureRef.current = null;
+    if (!start || start.view !== view || event.changedTouches.length !== 1) return;
+    if (Date.now() - start.at > 800) return;
+    if (
+      document.activeElement &&
+      document.activeElement.matches?.('input, textarea, select, [contenteditable="true"]')
+    ) {
+      return;
+    }
+    if (document.documentElement.classList.contains('keyboard-open')) return;
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) < 64 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+    const index = NAV_ITEMS.findIndex((item) => item.id === view);
+    const next = NAV_ITEMS[index + (dx < 0 ? 1 : -1)];
+    if (next) navigate(next.id);
+  };
+
+  const handleWorkspaceTouchCancel = () => {
+    gestureRef.current = null;
   };
 
   const finishSetup = (setup) => {
@@ -528,7 +608,13 @@ export default function App() {
         );
         setState((previous) => clearAllContent(previous));
         // Files live on the local server; remove them with the learning data.
-        for (const fileId of fileIds) learnApi.deleteFile(fileId).catch(() => {});
+        if (fileIds.size) {
+          import('./lib/learnApi.js')
+            .then(({ learnApi }) => {
+              for (const fileId of fileIds) learnApi.deleteFile(fileId).catch(() => {});
+            })
+            .catch(() => {});
+        }
       },
     });
   };
@@ -555,12 +641,20 @@ export default function App() {
     return (
       <>
         <LiquidBackdrop design={design} />
-        <SetupWizard
-          initialName={state.meta.ownerName || ''}
-          remindersEnabled={reminders.enabled}
-          today={today}
-          onFinish={finishSetup}
-        />
+        <Suspense
+          fallback={
+            <div className="view-loading setup-loading" role="status">
+              Tagesklar wird vorbereitet …
+            </div>
+          }
+        >
+          <SetupWizard
+            initialName={state.meta.ownerName || ''}
+            remindersEnabled={reminders.enabled}
+            today={today}
+            onFinish={finishSetup}
+          />
+        </Suspense>
       </>
     );
   }
@@ -592,7 +686,12 @@ export default function App() {
           onInstall={installApp}
         />
 
-        <div className="workspace">
+        <div
+          className="workspace"
+          onTouchStart={handleWorkspaceTouchStart}
+          onTouchEnd={handleWorkspaceTouchEnd}
+          onTouchCancel={handleWorkspaceTouchCancel}
+        >
           <Topbar
             viewTitle={viewTitle}
             viewHint={viewHint}
@@ -686,6 +785,7 @@ export default function App() {
               </div>
             ) : null}
 
+            <Suspense fallback={<ViewLoading />}>
             {view === 'today' ? (
               <TodayView
                 state={state}
@@ -787,6 +887,7 @@ export default function App() {
                 onMergeSync={mergeDeviceSync}
               />
             ) : null}
+            </Suspense>
           </main>
         </div>
 

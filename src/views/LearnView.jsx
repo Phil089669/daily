@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   BarChart3,
@@ -19,19 +19,24 @@ import {
   Sparkles,
 } from 'lucide-react';
 import CardHead from '../components/CardHead.jsx';
-import LearnCards from '../components/learn/LearnCards.jsx';
-import LearnExams from '../components/learn/LearnExams.jsx';
-import LearnMaterials from '../components/learn/LearnMaterials.jsx';
-import LearnMethods from '../components/learn/LearnMethods.jsx';
-import LearnMockExam from '../components/learn/LearnMockExam.jsx';
-import LearnNotes from '../components/learn/LearnNotes.jsx';
-import LearnProgress from '../components/learn/LearnProgress.jsx';
-import LearnQuiz from '../components/learn/LearnQuiz.jsx';
-import LearnStudyPlan from '../components/learn/LearnStudyPlan.jsx';
+import ViewLoading from '../components/ViewLoading.jsx';
 import LearnSubjects from '../components/learn/LearnSubjects.jsx';
-import LearnTrainer from '../components/learn/LearnTrainer.jsx';
 import PracticeSession from '../components/learn/PracticeSession.jsx';
 import StudyTimer from '../components/learn/StudyTimer.jsx';
+import { browserFilesReady, subscribeBrowserFiles } from '../lib/browserFiles.js';
+import '../learn.css';
+
+// Each learning tab loads only when opened; the trainer is not part of the start.
+const LearnCards = lazy(() => import('../components/learn/LearnCards.jsx'));
+const LearnExams = lazy(() => import('../components/learn/LearnExams.jsx'));
+const LearnMaterials = lazy(() => import('../components/learn/LearnMaterials.jsx'));
+const LearnMethods = lazy(() => import('../components/learn/LearnMethods.jsx'));
+const LearnMockExam = lazy(() => import('../components/learn/LearnMockExam.jsx'));
+const LearnNotes = lazy(() => import('../components/learn/LearnNotes.jsx'));
+const LearnProgress = lazy(() => import('../components/learn/LearnProgress.jsx'));
+const LearnQuiz = lazy(() => import('../components/learn/LearnQuiz.jsx'));
+const LearnStudyPlan = lazy(() => import('../components/learn/LearnStudyPlan.jsx'));
+const LearnTrainer = lazy(() => import('../components/learn/LearnTrainer.jsx'));
 import { SubjectBadge } from '../components/learn/SubjectGlyph.jsx';
 import { aiApi } from '../lib/aiApi.js';
 import { formatWeekdayDate, toDateKey } from '../lib/dates.js';
@@ -84,6 +89,12 @@ export default function LearnView({
   const [materialAddRequest, setMaterialAddRequest] = useState(0);
   const [practice, setPractice] = useState(null);
   const [ai, setAi] = useState(EMPTY_AI_SUMMARY);
+  const [filesReady, setFilesReady] = useState(() => browserFilesReady());
+
+  useEffect(() => {
+    if (filesReady) return undefined;
+    return subscribeBrowserFiles(() => setFilesReady(true));
+  }, [filesReady]);
 
   useEffect(() => {
     let active = true;
@@ -504,6 +515,7 @@ export default function LearnView({
       </div>
 
       <div role="region" aria-label={regionLabel}>
+        <Suspense fallback={<ViewLoading label={`${regionLabel} wird geladen …`} />}>
         {activeTab === 'subjects' ? (
           <LearnSubjects
             state={state}
@@ -633,6 +645,7 @@ export default function LearnView({
             onOpenTab={switchTab}
           />
         ) : null}
+        </Suspense>
       </div>
 
       <StudyTimer

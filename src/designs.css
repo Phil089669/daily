@@ -2351,21 +2351,26 @@ html:is([data-design='liquid'], [data-family='glass']) .status-option.is-active 
    ========================================================================== */
 
 @media (max-width: 860px) {
-  /* Six tabs in the floating bottom bar (both designs) */
+  /* Eight tabs in the floating bottom bar (both designs) */
   .bottom-nav {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    padding: 6px 5px;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 0;
+    padding: 6px 3px;
   }
 
   .bottom-nav__item {
     min-width: 0;
     padding-right: 1px;
     padding-left: 1px;
+    font-size: 8.6px;
   }
 
   .bottom-nav__label {
     max-width: 100%;
+    overflow: visible;
+    line-height: 1.05;
     text-align: center;
+    text-overflow: clip;
   }
 
   .topbar.topbar--simple {
@@ -2374,7 +2379,7 @@ html:is([data-design='liquid'], [data-family='glass']) .status-option.is-active 
   }
 
   html:is([data-design='liquid'], [data-family='glass']) .topbar {
-    top: 8px;
+    top: calc(8px + env(safe-area-inset-top, 0px));
     margin: 10px 12px 0;
     padding: 10px 14px 12px;
     border-radius: 26px;
@@ -2390,11 +2395,11 @@ html:is([data-design='liquid'], [data-family='glass']) .status-option.is-active 
   }
 
   html:is([data-design='liquid'], [data-family='glass']) .bottom-nav {
-    right: 10px;
+    right: calc(10px + env(safe-area-inset-right, 0px));
     bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-    left: 10px;
-    gap: 2px;
-    padding: 6px 5px;
+    left: calc(10px + env(safe-area-inset-left, 0px));
+    gap: 0;
+    padding: 6px 3px;
     border: 1px solid rgba(210, 192, 255, 0.38);
     border-radius: 30px;
     background:
@@ -2426,7 +2431,7 @@ html:is([data-design='liquid'], [data-family='glass']) .status-option.is-active 
     border: 1px solid transparent;
     border-radius: 24px;
     color: rgba(232, 224, 255, 0.8);
-    font-size: 9.5px;
+    font-size: 8.6px;
     font-weight: 680;
     line-height: 1.08;
     letter-spacing: 0;
@@ -2590,12 +2595,12 @@ html:is([data-design='liquid'], [data-family='glass']) .status-option.is-active 
 
 @media (max-width: 380px) {
   .bottom-nav__item {
-    font-size: 8.6px;
+    font-size: 7.9px;
     letter-spacing: 0;
   }
 
   html:is([data-design='liquid'], [data-family='glass']) .bottom-nav__item {
-    font-size: 8.8px;
+    font-size: 7.9px;
     gap: 2px;
   }
 

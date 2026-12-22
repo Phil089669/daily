@@ -1334,30 +1334,6 @@ html[data-family='glass'] {
   }
 }
 
-@media (max-width: 860px) {
-  /* Eight items in the floating bottom bar (new tab "Trading"). */
-  .bottom-nav {
-    grid-template-columns: repeat(8, minmax(0, 1fr));
-    gap: 0;
-    padding: 6px 3px;
-  }
-
-  .bottom-nav__item {
-    min-width: 0;
-    padding-right: 1px;
-    padding-left: 1px;
-    font-size: 8.6px;
-    letter-spacing: 0;
-  }
-
-  .bottom-nav__label {
-    max-width: 100%;
-    overflow: visible;
-    line-height: 1.05;
-    text-overflow: clip;
-  }
-}
-
 @media (max-width: 620px) {
   .trading-panel {
     padding: 15px 14px;
@@ -1571,11 +1547,6 @@ html[data-family='glass'] {
 }
 
 @media (max-width: 380px) {
-  .bottom-nav__item,
-  html:is([data-design='liquid'], [data-family='glass']) .bottom-nav__item {
-    font-size: 7.9px;
-  }
-
   .trading-market-card__pnl {
     font-size: 16px;
   }

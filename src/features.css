@@ -1886,6 +1886,23 @@ input.settings-time-input:disabled {
   margin: 0;
 }
 
+.sync-scan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.sync-image-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  opacity: 0;
+  pointer-events: none;
+}
+
 .sync-paste-field {
   margin-top: 10px;
 }
@@ -2049,9 +2066,18 @@ input.settings-time-input:disabled {
     flex: 1 1 0;
   }
 
+  .sync-scan-actions {
+    width: 100%;
+  }
+
   .sync-paste-head .btn {
+    flex: 1 1 100%;
     width: 100%;
     justify-content: center;
+  }
+
+  .sync-code-text {
+    font-size: 16px;
   }
 
   .notice-banner__action {
@@ -2080,6 +2106,10 @@ input.settings-time-input:disabled {
    Ersteinrichtung
    ========================================================================== */
 
+.setup-loading {
+  min-height: var(--app-height, 100vh);
+}
+
 .setup {
   position: relative;
   z-index: 1;
@@ -2087,9 +2117,10 @@ input.settings-time-input:disabled {
   flex-direction: column;
   gap: 20px;
   width: min(720px, 100%);
-  min-height: 100vh;
+  min-height: var(--app-height, 100vh);
   margin: 0 auto;
-  padding: 22px 18px 32px;
+  padding: calc(22px + env(safe-area-inset-top, 0px)) 18px
+    calc(32px + env(safe-area-inset-bottom, 0px));
 }
 
 .setup-topbar {
@@ -2616,7 +2647,8 @@ input.settings-time-input:disabled {
 @media (max-width: 620px) {
   .setup {
     gap: 16px;
-    padding: 16px 12px 26px;
+    padding: calc(16px + env(safe-area-inset-top, 0px)) 12px
+      calc(26px + env(safe-area-inset-bottom, 0px));
   }
 
   .setup-card {

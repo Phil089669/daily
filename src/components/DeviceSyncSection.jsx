@@ -5,6 +5,7 @@ import {
   Check,
   ClipboardPaste,
   Copy,
+  ImageUp,
   QrCode,
   RefreshCw,
   ShieldCheck,
@@ -26,6 +27,7 @@ import {
   summarizeMerge,
 } from '../lib/deviceSync.js';
 import { createQrMatrix, qrSvgMarkup, qrSvgPath } from '../lib/qr.js';
+import { decodeQrFromImageFile } from '../lib/qrImage.js';
 
 const PREVIEW_KEYS = [
   'tasks',
@@ -123,6 +125,7 @@ export default function DeviceSyncSection({ state, onMergeSync }) {
   const [copyError, setCopyError] = useState('');
   const [pasteText, setPasteText] = useState('');
   const [checking, setChecking] = useState(false);
+  const [imageBusy, setImageBusy] = useState(false);
   const [pasteError, setPasteError] = useState('');
   const [preview, setPreview] = useState(null);
   const [merging, setMerging] = useState(false);
@@ -132,6 +135,7 @@ export default function DeviceSyncSection({ state, onMergeSync }) {
   const [scanError, setScanError] = useState('');
   const [scanNote, setScanNote] = useState('');
   const codeOutRef = useRef(null);
+  const imageInputRef = useRef(null);
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const scanTimerRef = useRef(null);
@@ -298,7 +302,7 @@ export default function DeviceSyncSection({ state, onMergeSync }) {
         audio: false,
       });
     } catch {
-      setScanError('Kein Kamerazugriff. Erlaube die Kamera oder füge den Code als Text ein.');
+      setScanError('Kein Kamerazugriff. Erlaube die Kamera oder wähle ein Bild aus der Galerie.');
       return;
     }
     streamRef.current = stream;
@@ -349,19 +353,51 @@ export default function DeviceSyncSection({ state, onMergeSync }) {
     }, 80);
   };
 
+  const handleImageFile = async (file) => {
+    if (!file || imageBusy || checking) return;
+    setImageBusy(true);
+    setScanError('');
+    setScanNote('Bild wird gelesen …');
+    setPasteError('');
+    setMergeError('');
+    setMergeMessage('');
+    setPreview(null);
+    try {
+      const decoded = await decodeQrFromImageFile(file);
+      const value = String(decoded?.value || '').trim();
+      if (!value.startsWith(SYNC_PREFIX) && !value.startsWith(SYNC_PREFIX_Z)) {
+        setPasteText('');
+        setScanNote('');
+        setScanError(
+          'Der QR-Code auf dem Bild ist kein Tagesklar-Abgleich-Code. Nutze den Code aus Einstellungen → Geräte-Abgleich.',
+        );
+        return;
+      }
+      setPasteText(value);
+      setScanNote('');
+      await checkCode(value);
+      setScanError('');
+    } catch (error) {
+      setScanNote('');
+      setScanError(error?.message || 'Das Bild konnte nicht gelesen werden.');
+    } finally {
+      setImageBusy(false);
+    }
+  };
+
   const discardPreview = () => {
     setPreview(null);
     setPasteError('');
     setMergeError('');
   };
 
-  const applyMerge = () => {
+  const applyMerge = async () => {
     if (!preview || merging || !onMergeSync) return;
     setMerging(true);
     setMergeError('');
     setMergeMessage('');
     try {
-      const summary = onMergeSync(preview.bundle);
+      const summary = await onMergeSync(preview.bundle);
       setMergeMessage(`Zusammengeführt. ${summarizeMerge(summary)}`);
       setPreview(null);
       setPasteText('');
@@ -612,17 +648,41 @@ export default function DeviceSyncSection({ state, onMergeSync }) {
       <div className="sync-block sync-block--paste">
         <div className="sync-paste-head">
           <h3 className="sync-subtitle">Code einfügen</h3>
-          {canScan ? (
+          <div className="sync-scan-actions">
             <button
               type="button"
               className="btn btn--soft btn--sm"
-              onClick={startScan}
-              disabled={scanning || checking}
+              onClick={() => imageInputRef.current?.click()}
+              disabled={scanning || checking || imageBusy}
             >
-              <Camera size={15} aria-hidden="true" />
-              {scanning ? 'Kamera läuft…' : 'QR mit Kamera scannen'}
+              <ImageUp size={15} aria-hidden="true" />
+              {imageBusy ? 'Bild wird gelesen …' : 'Bild aus Galerie wählen'}
             </button>
-          ) : null}
+            {canScan ? (
+              <button
+                type="button"
+                className="btn btn--soft btn--sm"
+                onClick={startScan}
+                disabled={scanning || checking || imageBusy}
+              >
+                <Camera size={15} aria-hidden="true" />
+                {scanning ? 'Kamera läuft…' : 'QR mit Kamera scannen'}
+              </button>
+            ) : null}
+            <input
+              ref={imageInputRef}
+              type="file"
+              accept="image/*"
+              className="sync-image-input"
+              tabIndex={-1}
+              aria-hidden="true"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = '';
+                handleImageFile(file);
+              }}
+            />
+          </div>
         </div>
         <p className="sync-step-text">
           Auf dem anderen Gerät den Code einfügen. Vor dem Übernehmen siehst du, was drin ist
@@ -653,8 +713,8 @@ export default function DeviceSyncSection({ state, onMergeSync }) {
         ) : null}
         {!canScan ? (
           <p className="sync-hint">
-            Tipp: Auf Android-Chrome liest „QR mit Kamera scannen“ das QR-Bild direkt. In
-            anderen Browsern den Text kopieren und hier einfügen.
+            Tipp: Fotografiere den QR-Code oder wähle ein Bild aus der Galerie. In Browsern mit
+            Kamera-Scannen reicht ein Tippen auf „QR mit Kamera scannen“.
           </p>
         ) : null}
 
