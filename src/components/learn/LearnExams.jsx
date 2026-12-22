@@ -11,6 +11,7 @@ import Modal from '../Modal.jsx';
 import { SubjectBadge } from './SubjectGlyph.jsx';
 import { formatWeekdayDate } from '../../lib/dates.js';
 import {
+  DEFAULT_SUBJECT_ICON,
   EXAM_TYPES,
   examCountdown,
   examDisplayTitle,
@@ -21,16 +22,41 @@ import {
   nowIso,
   sortExamsByDate,
 } from '../../lib/learning.js';
+import { defaultExamTitle } from '../../lib/photoImport.js';
+import { normalizeSubjectName } from '../../lib/setup.js';
 import { rebuildPlanData } from '../../lib/study.js';
 import { IS_PUBLIC_APP } from '../../lib/appVariant.js';
 
-function ExamModal({ exam, subjects, today, onSave, onClose }) {
+const PHOTO_SUBJECT_COLORS = ['blue', 'violet', 'sky', 'teal', 'amber', 'indigo'];
+
+function ExamModal({ exam, subjects, today, onSave, onClose, renderPhotoExam }) {
   const [title, setTitle] = useState(exam?.title || '');
   const [subjectId, setSubjectId] = useState(exam?.subjectId || subjects[0]?.id || '');
+  const [newSubjectName, setNewSubjectName] = useState('');
   const [date, setDate] = useState(exam?.date || '');
   const [type, setType] = useState(exam?.type || 'klassenarbeit');
   const [note, setNote] = useState(exam?.note || '');
   const [error, setError] = useState('');
+  const [photoNote, setPhotoNote] = useState('');
+
+  const handlePhotoApply = (items) => {
+    const item = Array.isArray(items) ? items[0] : items;
+    if (!item) return;
+    const cleanSubject = normalizeSubjectName(item.subject);
+    const match = subjects.find(
+      (subject) => subject.name.trim().toLowerCase() === cleanSubject.toLowerCase(),
+    );
+    setTitle(defaultExamTitle({ ...item, subject: cleanSubject }));
+    setSubjectId(match ? match.id : cleanSubject ? '__new__' : '');
+    setNewSubjectName(match || !cleanSubject ? '' : cleanSubject);
+    setDate(item.date || '');
+    setType(EXAM_TYPES.some((entry) => entry.id === item.type) ? item.type : 'klassenarbeit');
+    setNote(item.note || '');
+    setError('');
+    setPhotoNote(
+      `Aus Foto übernommen${cleanSubject ? `: ${cleanSubject}` : ''}. Bitte prüfe die Angaben und speichere die Arbeit.`,
+    );
+  };
 
   const handleSubmit = (event) => {
     event.preventDefault();
@@ -47,6 +73,7 @@ function ExamModal({ exam, subjects, today, onSave, onClose }) {
       id: exam?.id || null,
       title: cleanTitle,
       subjectId,
+      newSubjectName: subjectId === '__new__' ? newSubjectName : '',
       date,
       type,
       note: note.trim(),
@@ -60,6 +87,23 @@ function ExamModal({ exam, subjects, today, onSave, onClose }) {
       onClose={onClose}
     >
       <form className="form-stack" onSubmit={handleSubmit}>
+        {IS_PUBLIC_APP && renderPhotoExam ? (
+          <div className="photo-import-block">
+            {renderPhotoExam({
+              onApply: handlePhotoApply,
+              pickOne: true,
+              subjects,
+              today,
+              applyHint:
+                'Der gewählte Termin wird in das Formular übernommen. Gespeichert wird erst mit „Arbeit anlegen“ oder „Speichern“.',
+            })}
+            {photoNote ? (
+              <p className="learn-extract-note" role="status">
+                {photoNote}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
         <div className="field">
           <label htmlFor="learn-exam-title">Titel</label>
           <input
@@ -84,15 +128,28 @@ function ExamModal({ exam, subjects, today, onSave, onClose }) {
             <select
               id="learn-exam-subject"
               value={subjectId}
-              onChange={(event) => setSubjectId(event.target.value)}
+              onChange={(event) => {
+                const value = event.target.value;
+                setSubjectId(value);
+                if (value !== '__new__') setNewSubjectName('');
+                setError('');
+              }}
             >
               <option value="">Ohne Fach</option>
+              {newSubjectName ? (
+                <option value="__new__">Neu anlegen: {newSubjectName}</option>
+              ) : null}
               {subjects.map((subject) => (
                 <option key={subject.id} value={subject.id}>
                   {subject.name}
                 </option>
               ))}
             </select>
+            {subjectId === '__new__' && newSubjectName ? (
+              <p className="field__hint">
+                „{newSubjectName}“ wird beim Speichern als neues Fach angelegt.
+              </p>
+            ) : null}
           </div>
           <div className="field">
             <label htmlFor="learn-exam-date">Datum</label>
@@ -245,7 +302,15 @@ function ExamCard({ exam, subject, learning, today, onAssign, onEdit, onDelete, 
   );
 }
 
-export default function LearnExams({ state, learning, mutate, today, requestConfirm, onNavigate }) {
+export default function LearnExams({
+  state,
+  learning,
+  mutate,
+  today,
+  requestConfirm,
+  onNavigate,
+  renderPhotoExam,
+}) {
   const [modal, setModal] = useState(null);
 
   const exams = getAllExams(state);
@@ -257,16 +322,46 @@ export default function LearnExams({ state, learning, mutate, today, requestConf
     const now = nowIso();
     mutate((previous) => {
       const current = normalizeLearning(previous.learning);
+      let subjects = current.subjects;
+      let resolvedSubjectId = input.subjectId || '';
+      // A subject read from a photo can be created in one step (public shortcut).
+      if (input.newSubjectName) {
+        const name = normalizeSubjectName(input.newSubjectName);
+        if (name) {
+          const existing = subjects.find(
+            (subject) => subject.name.trim().toLowerCase() === name.toLowerCase(),
+          );
+          if (existing) {
+            resolvedSubjectId = existing.id;
+          } else {
+            const record = {
+              id: learnId('subject'),
+              name,
+              color: PHOTO_SUBJECT_COLORS[subjects.length % PHOTO_SUBJECT_COLORS.length],
+              icon: DEFAULT_SUBJECT_ICON,
+              createdAt: now,
+              updatedAt: now,
+            };
+            subjects = [...subjects, record];
+            resolvedSubjectId = record.id;
+          }
+        } else {
+          resolvedSubjectId = '';
+        }
+      } else if (resolvedSubjectId === '__new__') {
+        resolvedSubjectId = '';
+      }
       if (input.id) {
         const previousExam = current.exams.find((exam) => exam.id === input.id) || null;
         const nextLearning = {
           ...current,
+          subjects,
           exams: current.exams.map((exam) =>
             exam.id === input.id
               ? {
                   ...exam,
                   title: input.title,
-                  subjectId: input.subjectId || '',
+                  subjectId: resolvedSubjectId,
                   date: input.date,
                   type: input.type,
                   note: input.note || '',
@@ -290,7 +385,7 @@ export default function LearnExams({ state, learning, mutate, today, requestConf
       const record = {
         id: learnId('exam'),
         title: input.title,
-        subjectId: input.subjectId || '',
+        subjectId: resolvedSubjectId,
         date: input.date,
         type: input.type,
         note: input.note || '',
@@ -299,7 +394,7 @@ export default function LearnExams({ state, learning, mutate, today, requestConf
         source: 'local',
         externalId: null,
       };
-      return { learning: { ...current, exams: [...current.exams, record] } };
+      return { learning: { ...current, subjects, exams: [...current.exams, record] } };
     });
     setModal(null);
   };
@@ -476,6 +571,7 @@ export default function LearnExams({ state, learning, mutate, today, requestConf
           today={today}
           onSave={saveExam}
           onClose={() => setModal(null)}
+          renderPhotoExam={renderPhotoExam}
         />
       ) : null}
     </div>

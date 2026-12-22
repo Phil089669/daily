@@ -133,6 +133,7 @@ export default function LearnView({
   quota = null,
   onRunAiAction,
   canOpenTrainer = true,
+  renderPhotoExam,
 }) {
   const publicScope = PUBLIC_SCOPES[moduleScope] ? moduleScope : '';
   const scope = publicScope ? PUBLIC_SCOPES[publicScope] : null;
@@ -693,6 +694,7 @@ export default function LearnView({
             today={today}
             requestConfirm={requestConfirm}
             onNavigate={onNavigate}
+            renderPhotoExam={IS_PUBLIC_APP ? renderPhotoExam : undefined}
           />
         ) : null}
 
@@ -739,6 +741,7 @@ export default function LearnView({
             onOpenNote={openLibraryNote}
             onOpenTab={switchTab}
             canOpenTrainer={canOpenTrainer || allowedTabs.includes('trainer')}
+            onAddMaterial={IS_PUBLIC_APP ? openMaterialAdd : undefined}
           />
         ) : null}
 

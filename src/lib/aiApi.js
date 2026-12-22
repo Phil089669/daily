@@ -102,7 +102,15 @@ const browserAiApi = {
   testConnection: (payload) => browserCall((service) => service.testConnection(payload)),
   listModels: (payload) => browserCall((service) => service.listModels(payload)),
   generate: (payload) => browserCall((service) => service.generate(payload)),
+  extractPhotoText: (payload) => browserCall((service) => service.extractText(payload)),
+  readTimetablePhoto: (payload) => browserCall((service) => service.readTimetablePhoto(payload)),
+  readExamPhoto: (payload) => browserCall((service) => service.readExamPhoto(payload)),
 };
+
+const photoOnlyOffline = () =>
+  Promise.reject(
+    new SourceApiError('Foto-Erkennung gibt es nur in der Online-Version von Dayclear.', 'offline'),
+  );
 
 export const aiApi = STATIC_HOSTED
   ? browserAiApi
@@ -113,4 +121,7 @@ export const aiApi = STATIC_HOSTED
       testConnection: (payload) => request('/api/ai/test', { method: 'POST', body: payload }),
       listModels: (payload) => request('/api/ai/models', { method: 'POST', body: payload }),
       generate: (payload) => request('/api/ai/generate', { method: 'POST', body: payload }),
+      extractPhotoText: photoOnlyOffline,
+      readTimetablePhoto: photoOnlyOffline,
+      readExamPhoto: photoOnlyOffline,
     };

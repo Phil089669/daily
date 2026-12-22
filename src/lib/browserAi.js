@@ -17,6 +17,14 @@ import {
   formatPointNumber,
   normalizeRubric,
 } from './grades.js';
+import {
+  EXAM_UNREADABLE_MARK,
+  NO_EXAM_MESSAGE,
+  NO_TIMETABLE_MESSAGE,
+  TIMETABLE_UNREADABLE_MARK,
+  normalizeExamPhoto,
+  normalizeTimetablePhoto,
+} from './photoImport.js';
 
 const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 const DEEPSEEK_BASE = 'https://api.deepseek.com';
@@ -868,6 +876,38 @@ Regeln:
 - Unleserliche Stellen markierst du mit [unleserlich].
 - Wenn kein Text erkennbar ist, antworte nur mit: KEIN_TEXT_ERKANNT
 - Keine Einleitung, keine Zusammenfassung, keine Erklärungen.`;
+
+const TIMETABLE_SYSTEM = `Du liest einen Stundenplan aus einem Foto oder Screenshot für die App Tagesklar.
+Antworte NUR mit gültigem JSON, ohne Erklärung und ohne Markdown.
+Format:
+{"lessons":[{"day":"mo|di|mi|do|fr","start":"HH:MM","end":"HH:MM","subject":"...","room":"...","week":"every|A|B|..."}],"notes":""}
+Regeln:
+- Lies nur, was im Bild klar erkennbar ist. Rate nichts und erfinde keine Stunden.
+- Pro Unterrichtsstunde genau ein Eintrag in lessons. Halte die Reihenfolge des Plans ein.
+- day: Wochentag als Kürzel "mo", "di", "mi", "do" oder "fr". Samstag und Sonntag gibt es in der App nicht; lass day dann leer.
+- start und end: Uhrzeit im 24-Stunden-Format "HH:MM" (z. B. "08:00", "08:45"). Wenn eine Zeit unklar ist, lass sie leer.
+- subject: Fachname so, wie er im Plan steht (höchstens 60 Zeichen). Wenn unklar, leer lassen.
+- room: Raum nur, wenn er im Plan steht (höchstens 30 Zeichen). Sonst leer lassen.
+- week: "every" für Stunden, die jede Woche gelten. Bei A/B-Wochen oder abweichenden Wochen das Kürzel wie im Plan eintragen (z. B. "A", "B", "KW 12"). Wenn die Wochenangabe unklar ist, leer lassen.
+- unclear: Liste aller Felder, die im Bild nicht klar erkennbar waren (Auswahl aus "day", "start", "end", "subject", "room", "week"). Diese Felder bleiben leer. Nichts raten.
+- notes: höchstens ein kurzer Satz zu allgemeinen Angaben im Bild (z. B. "A-Woche gilt ab 12.1."), sonst "".
+- Wenn kein Stundenplan erkennbar ist, antworte nur mit: KEIN_STUNDENPLAN_ERKANNT`;
+
+const EXAM_PHOTO_SYSTEM = `Du liest Prüfungstermine aus einem Foto oder Screenshot (Elternbrief, Aushang oder Nachricht) für die App Tagesklar.
+Antworte NUR mit gültigem JSON, ohne Erklärung und ohne Markdown.
+Format:
+{"exams":[{"title":"...","subject":"...","date":"YYYY-MM-DD","type":"klassenarbeit|test|muendlich|praesentation|abschlusspruefung","note":"...","unclear":["date"]}]}
+Regeln:
+- Lies nur, was im Bild klar erkennbar ist. Rate nichts.
+- Pro Prüfungstermin genau ein Eintrag in exams. Höchstens 8 Termine.
+- subject: Schulfach oder Fachname (höchstens 40 Zeichen). Wenn unklar, leer lassen.
+- date: Datum als "YYYY-MM-DD". Rechne Angaben wie "nächsten Dienstag" nur mit dem heutigen Datum um, wenn sie sich klar auf die nächste Zukunft beziehen. Fehlt das Jahr (z. B. "14. Januar"), wähle das nächste passende Datum ab heute. Wenn kein Datum erkennbar ist, leer lassen.
+- type: genau einer dieser Werte: "klassenarbeit", "test", "muendlich", "praesentation", "abschlusspruefung". Wenn die Art unklar ist, leer lassen.
+- title: kurzer Titel, wenn im Bild genannt (z. B. "Klassenarbeit: Ableitungen"), sonst "".
+- note: nur zusätzliche Angaben aus dem Bild (Raum, Themen, Material, Hinweise), höchstens 300 Zeichen, sonst "".
+- unclear: Liste aller Felder, die im Bild nicht klar erkennbar waren (Auswahl aus "subject", "date", "type", "title", "note"). Diese Felder bleiben leer. Nichts raten.
+- Wenn kein Prüfungstermin erkennbar ist, antworte nur mit: KEIN_TERMIN_ERKANNT
+- Heute ist {WEEKDAY}, der {DATE} ({ISO}).`;
 
 const NOTES_SYSTEM = `Du erstellst Lernzettel für die Prüfungsvorbereitung in der App Tagesklar.
 Antworte NUR mit gültigem JSON, ohne Erklärung und ohne Markdown.
@@ -2063,6 +2103,125 @@ export function createBrowserAiService({
     });
   }
 
+  async function readPhotoJson(body, { kind, system, user, normalize, marker, emptyMessage, maxTokens = 4000 }) {
+    return withProviderSlot(async () => {
+      const input = body && typeof body === 'object' ? body : {};
+      const mime = String(input.mime ?? '')
+        .trim()
+        .toLowerCase();
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(mime)) {
+        throw new BrowserAiError(
+          400,
+          IS_PUBLIC_APP
+            ? 'Erlaubt sind Fotos (JPG, PNG, WebP).'
+            : 'Online erlaubt sind Fotos (JPG, PNG, WebP). PDFs lädst du in der PC-App hoch.',
+          'validation',
+        );
+      }
+      const rawBase64 = String(input.base64 ?? '')
+        .replace(/^data:[^;,]{0,80};base64,/i, '')
+        .replace(/\s+/g, '');
+      if (
+        !rawBase64 ||
+        rawBase64.length > Math.ceil(MAX_EXTRACT_FILE_BYTES / 3) * 4 + 64 ||
+        !/^[A-Za-z0-9+/]+={0,2}$/.test(rawBase64)
+      ) {
+        throw new BrowserAiError(400, 'Die Datei ist ungültig oder zu groß. Erlaubt sind Fotos bis 10 MB.', 'validation');
+      }
+      const fileName = cleanLine(input.fileName, 120) || 'Foto.jpg';
+
+      const data = readData();
+      const cfg = resolveConfig(data, {}, { requireKey: true, storedOnly: true });
+      ensureLimit(data);
+
+      const file = { mime, base64: rawBase64, name: fileName };
+      let reply;
+      try {
+        reply = await callProvider(
+          cfg,
+          { system, user, maxTokens, json: true, file },
+          fetchFn,
+          timeoutMs,
+        );
+      } catch (error) {
+        if (
+          cfg.provider !== 'gemini' &&
+          error instanceof BrowserAiError &&
+          ['bad_request', 'not_found', 'upstream'].includes(error.code)
+        ) {
+          throw new BrowserAiError(
+            400,
+            'Dieser Anbieter oder dieses Modell konnte das Foto nicht lesen. Nutze Google Gemini oder füge die Angaben von Hand ein.',
+            'file_unsupported',
+          );
+        }
+        throw error;
+      }
+      const cost = estimateCostUsd({
+        provider: cfg.provider,
+        model: cfg.model,
+        inputTokens: reply.inputTokens,
+        outputTokens: reply.outputTokens,
+      });
+
+      const rawText = String(reply.text || '').trim();
+      const squash = (value) => String(value ?? '').replace(/[^A-Za-zÄÖÜäöüß]/g, '').toUpperCase();
+      let result = null;
+      let resultError = null;
+      if (!rawText) {
+        resultError = emptyReplyError();
+      } else if (squash(rawText) === squash(marker)) {
+        resultError = new BrowserAiError(422, emptyMessage, 'empty_ai_result');
+      } else {
+        const parsed = parseJsonLoose(rawText);
+        if (!parsed) {
+          resultError = new BrowserAiError(
+            502,
+            'Die Antwort der KI konnte nicht gelesen werden. Bitte versuche es noch einmal.',
+            'bad_ai_response',
+          );
+        } else {
+          const normalized = normalize(parsed);
+          if (normalized.error) resultError = new BrowserAiError(422, normalized.error, 'empty_ai_result');
+          else result = normalized.value;
+        }
+      }
+
+      const saved = recordUsage(cfg, kind, reply, cost);
+      if (resultError) {
+        resultError.extra = { ...(resultError.extra || {}), state: saved.state };
+        throw resultError;
+      }
+      return { result, fileName, estimate: saved.entry, state: saved.state, provider: cfg.provider, model: cfg.model };
+    });
+  }
+
+  async function readTimetablePhoto(body) {
+    return readPhotoJson(body, {
+      kind: 'timetable',
+      system: TIMETABLE_SYSTEM,
+      user: 'Lies den Stundenplan aus diesem Foto und gib die erkannten Stunden als JSON zurück.',
+      normalize: (parsed) => normalizeTimetablePhoto(parsed),
+      marker: TIMETABLE_UNREADABLE_MARK,
+      emptyMessage: NO_TIMETABLE_MESSAGE,
+    });
+  }
+
+  async function readExamPhoto(body) {
+    const today = germanToday(now());
+    const system = EXAM_PHOTO_SYSTEM.replace('{WEEKDAY}', today.weekday)
+      .replace('{DATE}', today.date)
+      .replace('{ISO}', today.iso);
+    return readPhotoJson(body, {
+      kind: 'exam-photo',
+      system,
+      user: 'Lies die Prüfungstermine aus diesem Foto und gib sie als JSON zurück.',
+      normalize: (parsed) => normalizeExamPhoto(parsed, { today: today.iso }),
+      marker: EXAM_UNREADABLE_MARK,
+      emptyMessage: NO_EXAM_MESSAGE,
+    });
+  }
+
   async function createStudyNotes(body) {
     const input = body && typeof body === 'object' ? body : {};
     const sources = prepareSources(input.sources);
@@ -2335,6 +2494,8 @@ export function createBrowserAiService({
     listModels,
     generate,
     extractText,
+    readTimetablePhoto,
+    readExamPhoto,
     createStudyNotes,
     createFlashcards,
     createQuiz,

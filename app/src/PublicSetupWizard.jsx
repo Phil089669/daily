@@ -6,6 +6,7 @@ import {
   BellOff,
   BookOpen,
   CalendarDays,
+  Camera,
   Check,
   GraduationCap,
   Info,
@@ -19,6 +20,9 @@ import {
 } from 'lucide-react';
 import { SubjectGlyph } from '../../src/components/learn/SubjectGlyph.jsx';
 import { EXAM_TYPES, examTypeLabel } from '../../src/lib/learning.js';
+import { DAYS } from '../../src/lib/dates.js';
+import PhotoTimetableButton from './PhotoTimetable.jsx';
+import PhotoExamButton from './PhotoExam.jsx';
 import {
   isValidSetupDate,
   normalizeFirstName,
@@ -30,6 +34,7 @@ import {
   PUBLIC_GRADUATIONS,
   PUBLIC_SCHOOL_TYPES,
   PUBLIC_STATES,
+  isPublicExamType,
   validatePublicExams,
 } from './publicSetup.js';
 import {
@@ -52,15 +57,16 @@ const STEP_DEFS = {
   modules: { key: 'modules', label: 'Module', icon: LayoutGrid },
   class: { key: 'class', label: 'Klasse', icon: GraduationCap },
   subjects: { key: 'subjects', label: 'Fächer', icon: BookOpen },
+  timetable: { key: 'timetable', label: 'Stundenplan', icon: Camera },
   exams: { key: 'exams', label: 'Prüfungen', icon: CalendarDays },
   reminders: { key: 'reminders', label: 'Erinnerungen', icon: Bell },
 };
 
-function stepsForRole(role) {
-  const keys =
-    role === 'schueler'
-      ? ['role', 'modules', 'class', 'subjects', 'exams', 'reminders']
-      : ['role', 'modules', 'reminders'];
+function stepsForRole(role, modules = []) {
+  if (role !== 'schueler') return ['role', 'modules', 'reminders'].map((key) => STEP_DEFS[key]);
+  const keys = ['role', 'modules', 'class', 'subjects'];
+  if (Array.isArray(modules) && modules.includes('timetable')) keys.push('timetable');
+  keys.push('exams', 'reminders');
   return keys.map((key) => STEP_DEFS[key]);
 }
 
@@ -70,6 +76,8 @@ export default function PublicSetupWizard({
   remindersEnabled = true,
   today,
   onFinish,
+  quota = null,
+  onRunAiAction,
 }) {
   // New users always choose their role explicitly in the first step.
   const [step, setStep] = useState(0);
@@ -88,11 +96,12 @@ export default function PublicSetupWizard({
     { id: 'exam-row-1', subject: '', date: '', type: 'klassenarbeit' },
   ]);
   const [examError, setExamError] = useState('');
+  const [timetableRows, setTimetableRows] = useState([]);
   const [wantsReminders, setWantsReminders] = useState(Boolean(remindersEnabled));
   const headingRef = useRef(null);
   const rowCounter = useRef(1);
   const initialReminders = Boolean(remindersEnabled);
-  const steps = stepsForRole(role || 'schueler');
+  const steps = stepsForRole(role || 'schueler', modules);
   const currentStep = steps[step] || steps[0];
   const currentKey = currentStep.key;
   const StepIcon = currentStep.icon;
@@ -178,6 +187,31 @@ export default function PublicSetupWizard({
     setExamError('');
   };
 
+  const applyPhotoExams = (detected) => {
+    if (!Array.isArray(detected) || !detected.length) return;
+    setExams((previous) => {
+      const next = previous.map((row) => ({ ...row }));
+      for (const item of detected) {
+        const row = {
+          subject: normalizeSubjectName(item.subject),
+          date: item.date || '',
+          type: isPublicExamType(item.type) ? item.type : 'klassenarbeit',
+        };
+        const emptyIndex = next.findIndex(
+          (entry) => !String(entry.subject || '').trim() && !String(entry.date || '').trim(),
+        );
+        if (emptyIndex >= 0) {
+          next[emptyIndex] = { ...next[emptyIndex], ...row };
+        } else {
+          rowCounter.current += 1;
+          next.push({ id: `exam-row-${rowCounter.current}`, ...row });
+        }
+      }
+      return next;
+    });
+    setExamError('');
+  };
+
   const cleanExams = () =>
     exams
       .map((row) => ({
@@ -202,6 +236,7 @@ export default function PublicSetupWizard({
       graduation: isSchoolRole ? graduation : '',
       subjectNames: isSchoolRole ? collectSubjects() : [],
       exams: isSchoolRole ? cleanExams() : [],
+      timetable: isSchoolRole ? timetableRows : [],
       remindersEnabled: wantsReminders,
     });
   };
@@ -302,9 +337,11 @@ export default function PublicSetupWizard({
           ? 'In welche Klasse gehst du?'
           : currentKey === 'subjects'
             ? 'Welche Fächer hast du?'
-            : currentKey === 'exams'
-              ? 'Welche Prüfungstermine stehen an?'
-              : 'Willst du Erinnerungen?';
+            : currentKey === 'timetable'
+              ? 'Stundenplan abfotografieren?'
+              : currentKey === 'exams'
+                ? 'Welche Prüfungstermine stehen an?'
+                : 'Willst du Erinnerungen?';
   const subline =
     currentKey === 'role'
       ? 'Wähle deine Rolle. Sie schlägt passende Module vor und schränkt nichts dauerhaft ein.'
@@ -314,9 +351,11 @@ export default function PublicSetupWizard({
           ? 'Klasse, Bundesland und Schulart sind freiwillig. Sie helfen nur, Themen passend einzuordnen.'
           : currentKey === 'subjects'
             ? 'Tippe übliche Fächer an oder trage eigene ein. Du kannst alles später ändern.'
-            : currentKey === 'exams'
-              ? 'Fach, Datum und Art. Du kannst so viele Prüfungen eintragen, wie du brauchst.'
-              : 'Ruhige Hinweise, kein Druck. Du entscheidest.';
+            : currentKey === 'timetable'
+              ? 'Fotografiere deinen Stundenplan. Die KI liest die Tabelle; du prüfst und bestätigst jede Zeile, bevor etwas gespeichert wird.'
+              : currentKey === 'exams'
+                ? 'Fach, Datum und Art. Du kannst so viele Prüfungen eintragen, wie du brauchst.'
+                : 'Ruhige Hinweise, kein Druck. Du entscheidest.';
 
   return (
     <div className="setup public-setup">
@@ -693,8 +732,76 @@ export default function PublicSetupWizard({
               </>
             ) : null}
 
+            {currentKey === 'timetable' ? (
+              <>
+                <div className="setup-photo-block">
+                  <PhotoTimetableButton
+                    quota={quota}
+                    onRunAiAction={onRunAiAction}
+                    hasExisting={false}
+                    triggerClassName="btn btn--primary"
+                    doneHint="Gespeichert wird der Stundenplan mit „Fertig – los geht's“ am Ende der Einrichtung."
+                    onApply={(rows) => {
+                      setTimetableRows(rows);
+                      return { total: rows.length };
+                    }}
+                  />
+                  <p className="setup-hint">
+                    Du kannst den Schritt überspringen und die Stunden später im Bereich
+                    Stundenplan eintragen – von Hand oder per Foto. Ohne KI-Schlüssel bleibt die
+                    manuelle Eingabe.
+                  </p>
+                </div>
+                {timetableRows.length > 0 ? (
+                  <div className="setup-timetable-summary">
+                    <p className="setup-hint" role="status">
+                      <strong>
+                        {timetableRows.length} {timetableRows.length === 1 ? 'Stunde' : 'Stunden'}{' '}
+                        vorgemerkt.
+                      </strong>{' '}
+                      Gespeichert wird mit „Fertig – los geht's“ am Ende der Einrichtung.
+                    </p>
+                    <ul className="photo-summary-list">
+                      {timetableRows.map((row, index) => {
+                        const day = DAYS.find((entry) => entry.key === row.day);
+                        return (
+                          <li key={`${row.day}-${row.start}-${row.subject}-${index}`}>
+                            {day ? day.short : row.day} · {row.start}–{row.end} · {row.subject}
+                            {row.room ? ` · Raum ${row.room}` : ''}
+                            {row.week && row.week !== 'every' ? ` · Woche ${row.week}` : ''}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    <button
+                      type="button"
+                      className="btn btn--ghost btn--sm"
+                      onClick={() => setTimetableRows([])}
+                    >
+                      <Trash2 size={15} aria-hidden="true" />
+                      Vorgemerkte Stunden verwerfen
+                    </button>
+                  </div>
+                ) : null}
+              </>
+            ) : null}
+
             {currentKey === 'exams' ? (
               <>
+                <div className="setup-photo-block setup-exam-photo">
+                  <PhotoExamButton
+                    quota={quota}
+                    onRunAiAction={onRunAiAction}
+                    today={today}
+                    pickOne={false}
+                    applyHint="Die Termine werden in die Liste übernommen. Gespeichert wird erst mit „Fertig – los geht's“."
+                    onApply={applyPhotoExams}
+                  />
+                  <p className="setup-hint">
+                    Termin und Fach aus einem Elternbrief oder einer Nachricht übernehmen. Du kannst
+                    die Zeilen danach ändern oder Termine von Hand ergänzen.
+                  </p>
+                </div>
                 <div className="setup-exams">
                   {exams.map((row, index) => (
                     <div key={row.id} className="setup-exam-row public-exam-row">

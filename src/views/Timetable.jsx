@@ -158,7 +158,14 @@ function LessonEditor({ editor, subjectNames, onSave, onDelete, onClose }) {
   );
 }
 
-export default function Timetable({ state, selectedDate, onSaveLesson, onDeleteLesson }) {
+export default function Timetable({
+  state,
+  selectedDate,
+  onSaveLesson,
+  onDeleteLesson,
+  photoImport = null,
+  onDeleteTimetableWeek,
+}) {
   const [activeDay, setActiveDay] = useState(() => weekdayKey(selectedDate) || 'mon');
   const [editor, setEditor] = useState(null);
 
@@ -199,6 +206,27 @@ export default function Timetable({ state, selectedDate, onSaveLesson, onDeleteL
     date,
     lessons,
   }));
+  // Photo-imported A/B or special weeks (public only; empty in the private app).
+  const photoWeeks = Array.isArray(state.timetableWeeks) ? state.timetableWeeks : [];
+  const photoWeekGroups = [];
+  for (const item of photoWeeks) {
+    const week = String(item.week || '').trim() || '—';
+    let group = photoWeekGroups.find((entry) => entry.week === week);
+    if (!group) {
+      group = { week, items: [] };
+      photoWeekGroups.push(group);
+    }
+    group.items.push(item);
+  }
+  for (const group of photoWeekGroups) {
+    group.items.sort(
+      (a, b) =>
+        DAYS.findIndex((day) => day.key === a.day) - DAYS.findIndex((day) => day.key === b.day) ||
+        toMinutes(a.start) - toMinutes(b.start),
+    );
+  }
+  photoWeekGroups.sort((a, b) => a.week.localeCompare(b.week, 'de'));
+
   const importedTotal = (state.schoolLessons || []).length;
   const importedCancelled = (state.schoolLessons || []).filter((lesson) => lesson.cancelled).length;
   const importedSummary = `${importedTotal} ${importedTotal === 1 ? 'Stunde' : 'Stunden'} in den nächsten zwei Wochen${
@@ -235,14 +263,17 @@ export default function Timetable({ state, selectedDate, onSaveLesson, onDeleteL
             <p>{summary}</p>
           </div>
         </div>
-        <button
-          type="button"
-          className="btn btn--primary"
-          onClick={() => setEditor({ day: activeDay, lesson: null })}
-        >
-          <Plus size={18} aria-hidden="true" />
-          Stunde hinzufügen
-        </button>
+        <div className="week-summary__actions">
+          {photoImport}
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={() => setEditor({ day: activeDay, lesson: null })}
+          >
+            <Plus size={18} aria-hidden="true" />
+            Stunde hinzufügen
+          </button>
+        </div>
       </section>
 
       <div className="day-tabs" role="group" aria-label="Wochentag wählen">
@@ -335,6 +366,61 @@ export default function Timetable({ state, selectedDate, onSaveLesson, onDeleteL
           );
         })}
       </div>
+
+      {photoWeekGroups.length > 0 ? (
+        <section className="import-board glass photo-weeks" aria-labelledby="photo-weeks-title">
+          <header className="import-board__head">
+            <span className="icon-tile tone-amber" aria-hidden="true">
+              <CalendarClock size={20} />
+            </span>
+            <div className="import-board__copy">
+              <h2 id="photo-weeks-title">Abweichende Wochen</h2>
+              <p>
+                {photoWeeks.length} {photoWeeks.length === 1 ? 'Stunde' : 'Stunden'} aus Foto oder
+                Eintrag · gelten nur in der genannten Woche
+              </p>
+            </div>
+          </header>
+          <div className="import-days">
+            {photoWeekGroups.map((group) => (
+              <article key={group.week} className="import-day">
+                <h3>Woche {group.week}</h3>
+                <ul className="import-day__list">
+                  {group.items.map((item) => {
+                    const day = DAYS.find((entry) => entry.key === item.day);
+                    return (
+                      <li key={item.id} className={`import-lesson tone-${toneFor(item.subject)}`}>
+                        <span className="import-lesson__time">
+                          <Clock3 size={13} aria-hidden="true" />
+                          {item.start} – {item.end}
+                        </span>
+                        <span className="import-lesson__subject">
+                          {item.subject}
+                          {day ? <em className="import-lesson__tag">{day.long}</em> : null}
+                        </span>
+                        {item.room ? (
+                          <span className="import-lesson__room">Raum {item.room}</span>
+                        ) : null}
+                        {onDeleteTimetableWeek ? (
+                          <button
+                            type="button"
+                            className="icon-btn icon-btn--quiet photo-week-delete"
+                            onClick={() => onDeleteTimetableWeek(item.id)}
+                            aria-label={`${item.subject} in Woche ${group.week} löschen`}
+                            title="Stunde löschen"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {importedDays.length > 0 ? (
         <section className="import-board glass" aria-labelledby="import-title">

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   Archive,
   BookOpenCheck,
+  Camera,
   CheckCircle2,
   Copy,
   Info,
@@ -89,6 +90,7 @@ export default function LearnLibrary({
   onOpenNote,
   onOpenTab,
   canOpenTrainer = true,
+  onAddMaterial,
 }) {
   const [query, setQuery] = useState('');
   const [feedback, setFeedback] = useState('');
@@ -341,6 +343,12 @@ export default function LearnLibrary({
           {total} gespeicherte {total === 1 ? 'Sache' : 'Sachen'} · {formatFileSize(storage.totalBytes)} belegt
         </p>
         <div className="learn-toolbar-actions">
+          {IS_PUBLIC_APP && onAddMaterial ? (
+            <button type="button" className="btn btn--primary" onClick={onAddMaterial}>
+              <Camera size={16} aria-hidden="true" />
+              Foto als Material hinzufügen
+            </button>
+          ) : null}
           <button type="button" className="btn btn--soft" onClick={() => setImportOpen(true)}>
             <Upload size={16} aria-hidden="true" />
             Code oder Link einfügen

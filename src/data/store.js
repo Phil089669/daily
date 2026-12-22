@@ -77,8 +77,9 @@ function sanitizePublicState(state) {
   };
   const timetable = {};
   for (const key of PUBLIC_DAY_KEYS) {
-    timetable[key] = cleanPublicList(state.timetable?.[key], 40, false);
+    timetable[key] = cleanPublicList(state.timetable?.[key], 120, false);
   }
+  const timetableWeeks = cleanPublicList(state.timetableWeeks, 200, true);
   const priorities = {};
   if (state.priorities && typeof state.priorities === 'object') {
     for (const [key, value] of Object.entries(state.priorities)
@@ -111,6 +112,7 @@ function sanitizePublicState(state) {
     },
     tasks: cleanPublicList(state.tasks, PUBLIC_LIST_LIMITS.tasks),
     timetable,
+    timetableWeeks,
     projects: cleanPublicList(state.projects, PUBLIC_LIST_LIMITS.projects),
     priorities,
     events: cleanPublicList(state.events, PUBLIC_LIST_LIMITS.events),

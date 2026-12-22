@@ -4,9 +4,26 @@
  * checked for size and read as base64.
  */
 
-const MAX_IMAGE_DIMENSION = 1600;
+export const MAX_IMAGE_DIMENSION = 1600;
 const IMAGE_QUALITY = 0.82;
 export const MAX_PDF_BYTES = 10 * 1024 * 1024;
+
+/**
+ * Target size for a photo: at most `maxDimension` px on the long side, same
+ * aspect ratio. Pure so tests can check the resizing without a browser.
+ */
+export function imageResizePlan(width, height, maxDimension = MAX_IMAGE_DIMENSION) {
+  const sourceWidth = Math.floor(Number(width) || 0);
+  const sourceHeight = Math.floor(Number(height) || 0);
+  if (sourceWidth <= 0 || sourceHeight <= 0) return null;
+  const limit = Number.isFinite(maxDimension) && maxDimension > 0 ? maxDimension : MAX_IMAGE_DIMENSION;
+  const scale = Math.min(1, limit / Math.max(sourceWidth, sourceHeight));
+  return {
+    width: Math.max(1, Math.round(sourceWidth * scale)),
+    height: Math.max(1, Math.round(sourceHeight * scale)),
+    scale,
+  };
+}
 
 export function blobToBase64(blob) {
   return new Promise((resolve, reject) => {
@@ -69,9 +86,13 @@ export async function prepareImageForUpload(file) {
     if (typeof source.close === 'function') source.close();
     throw new Error('Das Bild konnte nicht gelesen werden. Bitte wähle ein Foto als JPG oder PNG.');
   }
-  const scale = Math.min(1, MAX_IMAGE_DIMENSION / Math.max(width, height));
-  const targetWidth = Math.max(1, Math.round(width * scale));
-  const targetHeight = Math.max(1, Math.round(height * scale));
+  const plan = imageResizePlan(width, height, MAX_IMAGE_DIMENSION);
+  if (!plan) {
+    if (typeof source.close === 'function') source.close();
+    throw new Error('Das Bild konnte nicht gelesen werden. Bitte wähle ein Foto als JPG oder PNG.');
+  }
+  const targetWidth = plan.width;
+  const targetHeight = plan.height;
   const canvas = document.createElement('canvas');
   canvas.width = targetWidth;
   canvas.height = targetHeight;

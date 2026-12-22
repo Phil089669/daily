@@ -9,6 +9,7 @@ import {
   Pencil,
   Plus,
   RefreshCw,
+  ShieldCheck,
   Sparkles,
   Trash2,
   TriangleAlert,
@@ -38,6 +39,12 @@ import {
   textPreview,
 } from '../../lib/learning.js';
 import { prepareImageForUpload, preparePdfForUpload } from '../../lib/media.js';
+import { aiApi } from '../../lib/aiApi.js';
+import {
+  PHOTO_ACCEPT,
+  PHOTO_PRIVACY_NOTE_LOCAL,
+  preparePhotoForPublic,
+} from '../../lib/photoImport.js';
 
 const MAX_TEXT = 30000;
 
@@ -58,6 +65,11 @@ function MaterialAddModal({
   onCreated,
   onOpenExisting,
   onClose,
+  ai,
+  quota = null,
+  onRunAiAction,
+  onAiState,
+  onNavigate,
 }) {
   const [mode, setMode] = useState(imageUnavailable ? 'text' : 'image');
   const [title, setTitle] = useState('');
@@ -65,25 +77,33 @@ function MaterialAddModal({
   const [subjectId, setSubjectId] = useState(learning.subjects[0]?.id || '');
   const [examId, setExamId] = useState('');
   const [text, setText] = useState('');
+  const [textOrigin, setTextOrigin] = useState('none');
   const [file, setFile] = useState(null);
   const [preparing, setPreparing] = useState(false);
   const [fileError, setFileError] = useState('');
   const [error, setError] = useState('');
   const [duplicate, setDuplicate] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [recognizing, setRecognizing] = useState(false);
+  const [recognizeError, setRecognizeError] = useState(null);
   const imageRef = useRef(null);
   const cameraRef = useRef(null);
   const pdfRef = useRef(null);
+  const quotaBlocked = Boolean(quota && quota.remaining <= 0);
+  const aiReady = Boolean(ai && !ai.loading && !ai.offline && ai.hasKey && !ai.limitReached && !quotaBlocked);
 
   const exams = getAllExams(state);
   const examOptions = subjectId ? exams.filter((exam) => exam.subjectId === subjectId) : exams;
 
   const switchMode = (next) => {
-    if (busy || preparing || next === mode) return;
+    if (busy || preparing || recognizing || next === mode) return;
     setMode(next);
     setFile(null);
     setFileError('');
     setError('');
+    setText('');
+    setTextOrigin('none');
+    setRecognizeError(null);
   };
 
   const applyPicked = (prepared, kind) => {
@@ -101,15 +121,69 @@ function MaterialAddModal({
     if (!picked) return;
     setFileError('');
     setError('');
+    setRecognizeError(null);
     setPreparing(true);
     try {
-      const prepared = await prepareImageForUpload(picked);
+      const prepared = IS_PUBLIC_APP
+        ? await preparePhotoForPublic(picked)
+        : await prepareImageForUpload(picked);
       applyPicked(prepared, 'image');
+      setText('');
+      setTextOrigin('none');
     } catch (err) {
       setFile(null);
       setFileError(err?.message || 'Das Bild konnte nicht vorbereitet werden.');
     } finally {
       setPreparing(false);
+    }
+  };
+
+  const recognizeText = async () => {
+    if (!IS_PUBLIC_APP || !file || file.kind !== 'image' || recognizing) return;
+    if (!ai?.hasKey) {
+      setRecognizeError({
+        message:
+          'Für die Text-Erkennung fehlt ein KI-Schlüssel. Du kannst das Foto trotzdem speichern und den Text später von Hand einfügen.',
+        code: 'missing_key',
+      });
+      return;
+    }
+    if (quotaBlocked) {
+      setRecognizeError({
+        message:
+          'Alle KI-Aktionen für diesen Monat sind aufgebraucht. Du kannst das Foto trotzdem speichern und den Text von Hand einfügen.',
+        code: 'quota_exhausted',
+      });
+      return;
+    }
+    setRecognizing(true);
+    setRecognizeError(null);
+    const task = () =>
+      aiApi.extractPhotoText({ mime: file.mime, base64: file.dataBase64, fileName: file.name });
+    try {
+      const data = await (onRunAiAction ? onRunAiAction('extract', task) : task());
+      if (data?.state) onAiState?.(data.state);
+      const cleanText = String(data?.text || '').trim().slice(0, MAX_TEXT);
+      if (!cleanText) {
+        setRecognizeError({
+          message:
+            'Auf dem Foto wurde kein lesbarer Text erkannt. Du kannst das Foto trotzdem speichern und den Text von Hand einfügen.',
+          code: 'empty_ai_result',
+        });
+        return;
+      }
+      setText(cleanText);
+      setTextOrigin('ai');
+    } catch (err) {
+      if (err?.data?.state) onAiState?.(err.data.state);
+      setRecognizeError({
+        message:
+          err?.message ||
+          'Der Text konnte nicht erkannt werden. Bitte versuche es noch einmal oder füge den Text von Hand ein.',
+        code: err?.code || 'error',
+      });
+    } finally {
+      setRecognizing(false);
     }
   };
 
@@ -190,6 +264,14 @@ function MaterialAddModal({
         setDuplicate(existingFile);
         return;
       }
+      const previewText = mode === 'image' ? text.trim().slice(0, MAX_TEXT) : '';
+      if (previewText) {
+        const existingText = findDuplicateMaterial(learning, previewText);
+        if (existingText) {
+          setDuplicate(existingText);
+          return;
+        }
+      }
     }
 
     setBusy(true);
@@ -199,13 +281,15 @@ function MaterialAddModal({
         mime: file.mime,
         dataBase64: file.dataBase64,
       });
+      const recognizedText =
+        IS_PUBLIC_APP && mode === 'image' ? text.trim().slice(0, MAX_TEXT) : '';
       onCreated({
         title: cleanTitle,
         subjectId,
         examId: examId || null,
         kind: file.kind,
-        text: '',
-        textOrigin: 'none',
+        text: recognizedText,
+        textOrigin: recognizedText ? (textOrigin === 'ai' ? 'ai' : 'manual') : 'none',
         fileChecksum: fileChecksumFor(file.dataBase64 || ''),
         fileId: data.file.fileId,
         fileName: data.file.name,
@@ -300,6 +384,12 @@ function MaterialAddModal({
                 ? 'Foto aus der Galerie wählen oder direkt mit der Handykamera aufnehmen. Das Bild wird auf höchstens 1600 px verkleinert (JPEG) und bleibt in diesem Browser.'
                 : 'Foto aus der Galerie wählen oder direkt mit der Handykamera aufnehmen. Bilder werden vor dem Speichern auf höchstens 1600 px verkleinert (JPEG).'}
             </p>
+            {IS_PUBLIC_APP ? (
+              <p className="photo-privacy">
+                <ShieldCheck size={15} aria-hidden="true" />
+                <span>{PHOTO_PRIVACY_NOTE_LOCAL}</span>
+              </p>
+            ) : null}
             <div className="learn-upload__buttons">
               <button
                 type="button"
@@ -324,7 +414,7 @@ function MaterialAddModal({
               ref={imageRef}
               className="learn-hidden-input"
               type="file"
-              accept="image/*"
+              accept={IS_PUBLIC_APP ? PHOTO_ACCEPT : 'image/*'}
               onChange={pickImage}
               tabIndex={-1}
               aria-hidden="true"
@@ -333,7 +423,7 @@ function MaterialAddModal({
               ref={cameraRef}
               className="learn-hidden-input"
               type="file"
-              accept="image/*"
+              accept={IS_PUBLIC_APP ? PHOTO_ACCEPT : 'image/*'}
               capture="environment"
               onChange={pickImage}
               tabIndex={-1}
@@ -359,6 +449,93 @@ function MaterialAddModal({
               <p className="form-error" role="alert">
                 {fileError}
               </p>
+            ) : null}
+            {IS_PUBLIC_APP && file && file.kind === 'image' ? (
+              <div className="material-recognize">
+                {aiReady ? (
+                  <span className="ai-action-stack ai-action-stack--toolbar">
+                    <button
+                      type="button"
+                      className="btn btn--soft btn--sm"
+                      onClick={recognizeText}
+                      disabled={recognizing || busy || preparing}
+                    >
+                      {recognizing ? (
+                        <RefreshCw size={15} className="learn-spin" aria-hidden="true" />
+                      ) : (
+                        <Sparkles size={15} aria-hidden="true" />
+                      )}
+                      {recognizing
+                        ? 'Text wird erkannt …'
+                        : text.trim()
+                          ? 'Text neu erkennen'
+                          : 'Text aus Foto erkennen'}
+                    </button>
+                    <AiCost quota={quota} />
+                  </span>
+                ) : !ai?.loading ? (
+                  <p className="learn-quiet">
+                    {!ai || ai.offline
+                      ? 'Die KI ist gerade nicht erreichbar. Du kannst das Foto trotzdem speichern und den Text von Hand einfügen.'
+                      : !ai.hasKey
+                        ? 'Text-Erkennung braucht deinen KI-Schlüssel in den Einstellungen. Du kannst das Foto trotzdem speichern und den Text später von Hand einfügen.'
+                        : quotaBlocked
+                          ? 'Alle KI-Aktionen für diesen Monat sind aufgebraucht. Du kannst das Foto trotzdem speichern und den Text von Hand einfügen.'
+                          : 'Das Monatslimit für KI ist erreicht. Du kannst das Foto trotzdem speichern und den Text von Hand einfügen.'}
+                  </p>
+                ) : null}
+                {recognizing ? (
+                  <p className="learn-quiet" role="status">
+                    <RefreshCw size={14} className="learn-spin" aria-hidden="true" /> Text wird aus
+                    dem Foto gelesen …
+                  </p>
+                ) : null}
+                {text.trim() && textOrigin === 'ai' && !recognizing ? (
+                  <div className="material-recognize__preview" role="status">
+                    <strong>
+                      Erkannter Text ({text.trim().length.toLocaleString('de-DE')} Zeichen)
+                    </strong>
+                    <p>{textPreview(text, 240)}</p>
+                    <small>
+                      Wird mit dem Material gespeichert. Den ganzen Text kannst du danach prüfen
+                      und ändern.
+                    </small>
+                  </div>
+                ) : null}
+                {recognizeError ? (
+                  <div className="photo-ai-error" role="alert">
+                    <Info size={16} aria-hidden="true" />
+                    <div>
+                      <p>{recognizeError.message}</p>
+                      {['missing_key', 'invalid_key'].includes(recognizeError.code) &&
+                      onNavigate ? (
+                        <button
+                          type="button"
+                          className="btn btn--soft btn--sm"
+                          onClick={() => {
+                            onClose();
+                            onNavigate('settings');
+                          }}
+                        >
+                          Zu den KI-Einstellungen
+                        </button>
+                      ) : null}
+                      {recognizeError.code === 'quota_exhausted' && onNavigate ? (
+                        <button
+                          type="button"
+                          className="btn btn--soft btn--sm"
+                          onClick={() => {
+                            onClose();
+                            onNavigate('plans');
+                          }}
+                        >
+                          Dayclear Pro ansehen
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
             ) : null}
           </div>
         ) : null}
@@ -1373,6 +1550,11 @@ export default function LearnMaterials({
           onCreated={addMaterial}
           onOpenExisting={openExistingMaterial}
           onClose={() => setAddOpen(false)}
+          ai={ai}
+          quota={quota}
+          onRunAiAction={onRunAiAction}
+          onAiState={onAiState}
+          onNavigate={onNavigate}
         />
       ) : null}
 

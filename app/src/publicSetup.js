@@ -10,6 +10,7 @@ import {
   normalizeLearning,
 } from '../../src/lib/learning.js';
 import { isValidSetupDate, normalizeFirstName, normalizeSubjectName } from '../../src/lib/setup.js';
+import { applyTimetableRows } from '../../src/lib/photoImport.js';
 import { normalizeModules, normalizeRole, resolvePublicAccess, rolePreset } from './modules.js';
 
 export const PUBLIC_GRADES = ['5', '6', '7', '8', '9', '10', '11', '12', '13'];
@@ -222,6 +223,12 @@ export function buildPublicSetupChanges(
     ? normalizeModules(setup.modules)
     : rolePreset(role);
 
+  // A confirmed timetable photo result is saved together with the setup.
+  const timetableRows = Array.isArray(setup?.timetable) ? setup.timetable : [];
+  const timetableChanges = timetableRows.length
+    ? applyTimetableRows(previous, timetableRows, { mode: 'add', makeId: nextId, now: date })
+    : null;
+
   return {
     meta: {
       ...(previous?.meta || {}),
@@ -234,6 +241,9 @@ export function buildPublicSetupChanges(
       tourDone: false,
     },
     learning: { ...current, subjects, exams },
+    ...(timetableChanges?.ok
+      ? { timetable: timetableChanges.timetable, timetableWeeks: timetableChanges.timetableWeeks }
+      : {}),
   };
 }
 

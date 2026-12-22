@@ -43,6 +43,9 @@ import {
 } from './modules.js';
 import { buildNavItems, moduleTitle } from './moduleUi.jsx';
 import TodayView from '../../src/views/TodayView.jsx';
+import PhotoTimetableButton from './PhotoTimetable.jsx';
+import PhotoExamButton from './PhotoExam.jsx';
+import { applyTimetableRows } from '../../src/lib/photoImport.js';
 
 // Areas other than the home page load on first open, so the start stays small.
 const SetupWizard = lazy(() => import('./PublicSetupWizard.jsx'));
@@ -649,6 +652,20 @@ export default function App() {
     }));
   };
 
+  // Confirmed timetable photo rows; nothing is saved before this call.
+  const importTimetable = (rows, mode = 'add') => {
+    const outcome = applyTimetableRows(state, rows, { mode, makeId: newId, now: nowIso() });
+    if (outcome.error) return outcome;
+    mutate({ timetable: outcome.timetable, timetableWeeks: outcome.timetableWeeks });
+    return outcome;
+  };
+
+  const deleteTimetableWeek = (lessonId) => {
+    mutate((previous) => ({
+      timetableWeeks: (previous.timetableWeeks || []).filter((item) => item.id !== lessonId),
+    }));
+  };
+
   // ---------- Projects ----------
 
   const saveProject = (input) => {
@@ -833,6 +850,8 @@ export default function App() {
             remindersEnabled={reminders.enabled}
             today={today}
             onFinish={finishSetup}
+            quota={IS_PUBLIC_APP ? quota : null}
+            onRunAiAction={runAiAction}
           />
         </Suspense>
       </div>
@@ -987,6 +1006,20 @@ export default function App() {
                 selectedDate={selectedDate}
                 onSaveLesson={saveLesson}
                 onDeleteLesson={deleteLesson}
+                photoImport={
+                  <PhotoTimetableButton
+                    quota={quota}
+                    onRunAiAction={runAiAction}
+                    onApply={importTimetable}
+                    hasExisting={
+                      DAY_KEYS.some((day) => (state.timetable[day] || []).length > 0) ||
+                      (state.timetableWeeks || []).length > 0
+                    }
+                    onOpenPlans={() => navigate('plans')}
+                    onOpenSettings={() => navigate('settings')}
+                  />
+                }
+                onDeleteTimetableWeek={deleteTimetableWeek}
               />
             ) : null}
 
@@ -1031,6 +1064,19 @@ export default function App() {
                 quota={IS_PUBLIC_APP ? quota : null}
                 onRunAiAction={runAiAction}
                 canOpenTrainer={trainerEnabled}
+                renderPhotoExam={
+                  IS_PUBLIC_APP
+                    ? (options) => (
+                        <PhotoExamButton
+                          {...options}
+                          quota={quota}
+                          onRunAiAction={runAiAction}
+                          onOpenPlans={() => navigate('plans')}
+                          onOpenSettings={() => navigate('settings')}
+                        />
+                      )
+                    : undefined
+                }
               />
             ) : null}
 

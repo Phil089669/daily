@@ -6,6 +6,7 @@ import {
   BellRing,
   BookOpen,
   CalendarClock,
+  Camera,
   Check,
   FolderOpen,
   GraduationCap,
@@ -924,6 +925,22 @@ export default function PublicSettingsView({
         </div>
 
         <div className="settings-row">
+          <span className="icon-tile icon-tile--sm tone-amber" aria-hidden="true">
+            <Camera size={17} />
+          </span>
+          <div className="settings-row__text">
+            <strong>Fotos nur zur Auswertung</strong>
+            <p>
+              Fotos für Stundenplan, Prüfungstermine und Materialien werden auf diesem Gerät
+              verkleinert. Für die Erkennung geht das Foto einmal an Google (Gemini) und wird danach
+              nicht auf einem Server bei uns gespeichert – Dayclear hat keinen eigenen Server.
+              Materialfotos bleiben in diesem Browser, damit du sie später wieder ansehen kannst.
+              In die Sicherungsdatei kommen Fotos nicht hinein.
+            </p>
+          </div>
+        </div>
+
+        <div className="settings-row">
           <div className="settings-row__text">
             <strong>Wo deine Daten liegen</strong>
             <p>
@@ -940,8 +957,8 @@ export default function PublicSettingsView({
             <strong>KI nur mit eigenem Schlüssel</strong>
             <p>
               {learningSelected
-                ? 'Die KI ist freiwillig. Mit deinem eigenen Schlüssel gehen Anfragen direkt von diesem Browser an deinen KI-Anbieter; der Schlüssel bleibt in diesem Browser. Ohne Schlüssel funktionieren Aufgaben, Stundenplan, eigene Karteikarten und alle Bereiche ohne KI. Aufgaben erzeugen, Quiz- und Probeklausur-Auswertung sowie KI-Lernzettel brauchen einen Schlüssel.'
-                : 'Die KI ist freiwillig. Mit deinem eigenen Schlüssel gehen Anfragen direkt von diesem Browser an deinen KI-Anbieter; der Schlüssel bleibt in diesem Browser. Ohne Schlüssel funktionieren Aufgaben, Projekte, Termine und alle Bereiche ohne KI. Aufgaben und Projektvorschläge erzeugen braucht einen Schlüssel.'}
+                ? 'Die KI ist freiwillig. Mit deinem eigenen Schlüssel gehen Anfragen direkt von diesem Browser an deinen KI-Anbieter; der Schlüssel bleibt in diesem Browser. Ohne Schlüssel funktionieren Aufgaben, Stundenplan (auch von Hand), eigene Karteikarten und alle Bereiche ohne KI. Foto-Erkennung, Aufgaben erzeugen, Quiz- und Probeklausur-Auswertung sowie KI-Lernzettel brauchen einen Schlüssel.'
+                : 'Die KI ist freiwillig. Mit deinem eigenen Schlüssel gehen Anfragen direkt von diesem Browser an deinen KI-Anbieter; der Schlüssel bleibt in diesem Browser. Ohne Schlüssel funktionieren Aufgaben, Projekte, Termine und alle Bereiche ohne KI. Foto-Erkennung, Aufgaben und Projektvorschläge erzeugen braucht einen Schlüssel.'}
             </p>
           </div>
         </div>
