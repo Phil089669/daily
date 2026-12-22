@@ -3,9 +3,10 @@
  * Uploaded photos stay in this browser on this device (IndexedDB), so no
  * server is needed. A small in-memory map keeps preview URLs synchronous.
  */
-import { IS_PUBLIC_APP, STORAGE_KEYS } from './appVariant.js';
+import { IS_PUBLIC_APP, PUBLIC_LEGACY_KEYS, STORAGE_KEYS } from './appVariant.js';
 
 const DB_NAME = STORAGE_KEYS.learnFilesDb;
+const LEGACY_PUBLIC_DB = IS_PUBLIC_APP ? PUBLIC_LEGACY_KEYS.learnFilesDb : null;
 const STORE_NAME = 'files';
 const MAX_FILES = 80;
 
@@ -64,10 +65,73 @@ export function subscribeBrowserFiles(listener) {
   return () => readyListeners.delete(listener);
 }
 
+/**
+ * Opens an existing database without creating it. Returns null when it does not
+ * exist or the browser blocks access.
+ */
+function openExistingDb(name) {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  return new Promise((resolve) => {
+    let request;
+    try {
+      request = indexedDB.open(name);
+    } catch {
+      resolve(null);
+      return;
+    }
+    let aborting = false;
+    request.onupgradeneeded = () => {
+      // The database did not exist. Abort so no empty legacy database is left behind.
+      aborting = true;
+      try {
+        request.transaction?.abort();
+      } catch {
+        // Nothing to clean up.
+      }
+      setTimeout(() => resolve(null), 0);
+    };
+    request.onsuccess = () => {
+      if (!aborting) resolve(request.result);
+    };
+    request.onerror = () => resolve(null);
+    request.onblocked = () => resolve(null);
+  });
+}
+
+async function migrateLegacyPublicFiles(db) {
+  if (!IS_PUBLIC_APP || !LEGACY_PUBLIC_DB || LEGACY_PUBLIC_DB === DB_NAME || !db) return;
+  try {
+    const legacy = await openExistingDb(LEGACY_PUBLIC_DB);
+    if (!legacy) return;
+    let rows = [];
+    try {
+      if (legacy.objectStoreNames.contains(STORE_NAME)) {
+        const tx = legacy.transaction(STORE_NAME, 'readonly');
+        rows = await requestResult(tx.objectStore(STORE_NAME).getAll());
+      }
+    } finally {
+      legacy.close();
+    }
+    const validRows = (Array.isArray(rows) ? rows : []).filter(
+      (row) => row && typeof row.fileId === 'string' && typeof row.dataUrl === 'string',
+    );
+    if (validRows.length) {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      for (const row of validRows) store.put(row);
+      await txDone(tx);
+    }
+    indexedDB.deleteDatabase(LEGACY_PUBLIC_DB);
+  } catch {
+    // Photos stay in the legacy database if copying is blocked; nothing is lost.
+  }
+}
+
 async function loadBrowserFiles() {
   const db = await openDb();
   if (!db) return;
   try {
+    await migrateLegacyPublicFiles(db);
     const tx = db.transaction(STORE_NAME, 'readonly');
     const rows = await requestResult(tx.objectStore(STORE_NAME).getAll());
     if (Array.isArray(rows)) {

@@ -10,7 +10,6 @@ import {
   Info,
   ListTodo,
   Moon,
-  Palette,
   ShieldCheck,
   Sparkles,
   User,
@@ -19,7 +18,7 @@ import AiPanel from '../../src/components/AiPanel.jsx';
 import BackupSection from '../../src/components/BackupSection.jsx';
 import CardHead from '../../src/components/CardHead.jsx';
 import InstallCard from '../../src/components/InstallCard.jsx';
-import { DESIGNS, REMINDER_LEADS, normalizeReminders } from '../../src/data/settings.js';
+import { REMINDER_LEADS, normalizeReminders } from '../../src/data/settings.js';
 import {
   notificationPermission,
   requestNotificationPermission,
@@ -31,38 +30,6 @@ import {
   PUBLIC_SCHOOL_TYPES,
   PUBLIC_STATES,
 } from './publicSetup.js';
-
-/** Small pure-CSS mockup that shows the character of each design. */
-function DesignPreview({ id }) {
-  return (
-    <span className={`design-preview design-preview--${id}`} aria-hidden="true">
-      <span className="dp-glow dp-glow--a" />
-      <span className="dp-glow dp-glow--b" />
-      <span className="dp-glow dp-glow--c" />
-      <span className="dp-window">
-        <span className="dp-rail">
-          <i className="dp-dot" />
-          <i />
-          <i className="is-active" />
-          <i />
-          <i />
-        </span>
-        <span className="dp-content">
-          <span className="dp-topbar">
-            <i />
-            <i />
-          </span>
-          <span className="dp-hero" />
-          <span className="dp-tiles">
-            <i />
-            <i />
-            <i />
-          </span>
-        </span>
-      </span>
-    </span>
-  );
-}
 
 function SettingsSwitch({ checked, onChange, labelledBy, label, disabled = false }) {
   return (
@@ -82,8 +49,6 @@ function SettingsSwitch({ checked, onChange, labelledBy, label, disabled = false
 }
 
 export default function PublicSettingsView({
-  design,
-  onChangeDesign,
   reminders,
   onChangeReminders,
   onNavigate,
@@ -143,15 +108,15 @@ export default function PublicSettingsView({
     setAsking(false);
     if (result === 'granted') {
       setPermissionNote(
-        'Benachrichtigungen sind erlaubt. Tagesklar kann dich jetzt zusätzlich als System-Hinweis erinnern, solange die App geöffnet oder im Hintergrund offen ist.',
+        'Benachrichtigungen sind erlaubt. Dayclear kann dich jetzt zusätzlich als System-Hinweis erinnern, solange die App geöffnet oder im Hintergrund offen ist.',
       );
     } else if (result === 'denied') {
       setPermissionNote(
-        'Benachrichtigungen wurden nicht erlaubt. Du kannst das in den Browser-Einstellungen für diese Seite ändern; innerhalb von Tagesklar erscheinen Erinnerungen weiterhin.',
+        'Benachrichtigungen wurden nicht erlaubt. Du kannst das in den Browser-Einstellungen für diese Seite ändern; innerhalb von Dayclear erscheinen Erinnerungen weiterhin.',
       );
     } else if (result === 'unsupported') {
       setPermissionNote(
-        'Dieser Browser unterstützt keine System-Benachrichtigungen. Erinnerungen erscheinen innerhalb von Tagesklar.',
+        'Dieser Browser unterstützt keine System-Benachrichtigungen. Erinnerungen erscheinen innerhalb von Dayclear.',
       );
     }
   };
@@ -204,14 +169,13 @@ export default function PublicSettingsView({
           </span>
           <h2 id="settings-hero-title">Dein Profil. Deine Daten.</h2>
           <p>
-            Passe Name, Klasse, Fächer und Prüfungen an, wähle das Design, richte deinen
-            KI-Zugang ein, stelle Erinnerungen ein und installiere Tagesklar aufs Handy. Alles
-            bleibt in diesem Browser auf diesem Gerät gespeichert; für ein anderes Gerät gibt es
-            eine Sicherungsdatei.
+            Passe Name, Klasse, Fächer und Prüfungen an, richte deinen KI-Zugang ein, stelle
+            Erinnerungen ein und installiere Dayclear aufs Handy. Alles bleibt in diesem Browser
+            auf diesem Gerät gespeichert; für ein anderes Gerät gibt es eine Sicherungsdatei.
           </p>
         </div>
         <span className="icon-tile tone-violet settings-hero__icon" aria-hidden="true">
-          <Palette size={22} />
+          <ShieldCheck size={22} />
         </span>
       </section>
 
@@ -419,50 +383,6 @@ export default function PublicSettingsView({
         </div>
       </section>
 
-      <section className="card glass settings-section" aria-labelledby="design-title">
-        <CardHead
-          icon={Palette}
-          tone="violet"
-          titleId="design-title"
-          title="Design"
-          subtitle="Die Auswahl gilt sofort und bleibt in diesem Browser gespeichert."
-        />
-
-        <div className="design-grid" role="group" aria-labelledby="design-title">
-          {DESIGNS.map((item) => {
-            const active = design === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                className={`design-card${active ? ' is-active' : ''}`}
-                aria-pressed={active}
-                onClick={() => onChangeDesign(item.id)}
-              >
-                <DesignPreview id={item.id} />
-                <span className="design-card__body">
-                  <span className="design-card__title-row">
-                    <strong>{item.name}</strong>
-                    {item.badge ? (
-                      <span className={`pill${item.isDefault ? ' pill--accent' : ''}`}>
-                        {item.badge}
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className="design-card__text">{item.description}</span>
-                  <span className="design-card__state">
-                    <span className="design-radio" aria-hidden="true">
-                      {active ? <Check size={14} strokeWidth={3.2} /> : null}
-                    </span>
-                    {active ? 'Ausgewählt' : 'Auswählen'}
-                  </span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
       <AiPanel
         state={state}
         onImportTasks={onImportTasks}
@@ -652,7 +572,7 @@ export default function PublicSettingsView({
             <strong>Browser-Benachrichtigung</strong>
             <p>
               Zusätzlich als System-Hinweis. Ohne Erlaubnis erscheinen Erinnerungen nur innerhalb
-              von Tagesklar. Auf dem Handy ist die installierte App am zuverlässigsten.
+              von Dayclear. Auf dem Handy ist die installierte App am zuverlässigsten.
             </p>
           </div>
           {permission === 'granted' ? (
@@ -679,7 +599,7 @@ export default function PublicSettingsView({
         {permission === 'denied' ? (
           <p className="settings-note settings-note--inline">
             Benachrichtigungen sind für diese Seite im Browser blockiert. Du kannst das in den
-            Browser-Einstellungen ändern; innerhalb von Tagesklar erscheinen Erinnerungen
+            Browser-Einstellungen ändern; innerhalb von Dayclear erscheinen Erinnerungen
             weiterhin.
           </p>
         ) : null}
@@ -691,7 +611,7 @@ export default function PublicSettingsView({
 
         <p className="settings-note">
           <ShieldCheck size={14} aria-hidden="true" />
-          Erinnerungen laufen nur, solange Tagesklar geöffnet oder im Hintergrund offen ist – auch
+          Erinnerungen laufen nur, solange Dayclear geöffnet oder im Hintergrund offen ist – auch
           als installierte App. Ist die App ganz geschlossen, kommt nichts; dafür müssten
           Nachrichten über das Internet geschickt werden. Alles bleibt lokal auf diesem Gerät,
           ohne Konto.
@@ -715,13 +635,13 @@ export default function PublicSettingsView({
           icon={Info}
           tone="teal"
           titleId="about-title"
-          title="Über Tagesklar"
+          title="Über Dayclear"
           subtitle="Was die App kann und wo deine Daten bleiben."
         />
 
         <div className="settings-row">
           <div className="settings-row__text">
-            <strong>Was Tagesklar kann</strong>
+            <strong>Was Dayclear kann</strong>
             <p>
               Aufgaben, Stundenplan, Termine, Projekte, Lernen mit Prüfungstrainer, Lernplan,
               Karteikarten und Quiz, Tagesabschluss, Serie und Wochenübersicht.
@@ -758,7 +678,7 @@ export default function PublicSettingsView({
           <div className="settings-row__text">
             <strong>Keine Werbung, kein Verkauf</strong>
             <p>
-              Tagesklar ist kostenlos und braucht kein Konto. Es gibt keine Werbung und kein
+              Dayclear ist kostenlos und braucht kein Konto. Es gibt keine Werbung und kein
               Tracking. Wir bekommen keine Daten von dir.
             </p>
           </div>

@@ -2,12 +2,21 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/manrope';
 import '../../src/styles.css';
-import '../../src/designs.css';
 import '../../src/features.css';
 import '../../src/glass.css';
 import './public.css';
 import App from './App.jsx';
+import { migrateDayclearStorage } from '../../src/lib/appVariant.js';
 import { initBrowserFiles } from '../../src/lib/browserFiles.js';
+
+// One-time data-safe move from the old public keys ("tagesklar.public.*") to
+// the Dayclear keys. Private ("tagesklar.*") data is never touched.
+try {
+  migrateDayclearStorage(window.localStorage);
+  migrateDayclearStorage(window.sessionStorage, { markLegacyIntro: false });
+} catch {
+  // Blocked storage: the app still starts; old keys stay untouched.
+}
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
@@ -15,5 +24,6 @@ createRoot(document.getElementById('root')).render(
   </StrictMode>,
 );
 
-// Photos live in this browser's IndexedDB (separate database from the private app).
+// Photos live in this browser's IndexedDB (Dayclear database, migrated once
+// from the old public database; private photos stay in "tagesklar-learn-files").
 initBrowserFiles().catch(() => {});

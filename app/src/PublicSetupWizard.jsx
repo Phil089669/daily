@@ -236,7 +236,7 @@ export default function PublicSetupWizard({
 
   const heading =
     step === 0
-      ? 'Willkommen bei Tagesklar'
+      ? 'Willkommen bei Dayclear'
       : step === 1
         ? 'In welche Klasse gehst du?'
         : step === 2
@@ -260,13 +260,13 @@ export default function PublicSetupWizard({
       <header className="setup-topbar">
         <div className="setup-brand">
           <img
-            src={`${import.meta.env.BASE_URL}icons/tagesklar-icon-192.png`}
+            src={`${import.meta.env.BASE_URL}icons/dayclear-icon-192.png`}
             width="36"
             height="36"
             alt=""
           />
           <div>
-            <strong>Tagesklar</strong>
+            <strong>Dayclear</strong>
             <span>Einrichtung</span>
           </div>
         </div>
@@ -321,7 +321,7 @@ export default function PublicSetupWizard({
                       <BookOpen size={17} />
                     </span>
                     <div>
-                      <strong>Was Tagesklar kann</strong>
+                      <strong>Was Dayclear kann</strong>
                       <p>
                         Aufgaben, Stundenplan, Termine, Lernen mit Karteikarten, Quiz und
                         Prüfungstrainer, Tagesabschluss, Serie und Wochenübersicht.
@@ -654,7 +654,7 @@ export default function PublicSetupWizard({
                 <div className="setup-note" role="note">
                   <Info size={16} aria-hidden="true" />
                   <p>
-                    Erinnerungen laufen nur, solange Tagesklar geöffnet oder im Hintergrund offen
+                    Erinnerungen laufen nur, solange Dayclear geöffnet oder im Hintergrund offen
                     ist. Ist die App ganz geschlossen, kommt nichts – es gibt keine Push-Nachrichten
                     und kein Konto. Du kannst sie jederzeit in den Einstellungen ändern.
                   </p>

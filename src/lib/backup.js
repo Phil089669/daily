@@ -12,9 +12,14 @@ import {
 } from '../data/settings.js';
 import { STORAGE_KEY, prepareImportedState } from '../data/store.js';
 import { REMINDER_LOG_KEY } from './reminders.js';
-import { IS_PUBLIC_APP, STORAGE_KEYS } from './appVariant.js';
+import { IS_PUBLIC_APP, PUBLIC_LEGACY_KEYS, STORAGE_KEYS } from './appVariant.js';
 
 export const BACKUP_APP = STORAGE_KEYS.backupApp;
+export const LEGACY_BACKUP_APPS = Object.freeze(IS_PUBLIC_APP ? [PUBLIC_LEGACY_KEYS.backupApp] : []);
+
+function isAcceptedBackupApp(value) {
+  return value === BACKUP_APP || LEGACY_BACKUP_APPS.includes(value);
+}
 export const BACKUP_KIND = 'backup';
 export const BACKUP_VERSION = 1;
 /** Study timer session (see components/learn/StudyTimer.jsx). */
@@ -127,7 +132,7 @@ export function validateBackup(input) {
       );
     }
   }
-  if (!isObject(raw) || raw.app !== BACKUP_APP || raw.kind !== BACKUP_KIND) {
+  if (!isObject(raw) || !isAcceptedBackupApp(raw.app) || raw.kind !== BACKUP_KIND) {
     throw new Error('Die Datei ist keine Tagesklar-Sicherung.');
   }
   const version = Number(raw.version);
@@ -287,6 +292,6 @@ export function backupFileName({ includeCredentials = false, now = new Date() } 
   const pad = (value) => String(value).padStart(2, '0');
   const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
   const time = `${pad(now.getHours())}${pad(now.getMinutes())}`;
-  if (IS_PUBLIC_APP) return `tagesklar-sicherung-${date}-${time}.json`;
+  if (IS_PUBLIC_APP) return `dayclear-sicherung-${date}-${time}.json`;
   return `tagesklar-sicherung-${date}-${time}-${includeCredentials ? 'mit-zugaengen' : 'ohne-zugaenge'}.json`;
 }

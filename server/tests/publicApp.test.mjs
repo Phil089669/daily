@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildStorageKeys } from '../../src/lib/appVariant.js';
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import {
+  INTRO_STORAGE_KEY,
+  PUBLIC_LEGACY_KEYS,
+  buildStorageKeys,
+  migrateDayclearStorage,
+} from '../../src/lib/appVariant.js';
 import { createEmptyState } from '../../src/data/sampleData.js';
 import { normalizeLearning } from '../../src/lib/learning.js';
 import {
@@ -28,7 +36,15 @@ test('Öffentliche App: alle Speicher-Schlüssel sind von der privaten App getre
   assert.equal(privateKeys.learnFilesDb, 'tagesklar-learn-files');
   assert.equal(privateKeys.backupApp, 'tagesklar');
 
-  assert.equal(publicKeys.prefix, 'tagesklar.public.');
+  assert.equal(publicKeys.prefix, 'dayclear.');
+  assert.equal(publicKeys.store, 'dayclear.store.v1');
+  assert.equal(publicKeys.settings, 'dayclear.settings.v1');
+  assert.equal(publicKeys.backupStatus, 'dayclear.backup-status.v1');
+  assert.equal(publicKeys.timer, 'dayclear.timer.v1');
+  assert.equal(publicKeys.reminderLog, 'dayclear.reminders.v1');
+  assert.equal(publicKeys.browserAi, 'dayclear.ai.browser.v1');
+  assert.equal(publicKeys.backupRestored, 'dayclear.backup.restored');
+  assert.equal(publicKeys.learnFilesDb, 'dayclear.learn-files');
   const publicValues = [
     publicKeys.prefix,
     publicKeys.store,
@@ -41,9 +57,9 @@ test('Öffentliche App: alle Speicher-Schlüssel sind von der privaten App getre
     publicKeys.learnFilesDb,
   ];
   for (const value of publicValues) {
-    assert.ok(value.startsWith('tagesklar.public.'), `${value} nutzt das öffentliche Präfix`);
+    assert.ok(value.startsWith('dayclear.'), `${value} nutzt das öffentliche Präfix`);
   }
-  assert.equal(publicKeys.backupApp, 'tagesklar-public');
+  assert.equal(publicKeys.backupApp, 'dayclear-public');
   const privateValues = new Set([
     privateKeys.store,
     privateKeys.settings,
@@ -194,6 +210,130 @@ test('Öffentliche App: eigenes Sicherungsformat getrennt von privat', () => {
   const privateKeys = buildStorageKeys('private');
   const publicKeys = buildStorageKeys('public');
   assert.equal(privateKeys.backupApp, 'tagesklar');
-  assert.equal(publicKeys.backupApp, 'tagesklar-public');
+  assert.equal(publicKeys.backupApp, 'dayclear-public');
+  assert.equal(PUBLIC_LEGACY_KEYS.backupApp, 'tagesklar-public');
   assert.notEqual(privateKeys.backupApp, publicKeys.backupApp);
+});
+
+function createMemoryStorage(initial = {}) {
+  const map = new Map(Object.entries(initial));
+  return {
+    getItem: (key) => (map.has(key) ? map.get(key) : null),
+    setItem: (key, value) => map.set(key, String(value)),
+    removeItem: (key) => map.delete(key),
+    dump: () => Object.fromEntries([...map.entries()].sort()),
+  };
+}
+
+test('Dayclear: alte öffentliche Daten werden verlustfrei migriert, private bleiben unberührt', () => {
+  const storeValue = JSON.stringify({ meta: { ownerName: 'Alex', onboardingDone: true } });
+  const settingsValue = JSON.stringify({ reminders: { enabled: true } });
+  const storage = createMemoryStorage({
+    'tagesklar.store.v1': 'private-store',
+    'tagesklar.settings.v1': 'private-settings',
+    'tagesklar.public.store.v1': storeValue,
+    'tagesklar.public.settings.v1': settingsValue,
+    'tagesklar.public.reminders.v1': '["2026-12-22"]',
+    'tagesklar-learn-files': 'private-db-marker',
+  });
+
+  const result = migrateDayclearStorage(storage);
+  assert.equal(result.hadLegacy, true);
+  assert.deepEqual(result.migrated.sort(), [
+    'dayclear.reminders.v1',
+    'dayclear.settings.v1',
+    'dayclear.store.v1',
+  ]);
+  const dump = storage.dump();
+  assert.equal(dump['dayclear.store.v1'], storeValue);
+  assert.equal(dump['dayclear.settings.v1'], settingsValue);
+  assert.equal(dump['dayclear.reminders.v1'], '["2026-12-22"]');
+  assert.equal(dump[INTRO_STORAGE_KEY], '1');
+  assert.equal(dump['tagesklar.store.v1'], 'private-store');
+  assert.equal(dump['tagesklar.settings.v1'], 'private-settings');
+  assert.equal(dump['tagesklar-learn-files'], 'private-db-marker');
+  assert.equal('tagesklar.public.store.v1' in dump, false);
+  assert.equal('tagesklar.public.settings.v1' in dump, false);
+  assert.equal('tagesklar.public.reminders.v1' in dump, false);
+
+  const second = migrateDayclearStorage(storage);
+  assert.equal(second.hadLegacy, false);
+  assert.deepEqual(second.migrated, []);
+});
+
+test('Dayclear: vorhandene neue Daten schlagen alte öffentliche Werte nicht', () => {
+  const storage = createMemoryStorage({
+    'tagesklar.public.store.v1': 'old',
+    'tagesklar.public.timer.v1': '{"remaining":600}',
+    'dayclear.store.v1': 'new',
+  });
+  const result = migrateDayclearStorage(storage);
+  const dump = storage.dump();
+  assert.equal(dump['dayclear.store.v1'], 'new');
+  assert.equal(dump['dayclear.timer.v1'], '{"remaining":600}');
+  assert.equal(dump[INTRO_STORAGE_KEY], '1');
+  assert.equal('tagesklar.public.store.v1' in dump, false);
+  assert.deepEqual(result.migrated, ['dayclear.timer.v1']);
+});
+
+test('Dayclear: neue Nutzer ohne Altbestand sehen die Einführung', () => {
+  const storage = createMemoryStorage({ 'tagesklar.store.v1': 'privat' });
+  const result = migrateDayclearStorage(storage);
+  assert.equal(result.hadLegacy, false);
+  assert.equal(storage.getItem(INTRO_STORAGE_KEY), null);
+  assert.equal(storage.getItem('tagesklar.store.v1'), 'privat');
+});
+
+test('Dayclear: öffentlicher Build sichert unter Dayclear-Namen und liest alte öffentliche Sicherungen', () => {
+  const root = process.cwd();
+  const backupUrl = pathToFileURL(path.join(root, 'src/lib/backup.js')).href;
+  const dataUrl = pathToFileURL(path.join(root, 'src/data/sampleData.js')).href;
+  const variantUrl = pathToFileURL(path.join(root, 'src/lib/appVariant.js')).href;
+  const script = `
+    globalThis.__TAGESKLAR_VARIANT__ = 'public';
+    const b = await import(${JSON.stringify(backupUrl)});
+    const d = await import(${JSON.stringify(dataUrl)});
+    const a = await import(${JSON.stringify(variantUrl)});
+    const empty = d.createEmptyState(new Date(2026, 11, 22, 10));
+    const legacy = {
+      app: 'tagesklar-public',
+      kind: 'backup',
+      version: 1,
+      exportedAt: '2026-12-22T10:00:00.000Z',
+      data: { store: empty, settings: {}, reminderLog: [], timer: null },
+      server: {},
+    };
+    let parsed = null;
+    let privateRejected = false;
+    try {
+      parsed = b.validateBackup(legacy);
+    } catch (error) {
+      parsed = { error: String(error) };
+    }
+    try {
+      b.validateBackup({ ...legacy, app: 'tagesklar' });
+    } catch {
+      privateRejected = true;
+    }
+    console.log(JSON.stringify({
+      backupApp: b.BACKUP_APP,
+      legacyApps: b.LEGACY_BACKUP_APPS,
+      fileName: b.backupFileName({ now: new Date(2026, 11, 22, 14, 5) }),
+      keyPrefix: a.STORAGE_KEYS.prefix,
+      parsedApp: parsed?.app,
+      parsedError: parsed?.error,
+      privateRejected,
+    }));
+  `;
+  const stdout = execFileSync(process.execPath, ['--input-type=module', '-e', script], {
+    encoding: 'utf8',
+  });
+  const result = JSON.parse(stdout.trim().split('\n').pop());
+  assert.equal(result.backupApp, 'dayclear-public');
+  assert.deepEqual(result.legacyApps, ['tagesklar-public']);
+  assert.equal(result.fileName, 'dayclear-sicherung-2026-12-22-1405.json');
+  assert.equal(result.keyPrefix, 'dayclear.');
+  assert.equal(result.parsedApp, 'dayclear-public');
+  assert.equal(result.parsedError, undefined);
+  assert.equal(result.privateRejected, true);
 });

@@ -56,8 +56,7 @@ function contentsLine(info) {
     `${c.projects} ${c.projects === 1 ? 'Projekt' : 'Projekte'}`,
     `${c.dayClosures} ${c.dayClosures === 1 ? 'Tagesabschluss' : 'Tagesabschlüsse'}`,
     `Lernen (${c.subjects} ${c.subjects === 1 ? 'Fach' : 'Fächer'}, ${c.cards} ${c.cards === 1 ? 'Karte' : 'Karten'}, ${c.exams} ${c.exams === 1 ? 'Arbeit' : 'Arbeiten'})`,
-    ...(IS_PUBLIC_APP ? [] : [`${c.trades} ${c.trades === 1 ? 'Trade' : 'Trades'}`]),
-    `Design ${c.design}`,
+    ...(IS_PUBLIC_APP ? [] : [`${c.trades} ${c.trades === 1 ? 'Trade' : 'Trades'}`, `Design ${c.design}`]),
     'Erinnerungen & Lerntimer',
   ];
   return parts.join(' · ');
@@ -296,7 +295,7 @@ export default function BackupSection({ requestConfirm, backupStatus, onBackupSt
 
       <p className="settings-backup-text">
         {IS_PUBLIC_APP
-          ? 'Eine Sicherung enthält Aufgaben, Termine, Projekte, Tagesabschlüsse, Lernen (Fächer, Arbeiten, Materialien, Lernzettel, Karteikarten, Quiz, Lernpläne), Erinnerungen sowie Design und Einstellungen. Fotos werden nicht in der Sicherung gespeichert. Alles bleibt bei dir, ohne Konto.'
+          ? 'Eine Sicherung enthält Aufgaben, Termine, Projekte, Tagesabschlüsse, Lernen (Fächer, Arbeiten, Materialien, Lernzettel, Karteikarten, Quiz, Lernpläne), Erinnerungen sowie Einstellungen. Fotos werden nicht in der Sicherung gespeichert. Alles bleibt bei dir, ohne Konto.'
           : 'Eine Sicherung enthält Aufgaben, Termine, Projekte, Tagesabschlüsse, Lernen (Fächer, Arbeiten, Materialien, Lernzettel, Karteikarten, Quiz, Lernpläne), Trading, Erinnerungen sowie Design und Einstellungen. Hochgeladene Fotos und PDFs fürs Lernen liegen ebenfalls darin. Alles bleibt bei dir, ohne Konto.'}
       </p>
 

@@ -2,13 +2,11 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ArchiveRestore, CheckCircle2, TriangleAlert, WifiOff, X } from 'lucide-react';
 import BottomNav from './BottomNav.jsx';
 import ConfirmDialog from '../../src/components/ConfirmDialog.jsx';
-import LiquidBackdrop from '../../src/components/LiquidBackdrop.jsx';
-import Rail from './Rail.jsx';
+import IntroSlides from './IntroSlides.jsx';
 import ReminderToast from '../../src/components/ReminderToast.jsx';
 import Topbar from '../../src/components/Topbar.jsx';
 import ViewLoading from '../../src/components/ViewLoading.jsx';
 import useMobileViewport from '../../src/hooks/useMobileViewport.js';
-import { isGlassDesign, loadDesign, saveDesign } from '../../src/data/settings.js';
 import { loadState, saveState } from '../../src/data/store.js';
 import { useReminders } from '../../src/hooks/useReminders.js';
 import {
@@ -21,7 +19,7 @@ import { normalizeRepeat } from '../../src/lib/format.js';
 import { normalizeFirstName } from '../../src/lib/setup.js';
 import { toggleTaskOccurrence } from '../../src/lib/tasks.js';
 import { buildDayClosure } from '../../src/lib/weekly.js';
-import { STORAGE_KEYS } from '../../src/lib/appVariant.js';
+import { INTRO_STORAGE_KEY, STORAGE_KEYS } from '../../src/lib/appVariant.js';
 import { NAV_ITEMS, VIEW_HINTS } from './navigation.js';
 import {
   buildPublicSetupChanges,
@@ -39,16 +37,7 @@ const LearnView = lazy(() => import('../../src/views/LearnView.jsx'));
 const SettingsView = lazy(() => import('./PublicSettingsView.jsx'));
 const WeeklyView = lazy(() => import('../../src/views/WeeklyView.jsx'));
 
-// Glass refraction is a visual extra: load it after the start is usable.
-const LIQUID_GLASS_DELAY_MS = 700;
-
-const THEME_COLORS = {
-  silber: '#e8eaee',
-  perle: '#f0e9dd',
-  graphit: '#131417',
-  liquid: '#0a1638',
-  midnight: '#090c24',
-};
+const VIEW_ORDER = [...NAV_ITEMS.map((item) => item.id), 'weekly'];
 
 const nowIso = () => new Date().toISOString();
 const newId = (prefix) =>
@@ -57,13 +46,21 @@ const newId = (prefix) =>
 export default function App() {
   useMobileViewport();
   const [state, setState] = useState(() => withPublicProfile(loadState()));
-  const [design, setDesign] = useState(() => loadDesign());
   const { reminders, setReminders, activeReminders, dismissReminder } = useReminders({
     events: state.events,
     tasks: state.tasks,
     learning: state.learning,
   });
   const [view, setView] = useState('today');
+  const [navDir, setNavDir] = useState('next');
+  const [showIntro, setShowIntro] = useState(() => {
+    if (!state.meta.onboardingDone) return false;
+    try {
+      return window.localStorage.getItem(INTRO_STORAGE_KEY) !== '1';
+    } catch {
+      return false;
+    }
+  });
   const [learnTab, setLearnTab] = useState('subjects');
   const [selectedDate, setSelectedDate] = useState(() => todayKey());
   const [confirm, setConfirm] = useState(null);
@@ -100,33 +97,18 @@ export default function App() {
   }, [state]);
 
   useEffect(() => {
+    // Dayclear has one coherent dark silver look; legacy design settings stay ignored.
     const root = document.documentElement;
-    root.dataset.design = design;
-    if (isGlassDesign(design)) root.dataset.family = 'glass';
-    else delete root.dataset.family;
-    saveDesign(design);
+    root.dataset.design = 'dayclear';
+    root.dataset.family = 'glass';
     const themeMeta = document.querySelector('meta[name="theme-color"]');
-    if (themeMeta) themeMeta.setAttribute('content', THEME_COLORS[design] || THEME_COLORS.midnight);
-  }, [design]);
-
-  useEffect(() => {
-    if (design === 'midnight') return undefined;
-    let cancelled = false;
-    let cleanup;
-    // Refraction is a visual extra: load and apply it after the start is usable.
-    const timer = window.setTimeout(() => {
-      import('../../src/lib/liquidGlass.js')
-        .then(({ initLiquidGlass }) => {
-          if (!cancelled) cleanup = initLiquidGlass();
-        })
-        .catch(() => {});
-    }, LIQUID_GLASS_DELAY_MS);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-      if (typeof cleanup === 'function') cleanup();
-    };
-  }, [design]);
+    if (themeMeta) themeMeta.setAttribute('content', '#060708');
+    try {
+      performance.mark?.('dayclear:ready');
+    } catch {
+      // Performance marks are optional.
+    }
+  }, []);
 
   useEffect(() => {
     const handlePrompt = (event) => {
@@ -192,6 +174,11 @@ export default function App() {
 
   const navigate = (nextView, tab) => {
     if (nextView === 'learn') setLearnTab(tab || 'subjects');
+    const currentIndex = VIEW_ORDER.indexOf(view);
+    const nextIndex = VIEW_ORDER.indexOf(nextView);
+    if (nextView !== view) {
+      setNavDir(nextIndex >= currentIndex ? 'next' : 'prev');
+    }
     setView(nextView);
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
@@ -255,6 +242,11 @@ export default function App() {
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
     if (Math.abs(dx) < 64 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+    // Swiping right on the weekly review returns to its parent area (Settings).
+    if (view === 'weekly') {
+      if (dx > 0) navigate('settings');
+      return;
+    }
     const index = NAV_ITEMS.findIndex((item) => item.id === view);
     const next = NAV_ITEMS[index + (dx < 0 ? 1 : -1)];
     if (next) navigate(next.id);
@@ -271,7 +263,20 @@ export default function App() {
     }
     setLearnTab('subjects');
     setView('today');
+    setShowIntro(true);
     window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  const finishIntro = () => {
+    try {
+      window.localStorage.setItem(INTRO_STORAGE_KEY, '1');
+    } catch {
+      // Blocked storage: the intro may show again on the next start.
+    }
+    setShowIntro(false);
+    window.requestAnimationFrame(() => {
+      document.getElementById('main')?.focus({ preventScroll: true });
+    });
   };
 
   const changeOwnerName = (name) => {
@@ -626,12 +631,11 @@ export default function App() {
 
   if (!state.meta.onboardingDone) {
     return (
-      <>
-        <LiquidBackdrop design={design} />
+      <div className="dc-setup-root">
         <Suspense
           fallback={
             <div className="view-loading setup-loading" role="status">
-              Tagesklar wird vorbereitet …
+              Dayclear wird vorbereitet …
             </div>
           }
         >
@@ -643,8 +647,12 @@ export default function App() {
             onFinish={finishSetup}
           />
         </Suspense>
-      </>
+      </div>
     );
+  }
+
+  if (showIntro) {
+    return <IntroSlides onDone={finishIntro} />;
   }
 
   const dayTasks = state.tasks.filter((task) => task.dueDate === selectedDate);
@@ -667,17 +675,7 @@ export default function App() {
         Zum Inhalt springen
       </a>
 
-      <LiquidBackdrop design={design} />
-
       <div className="app">
-        <Rail
-          view={view}
-          onNavigate={navigate}
-          canInstall={Boolean(installPrompt)}
-          onInstall={installApp}
-          items={NAV_ITEMS}
-        />
-
         <div
           className="workspace"
           onTouchStart={handleWorkspaceTouchStart}
@@ -695,6 +693,7 @@ export default function App() {
           />
 
           <main className="main" id="main" tabIndex={-1}>
+            <div key={view} className={`dc-stage dc-stage--${navDir}`}>
             {restoreNotice ? (
               <div className="notice-banner notice-banner--ok" role="status" aria-live="polite">
                 <CheckCircle2 size={18} aria-hidden="true" />
@@ -721,7 +720,7 @@ export default function App() {
                 <div>
                   <strong>Du bist offline.</strong>
                   <p>
-                    Tagesklar läuft mit den zuletzt gespeicherten Daten weiter. Deine Eingaben
+                    Dayclear läuft mit den zuletzt gespeicherten Daten weiter. Deine Eingaben
                     bleiben in diesem Browser. KI-Anfragen brauchen wieder Internet.
                   </p>
                 </div>
@@ -824,8 +823,6 @@ export default function App() {
 
             {view === 'settings' ? (
               <SettingsView
-                design={design}
-                onChangeDesign={setDesign}
                 reminders={reminders}
                 onChangeReminders={setReminders}
                 onNavigate={navigate}
@@ -843,6 +840,7 @@ export default function App() {
               />
             ) : null}
             </Suspense>
+            </div>
           </main>
         </div>
 

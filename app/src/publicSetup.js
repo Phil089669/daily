@@ -1,5 +1,5 @@
 /**
- * Generic setup data and pure helpers for the public Tagesklar app.
+ * Generic setup data and pure helpers for the public Dayclear app.
  * No React, no DOM: the wizard, settings and Node tests share these helpers.
  */
 import {
