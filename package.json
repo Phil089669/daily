@@ -19,17 +19,19 @@
     "test": "node --test server/tests/ics.test.mjs server/tests/imported.test.mjs server/tests/app.test.mjs server/tests/ai.test.mjs server/tests/browserAi.test.mjs server/tests/learn.test.mjs server/tests/learning.test.mjs server/tests/study.test.mjs server/tests/weekly.test.mjs server/tests/trainer.test.mjs server/tests/topicPackages.test.mjs server/tests/trading.test.mjs server/tests/kraken.test.mjs server/tests/reminders.test.mjs server/tests/setup.test.mjs server/tests/sync.test.mjs server/tests/backup.test.mjs server/tests/publicApp.test.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/manrope": "^5.3.2",
-    "jsqr": "^1.4.0",
-    "lucide-react": "^1.94.0",
-    "preact": "^10.29.8",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "@fontsource-variable/manrope": "5.3.2",
+    "jsqr": "1.4.0",
+    "lucide-react": "1.94.0",
+    "preact": "10.29.8"
   },
   "devDependencies": {
-    "@vitejs/plugin-react": "^6.3.1",
-    "sharp": "^0.35.6",
-    "vite": "^8.4.5",
-    "vite-plugin-pwa": "^2.0.0"
+    "@vitejs/plugin-react": "6.3.1",
+    "sharp": "0.35.6",
+    "vite": "8.4.5",
+    "vite-plugin-pwa": "2.0.0"
+  },
+  "overrides": {
+    "glob": "15.0.9",
+    "minimatch": "11.0.21"
   }
 }

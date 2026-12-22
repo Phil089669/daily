@@ -11,6 +11,8 @@
 import { SourceApiError } from './sourcesApi.js';
 import { SERVER_OFFLINE_MESSAGE, STATIC_HOSTED } from './runtime.js';
 import { getBrowserAiService } from './browserAi.js';
+import { IS_PUBLIC_APP } from './appVariant.js';
+import { publicErrorMessage } from './publicInput.js';
 
 async function request(path, { method = 'GET', body } = {}) {
   if (STATIC_HOSTED) {
@@ -70,9 +72,14 @@ async function browserCall(task) {
     return { ok: true, ...(result || {}) };
   } catch (error) {
     if (error instanceof SourceApiError) throw error;
+    const fallback = 'Die KI-Anfrage ist fehlgeschlagen. Bitte versuche es noch einmal.';
     const data = {
       ok: false,
-      error: error?.message || 'Die KI-Anfrage ist fehlgeschlagen. Bitte versuche es noch einmal.',
+      error: IS_PUBLIC_APP
+        ? error?.name === 'BrowserAiError' || error instanceof SourceApiError
+          ? publicErrorMessage(error, fallback)
+          : fallback
+        : error?.message || fallback,
       code: error?.code || 'error',
       ...(error?.extra && typeof error.extra === 'object' ? error.extra : {}),
     };

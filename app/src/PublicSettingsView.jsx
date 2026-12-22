@@ -650,6 +650,23 @@ export default function PublicSettingsView({
         </div>
 
         <div className="settings-row">
+          <span className="icon-tile icon-tile--sm tone-teal" aria-hidden="true">
+            <ShieldCheck size={17} />
+          </span>
+          <div className="settings-row__text">
+            <strong>Sicherheit in einfachen Worten</strong>
+            <p>
+              Deine Daten bleiben nur auf diesem Gerät in diesem Browser. Dayclear hat keinen
+              eigenen Server und kein Konto. An die KI geht nur der Text oder das Foto, das du in
+              ein KI-Feld eingibst oder auswählst – direkt an Google (Gemini). Zusätzliche
+              Einträge wie Klasse oder Projekte werden nicht mitgeschickt. Dein Schlüssel bleibt
+              in diesem Browser. Dayclear hat keine Werbung, kein Tracking und verkauft keine
+              Daten.
+            </p>
+          </div>
+        </div>
+
+        <div className="settings-row">
           <div className="settings-row__text">
             <strong>Wo deine Daten liegen</strong>
             <p>

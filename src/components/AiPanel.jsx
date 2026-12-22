@@ -420,8 +420,7 @@ export default function AiPanel({
       const data = await aiApi.generate({
         kind: tool,
         text: trimmed,
-        projects: suggestions.projects,
-        subjects: suggestions.subjects,
+        ...(IS_PUBLIC_APP ? {} : { projects: suggestions.projects, subjects: suggestions.subjects }),
       });
       setAi(data.state);
       if (data.kind === 'project') {
@@ -618,7 +617,7 @@ export default function AiPanel({
             )}
           </p>
 
-          {STATIC_HOSTED ? (
+          {STATIC_HOSTED && !IS_PUBLIC_APP ? (
             <div className="ai-key-safety" role="note">
               <ShieldCheck size={18} aria-hidden="true" />
               <span>
@@ -629,6 +628,31 @@ export default function AiPanel({
               </span>
             </div>
           ) : null}
+          {IS_PUBLIC_APP ? (
+            <div className="ai-key-safety" role="note">
+              <ShieldCheck size={18} aria-hidden="true" />
+              <span>
+                <strong>Dein Schlüssel bleibt nur in diesem Browser auf diesem Gerät.</strong> Die
+                App schickt ihn nur bei einer KI-Anfrage direkt an Google. Wer Zugriff auf dieses
+                Gerät und diesen Browser hat, kann ihn sehen und nutzen. Dayclear zeigt den
+                Schlüssel nie wieder an und schreibt ihn nicht in Sicherungen. Das Monatslimit
+                zählt Dayclear hier auf diesem Gerät.
+              </span>
+            </div>
+          ) : null}
+          {IS_PUBLIC_APP ? (
+            <div className="ai-key-safety ai-key-safety--restrict" role="note">
+              <ShieldCheck size={18} aria-hidden="true" />
+              <span>
+                <strong>Schlüssel auf Dayclear einschränken:</strong> Öffne in der Google Cloud
+                Console unter „APIs &amp; Dienste“ → „Anmeldedaten“ deinen Schlüssel. Wähle bei
+                „Anwendungseinschränkungen“ die Option „Websites“ (HTTP-Referrer) und trage nur{' '}
+                <code>https://phil089669.github.io/daily/app/*</code> ein. Stelle bei
+                „API-Einschränkungen“ auf „Generative Language API“. Dann kann deinen Schlüssel
+                niemand auf einer fremden Internetseite nutzen.
+              </span>
+            </div>
+          ) : null}
 
           <div className="ai-block">
             <h3 className="ai-subtitle">
@@ -636,7 +660,7 @@ export default function AiPanel({
               Anbieter &amp; Schlüssel
             </h3>
 
-            <form className="source-form" onSubmit={saveConfig} noValidate>
+            <form className="source-form" onSubmit={saveConfig} noValidate autoComplete="off">
               <div className="field">
                 <span className="field__label" id="ai-provider-label">
                   Anbieter
@@ -694,6 +718,9 @@ export default function AiPanel({
                     Der Schlüssel ist gratis und hat ein Tageslimit.{' '}
                     {STATIC_HOSTED
                       ? 'Er funktioniert direkt im Browser.'
+                      : ''}
+                    {IS_PUBLIC_APP
+                      ? ' Beschränke ihn unbedingt auf die Adresse dieser App (Anleitung oben).'
                       : ''}
                   </span>
                 </p>
@@ -766,6 +793,7 @@ export default function AiPanel({
                   <label htmlFor="ai-key">KI-Schlüssel</label>
                   <input
                     id="ai-key"
+                    name="dayclear-ai-key"
                     type="password"
                     value={form.key}
                     onChange={(event) =>
@@ -774,7 +802,8 @@ export default function AiPanel({
                     placeholder={
                       keyStored ? 'Gespeichert – leer lassen zum Beibehalten' : 'Schlüssel hier einfügen'
                     }
-                    autoComplete="off"
+                    autoComplete="new-password"
+                    autoCapitalize="off"
                     spellCheck={false}
                     maxLength={400}
                   />
@@ -1247,7 +1276,15 @@ export default function AiPanel({
           <p className="settings-note ai-privacy-note">
             <ShieldCheck size={14} aria-hidden="true" />
             <span>
-              {STATIC_HOSTED ? (
+              {IS_PUBLIC_APP ? (
+                <>
+                  Datenschutz in einfachen Worten: Nur der Text oder das Foto, das du in ein
+                  KI-Feld eingibst oder auswählst, wird direkt von deinem Browser an Google
+                  (Gemini) geschickt. Zusätzliche Einträge wie Klasse oder Projekte werden nicht
+                  mitgeschickt. Der KI-Schlüssel bleibt in diesem Browser auf diesem Gerät
+                  gespeichert. Google verarbeitet die Anfrage nach seinen eigenen Regeln.
+                </>
+              ) : STATIC_HOSTED ? (
                 <>
                   Datenschutz in einfachen Worten: Was du in die KI-Felder eingibst oder als Foto
                   auswählst, schickt dein Browser direkt an den gewählten Anbieter

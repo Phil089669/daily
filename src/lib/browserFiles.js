@@ -4,11 +4,42 @@
  * server is needed. A small in-memory map keeps preview URLs synchronous.
  */
 import { IS_PUBLIC_APP, PUBLIC_LEGACY_KEYS, STORAGE_KEYS } from './appVariant.js';
+import { cleanPublicFileName } from './publicInput.js';
 
 const DB_NAME = STORAGE_KEYS.learnFilesDb;
 const LEGACY_PUBLIC_DB = IS_PUBLIC_APP ? PUBLIC_LEGACY_KEYS.learnFilesDb : null;
 const STORE_NAME = 'files';
 const MAX_FILES = 80;
+const MAX_PUBLIC_BASE64_CHARS = Math.ceil((8 * 1024 * 1024 * 4) / 3);
+const PUBLIC_PHOTO_ID = /^[a-f0-9]{24}\.(jpg|png|webp)$/;
+const PUBLIC_PHOTO_DATA = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/;
+
+/**
+ * Validates one stored photo for the public app. Bad records are dropped
+ * instead of being loaded into the page as image sources or file names.
+ */
+export function cleanStoredBrowserFilePublic(row) {
+  if (!row || typeof row !== 'object') return null;
+  if (typeof row.fileId !== 'string' || !PUBLIC_PHOTO_ID.test(row.fileId)) return null;
+  const match = typeof row.dataUrl === 'string' ? PUBLIC_PHOTO_DATA.exec(row.dataUrl) : null;
+  if (!match) return null;
+  const mime = match[1];
+  const base64 = match[2];
+  if (base64.length > MAX_PUBLIC_BASE64_CHARS) return null;
+  if (mime === 'image/png' && !row.fileId.endsWith('.png')) return null;
+  if (mime === 'image/webp' && !row.fileId.endsWith('.webp')) return null;
+  if (mime === 'image/jpeg' && !row.fileId.endsWith('.jpg')) return null;
+  const size = Number(row.size);
+  return {
+    fileId: row.fileId,
+    name: cleanPublicFileName(row.name, 'Foto.jpg', 120),
+    mime,
+    kind: 'image',
+    size: Number.isFinite(size) && size >= 0 ? Math.round(size) : Math.floor((base64.length * 3) / 4),
+    dataUrl: `data:${mime};base64,${base64}`,
+    createdAt: typeof row.createdAt === 'string' ? row.createdAt.slice(0, 40) : new Date().toISOString(),
+  };
+}
 
 let dbPromise = null;
 let initPromise = null;
@@ -112,9 +143,9 @@ async function migrateLegacyPublicFiles(db) {
     } finally {
       legacy.close();
     }
-    const validRows = (Array.isArray(rows) ? rows : []).filter(
-      (row) => row && typeof row.fileId === 'string' && typeof row.dataUrl === 'string',
-    );
+    const validRows = (Array.isArray(rows) ? rows : [])
+      .map((row) => (IS_PUBLIC_APP ? cleanStoredBrowserFilePublic(row) : row))
+      .filter((row) => row && typeof row.fileId === 'string' && typeof row.dataUrl === 'string');
     if (validRows.length) {
       const tx = db.transaction(STORE_NAME, 'readwrite');
       const store = tx.objectStore(STORE_NAME);
@@ -135,7 +166,10 @@ async function loadBrowserFiles() {
     const tx = db.transaction(STORE_NAME, 'readonly');
     const rows = await requestResult(tx.objectStore(STORE_NAME).getAll());
     if (Array.isArray(rows)) {
-      for (const row of rows) {
+      const list = IS_PUBLIC_APP
+        ? rows.map(cleanStoredBrowserFilePublic).filter(Boolean)
+        : rows;
+      for (const row of list) {
         if (row && typeof row.fileId === 'string' && typeof row.dataUrl === 'string') {
           cache.set(row.fileId, row);
         }
@@ -197,6 +231,12 @@ export async function saveBrowserFile({ name, mime, dataBase64 }) {
   }
   const base64 = String(dataBase64 || '').replace(/\s+/g, '');
   if (!base64) throw new Error('Die Datei konnte nicht gelesen werden.');
+  if (IS_PUBLIC_APP) {
+    if (!/^[A-Za-z0-9+/]+={0,2}$/.test(base64) || base64.length > MAX_PUBLIC_BASE64_CHARS) {
+      throw new Error('Die Datei ist ungültig oder zu groß. Erlaubt sind Fotos bis 8 MB.');
+    }
+    if (base64.length < 16) throw new Error('Die Datei ist ungültig oder zu klein.');
+  }
   if (cache.size >= MAX_FILES) {
     throw new Error(
       `In diesem Browser sind schon ${MAX_FILES} Fotos gespeichert. Lösche nicht mehr benötigte Materialien, bevor du neue hinzufügst.`,
@@ -205,7 +245,9 @@ export async function saveBrowserFile({ name, mime, dataBase64 }) {
   const fileId = newFileId(cleanMime);
   const record = {
     fileId,
-    name: String(name || 'Foto.jpg').slice(0, 120),
+    name: IS_PUBLIC_APP
+      ? cleanPublicFileName(name, 'Foto.jpg', 120)
+      : String(name || 'Foto.jpg').slice(0, 120),
     mime: cleanMime,
     kind: 'image',
     size: base64Bytes(base64),

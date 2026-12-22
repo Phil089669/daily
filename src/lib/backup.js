@@ -13,6 +13,13 @@ import {
 import { STORAGE_KEY, prepareImportedState } from '../data/store.js';
 import { REMINDER_LOG_KEY } from './reminders.js';
 import { IS_PUBLIC_APP, PUBLIC_LEGACY_KEYS, STORAGE_KEYS } from './appVariant.js';
+import {
+  PUBLIC_BACKUP_MAX_CHARS,
+  PUBLIC_JSON_MAX_DEPTH,
+  containsSecretData,
+  inspectJson,
+  parsePublicJson,
+} from './publicInput.js';
 
 export const BACKUP_APP = STORAGE_KEYS.backupApp;
 export const LEGACY_BACKUP_APPS = Object.freeze(IS_PUBLIC_APP ? [PUBLIC_LEGACY_KEYS.backupApp] : []);
@@ -38,6 +45,84 @@ function readJson(storage, key) {
   } catch {
     return null;
   }
+}
+
+function publicTimer(value) {
+  if (!isObject(value) || typeof value.running !== 'boolean') return null;
+  if (value.phase !== 'focus' && value.phase !== 'break') return null;
+  if (typeof value.rhythmId !== 'string' || !value.rhythmId) return null;
+  if (typeof value.startedAtIso !== 'string' || !Number.isFinite(Date.parse(value.startedAtIso))) return null;
+  const numbers = ['phaseBaseMs', 'completedFocusMs', 'completedBreakMs'];
+  if (numbers.some((key) => !Number.isFinite(value[key]) || value[key] < 0)) return null;
+  if (value.running && !Number.isFinite(value.phaseStartedAt)) return null;
+  if (!value.running && value.phaseStartedAt !== null && !Number.isFinite(value.phaseStartedAt)) return null;
+  const out = {
+    rhythmId: value.rhythmId.slice(0, 20),
+    phase: value.phase,
+    phaseStartedAt: value.phaseStartedAt,
+    phaseBaseMs: value.phaseBaseMs,
+    completedFocusMs: value.completedFocusMs,
+    completedBreakMs: value.completedBreakMs,
+    running: value.running,
+    startedAtIso: value.startedAtIso.slice(0, 40),
+  };
+  if (typeof value.subjectId === 'string') out.subjectId = value.subjectId.slice(0, 80);
+  if (typeof value.examId === 'string') out.examId = value.examId.slice(0, 80);
+  return out;
+}
+
+/** Public settings are whitelisted so foreign or secret fields never survive. */
+function normalizePublicSettings(source) {
+  return {
+    design: normalizeDesign(source?.design),
+    designVersion: SETTINGS_VERSION,
+    reminders: normalizeReminders(source?.reminders),
+  };
+}
+
+/** Reads untrusted backup text with size, depth and dangerous-key checks. */
+function readBackupInput(input) {
+  if (typeof input === 'string') {
+    if (!IS_PUBLIC_APP) {
+      try {
+        return JSON.parse(input);
+      } catch {
+        throw new Error(
+          'Die Datei ist keine gültige Tagesklar-Sicherung. Bitte wähle eine JSON-Datei, die Tagesklar erstellt hat.',
+        );
+      }
+    }
+    const parsed = parsePublicJson(input, {
+      maxChars: PUBLIC_BACKUP_MAX_CHARS,
+      maxDepth: PUBLIC_JSON_MAX_DEPTH,
+      maxNodes: 200000,
+    });
+    if (!parsed.ok) {
+      if (parsed.reason === 'too_large') {
+        throw new Error('Die Sicherungsdatei ist zu groß (höchstens 5 MB).');
+      }
+      if (parsed.reason === 'unsafe_key' || parsed.reason === 'too_deep') {
+        throw new Error('Die Sicherungsdatei enthält unzulässige Strukturen und wurde abgelehnt.');
+      }
+      throw new Error(
+        'Die Datei ist keine gültige Tagesklar-Sicherung. Bitte wähle eine JSON-Datei, die Tagesklar erstellt hat.',
+      );
+    }
+    return parsed.value;
+  }
+  if (IS_PUBLIC_APP && input && typeof input === 'object') {
+    const check = inspectJson(input, {
+      maxDepth: PUBLIC_JSON_MAX_DEPTH,
+      maxNodes: 200000,
+    });
+    if (!check.ok) {
+      if (check.reason === 'unsafe_key' || check.reason === 'too_deep') {
+        throw new Error('Die Sicherungsdatei enthält unzulässige Strukturen und wurde abgelehnt.');
+      }
+      throw new Error('Die Sicherungsdatei ist zu groß.');
+    }
+  }
+  return input;
 }
 
 function normalizeServerLearnFiles(value) {
@@ -77,43 +162,49 @@ export function buildBackup({
   const rawLog = readJson(storage, REMINDER_LOG_KEY);
   const rawTimer = readJson(storage, TIMER_STORAGE_KEY);
 
-  const accessIncluded = Boolean(includeCredentials);
-  const rawAccess = isObject(access) ? access : {};
-  const serverAccess = accessIncluded
-    ? {
-        sources: isObject(rawAccess.sources) ? rawAccess.sources : null,
-        ai: isObject(rawAccess.ai) ? rawAccess.ai : null,
-        kraken: isObject(rawAccess.kraken) ? rawAccess.kraken : null,
-      }
-    : null;
+  const publicMode = IS_PUBLIC_APP;
+  const accessIncluded = publicMode ? false : Boolean(includeCredentials);
+  const rawAccess = !publicMode && isObject(access) ? access : {};
+  const serverAccess =
+    !publicMode && accessIncluded
+      ? {
+          sources: isObject(rawAccess.sources) ? rawAccess.sources : null,
+          ai: isObject(rawAccess.ai) ? rawAccess.ai : null,
+          kraken: isObject(rawAccess.kraken) ? rawAccess.kraken : null,
+        }
+      : null;
 
   return {
     app: BACKUP_APP,
     kind: BACKUP_KIND,
     version: BACKUP_VERSION,
     exportedAt: now.toISOString(),
-    includesCredentials: Boolean(
-      accessIncluded && serverAccess && backupCredentialKinds(serverAccess).length > 0,
-    ),
+    includesCredentials: publicMode
+      ? false
+      : Boolean(accessIncluded && serverAccess && backupCredentialKinds(serverAccess).length > 0),
     data: {
       store,
-      settings: {
-        ...settingsSource,
-        design: normalizeDesign(settingsSource.design),
-        designVersion: SETTINGS_VERSION,
-        reminders: normalizeReminders(settingsSource.reminders),
-      },
+      settings: publicMode
+        ? normalizePublicSettings(settingsSource)
+        : {
+            ...settingsSource,
+            design: normalizeDesign(settingsSource.design),
+            designVersion: SETTINGS_VERSION,
+            reminders: normalizeReminders(settingsSource.reminders),
+          },
       reminderLog: Array.isArray(rawLog)
         ? rawLog.filter((value) => typeof value === 'string').slice(-200)
         : [],
-      timer: isObject(rawTimer) ? rawTimer : null,
+      timer: publicMode ? publicTimer(rawTimer) : isObject(rawTimer) ? rawTimer : null,
     },
-    server: {
-      accessIncluded,
-      access: serverAccess,
-      filesIncluded: Boolean(learnFilesIncluded),
-      learnFiles: normalizeServerLearnFiles(learnFiles),
-    },
+    server: publicMode
+      ? { accessIncluded: false, access: null, filesIncluded: false, learnFiles: [] }
+      : {
+          accessIncluded,
+          access: serverAccess,
+          filesIncluded: Boolean(learnFilesIncluded),
+          learnFiles: normalizeServerLearnFiles(learnFiles),
+        },
   };
 }
 
@@ -122,16 +213,7 @@ export function buildBackup({
  * when the file is not a Tagesklar backup or its data is unusable.
  */
 export function validateBackup(input) {
-  let raw = input;
-  if (typeof input === 'string') {
-    try {
-      raw = JSON.parse(input);
-    } catch {
-      throw new Error(
-        'Die Datei ist keine gültige Tagesklar-Sicherung. Bitte wähle eine JSON-Datei, die Tagesklar erstellt hat.',
-      );
-    }
-  }
+  const raw = readBackupInput(input);
   if (!isObject(raw) || !isAcceptedBackupApp(raw.app) || raw.kind !== BACKUP_KIND) {
     throw new Error('Die Datei ist keine Tagesklar-Sicherung.');
   }
@@ -151,9 +233,10 @@ export function validateBackup(input) {
       'Die Sicherung enthält keine gültigen Tagesklar-Daten. Bitte wähle eine andere Sicherung.',
     );
   }
+  const publicMode = IS_PUBLIC_APP;
   const settingsSource = isObject(data.settings) ? data.settings : {};
   const serverRaw = isObject(raw.server) ? raw.server : {};
-  const accessIncluded = serverRaw.accessIncluded === true && isObject(serverRaw.access);
+  const accessIncluded = !publicMode && serverRaw.accessIncluded === true && isObject(serverRaw.access);
   let access = null;
   if (accessIncluded) {
     access = {
@@ -162,33 +245,44 @@ export function validateBackup(input) {
       kraken: isObject(serverRaw.access.kraken) ? serverRaw.access.kraken : null,
     };
   }
-  const exportDate = typeof raw.exportedAt === 'string' ? raw.exportedAt : '';
+  const exportedAt = typeof raw.exportedAt === 'string' ? raw.exportedAt.slice(0, 80) : '';
   const credentialKinds = accessIncluded ? backupCredentialKinds(access) : [];
+  const rawAccess = raw.server?.access;
+  const hasAccessPayload =
+    isObject(rawAccess) && Object.values(rawAccess).some((part) => part && Object.keys(part).length > 0);
+  const secretFound = publicMode
+    ? containsSecretData(raw) || hasAccessPayload || raw.server?.accessIncluded === true
+    : false;
   return {
     app: BACKUP_APP,
     kind: BACKUP_KIND,
     version: BACKUP_VERSION,
-    exportedAt: exportDate,
-    includesCredentials: credentialKinds.length > 0,
+    exportedAt,
+    includesCredentials: publicMode ? false : credentialKinds.length > 0,
+    ...(publicMode ? { containsSecrets: secretFound } : {}),
     data: {
       store,
-      settings: {
-        ...settingsSource,
-        design: normalizeDesign(settingsSource.design),
-        designVersion: SETTINGS_VERSION,
-        reminders: normalizeReminders(settingsSource.reminders),
-      },
+      settings: publicMode
+        ? normalizePublicSettings(settingsSource)
+        : {
+            ...settingsSource,
+            design: normalizeDesign(settingsSource.design),
+            designVersion: SETTINGS_VERSION,
+            reminders: normalizeReminders(settingsSource.reminders),
+          },
       reminderLog: Array.isArray(data.reminderLog)
         ? data.reminderLog.filter((value) => typeof value === 'string').slice(-200)
         : [],
-      timer: isObject(data.timer) ? data.timer : null,
+      timer: publicMode ? publicTimer(data.timer) : isObject(data.timer) ? data.timer : null,
     },
-    server: {
-      accessIncluded,
-      access,
-      filesIncluded: serverRaw.filesIncluded !== false,
-      learnFiles: normalizeServerLearnFiles(serverRaw.learnFiles),
-    },
+    server: publicMode
+      ? { accessIncluded: false, access: null, filesIncluded: false, learnFiles: [] }
+      : {
+          accessIncluded,
+          access,
+          filesIncluded: serverRaw.filesIncluded !== false,
+          learnFiles: normalizeServerLearnFiles(serverRaw.learnFiles),
+        },
   };
 }
 
@@ -249,6 +343,7 @@ export function backupCredentialKinds(access) {
 }
 
 export function describeBackup(rawBackup) {
+  const markedSecret = IS_PUBLIC_APP && rawBackup?.containsSecrets === true;
   const backup = validateBackup(rawBackup);
   const store = backup.data.store;
   const learning = store.learning || {};
@@ -269,6 +364,7 @@ export function describeBackup(rawBackup) {
       }).format(date);
   return {
     exportedLabel,
+    ...(IS_PUBLIC_APP ? { containsSecrets: Boolean(backup.containsSecrets || markedSecret) } : {}),
     accessIncluded: backup.server.accessIncluded,
     includesCredentials: credentialKinds.length > 0,
     filesIncluded: backup.server.filesIncluded,

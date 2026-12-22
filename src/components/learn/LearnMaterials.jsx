@@ -645,7 +645,7 @@ function MaterialDetailModal({
               className="btn btn--soft btn--sm"
               href={learnFileUrl(material.fileId)}
               target="_blank"
-              rel="noreferrer"
+              rel={IS_PUBLIC_APP ? 'noopener noreferrer' : 'noreferrer'}
             >
               PDF öffnen
             </a>

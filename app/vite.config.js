@@ -1,6 +1,8 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { readFileSync, readdirSync } from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Public Dayclear app, served as a sub-page of the same GitHub Pages site:
@@ -34,6 +36,102 @@ function dayclearBrand() {
   };
 }
 
+/**
+ * Fails the public build if the shipped HTML loses its strict CSP or gains
+ * inline scripts, inline styles or inline event handlers.
+ */
+function dayclearSecurityCheck() {
+  let outDir = '';
+  return {
+    name: 'dayclear-security-check',
+    apply: 'build',
+    configResolved(config) {
+      outDir = path.resolve(config.root, config.build.outDir);
+    },
+    closeBundle() {
+      const html = readFileSync(path.join(outDir, 'index.html'), 'utf8');
+      const csp = /<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"/i.exec(html);
+      if (!csp) throw new Error('Dayclear security check: CSP meta tag is missing.');
+      const expectedCsp = {
+        'default-src': ["'self'"],
+        'script-src': ["'self'"],
+        'style-src': ["'self'"],
+        'img-src': ["'self'", 'data:', 'blob:'],
+        'font-src': ["'self'"],
+        'connect-src': ["'self'", 'https://generativelanguage.googleapis.com'],
+        'worker-src': ["'self'"],
+        'manifest-src': ["'self'"],
+        'media-src': ["'self'", 'blob:'],
+        'object-src': ["'none'"],
+        'base-uri': ["'self'"],
+        'form-action': ["'self'"],
+        'frame-src': ["'none'"],
+        'child-src': ["'none'"],
+      };
+      const directives = {};
+      for (const part of csp[1].split(';')) {
+        const tokens = part.trim().split(/\s+/).filter(Boolean);
+        if (!tokens.length) continue;
+        const name = tokens[0].toLowerCase();
+        if (Object.hasOwn(directives, name)) {
+          throw new Error(`Dayclear security check: duplicate CSP directive "${name}".`);
+        }
+        directives[name] = tokens.slice(1);
+      }
+      // The built policy must match the locked allowlist exactly: no extra
+      // hosts, no 'unsafe-inline', no 'unsafe-eval', no data: scripts/styles.
+      for (const [name, expected] of Object.entries(expectedCsp)) {
+        const actual = directives[name];
+        if (!actual) throw new Error(`Dayclear security check: CSP directive "${name}" is missing.`);
+        if (
+          actual.length !== expected.length ||
+          [...actual].sort().join(' ') !== [...expected].sort().join(' ')
+        ) {
+          throw new Error(
+            `Dayclear security check: CSP directive "${name}" differs from the locked policy.`,
+          );
+        }
+      }
+      for (const name of Object.keys(directives)) {
+        if (!Object.hasOwn(expectedCsp, name)) {
+          throw new Error(`Dayclear security check: unexpected CSP directive "${name}".`);
+        }
+      }
+      if (/<style[\s>]/i.test(html)) {
+        throw new Error('Dayclear security check: inline <style> found.');
+      }
+      if (/<script(?![^>]*\bsrc=)[^>]*>/i.test(html)) {
+        throw new Error('Dayclear security check: inline <script> found.');
+      }
+      if (/\son[a-z]+\s*=/i.test(html)) {
+        throw new Error('Dayclear security check: inline event handler found.');
+      }
+      if (/\sstyle\s*=/i.test(html)) {
+        throw new Error('Dayclear security check: inline style attribute found.');
+      }
+      if (/(?:src|href)\s*=\s*["'](?:https?:)?\/\//i.test(html)) {
+        throw new Error('Dayclear security check: foreign script, style or asset URL found.');
+      }
+      // Styles must load only the app's own files: no data fonts, no remote
+      // imports and no foreign URLs.
+      const assetsDir = path.join(outDir, 'assets');
+      const cssFiles = readdirSync(assetsDir).filter((name) => name.endsWith('.css'));
+      for (const name of cssFiles) {
+        const css = readFileSync(path.join(assetsDir, name), 'utf8');
+        if (/data:font/i.test(css)) {
+          throw new Error(`Dayclear security check: inline font found in ${name}.`);
+        }
+        if (/@import/i.test(css)) {
+          throw new Error(`Dayclear security check: CSS @import found in ${name}.`);
+        }
+        if (/url\(\s*['"]?(?:https?:)?\/\//i.test(css)) {
+          throw new Error(`Dayclear security check: remote CSS URL found in ${name}.`);
+        }
+      }
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const hosted = mode !== 'development';
   const base = hosted ? PUBLIC_BASE : '/';
@@ -58,6 +156,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       dayclearBrand(),
       react(),
+      dayclearSecurityCheck(),
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: 'auto',
@@ -112,6 +211,8 @@ export default defineConfig(({ mode }) => {
           navigateFallback: 'index.html',
           cleanupOutdatedCaches: true,
           importScripts: ['sw-notifications.js'],
+          // Cache only the app's own precached files; never foreign responses.
+          runtimeCaching: [],
         },
         devOptions: {
           enabled: false,
@@ -122,6 +223,8 @@ export default defineConfig(({ mode }) => {
       // Keep the private build in dist/ untouched; the public app gets dist/app/.
       outDir: fileURLToPath(new URL('../dist/app', import.meta.url)),
       emptyOutDir: true,
+      // Keep fonts and other assets as own files (no data: fonts in CSS).
+      assetsInlineLimit: 0,
       rollupOptions: {
         input: fileURLToPath(new URL('./index.html', import.meta.url)),
       },

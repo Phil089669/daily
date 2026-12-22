@@ -154,11 +154,8 @@ function TrainerGenerateModal({
         trainerMode: mode,
         focusTopic: mode === 'single' ? topic : '',
         subjectName: subject.name,
-        examTitle: IS_PUBLIC_APP
-          ? `Abschlussprüfung${publicGrade ? ` (Klasse ${publicGrade})` : ''}`
-          : 'Abschlussprüfung (10. Klasse)',
+        examTitle: IS_PUBLIC_APP ? 'Abschlussprüfung' : 'Abschlussprüfung (10. Klasse)',
         examType: 'Abschlussprüfung',
-        ...(IS_PUBLIC_APP ? { grade: publicGrade } : {}),
         allowGeneralKnowledge: true,
         sources: preview.sources,
       });
@@ -184,7 +181,7 @@ function TrainerGenerateModal({
           subjectId: subject.id,
           subjectName: subject.name,
           examTitle: IS_PUBLIC_APP
-            ? `Abschlussprüfung${publicGrade ? ` (Klasse ${publicGrade})` : ''} · ${subject.name}`
+            ? `Abschlussprüfung · ${subject.name}`
             : `Abschlussprüfung (10. Klasse) · ${subject.name}`,
           mode,
           focusTopic: mode === 'single' ? topic : '',

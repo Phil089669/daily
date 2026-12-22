@@ -26,6 +26,9 @@ import {
 } from '../lib/backupStatus.js';
 import { pickText } from '../lib/runtime.js';
 import { IS_PUBLIC_APP, STORAGE_KEYS } from '../lib/appVariant.js';
+import { cleanPublicFileName, publicErrorMessage } from '../lib/publicInput.js';
+
+const PUBLIC_BACKUP_FILE_LIMIT = 5 * 1024 * 1024;
 
 function formatFileSize(bytes) {
   if (bytes < 1024) return `${bytes} Bytes`;
@@ -174,11 +177,15 @@ export default function BackupSection({ requestConfirm, backupStatus, onBackupSt
       onBackupStatusChange?.(nextStatus);
       setExportMessage(
         `Sicherung „${name}“ heruntergeladen (${formatFileSize(new Blob([text]).size)}).${
-          IS_PUBLIC_APP ? ' Fotos sind nicht enthalten.' : ` ${credentialsLine(info)}.`
+          IS_PUBLIC_APP ? ' Fotos und KI-Schlüssel sind nicht enthalten.' : ` ${credentialsLine(info)}.`
         }`,
       );
     } catch (error) {
-      setExportError(error?.message || 'Die Sicherung konnte nicht erstellt werden.');
+      setExportError(
+        IS_PUBLIC_APP
+          ? publicErrorMessage(error, 'Die Sicherung konnte nicht erstellt werden.')
+          : error?.message || 'Die Sicherung konnte nicht erstellt werden.',
+      );
     }
     setExporting(false);
   };
@@ -191,14 +198,34 @@ export default function BackupSection({ requestConfirm, backupStatus, onBackupSt
     setFileError('');
     setRestoreError('');
     setPending(null);
+    if (IS_PUBLIC_APP) {
+      const isJson = file.type === '' || file.type === 'application/json' || /\.json$/i.test(file.name);
+      if (!isJson) {
+        setFileError('Bitte wähle eine JSON-Sicherungsdatei aus.');
+        return;
+      }
+      if (Number(file.size) > PUBLIC_BACKUP_FILE_LIMIT) {
+        setFileError('Die Sicherungsdatei ist zu groß (höchstens 5 MB).');
+        return;
+      }
+    }
     try {
       const text = await file.text();
       const backup = validateBackup(text);
-      setPending({ backup, fileName: file.name, info: describeBackup(backup) });
+      setPending({
+        backup,
+        fileName: IS_PUBLIC_APP ? cleanPublicFileName(file.name, 'sicherung.json', 120) : file.name,
+        info: describeBackup(backup),
+      });
     } catch (error) {
       setFileError(
-        error?.message ||
-          'Die Sicherungsdatei konnte nicht gelesen werden. Bitte wähle eine Sicherung von Tagesklar.',
+        IS_PUBLIC_APP
+          ? publicErrorMessage(
+              error,
+              'Die Sicherungsdatei konnte nicht gelesen werden. Bitte wähle eine Sicherung von Dayclear.',
+            )
+          : error?.message ||
+              'Die Sicherungsdatei konnte nicht gelesen werden. Bitte wähle eine Sicherung von Tagesklar.',
       );
     }
   };
@@ -233,8 +260,13 @@ export default function BackupSection({ requestConfirm, backupStatus, onBackupSt
     } catch (error) {
       setRestoring(false);
       setRestoreError(
-        error?.message ||
-          'Die Sicherung konnte nicht wiederhergestellt werden. Bitte versuche es noch einmal.',
+        IS_PUBLIC_APP
+          ? publicErrorMessage(
+              error,
+              'Die Sicherung konnte nicht wiederhergestellt werden. Bitte versuche es noch einmal.',
+            )
+          : error?.message ||
+              'Die Sicherung konnte nicht wiederhergestellt werden. Bitte versuche es noch einmal.',
       );
     }
   };
@@ -295,7 +327,7 @@ export default function BackupSection({ requestConfirm, backupStatus, onBackupSt
 
       <p className="settings-backup-text">
         {IS_PUBLIC_APP
-          ? 'Eine Sicherung enthält Aufgaben, Termine, Projekte, Tagesabschlüsse, Lernen (Fächer, Arbeiten, Materialien, Lernzettel, Karteikarten, Quiz, Lernpläne), Erinnerungen sowie Einstellungen. Fotos werden nicht in der Sicherung gespeichert. Alles bleibt bei dir, ohne Konto.'
+          ? 'Eine Sicherung enthält Aufgaben, Termine, Projekte, Tagesabschlüsse, Lernen (Fächer, Arbeiten, Materialien, Lernzettel, Karteikarten, Quiz, Lernpläne), Erinnerungen sowie Einstellungen. Fotos und dein KI-Schlüssel werden nicht in der Sicherung gespeichert. Alles bleibt bei dir, ohne Konto.'
           : 'Eine Sicherung enthält Aufgaben, Termine, Projekte, Tagesabschlüsse, Lernen (Fächer, Arbeiten, Materialien, Lernzettel, Karteikarten, Quiz, Lernpläne), Trading, Erinnerungen sowie Design und Einstellungen. Hochgeladene Fotos und PDFs fürs Lernen liegen ebenfalls darin. Alles bleibt bei dir, ohne Konto.'}
       </p>
 
@@ -386,6 +418,13 @@ export default function BackupSection({ requestConfirm, backupStatus, onBackupSt
             </div>
           </div>
           <BackupContents info={pending.info} />
+          {IS_PUBLIC_APP && pending.info.containsSecrets ? (
+            <p className="backup-preview__warning">
+              <ShieldAlert size={15} aria-hidden="true" />
+              Diese Sicherung enthält einen KI-Schlüssel oder Zugangsdaten. Dayclear übernimmt diese
+              Daten nicht und entfernt sie beim Einlesen. Lösche die Datei danach sicher.
+            </p>
+          ) : null}
           {!IS_PUBLIC_APP && pending.info.includesCredentials ? (
             <p className="backup-preview__warning">
               <ShieldAlert size={15} aria-hidden="true" />
@@ -448,7 +487,7 @@ export default function BackupSection({ requestConfirm, backupStatus, onBackupSt
       <p className="settings-note">
         <ShieldAlert size={14} aria-hidden="true" />
         {IS_PUBLIC_APP
-          ? 'Bewahre die Sicherungsdatei an einem sicheren Ort auf. Sie enthält deine Inhalte und Einstellungen, aber keine Fotos. Es wird nichts ins Internet hochgeladen oder veröffentlicht.'
+          ? 'Bewahre die Sicherungsdatei an einem sicheren Ort auf. Sie enthält deine Inhalte und Einstellungen, aber keine Fotos und keinen KI-Schlüssel. Es wird nichts ins Internet hochgeladen oder veröffentlicht.'
           : 'Bewahre die Sicherungsdatei an einem sicheren Ort auf. Ohne Zugänge enthält sie nur deine Inhalte und Einstellungen; mit Zugängen auch Schlüssel im Klartext. Es wird nichts ins Internet hochgeladen oder veröffentlicht.'}
       </p>
     </section>

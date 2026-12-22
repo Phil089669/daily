@@ -6,6 +6,10 @@
  * never go into the code.
  */
 import { normalizeLearning } from './learning.js';
+import { IS_PUBLIC_APP } from './appVariant.js';
+import { inspectJson, parsePublicJson } from './publicInput.js';
+
+const PUBLIC_SYNC_MAX_BYTES = 500000;
 
 export const SYNC_APP = 'tagesklar';
 export const SYNC_KIND = 'sync';
@@ -318,21 +322,54 @@ function base64UrlToBytes(text) {
   return bytes;
 }
 
-async function pipeThroughStream(stream, bytes) {
-  const buffered = new Response(stream.readable).arrayBuffer();
+async function pipeThroughStream(stream, bytes, maxBytes = 0) {
+  const writer = stream.writable.getWriter();
+  const reader = stream.readable.getReader();
+  const chunks = [];
+  let total = 0;
+  let tooLarge = false;
+  let readError = null;
+  const reading = (async () => {
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (maxBytes && total > maxBytes) {
+          tooLarge = true;
+          try {
+            await reader.cancel();
+          } catch {
+            // The stream may already be closed.
+          }
+          break;
+        }
+        chunks.push(value);
+      }
+    } catch (error) {
+      readError = error;
+    }
+  })();
   // The read side can reject before the writer finishes; keep both handled.
-  buffered.catch(() => {});
   try {
-    const writer = stream.writable.getWriter();
     await writer.write(bytes);
     await writer.close();
   } catch {
     // The read side below reports the failure.
   }
-  return new Uint8Array(await buffered);
+  await reading;
+  if (tooLarge) throw new Error('sync_too_large');
+  if (readError) throw readError;
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return out;
 }
 
-async function runCompression(bytes, compress) {
+async function runCompression(bytes, compress, maxBytes = 0) {
   const format = 'deflate-raw';
   if (compress) {
     if (typeof CompressionStream !== 'function') return null;
@@ -348,7 +385,7 @@ async function runCompression(bytes, compress) {
     );
   }
   try {
-    return await pipeThroughStream(new DecompressionStream(format), bytes);
+    return await pipeThroughStream(new DecompressionStream(format), bytes, maxBytes);
   } catch {
     throw new Error(INVALID_CODE_MESSAGE);
   }
@@ -366,6 +403,9 @@ export async function encodeSyncPayload(payload, { preferCompress = true } = {})
 }
 
 function normalizePayload(raw) {
+  if (IS_PUBLIC_APP && !inspectJson(raw, { maxDepth: 20, maxNodes: 120000 }).ok) {
+    throw new Error(INVALID_CODE_MESSAGE);
+  }
   if (!isObject(raw) || raw.a !== SYNC_APP || raw.k !== SYNC_KIND) {
     throw new Error('Der Abgleich-Code enthält keine gültigen Tagesklar-Daten.');
   }
@@ -419,8 +459,19 @@ function normalizePayload(raw) {
 
 /** Reads and validates a pasted sync code. Throws clear German errors. */
 export async function decodeSyncText(input) {
-  const compact = String(input ?? '').replace(/\s+/g, '');
+  const rawInput = String(input ?? '');
+  if (IS_PUBLIC_APP && rawInput.length > SYNC_MAX_CHARS * 2) {
+    throw new Error(
+      `Der Abgleich-Code ist zu lang (höchstens ${SYNC_MAX_CHARS.toLocaleString('de-DE')} Zeichen).`,
+    );
+  }
+  const compact = rawInput.replace(/\s+/g, '');
   if (!compact) throw new Error('Füge zuerst einen Abgleich-Code ein.');
+  if (IS_PUBLIC_APP && compact.length > SYNC_MAX_CHARS) {
+    throw new Error(
+      `Der Abgleich-Code ist zu lang (höchstens ${SYNC_MAX_CHARS.toLocaleString('de-DE')} Zeichen).`,
+    );
+  }
   let compressed = false;
   let body = '';
   if (compact.startsWith(SYNC_PREFIX_Z)) {
@@ -432,12 +483,23 @@ export async function decodeSyncText(input) {
     throw new Error(INVALID_CODE_MESSAGE);
   }
   let bytes = base64UrlToBytes(body);
-  if (compressed) bytes = await runCompression(bytes, false);
+  if (compressed) {
+    bytes = await runCompression(bytes, false, IS_PUBLIC_APP ? PUBLIC_SYNC_MAX_BYTES : 0);
+  }
   let json = '';
   try {
     json = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   } catch {
     throw new Error(INVALID_CODE_MESSAGE);
+  }
+  if (IS_PUBLIC_APP) {
+    const parsed = parsePublicJson(json, {
+      maxChars: PUBLIC_SYNC_MAX_BYTES,
+      maxDepth: 20,
+      maxNodes: 120000,
+    });
+    if (!parsed.ok) throw new Error(INVALID_CODE_MESSAGE);
+    return normalizePayload(parsed.value);
   }
   let raw;
   try {

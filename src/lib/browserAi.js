@@ -10,6 +10,7 @@
  * so two parallel requests cannot both pass the monthly limit check.
  */
 import { IS_PUBLIC_APP, STORAGE_KEYS } from './appVariant.js';
+import { inspectJson, parsePublicJson } from './publicInput.js';
 
 const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 const DEEPSEEK_BASE = 'https://api.deepseek.com';
@@ -45,7 +46,7 @@ export class BrowserAiError extends Error {
   }
 }
 
-export const AI_PROVIDERS = {
+const ALL_AI_PROVIDERS = {
   gemini: {
     id: 'gemini',
     name: 'Google Gemini',
@@ -71,6 +72,13 @@ export const AI_PROVIDERS = {
     listLabel: 'OpenAI-kompatibel',
   },
 };
+
+// Dayclear (public) only ever talks to Google Gemini. Its Content Security
+// Policy allows exactly one external connection target. The private PC app
+// keeps all providers.
+export const AI_PROVIDERS = IS_PUBLIC_APP
+  ? Object.freeze({ gemini: ALL_AI_PROVIDERS.gemini })
+  : ALL_AI_PROVIDERS;
 
 /** List prices in US-Dollar per 1 million tokens (input / output), December 2026. */
 export const AI_PRICING = [
@@ -290,7 +298,10 @@ function buildPrompt(kind, text, context, now) {
       maxTokens: 3000,
     };
   }
-  const names = contextNames(context?.projects, 20).concat(contextNames(context?.subjects, 30));
+  // Public Dayclear sends only the entered request text, never stored project or subject names.
+  const names = IS_PUBLIC_APP
+    ? []
+    : contextNames(context?.projects, 20).concat(contextNames(context?.subjects, 30));
   const nameHint = names.length ? names.map((name) => `"${name}"`).join(', ') : '(keine bekannt)';
   const system = TASKS_SYSTEM.replace('{NAMES}', nameHint)
     .replace('{WEEKDAY}', today.weekday)
@@ -407,7 +418,10 @@ export function parseJsonLoose(text) {
   for (const candidate of candidates) {
     try {
       const parsed = JSON.parse(candidate);
-      if (parsed && typeof parsed === 'object') return parsed;
+      if (parsed && typeof parsed === 'object') {
+        if (IS_PUBLIC_APP && !inspectJson(parsed, { maxDepth: 20, maxNodes: 80000 }).ok) continue;
+        return parsed;
+      }
     } catch {
       // try next shape
     }
@@ -1395,6 +1409,30 @@ function normalizeData(parsed) {
   if (!parsed || typeof parsed !== 'object') return base;
   const provider = Object.hasOwn(AI_PROVIDERS, parsed.provider) ? parsed.provider : base.provider;
   const limit = Number(parsed.limitUsd);
+  if (IS_PUBLIC_APP) {
+    const keys = {};
+    if (parsed.keys && typeof parsed.keys === 'object') {
+      for (const id of Object.keys(AI_PROVIDERS)) {
+        const key = cleanKey(parsed.keys[id]);
+        if (key) keys[id] = key;
+      }
+    }
+    const rawModel = cleanLine(parsed.models?.gemini, 100);
+    const model = /^[A-Za-z0-9@._:/-]+$/.test(rawModel) ? rawModel : '';
+    const usage =
+      parsed.usage && typeof parsed.usage === 'object' && !Array.isArray(parsed.usage)
+        ? Object.fromEntries(Object.entries(parsed.usage).slice(0, 24))
+        : {};
+    return {
+      version: 1,
+      provider,
+      models: model ? { gemini: model } : {},
+      baseUrls: { openai: '' },
+      keys,
+      limitUsd: Number.isFinite(limit) && limit >= 0 ? limit : DEFAULT_LIMIT_USD,
+      usage,
+    };
+  }
   return {
     version: 1,
     provider,
@@ -1457,6 +1495,11 @@ export function createBrowserAiService({
       // Private mode or blocked storage: keep working in memory for this tab.
     }
     try {
+      if (IS_PUBLIC_APP) {
+        if (!raw) return emptyData();
+        const parsed = parsePublicJson(raw, { maxChars: 300000, maxDepth: 12, maxNodes: 30000 });
+        return parsed.ok ? normalizeData(parsed.value) : emptyData();
+      }
       return normalizeData(raw ? JSON.parse(raw) : null);
     } catch {
       return emptyData();
@@ -1474,7 +1517,7 @@ export function createBrowserAiService({
   }
 
   function publicPricing() {
-    const rows = AI_PRICING.map((row) => ({
+    const rows = AI_PRICING.filter((row) => Object.hasOwn(AI_PROVIDERS, row.provider)).map((row) => ({
       provider: row.provider,
       providerName: AI_PROVIDERS[row.provider]?.name || row.provider,
       model: row.model,
@@ -1485,6 +1528,7 @@ export function createBrowserAiService({
       fallback: false,
     }));
     for (const [provider, entry] of Object.entries(AI_FALLBACK_PRICING)) {
+      if (!Object.hasOwn(AI_PROVIDERS, provider)) continue;
       rows.push({
         provider,
         providerName: AI_PROVIDERS[provider]?.name || provider,
@@ -1535,11 +1579,9 @@ export function createBrowserAiService({
         baseUrl: meta.needsBaseUrl ? data.baseUrls.openai || meta.defaultBaseUrl : '',
         limitUsd,
         hasKey: Boolean(cleanKey(data.keys[provider])),
-        hasKeys: {
-          gemini: Boolean(cleanKey(data.keys.gemini)),
-          deepseek: Boolean(cleanKey(data.keys.deepseek)),
-          openai: Boolean(cleanKey(data.keys.openai)),
-        },
+        hasKeys: Object.fromEntries(
+          Object.keys(AI_PROVIDERS).map((id) => [id, Boolean(cleanKey(data.keys[id]))]),
+        ),
       },
       modelsByProvider,
       usage: {
@@ -1561,7 +1603,9 @@ export function createBrowserAiService({
     if (!Object.hasOwn(AI_PROVIDERS, id)) {
       throw new BrowserAiError(
         400,
-        'Bitte wähle einen Anbieter aus: Google Gemini, DeepSeek oder OpenAI-kompatibel.',
+        IS_PUBLIC_APP
+          ? 'Bitte wähle Google Gemini als Anbieter aus.'
+          : 'Bitte wähle einen Anbieter aus: Google Gemini, DeepSeek oder OpenAI-kompatibel.',
         'validation',
       );
     }
@@ -2089,7 +2133,7 @@ export function createBrowserAiService({
         ? `Gewünschte Dauer: ${Math.min(180, Math.max(5, Math.round(requestedDuration)))} Minuten`
         : '',
     ];
-    const trainerLevel = trainerLevelInfo(input.grade);
+    const trainerLevel = trainerLevelInfo(IS_PUBLIC_APP ? '' : input.grade);
     if (trainerMode) {
       scopeParts.push(trainerLevel.level);
       if (focusTopic) scopeParts.push(`Thema: ${focusTopic}`);
