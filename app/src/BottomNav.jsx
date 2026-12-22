@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { NAV_ITEMS } from './navigation.js';
 
 /**
@@ -10,6 +11,7 @@ import { NAV_ITEMS } from './navigation.js';
 export default function BottomNav({ view, onNavigate, items = NAV_ITEMS }) {
   const [compact, setCompact] = useState(false);
   const [lens, setLens] = useState({ left: 0, width: 44 });
+  const [edges, setEdges] = useState({ left: false, right: false });
   const navRef = useRef(null);
   const buttonRefs = useRef([]);
   const activeId = view;
@@ -19,6 +21,23 @@ export default function BottomNav({ view, onNavigate, items = NAV_ITEMS }) {
   );
   const activeItem = items[activeIndex] || items[0];
   const orderKey = items.map((item) => item.id).join('|');
+
+  const syncEdges = () => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const max = Math.max(0, nav.scrollWidth - nav.clientWidth);
+    const next = { left: nav.scrollLeft > 4, right: max - nav.scrollLeft > 8 };
+    setEdges((previous) =>
+      previous.left === next.left && previous.right === next.right ? previous : next,
+    );
+  };
+
+  const scrollDock = (direction) => {
+    const nav = navRef.current;
+    if (!nav) return;
+    nav.scrollBy({ left: direction * Math.max(144, Math.round(nav.clientWidth * 0.65)) });
+    syncEdges();
+  };
 
   useEffect(() => {
     let lastY = window.scrollY || 0;
@@ -68,15 +87,27 @@ export default function BottomNav({ view, onNavigate, items = NAV_ITEMS }) {
         left: buttonRect.left - navRect.left + buttonRect.width / 2 + nav.scrollLeft,
         width: buttonRect.width,
       });
+      syncEdges();
     };
     measure();
+    let observer = null;
     if (typeof ResizeObserver === 'function') {
-      const observer = new ResizeObserver(measure);
+      observer = new ResizeObserver(measure);
       observer.observe(nav);
-      return () => observer.disconnect();
+    } else {
+      window.addEventListener('resize', measure);
     }
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
+    nav.addEventListener('scroll', syncEdges, { passive: true });
+    window.addEventListener('resize', syncEdges);
+    syncEdges();
+    const initialPass = window.setTimeout(syncEdges, 200);
+    return () => {
+      observer?.disconnect();
+      window.clearTimeout(initialPass);
+      nav.removeEventListener('scroll', syncEdges);
+      window.removeEventListener('resize', syncEdges);
+      if (!observer) window.removeEventListener('resize', measure);
+    };
   }, [activeIndex, compact, orderKey]);
 
   return (
@@ -117,6 +148,28 @@ export default function BottomNav({ view, onNavigate, items = NAV_ITEMS }) {
           );
         })}
       </nav>
+      {edges.left ? (
+        <button
+          type="button"
+          className="dc-dock__edge dc-dock__edge--left"
+          aria-label="Vorherige Bereiche anzeigen"
+          title="Vorherige Bereiche"
+          onClick={() => scrollDock(-1)}
+        >
+          <ChevronLeft size={18} aria-hidden="true" />
+        </button>
+      ) : null}
+      {edges.right ? (
+        <button
+          type="button"
+          className="dc-dock__edge dc-dock__edge--right"
+          aria-label="Weitere Bereiche anzeigen"
+          title="Weitere Bereiche"
+          onClick={() => scrollDock(1)}
+        >
+          <ChevronRight size={18} aria-hidden="true" />
+        </button>
+      ) : null}
     </div>
   );
 }

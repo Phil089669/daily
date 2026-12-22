@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CircleCheckBig, Filter, ListChecks, Plus } from 'lucide-react';
 import EmptyState from '../components/EmptyState.jsx';
 import TaskRow from '../components/TaskRow.jsx';
+import { IS_PUBLIC_APP } from '../lib/appVariant.js';
 import {
   PRIORITY_LABELS,
   PRIORITY_OPTIONS,
@@ -286,7 +287,23 @@ export default function TasksView({
                 ? 'Trag oben deine erste Aufgabe ein. Fach oder Projekt, Fälligkeit und Priorität kannst du dazuwählen.'
                 : 'Trag oben deine erste Aufgabe ein. Projekt, Fälligkeit und Priorität kannst du dazuwählen.'
             }
-          />
+          >
+            {IS_PUBLIC_APP ? (
+              <button
+                type="button"
+                className="btn btn--soft btn--sm"
+                onClick={() => {
+                  const input = titleRef.current;
+                  if (!input) return;
+                  input.focus();
+                  input.scrollIntoView({ block: 'center' });
+                }}
+              >
+                <Plus size={16} aria-hidden="true" />
+                Erste Aufgabe eintragen
+              </button>
+            ) : null}
+          </EmptyState>
         </div>
       ) : (
         <div className="glass panel-pad">

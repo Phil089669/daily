@@ -132,6 +132,7 @@ export default function LearnView({
   showWeeklyLink = true,
   quota = null,
   onRunAiAction,
+  canOpenTrainer = true,
 }) {
   const publicScope = PUBLIC_SCOPES[moduleScope] ? moduleScope : '';
   const scope = publicScope ? PUBLIC_SCOPES[publicScope] : null;
@@ -737,6 +738,7 @@ export default function LearnView({
             requestConfirm={requestConfirm}
             onOpenNote={openLibraryNote}
             onOpenTab={switchTab}
+            canOpenTrainer={canOpenTrainer || allowedTabs.includes('trainer')}
           />
         ) : null}
 

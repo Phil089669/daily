@@ -8,6 +8,7 @@ import {
   X,
 } from 'lucide-react';
 import CardHead from '../../src/components/CardHead.jsx';
+import { formatLongDate } from '../../src/lib/dates.js';
 
 const stampFormatter = new Intl.DateTimeFormat('de-DE', {
   day: '2-digit',
@@ -49,6 +50,16 @@ export default function NotesView({ state, today, mutate, requestConfirm }) {
     setError('');
     setFeedback('');
     setFormOpen(true);
+  };
+
+  const openNewFromEmpty = () => {
+    openNew();
+    window.setTimeout(() => {
+      const input = document.getElementById('note-title-input');
+      if (!input) return;
+      input.focus();
+      input.scrollIntoView({ block: 'center' });
+    }, 60);
   };
 
   const openEdit = (note) => {
@@ -161,7 +172,7 @@ export default function NotesView({ state, today, mutate, requestConfirm }) {
           tone="teal"
           titleId="notes-add-title"
           title={editingId ? 'Notiz bearbeiten' : 'Neue Notiz'}
-          subtitle={`${sorted.length} ${sorted.length === 1 ? 'Notiz' : 'Notizen'} gespeichert · ${today}`}
+          subtitle={`${sorted.length} ${sorted.length === 1 ? 'Notiz' : 'Notizen'} gespeichert · ${formatLongDate(today)}`}
           action={
             formOpen ? (
               <button
@@ -241,9 +252,15 @@ export default function NotesView({ state, today, mutate, requestConfirm }) {
           <div>
             <strong>Noch keine Notizen</strong>
             <p>
-              Lege oben deine erste Notiz an. Sie erscheint sofort hier und bleibt in deiner
+              Lege deine erste Notiz an – sie erscheint sofort hier und bleibt in deiner
               Sicherung enthalten.
             </p>
+            {!formOpen ? (
+              <button type="button" className="btn btn--soft btn--sm" onClick={openNewFromEmpty}>
+                <Plus size={15} aria-hidden="true" />
+                Erste Notiz schreiben
+              </button>
+            ) : null}
           </div>
         </section>
       ) : (

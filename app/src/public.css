@@ -5450,3 +5450,165 @@ html[data-design='dayclear'] .learn-quiz-result__why strong {
     font-size: 38px;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Detail pass: touch targets, chart labels, empty-state actions, dock edges
+   -------------------------------------------------------------------------- */
+
+html[data-design='dayclear'] .date-btn {
+  height: 44px;
+  min-height: 44px;
+}
+
+html[data-design='dayclear'] input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='color']),
+html[data-design='dayclear'] select {
+  min-height: 44px;
+}
+
+html[data-design='dayclear'] .day-column__add {
+  min-height: 44px;
+}
+
+html[data-design='dayclear'] .learn-trainer-subject {
+  min-height: 44px;
+  padding: 3px 7px;
+}
+
+html[data-design='dayclear'] .learn-package__details summary,
+html[data-design='dayclear'] .learn-trainer-solution summary {
+  min-height: 44px;
+}
+
+html[data-design='dayclear'] .learn-material__top {
+  align-items: center;
+}
+
+html[data-design='dayclear'] .learn-material__title {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 4px 0;
+}
+
+html[data-design='dayclear'] .learn-material__icons {
+  margin: 0 -4px 0 0;
+}
+
+html[data-design='dayclear'] .weekly-bars__value {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-height: 26px;
+  max-width: 100%;
+  color: var(--g-text-soft);
+  font-size: 10px;
+  line-height: 1.15;
+  text-align: center;
+  white-space: normal;
+}
+
+html[data-design='dayclear'] .weekly-bars__col > strong {
+  font-size: 11px;
+}
+
+html[data-design='dayclear'] .weekly-bars__col > span:last-child {
+  font-size: 9.5px;
+}
+
+.weekly-empty--action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.weekly-empty--action p {
+  margin: 0;
+}
+
+.calendar-empty--action p {
+  margin: 0;
+}
+
+.calendar-empty--action .btn {
+  margin-top: 10px;
+}
+
+.calendar-past-more {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 10px;
+}
+
+.notes-empty .btn {
+  margin-top: 10px;
+}
+
+.grade-history-empty-action {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 10px;
+}
+
+.dc-dock__edge {
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  color: #f2f4f7;
+  cursor: pointer;
+  pointer-events: auto;
+  transform: translateY(-50%);
+  transition: color 180ms ease;
+}
+
+.dc-dock__edge--left {
+  left: 2px;
+  background: linear-gradient(270deg, rgba(16, 18, 22, 0) 0%, rgba(16, 18, 22, 0.88) 46%, rgba(16, 18, 22, 1) 100%);
+}
+
+.dc-dock__edge--right {
+  right: 2px;
+  background: linear-gradient(90deg, rgba(16, 18, 22, 0) 0%, rgba(16, 18, 22, 0.88) 46%, rgba(16, 18, 22, 1) 100%);
+}
+
+.dc-dock__edge:hover {
+  color: #ffffff;
+}
+
+.dc-dock__edge:focus-visible {
+  outline: 2px solid #e8ebef;
+  outline-offset: 2px;
+}
+
+html[data-design='dayclear'] .settings-module-lock,
+html[data-design='dayclear'] .setup-module-card__lock {
+  font-size: 9px;
+}
+
+html[data-design='dayclear'] .grade-ring__label,
+html[data-design='dayclear'] .closure-ring__center span {
+  font-size: 9.5px;
+}
+
+.dc-intro__hint {
+  font-size: 10px;
+}
+
+@media (max-width: 480px) {
+  html[data-design='dayclear'] .topbar__eyebrow {
+    font-size: 9px;
+  }
+  html[data-design='dayclear'] .ring__center span {
+    font-size: 9px;
+  }
+  html[data-design='dayclear'] .weekly-bars__value {
+    font-size: 9.5px;
+  }
+}

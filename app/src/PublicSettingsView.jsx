@@ -353,7 +353,7 @@ export default function PublicSettingsView({
               <strong>Reihenfolge</strong>
               <p>
                 So erscheinen deine Module in der unteren Leiste. „Heute“ bleibt immer an erster
-                Stelle.
+                Stelle. Mit einer Wischgeste wechselst du zwischen deinen Bereichen.
               </p>
             </div>
           </div>
@@ -956,10 +956,6 @@ export default function PublicSettingsView({
           </div>
         </div>
 
-        <p className="settings-note">
-          <ShieldCheck size={14} aria-hidden="true" />
-          Keine Werbung, keine Abos, keine Daten an uns.
-        </p>
       </section>
     </div>
   );

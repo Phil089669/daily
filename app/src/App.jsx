@@ -136,7 +136,17 @@ export default function App() {
   const weeklyEnabled = selectedModules.includes('weekly');
   const tasksEnabled = selectedModules.includes('tasks');
   const projectsEnabled = selectedModules.includes('projects');
+  const focusEnabled = selectedModules.includes('focus');
   const trainerEnabled = selectedModules.includes('trainer');
+  const weeklyEmptyAction = tasksEnabled
+    ? { view: 'tasks', label: 'Aufgaben öffnen' }
+    : focusEnabled
+      ? { view: 'focus', label: 'Fokus starten' }
+      : closureEnabled
+        ? { view: 'closure', label: 'Tag abschließen' }
+        : learningEnabled
+          ? { view: 'learn', label: 'Zum Lernen' }
+          : { view: 'settings', label: 'Bereiche einrichten' };
 
   useEffect(() => {
     setStorageOk(saveState(state));
@@ -965,6 +975,7 @@ export default function App() {
                 state={state}
                 today={today}
                 onNavigate={navigate}
+                emptyAction={weeklyEmptyAction}
                 showLearning={learningEnabled}
                 showClosure={closureEnabled}
               />
@@ -1019,6 +1030,7 @@ export default function App() {
                 showWeeklyLink={weeklyEnabled}
                 quota={IS_PUBLIC_APP ? quota : null}
                 onRunAiAction={runAiAction}
+                canOpenTrainer={trainerEnabled}
               />
             ) : null}
 

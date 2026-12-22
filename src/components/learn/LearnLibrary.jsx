@@ -88,6 +88,7 @@ export default function LearnLibrary({
   requestConfirm,
   onOpenNote,
   onOpenTab,
+  canOpenTrainer = true,
 }) {
   const [query, setQuery] = useState('');
   const [feedback, setFeedback] = useState('');
@@ -403,6 +404,18 @@ export default function LearnLibrary({
           </div>
           <GradeHistoryChart history={learning.gradeHistory || []} limit={8} />
           <GradeLegend />
+          {gradeHistory.entries.length === 0 && onOpenTab && canOpenTrainer ? (
+            <div className="grade-history-empty-action">
+              <button
+                type="button"
+                className="btn btn--soft btn--sm"
+                onClick={() => onOpenTab('trainer')}
+              >
+                <ListChecks size={16} aria-hidden="true" />
+                Erste Aufgabe üben
+              </button>
+            </div>
+          ) : null}
           {gradeHistory.entries.length ? (
             <ul className="grade-history-list" aria-label="Letzte Bewertungen">
               {gradeHistory.entries.slice(0, 8).map((entry) => (

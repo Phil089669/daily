@@ -37,6 +37,7 @@ export default function CalendarView({
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
+  const [showAllPast, setShowAllPast] = useState(false);
 
   const events = Array.isArray(state?.events) ? state.events : [];
   const sorted = [...events].sort(
@@ -54,6 +55,17 @@ export default function CalendarView({
     setTitle('');
     setNote('');
     setError('');
+  };
+
+  const openFormFromEmpty = () => {
+    setFormOpen(true);
+    setError('');
+    window.setTimeout(() => {
+      const input = document.getElementById('calendar-title-input');
+      if (!input) return;
+      input.focus();
+      input.scrollIntoView({ block: 'center' });
+    }, 60);
   };
 
   const submit = (event) => {
@@ -289,10 +301,18 @@ export default function CalendarView({
           }
         />
         {upcoming.length === 0 ? (
-          <p className="calendar-empty">
-            Noch keine kommenden Termine. Trage oben deinen nächsten Termin ein – er erscheint
-            dann auch auf „Heute“.
-          </p>
+          <div className="calendar-empty calendar-empty--action">
+            <p>
+              Noch keine kommenden Termine. Trage deinen nächsten Termin ein – er erscheint dann
+              auch auf „Heute“.
+            </p>
+            {!formOpen ? (
+              <button type="button" className="btn btn--soft btn--sm" onClick={openFormFromEmpty}>
+                <Plus size={15} aria-hidden="true" />
+                Termin eintragen
+              </button>
+            ) : null}
+          </div>
         ) : (
           <ul className="calendar-list">{upcoming.map(renderEvent)}</ul>
         )}
@@ -307,7 +327,20 @@ export default function CalendarView({
             title="Vergangene Termine"
             subtitle={`${past.length} ${past.length === 1 ? 'Termin' : 'Termine'}.`}
           />
-          <ul className="calendar-list">{past.slice(0, 30).map(renderEvent)}</ul>
+          <ul className="calendar-list">
+            {(showAllPast ? past : past.slice(0, 30)).map(renderEvent)}
+          </ul>
+          {past.length > 30 ? (
+            <div className="calendar-past-more">
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={() => setShowAllPast((value) => !value)}
+              >
+                {showAllPast ? 'Weniger anzeigen' : `Alle ${past.length} vergangenen Termine anzeigen`}
+              </button>
+            </div>
+          ) : null}
         </section>
       ) : null}
     </div>

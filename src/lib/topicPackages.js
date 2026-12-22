@@ -1121,6 +1121,28 @@ const titleKey = (value) =>
     .trim()
     .toLowerCase();
 
+/** Counts how many topics of a package are already in a subject's trainer list. */
+export function packageTopicStatus(trainerTopics, subjectId, pkg) {
+  const list = Array.isArray(trainerTopics) ? trainerTopics : [];
+  if (!subjectId || !pkg || !Array.isArray(pkg.topics)) {
+    return { total: 0, present: 0, missing: 0 };
+  }
+  const existing = new Set(
+    list.filter((topic) => topic?.subjectId === subjectId).map((topic) => titleKey(topic.title)),
+  );
+  const keys = new Set();
+  for (const topic of pkg.topics) {
+    const title = String(topic?.title || '').replace(/\s+/g, ' ').trim().slice(0, 90);
+    const key = titleKey(title);
+    if (key) keys.add(key);
+  }
+  let present = 0;
+  for (const key of keys) {
+    if (existing.has(key)) present += 1;
+  }
+  return { total: keys.size, present, missing: keys.size - present };
+}
+
 /**
  * Adds all package topics that are not yet in the subject's trainer topic list.
  * Existing topics (own, from notes or materials, or earlier imports) stay

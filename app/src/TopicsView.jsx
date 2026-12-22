@@ -7,7 +7,11 @@ import {
 } from 'lucide-react';
 import CardHead from '../../src/components/CardHead.jsx';
 import { normalizeLearning } from '../../src/lib/learning.js';
-import { TOPIC_PACKAGES, mergePackageTopics } from '../../src/lib/topicPackages.js';
+import {
+  TOPIC_PACKAGES,
+  mergePackageTopics,
+  packageTopicStatus,
+} from '../../src/lib/topicPackages.js';
 
 function packageId(prefix) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -117,9 +121,11 @@ export default function TopicsView({ state, today, mutate, onNavigate, canTrain 
       <div className="topics-grid">
         {TOPIC_PACKAGES.map((pkg, index) => {
           const subject = findSubjectForPackage(learning, pkg);
-          const already = subject
-            ? trainerTopics.filter((topic) => topic.subjectId === subject.id).length
-            : 0;
+          const status = subject
+            ? packageTopicStatus(trainerTopics, subject.id, pkg)
+            : { total: pkg.topics.length, present: 0, missing: pkg.topics.length };
+          const already = status.present;
+          const complete = status.total > 0 && status.missing === 0;
           return (
             <details key={pkg.id} className="card glass topic-package" open={index < 2}>
               <summary className="topic-package__summary">
@@ -130,7 +136,9 @@ export default function TopicsView({ state, today, mutate, onNavigate, canTrain 
                   <strong>{pkg.subject}</strong>
                   <small>
                     {pkg.topics.length} {pkg.topics.length === 1 ? 'Thema' : 'Themen'}
-                    {subject ? ` · Fach angelegt${already ? ` · ${already} im Trainer` : ''}` : ' · Fach noch nicht angelegt'}
+                    {subject
+                      ? ` · Fach angelegt${already ? ` · ${already} von ${status.total} im Trainer` : ''}`
+                      : ' · Fach noch nicht angelegt'}
                   </small>
                 </span>
                 <span className="topic-package__toggle" aria-hidden="true">
@@ -146,31 +154,47 @@ export default function TopicsView({ state, today, mutate, onNavigate, canTrain 
                     </li>
                   ))}
                 </ul>
-                <div className="topic-package__actions">
-                  {canTrain ? (
+                {!subject ? (
+                  <div className="topic-package__actions">
+                    <p className="topics-note">
+                      {canTrain ? (
+                        <>
+                          Fach „{pkg.subject}“ fehlt noch. Lege es zuerst im Lernbereich an, dann
+                          kannst du die Themen übernehmen.{' '}
+                          {onNavigate ? (
+                            <button
+                              type="button"
+                              className="text-link"
+                              onClick={() => onNavigate('learn', 'subjects')}
+                            >
+                              Fach anlegen
+                            </button>
+                          ) : null}
+                        </>
+                      ) : (
+                        <>Fach „{pkg.subject}“ fehlt noch – aktiviere ein Lernmodul unter „Meine Bereiche“.</>
+                      )}
+                    </p>
+                  </div>
+                ) : canTrain ? (
+                  <div className="topic-package__actions">
                     <button
                       type="button"
-                      className="btn btn--primary btn--sm"
+                      className={`btn btn--sm ${complete ? 'btn--soft' : 'btn--primary'}`}
+                      disabled={complete}
                       onClick={() => adoptPackage(pkg)}
                     >
-                      {subject && already >= pkg.topics.length ? (
+                      {complete ? (
                         <Check size={15} aria-hidden="true" />
                       ) : (
                         <ArrowRight size={15} aria-hidden="true" />
                       )}
-                      {subject && already >= pkg.topics.length
+                      {complete
                         ? 'Alle Themen im Trainer'
                         : 'Themen in Prüfungstrainer übernehmen'}
                     </button>
-                  ) : null}
-                  {!subject ? (
-                    <span className="topics-note">
-                      {canTrain
-                        ? `Fach „${pkg.subject}“ fehlt noch – lege es zuerst über „Erstes Fach anlegen“ an.`
-                        : `Fach „${pkg.subject}“ fehlt noch – aktiviere ein Lernmodul unter „Meine Bereiche“.`}
-                    </span>
-                  ) : null}
-                </div>
+                  </div>
+                ) : null}
               </div>
             </details>
           );

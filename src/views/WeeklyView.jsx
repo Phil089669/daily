@@ -19,12 +19,17 @@ import { IS_PUBLIC_APP } from '../lib/appVariant.js';
 
 const longWeekday = new Intl.DateTimeFormat('de-DE', { weekday: 'long' });
 const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+const shortWeekdays = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 
 function dayName(date, today) {
   return (
     relativeDayLabel(date, today) ||
     capitalize(longWeekday.format(fromDateKey(date)))
   );
+}
+
+function dayShort(date) {
+  return shortWeekdays[fromDateKey(date).getDay()] || '';
 }
 
 function learningParts(day) {
@@ -57,6 +62,7 @@ export default function WeeklyView({
   state,
   today,
   onNavigate,
+  emptyAction = null,
   showLearning = true,
   showClosure = true,
 }) {
@@ -88,11 +94,28 @@ export default function WeeklyView({
       </section>
 
       {!hasAnyEntry ? (
-        <p className="weekly-empty glass" role="status">
-          {showLearning
-            ? 'In den letzten sieben Tagen ist nichts eingetragen. Sobald du eine Aufgabe erledigst, lernst oder einen Tag abschließt, erscheinen die Tage hier.'
-            : `In den letzten sieben Tagen ist nichts eingetragen. Sobald du eine Aufgabe erledigst${showClosure ? ' oder einen Tag abschließt' : ''}, erscheinen die Tage hier.`}
-        </p>
+        IS_PUBLIC_APP && emptyAction && onNavigate ? (
+          <div className="weekly-empty weekly-empty--action glass" role="status">
+            <p>
+              {showLearning
+                ? 'In den letzten sieben Tagen ist nichts eingetragen. Sobald du eine Aufgabe erledigst, lernst oder einen Tag abschließt, erscheinen die Tage hier.'
+                : `In den letzten sieben Tagen ist nichts eingetragen. Sobald du eine Aufgabe erledigst${showClosure ? ' oder einen Tag abschließt' : ''}, erscheinen die Tage hier.`}
+            </p>
+            <button
+              type="button"
+              className="btn btn--soft btn--sm"
+              onClick={() => onNavigate(emptyAction.view)}
+            >
+              {emptyAction.label}
+            </button>
+          </div>
+        ) : (
+          <p className="weekly-empty glass" role="status">
+            {showLearning
+              ? 'In den letzten sieben Tagen ist nichts eingetragen. Sobald du eine Aufgabe erledigst, lernst oder einen Tag abschließt, erscheinen die Tage hier.'
+              : `In den letzten sieben Tagen ist nichts eingetragen. Sobald du eine Aufgabe erledigst${showClosure ? ' oder einen Tag abschließt' : ''}, erscheinen die Tage hier.`}
+          </p>
+        )
       ) : null}
 
       <div className={`weekly-summary${showClosure ? '' : ' weekly-summary--three'}`}>
@@ -172,7 +195,7 @@ export default function WeeklyView({
                   <div className="weekly-bars__track">
                     <span style={{ height: `${day.focusSeconds > 0 ? Math.max(6, pct) : 0}%` }} />
                   </div>
-                  <strong>{dayName(day.date, today)}</strong>
+                  <strong title={dayName(day.date, today)}>{dayShort(day.date)}</strong>
                   <span>{formatShortDate(day.date)}</span>
                 </div>
               );
