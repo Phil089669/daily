@@ -1,0 +1,86 @@
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
+
+// GitHub Pages serves the site from https://<user>.github.io/daily/.
+// "npm run build" keeps the root path for the local server (start.cmd).
+// "npm run build:web" (mode "web") builds for the hosted path /daily/ and
+// switches the app into the static online mode without the local server.
+const WEB_BASE = '/daily/';
+
+export default defineConfig(({ mode }) => {
+  const hosted = mode === 'web';
+  const base = hosted ? WEB_BASE : '/';
+  return {
+    base,
+    define: {
+      __TAGESKLAR_STATIC__: JSON.stringify(hosted),
+    },
+    plugins: [
+      react(),
+      VitePWA({
+        registerType: 'autoUpdate',
+        injectRegister: 'auto',
+        includeAssets: ['icons/icon.svg', 'icons/apple-touch-icon.png'],
+        manifest: {
+          name: 'Tagesklar – Dein Alltag. Ein Ort.',
+          short_name: 'Tagesklar',
+          description:
+            'Dein persönlicher Alltagshub für Stundenplan, Aufgaben, Lernen und Trading.',
+          lang: 'de',
+          id: base,
+          start_url: base,
+          scope: base,
+          display: 'standalone',
+          orientation: 'any',
+          background_color: '#e8eaee',
+          theme_color: '#e8eaee',
+          categories: ['productivity', 'education'],
+          icons: [
+            {
+              src: `${base}icons/icon-192.png`,
+              sizes: '192x192',
+              type: 'image/png',
+              purpose: 'any',
+            },
+            {
+              src: `${base}icons/icon-512.png`,
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'any',
+            },
+            {
+              src: `${base}icons/icon-maskable-512.png`,
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'maskable',
+            },
+          ],
+        },
+        workbox: {
+          globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
+          navigateFallback: 'index.html',
+          navigateFallbackDenylist: [/^\/api\//],
+          cleanupOutdatedCaches: true,
+          importScripts: ['sw-notifications.js'],
+        },
+        devOptions: {
+          enabled: false,
+        },
+      }),
+    ],
+    server: {
+      host: '127.0.0.1',
+      port: 5173,
+      strictPort: true,
+      // In development run "npm run api" (local API server on 4174) next to Vite.
+      proxy: { '/api': 'http://127.0.0.1:4174' },
+    },
+    preview: {
+      host: '127.0.0.1',
+      port: 4173,
+      strictPort: true,
+      proxy: { '/api': 'http://127.0.0.1:4174' },
+    },
+  };
+});

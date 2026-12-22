@@ -1,0 +1,1177 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  Camera,
+  FileText,
+  FolderOpen,
+  ImagePlus,
+  Info,
+  NotebookPen,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Sparkles,
+  Trash2,
+  TriangleAlert,
+} from 'lucide-react';
+import EmptyState from '../EmptyState.jsx';
+import Modal from '../Modal.jsx';
+import { SubjectBadge } from './SubjectGlyph.jsx';
+import { formatWeekdayDate } from '../../lib/dates.js';
+import { learnApi, learnFileUrl } from '../../lib/learnApi.js';
+import { pickText } from '../../lib/runtime.js';
+import {
+  costLine,
+  examDisplayTitle,
+  formatFileSize,
+  getAllExams,
+  learnId,
+  materialKindLabel,
+  normalizeLearning,
+  nowIso,
+  textPreview,
+} from '../../lib/learning.js';
+import { prepareImageForUpload, preparePdfForUpload } from '../../lib/media.js';
+
+const MAX_TEXT = 30000;
+
+function baseFromName(name) {
+  const base = String(name || '')
+    .replace(/\.[a-z0-9]{1,6}$/i, '')
+    .replace(/[_]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return base.slice(0, 80);
+}
+
+function MaterialAddModal({ state, learning, onCreated, onClose }) {
+  const [mode, setMode] = useState('image');
+  const [title, setTitle] = useState('');
+  const [titleTouched, setTitleTouched] = useState(false);
+  const [subjectId, setSubjectId] = useState(learning.subjects[0]?.id || '');
+  const [examId, setExamId] = useState('');
+  const [text, setText] = useState('');
+  const [file, setFile] = useState(null);
+  const [preparing, setPreparing] = useState(false);
+  const [fileError, setFileError] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const imageRef = useRef(null);
+  const cameraRef = useRef(null);
+  const pdfRef = useRef(null);
+
+  const exams = getAllExams(state);
+  const examOptions = subjectId ? exams.filter((exam) => exam.subjectId === subjectId) : exams;
+
+  const switchMode = (next) => {
+    if (busy || preparing || next === mode) return;
+    setMode(next);
+    setFile(null);
+    setFileError('');
+    setError('');
+  };
+
+  const applyPicked = (prepared, kind) => {
+    setFile({
+      ...prepared,
+      kind,
+      previewUrl: kind === 'image' ? `data:${prepared.mime};base64,${prepared.dataBase64}` : '',
+    });
+    if (!titleTouched) setTitle(baseFromName(prepared.name));
+  };
+
+  const pickImage = async (event) => {
+    const picked = event.target.files?.[0];
+    event.target.value = '';
+    if (!picked) return;
+    setFileError('');
+    setError('');
+    setPreparing(true);
+    try {
+      const prepared = await prepareImageForUpload(picked);
+      applyPicked(prepared, 'image');
+    } catch (err) {
+      setFile(null);
+      setFileError(err?.message || 'Das Bild konnte nicht vorbereitet werden.');
+    } finally {
+      setPreparing(false);
+    }
+  };
+
+  const pickPdf = async (event) => {
+    const picked = event.target.files?.[0];
+    event.target.value = '';
+    if (!picked) return;
+    setFileError('');
+    setError('');
+    setPreparing(true);
+    try {
+      const prepared = await preparePdfForUpload(picked);
+      applyPicked(prepared, 'pdf');
+    } catch (err) {
+      setFile(null);
+      setFileError(err?.message || 'Die PDF-Datei konnte nicht gelesen werden.');
+    } finally {
+      setPreparing(false);
+    }
+  };
+
+  const changeSubject = (value) => {
+    setSubjectId(value);
+    if (examId && !exams.some((exam) => exam.id === examId && (!value || exam.subjectId === value))) {
+      setExamId('');
+    }
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (busy || preparing) return;
+    setError('');
+    if (!subjectId && !examId) {
+      setError('Bitte wähle ein Fach oder eine Arbeit aus.');
+      return;
+    }
+    const cleanTitle =
+      title.trim() ||
+      (file ? baseFromName(file.name) : '') ||
+      (mode === 'text' ? 'Notiz' : mode === 'pdf' ? 'PDF' : 'Foto');
+
+    if (mode === 'text') {
+      if (!text.trim()) {
+        setError('Bitte füge den Text ein.');
+        return;
+      }
+      onCreated({
+        title: cleanTitle,
+        subjectId,
+        examId: examId || null,
+        kind: 'text',
+        text: text.trim().slice(0, MAX_TEXT),
+        textOrigin: 'manual',
+        fileId: null,
+        fileName: '',
+        mime: '',
+        size: 0,
+      });
+      return;
+    }
+
+    if (!file) {
+      setError(mode === 'pdf' ? 'Bitte wähle zuerst eine PDF-Datei aus.' : 'Bitte wähle zuerst ein Foto aus.');
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const data = await learnApi.uploadFile({
+        name: file.name,
+        mime: file.mime,
+        dataBase64: file.dataBase64,
+      });
+      onCreated({
+        title: cleanTitle,
+        subjectId,
+        examId: examId || null,
+        kind: file.kind,
+        text: '',
+        textOrigin: 'none',
+        fileId: data.file.fileId,
+        fileName: data.file.name,
+        mime: data.file.mime,
+        size: data.file.size,
+      });
+    } catch (err) {
+      setError(err?.message || 'Die Datei konnte nicht gespeichert werden.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal
+      title="Material hinzufügen"
+      subtitle="Foto, PDF oder Text – bleibt nur auf diesem PC."
+      onClose={onClose}
+      size="lg"
+    >
+      <form className="form-stack" onSubmit={handleSubmit}>
+        <fieldset className="learn-picker">
+          <legend>Art des Materials</legend>
+          <div className="learn-type-options learn-type-options--3">
+            <button
+              type="button"
+              className={`learn-choice${mode === 'image' ? ' is-active' : ''}`}
+              aria-pressed={mode === 'image'}
+              onClick={() => switchMode('image')}
+            >
+              <ImagePlus size={16} aria-hidden="true" />
+              Foto
+            </button>
+            <button
+              type="button"
+              className={`learn-choice${mode === 'pdf' ? ' is-active' : ''}`}
+              aria-pressed={mode === 'pdf'}
+              onClick={() => switchMode('pdf')}
+            >
+              <FileText size={16} aria-hidden="true" />
+              PDF
+            </button>
+            <button
+              type="button"
+              className={`learn-choice${mode === 'text' ? ' is-active' : ''}`}
+              aria-pressed={mode === 'text'}
+              onClick={() => switchMode('text')}
+            >
+              <NotebookPen size={16} aria-hidden="true" />
+              Text
+            </button>
+          </div>
+        </fieldset>
+
+        {mode === 'image' ? (
+          <div className="learn-upload">
+            <p className="learn-upload__hint">
+              Foto aus der Galerie wählen oder direkt mit der Handykamera aufnehmen. Bilder werden
+              vor dem Speichern auf höchstens 1600 px verkleinert (JPEG).
+            </p>
+            <div className="learn-upload__buttons">
+              <button
+                type="button"
+                className="btn btn--soft btn--sm"
+                onClick={() => imageRef.current?.click()}
+                disabled={preparing || busy}
+              >
+                <ImagePlus size={16} aria-hidden="true" />
+                Bild auswählen
+              </button>
+              <button
+                type="button"
+                className="btn btn--soft btn--sm"
+                onClick={() => cameraRef.current?.click()}
+                disabled={preparing || busy}
+              >
+                <Camera size={16} aria-hidden="true" />
+                Foto aufnehmen
+              </button>
+            </div>
+            <input
+              ref={imageRef}
+              className="learn-hidden-input"
+              type="file"
+              accept="image/*"
+              onChange={pickImage}
+              tabIndex={-1}
+              aria-hidden="true"
+            />
+            <input
+              ref={cameraRef}
+              className="learn-hidden-input"
+              type="file"
+              accept="image/*"
+              capture="environment"
+              onChange={pickImage}
+              tabIndex={-1}
+              aria-hidden="true"
+            />
+            {preparing ? (
+              <p className="learn-quiet">
+                <RefreshCw size={14} className="learn-spin" aria-hidden="true" /> Bild wird verkleinert …
+              </p>
+            ) : null}
+            {file && file.kind === 'image' ? (
+              <div className="learn-upload-preview">
+                <img src={file.previewUrl} alt="Vorschau des gewählten Fotos" />
+                <div>
+                  <strong>{file.name}</strong>
+                  <small>
+                    {file.width} × {file.height} px · {formatFileSize(file.size)} (verkleinert)
+                  </small>
+                </div>
+              </div>
+            ) : null}
+            {fileError ? (
+              <p className="form-error" role="alert">
+                {fileError}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
+        {mode === 'pdf' ? (
+          <div className="learn-upload">
+            <p className="learn-upload__hint">
+              PDF-Arbeitsblätter oder Skripte bis 10 MB. Die Datei bleibt auf diesem PC.
+            </p>
+            <div className="learn-upload__buttons">
+              <button
+                type="button"
+                className="btn btn--soft btn--sm"
+                onClick={() => pdfRef.current?.click()}
+                disabled={preparing || busy}
+              >
+                <FileText size={16} aria-hidden="true" />
+                PDF auswählen
+              </button>
+            </div>
+            <input
+              ref={pdfRef}
+              className="learn-hidden-input"
+              type="file"
+              accept="application/pdf,.pdf"
+              onChange={pickPdf}
+              tabIndex={-1}
+              aria-hidden="true"
+            />
+            {preparing ? (
+              <p className="learn-quiet">
+                <RefreshCw size={14} className="learn-spin" aria-hidden="true" /> PDF wird gelesen …
+              </p>
+            ) : null}
+            {file && file.kind === 'pdf' ? (
+              <div className="learn-upload-preview learn-upload-preview--file">
+                <span className="learn-material__preview tone-amber" aria-hidden="true">
+                  <FileText size={26} />
+                </span>
+                <div>
+                  <strong>{file.name}</strong>
+                  <small>{formatFileSize(file.size)}</small>
+                </div>
+              </div>
+            ) : null}
+            {fileError ? (
+              <p className="form-error" role="alert">
+                {fileError}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
+        {mode === 'text' ? (
+          <div className="field">
+            <label htmlFor="learn-material-input-text">Text oder Notizen</label>
+            <textarea
+              id="learn-material-input-text"
+              rows={6}
+              value={text}
+              onChange={(event) => {
+                setText(event.target.value);
+                setError('');
+              }}
+              placeholder="Schreibe oder füge hier den Stoff ein, z. B. Merksätze, Formeln oder eine Zusammenfassung."
+              maxLength={MAX_TEXT}
+            />
+            <p className="field__hint">
+              {text.length.toLocaleString('de-DE')} / {MAX_TEXT.toLocaleString('de-DE')} Zeichen
+            </p>
+          </div>
+        ) : null}
+
+        <div className="field">
+          <label htmlFor="learn-material-title">Titel</label>
+          <input
+            id="learn-material-title"
+            type="text"
+            value={title}
+            onChange={(event) => {
+              setTitle(event.target.value);
+              setTitleTouched(true);
+              setError('');
+            }}
+            placeholder={
+              file ? 'Wird aus dem Dateinamen übernommen, wenn leer' : 'z. B. Merkblatt Ableitungen'
+            }
+            maxLength={80}
+            autoComplete="off"
+          />
+        </div>
+
+        <div className="form-row">
+          <div className="field">
+            <label htmlFor="learn-material-subject">Fach</label>
+            <select
+              id="learn-material-subject"
+              value={subjectId}
+              onChange={(event) => changeSubject(event.target.value)}
+            >
+              <option value="">Ohne Fach</option>
+              {learning.subjects.map((subject) => (
+                <option key={subject.id} value={subject.id}>
+                  {subject.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="learn-material-exam">Arbeit (optional)</label>
+            <select
+              id="learn-material-exam"
+              value={examId}
+              onChange={(event) => setExamId(event.target.value)}
+            >
+              <option value="">Keine bestimmte Arbeit</option>
+              {examOptions.map((exam) => (
+                <option key={exam.id} value={exam.id}>
+                  {examDisplayTitle(exam)} · {formatWeekdayDate(exam.date)}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <p className="learn-quiet">
+          Dateien werden nur auf diesem PC gespeichert. Texte kannst du danach mit KI auslesen oder
+          von Hand einfügen.
+        </p>
+
+        {error ? (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+
+        <div className="modal__actions">
+          <button type="button" className="btn btn--ghost" onClick={onClose} disabled={busy}>
+            Abbrechen
+          </button>
+          <button type="submit" className="btn btn--primary" disabled={busy || preparing}>
+            {busy ? 'Wird gespeichert …' : 'Material speichern'}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function MaterialDetailModal({
+  material,
+  state,
+  learning,
+  mutate,
+  onSaved,
+  onClose,
+  ai,
+  onAiState,
+  requestConfirm,
+  autoExtract = false,
+}) {
+  const isFile = material.kind !== 'text' && Boolean(material.fileId);
+  const exams = getAllExams(state);
+  const [title, setTitle] = useState(material.title);
+  const [subjectId, setSubjectId] = useState(material.subjectId || '');
+  const [examId, setExamId] = useState(material.examId || '');
+  const [text, setText] = useState(material.text || '');
+  const [origin, setOrigin] = useState(material.textOrigin || 'none');
+  const [dirty, setDirty] = useState(false);
+  const [extracting, setExtracting] = useState(false);
+  const [extractNote, setExtractNote] = useState('');
+  const [extractError, setExtractError] = useState('');
+  const [error, setError] = useState('');
+  const startedRef = useRef(false);
+
+  const examOptions = exams.filter(
+    (exam) =>
+      !subjectId ||
+      exam.subjectId === subjectId ||
+      exam.id === (material.examId || '') ||
+      (exam.refId && exam.refId === (material.examId || '')),
+  );
+  const canExtract = isFile && ai.hasKey && !ai.limitReached;
+
+  const startExtract = async () => {
+    if (extracting) return;
+    setExtracting(true);
+    setExtractError('');
+    setExtractNote('');
+    try {
+      const data = await learnApi.extractText({
+        fileId: material.fileId,
+        name: material.fileName || material.title,
+      });
+      if (data.state) onAiState(data.state);
+      setText(data.text || '');
+      setOrigin('ai');
+      setDirty(true);
+      setExtractNote(`Text geholt. ${costLine(data.estimate)}. Prüfe ihn am Original und speichere.`);
+    } catch (err) {
+      if (err?.data?.state) onAiState(err.data.state);
+      setExtractError(err?.message || 'Der Text konnte nicht geholt werden.');
+    } finally {
+      setExtracting(false);
+    }
+  };
+
+  useEffect(() => {
+    if (startedRef.current) return;
+    startedRef.current = true;
+    if (autoExtract && canExtract) startExtract();
+    // Run once when the dialog opens; later AI changes only update the hint.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const requestClose = () => {
+    if (!dirty) {
+      onClose();
+      return;
+    }
+    requestConfirm({
+      title: 'Änderungen verwerfen?',
+      message: 'Die Änderungen an diesem Material werden nicht gespeichert.',
+      confirmLabel: 'Verwerfen',
+      onConfirm: onClose,
+    });
+  };
+
+  const changeSubject = (value) => {
+    setSubjectId(value);
+    setDirty(true);
+    setError('');
+    if (examId && !exams.some((exam) => exam.id === examId && (!value || exam.subjectId === value))) {
+      setExamId('');
+    }
+  };
+
+  const handleSave = (event) => {
+    event.preventDefault();
+    const cleanTitle = title.trim();
+    if (!cleanTitle) {
+      setError('Bitte gib einen Titel für das Material ein.');
+      return;
+    }
+    if (!subjectId && !examId) {
+      setError('Bitte wähle ein Fach oder eine Arbeit aus.');
+      return;
+    }
+    if (material.kind === 'text' && !text.trim()) {
+      setError('Der Text ist leer. Bitte füge einen Text ein oder lösche das Material.');
+      return;
+    }
+    const now = nowIso();
+    mutate((previous) => {
+      const current = normalizeLearning(previous.learning);
+      return {
+        learning: {
+          ...current,
+          materials: current.materials.map((entry) =>
+            entry.id === material.id
+              ? {
+                  ...entry,
+                  title: cleanTitle,
+                  subjectId,
+                  examId: examId || null,
+                  text: text.trim(),
+                  textOrigin: text.trim() ? (origin === 'ai' ? 'ai' : 'manual') : 'none',
+                  updatedAt: now,
+                }
+              : entry,
+          ),
+        },
+      };
+    });
+    onSaved('Material gespeichert.');
+  };
+
+  return (
+    <Modal
+      title="Material bearbeiten"
+      subtitle={`${materialKindLabel(material.kind)}${material.fileName ? ` · ${material.fileName}` : ''}${
+        material.size ? ` · ${formatFileSize(material.size)}` : ''
+      }`}
+      onClose={requestClose}
+      size="lg"
+    >
+      <form className="form-stack" onSubmit={handleSave}>
+        {isFile && material.kind === 'image' ? (
+          <div className="learn-detail-preview">
+            <img src={learnFileUrl(material.fileId)} alt={`Vorschau: ${material.title}`} />
+          </div>
+        ) : null}
+
+        {isFile && material.kind === 'pdf' ? (
+          <div className="learn-pdf-preview">
+            <span className="icon-tile tone-amber" aria-hidden="true">
+              <FileText size={19} />
+            </span>
+            <div className="learn-pdf-preview__text">
+              <strong>PDF-Datei</strong>
+              <small>{material.fileName || material.title}</small>
+            </div>
+            <a
+              className="btn btn--soft btn--sm"
+              href={learnFileUrl(material.fileId)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              PDF öffnen
+            </a>
+          </div>
+        ) : null}
+
+        <div className="field">
+          <label htmlFor="learn-detail-title">Titel</label>
+          <input
+            id="learn-detail-title"
+            type="text"
+            value={title}
+            onChange={(event) => {
+              setTitle(event.target.value);
+              setDirty(true);
+              setError('');
+            }}
+            maxLength={80}
+            autoComplete="off"
+          />
+        </div>
+
+        <div className="form-row">
+          <div className="field">
+            <label htmlFor="learn-detail-subject">Fach</label>
+            <select
+              id="learn-detail-subject"
+              value={subjectId}
+              onChange={(event) => changeSubject(event.target.value)}
+            >
+              <option value="">Ohne Fach</option>
+              {learning.subjects.map((subject) => (
+                <option key={subject.id} value={subject.id}>
+                  {subject.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="learn-detail-exam">Arbeit (optional)</label>
+            <select
+              id="learn-detail-exam"
+              value={examId}
+              onChange={(event) => {
+                setExamId(event.target.value);
+                setDirty(true);
+              }}
+            >
+              <option value="">Keine bestimmte Arbeit</option>
+              {examOptions.map((exam) => (
+                <option key={exam.id} value={exam.id}>
+                  {examDisplayTitle(exam)} · {formatWeekdayDate(exam.date)}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="learn-text-block">
+          <div className="learn-text-block__head">
+            <label htmlFor="learn-detail-text">
+              {material.kind === 'text' ? 'Text' : 'Text aus dem Material'}
+            </label>
+            <span className="learn-count">
+              {text.length.toLocaleString('de-DE')} / {MAX_TEXT.toLocaleString('de-DE')} Zeichen
+            </span>
+          </div>
+
+          {isFile ? (
+            <div className="learn-extract-row">
+              {canExtract ? (
+                <>
+                  <button
+                    type="button"
+                    className="btn btn--soft btn--sm"
+                    onClick={startExtract}
+                    disabled={extracting}
+                  >
+                    {extracting ? (
+                      <RefreshCw size={15} className="learn-spin" aria-hidden="true" />
+                    ) : (
+                      <Sparkles size={15} aria-hidden="true" />
+                    )}
+                    {extracting
+                      ? 'Text wird geholt …'
+                      : text.trim()
+                        ? 'Text neu mit KI holen'
+                        : 'Text mit KI holen'}
+                  </button>
+                  <span className="learn-quiet">
+                    {ai.providerName ? `Mit ${ai.providerName}. ` : ''}
+                    Der Text wird aus dem {material.kind === 'pdf' ? 'PDF' : 'Foto'} gelesen.
+                  </span>
+                </>
+              ) : (
+                <span className="learn-quiet">
+                  {ai.offline
+                    ? 'Der lokale Server ist nicht erreichbar. Du kannst den Text später von Hand einfügen.'
+                    : !ai.hasKey
+                      ? 'Ohne KI-Schlüssel: Füge den Text unten von Hand ein.'
+                      : 'Das Monatslimit ist erreicht: Füge den Text von Hand ein oder erhöhe das Limit in den Einstellungen.'}
+                </span>
+              )}
+            </div>
+          ) : null}
+
+          {extractNote ? (
+            <p className="learn-extract-note" role="status">
+              {extractNote}
+            </p>
+          ) : null}
+          {extractError ? (
+            <p className="form-error" role="alert">
+              {extractError}
+            </p>
+          ) : null}
+
+          <textarea
+            id="learn-detail-text"
+            rows={9}
+            value={text}
+            onChange={(event) => {
+              const value = event.target.value;
+              setText(value);
+              setDirty(true);
+              setError('');
+              if (!value.trim()) setOrigin('none');
+              else if (origin === 'none') setOrigin('manual');
+            }}
+            placeholder={
+              isFile
+                ? 'Hier erscheint der Text aus dem Foto oder PDF. Du kannst ihn auch von Hand einfügen oder korrigieren.'
+                : 'Text oder Notizen zu diesem Material'
+            }
+            maxLength={MAX_TEXT}
+          />
+
+          {isFile || origin === 'ai' ? (
+            <p className="learn-disclaimer-inline">
+              <TriangleAlert size={14} aria-hidden="true" />
+              KI-Text kann Fehler enthalten, besonders bei Handschrift. Bitte mit dem Original
+              abgleichen.
+            </p>
+          ) : null}
+        </div>
+
+        {error ? (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+
+        <div className="modal__actions">
+          <button type="button" className="btn btn--ghost" onClick={requestClose}>
+            Abbrechen
+          </button>
+          <button type="submit" className="btn btn--primary">
+            Speichern
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function MaterialCard({ material, subject, exam, ai, onOpen, onDelete }) {
+  const hasText = Boolean(material.text.trim());
+  const originLabel =
+    material.textOrigin === 'ai'
+      ? 'Text per KI geholt'
+      : material.textOrigin === 'manual'
+        ? 'Text eingefügt'
+        : '';
+  const action = (() => {
+    if (material.kind === 'text') {
+      return { label: 'Text bearbeiten', autoExtract: false, icon: Pencil };
+    }
+    if (hasText) {
+      return { label: 'Text prüfen', autoExtract: false, icon: Pencil };
+    }
+    if (ai.hasKey && !ai.limitReached && !ai.offline) {
+      return { label: 'Text mit KI holen', autoExtract: true, icon: Sparkles };
+    }
+    return { label: 'Text einfügen', autoExtract: false, icon: Pencil };
+  })();
+  const ActionIcon = action.icon;
+
+  return (
+    <article className="learn-material glass">
+      <button
+        type="button"
+        className={`learn-material__preview${material.kind === 'pdf' ? ' tone-amber' : material.kind === 'text' ? ' tone-teal' : ''}`}
+        onClick={() => onOpen(false)}
+        aria-label={`Material „${material.title}“ öffnen`}
+      >
+        {material.kind === 'image' && material.fileId ? (
+          <img src={learnFileUrl(material.fileId)} alt="" loading="lazy" />
+        ) : material.kind === 'pdf' ? (
+          <FileText size={26} aria-hidden="true" />
+        ) : (
+          <NotebookPen size={26} aria-hidden="true" />
+        )}
+      </button>
+
+      <div className="learn-material__body">
+        <div className="learn-material__top">
+          <button
+            type="button"
+            className="learn-material__title"
+            onClick={() => onOpen(false)}
+            title="Material öffnen"
+          >
+            {material.title}
+          </button>
+          <div className="learn-material__icons">
+            <button
+              type="button"
+              className="icon-btn icon-btn--soft"
+              onClick={() => onOpen(false)}
+              aria-label={`Material „${material.title}“ bearbeiten`}
+              title="Material bearbeiten"
+            >
+              <Pencil size={15} />
+            </button>
+            <button
+              type="button"
+              className="icon-btn icon-btn--quiet"
+              onClick={() => onDelete(material)}
+              aria-label={`Material „${material.title}“ löschen`}
+              title="Material löschen"
+            >
+              <Trash2 size={15} />
+            </button>
+          </div>
+        </div>
+
+        <div className="learn-material__meta">
+          <span className="learn-pill">{materialKindLabel(material.kind)}</span>
+          <SubjectBadge subject={subject} />
+          {exam ? <span className="learn-material__exam">{examDisplayTitle(exam)}</span> : null}
+        </div>
+
+        {hasText ? (
+          <>
+            <p className="learn-material__excerpt">{textPreview(material.text, 170)}</p>
+            <p className="learn-material__origin">
+              {originLabel ? `${originLabel} · ` : ''}
+              {material.text.trim().length.toLocaleString('de-DE')} Zeichen
+            </p>
+          </>
+        ) : (
+          <p className="learn-material__status">Noch kein Text. Ohne Text kann das Material nicht in Lernzettel einfließen.</p>
+        )}
+
+        <div className="learn-material__actions">
+          <button
+            type="button"
+            className="btn btn--soft btn--sm"
+            onClick={() => onOpen(action.autoExtract)}
+          >
+            <ActionIcon size={15} aria-hidden="true" />
+            {action.label}
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export default function LearnMaterials({
+  state,
+  learning,
+  mutate,
+  requestConfirm,
+  ai,
+  onAiState,
+  onNavigate,
+  onOpenTab,
+}) {
+  const [addOpen, setAddOpen] = useState(false);
+  const [detail, setDetail] = useState(null);
+  const [filter, setFilter] = useState('all');
+  const [feedback, setFeedback] = useState('');
+
+  const exams = getAllExams(state);
+  const examLookup = new Map();
+  for (const exam of exams) {
+    examLookup.set(exam.id, exam);
+    if (exam.refId) examLookup.set(exam.refId, exam);
+  }
+  const subjectLookup = new Map(learning.subjects.map((subject) => [subject.id, subject]));
+
+  const materials = [...learning.materials].sort((a, b) =>
+    String(b.createdAt || '').localeCompare(String(a.createdAt || '')),
+  );
+  const orphanMaterials = materials.filter((material) => !subjectLookup.has(material.subjectId));
+  const visible = materials.filter((material) => {
+    if (filter === 'all') return true;
+    if (filter === 'none') return !subjectLookup.has(material.subjectId);
+    return material.subjectId === filter;
+  });
+
+  const groups = [];
+  for (const subject of learning.subjects) {
+    if (filter !== 'all' && filter !== subject.id) continue;
+    const items = visible.filter((material) => material.subjectId === subject.id);
+    if (items.length) groups.push({ key: subject.id, subject, items });
+  }
+  const orphanVisible = visible.filter((material) => !subjectLookup.has(material.subjectId));
+  if (orphanVisible.length) {
+    groups.push({ key: 'none', subject: null, items: orphanVisible });
+  }
+
+  const withoutText = materials.filter((material) => !material.text.trim()).length;
+  const detailMaterial = detail ? learning.materials.find((material) => material.id === detail.id) : null;
+
+  const addMaterial = (input) => {
+    const now = nowIso();
+    mutate((previous) => {
+      const current = normalizeLearning(previous.learning);
+      const record = {
+        id: learnId('material'),
+        ...input,
+        createdAt: now,
+        updatedAt: now,
+        source: 'local',
+        externalId: null,
+      };
+      return { learning: { ...current, materials: [record, ...current.materials] } };
+    });
+    setAddOpen(false);
+    setFeedback('Material hinzugefügt.');
+  };
+
+  const removeMaterial = (material) => {
+    if (material.fileId) {
+      learnApi.deleteFile(material.fileId).catch(() => {});
+    }
+    const now = nowIso();
+    mutate((previous) => {
+      const current = normalizeLearning(previous.learning);
+      return {
+        learning: {
+          ...current,
+          materials: current.materials.filter((entry) => entry.id !== material.id),
+          cards: current.cards.map((card) =>
+            (card.materialIds || []).includes(material.id)
+              ? {
+                  ...card,
+                  materialIds: card.materialIds.filter((id) => id !== material.id),
+                  updatedAt: now,
+                }
+              : card,
+          ),
+        },
+      };
+    });
+    if (detail?.id === material.id) setDetail(null);
+    setFeedback('Material gelöscht.');
+  };
+
+  const requestDelete = (material) => {
+    requestConfirm({
+      title: 'Material löschen?',
+      message: `„${material.title}“ wird gelöscht${
+        material.fileId ? ' und die Datei von diesem PC entfernt' : ''
+      }. Lernzettel behalten ihre Quellenangaben als Text.`,
+      confirmLabel: 'Material löschen',
+      onConfirm: () => removeMaterial(material),
+    });
+  };
+
+  const lead = materials.length
+    ? `${materials.length} ${materials.length === 1 ? 'Material' : 'Materialien'}${
+        withoutText ? ` · ${withoutText} ohne Text` : ''
+      }`
+    : 'Noch keine Materialien.';
+
+  if (learning.subjects.length === 0 && exams.length === 0) {
+    return (
+      <div className="learn-panel">
+        <div className="glass panel-pad">
+          <EmptyState
+            icon={FolderOpen}
+            tone="blue"
+            title="Erst Fächer anlegen"
+            text="Materialien hängen an einem Fach oder an einer Arbeit. Lege zuerst dein erstes Fach an."
+          >
+            <button
+              type="button"
+              className="btn btn--soft btn--sm"
+              onClick={() => onOpenTab('subjects')}
+            >
+              <Plus size={16} aria-hidden="true" />
+              Zu den Fächern
+            </button>
+          </EmptyState>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="learn-panel">
+      <div className="view-toolbar">
+        <p className="view-toolbar__lead">{lead}</p>
+        <button type="button" className="btn btn--primary" onClick={() => setAddOpen(true)}>
+          <Plus size={18} aria-hidden="true" />
+          Material hinzufügen
+        </button>
+      </div>
+
+      {materials.length > 0 && !ai.loading && (!ai.hasKey || ai.limitReached || ai.offline) ? (
+        <div className="learn-hint" role="note">
+          <Info size={17} aria-hidden="true" />
+          <div>
+            {ai.offline ? (
+              <p>
+                {pickText(
+                  'Online ohne Server nicht verfügbar. Dateien und KI-Texte brauchen den lokalen Tagesklar-Server am PC (start.cmd).',
+                  'Der lokale Server ist nicht erreichbar. Dateien und KI-Texte brauchen den lokalen Server; starte Tagesklar über start.cmd.',
+                )}
+              </p>
+            ) : !ai.hasKey ? (
+              <p>
+                Für „Text mit KI holen“ fehlt ein API-Schlüssel. Du kannst Materialien trotzdem
+                anlegen und den Text von Hand einfügen.{' '}
+                <button type="button" className="text-link" onClick={() => onNavigate('settings')}>
+                  KI in den Einstellungen einrichten
+                </button>
+              </p>
+            ) : (
+              <p>
+                Das Monatslimit für KI ist erreicht. Text kannst du weiterhin von Hand einfügen;
+                für die KI-Extraktion erhöhe das Limit in den Einstellungen.{' '}
+                <button type="button" className="text-link" onClick={() => onNavigate('settings')}>
+                  Zu den KI-Einstellungen
+                </button>
+              </p>
+            )}
+          </div>
+        </div>
+      ) : null}
+
+      {feedback ? (
+        <p className="learn-feedback" role="status">
+          {feedback}
+        </p>
+      ) : null}
+
+      {materials.length === 0 ? (
+        <div className="glass panel-pad">
+          <EmptyState
+            icon={FolderOpen}
+            tone="blue"
+            title="Noch keine Materialien"
+            text="Füge Fotos, PDFs oder Texte hinzu – pro Fach oder pro Arbeit. Bilder werden vor dem Speichern verkleinert und bleiben nur auf diesem PC."
+          >
+            <button type="button" className="btn btn--soft btn--sm" onClick={() => setAddOpen(true)}>
+              <Plus size={16} aria-hidden="true" />
+              Erstes Material hinzufügen
+            </button>
+          </EmptyState>
+        </div>
+      ) : (
+        <>
+          <div className="learn-filter-row">
+            <div className="learn-filter">
+              <label htmlFor="learn-material-filter">Fach</label>
+              <select
+                id="learn-material-filter"
+                value={filter}
+                onChange={(event) => setFilter(event.target.value)}
+              >
+                <option value="all">Alle Fächer</option>
+                {learning.subjects.map((subject) => (
+                  <option key={subject.id} value={subject.id}>
+                    {subject.name}
+                  </option>
+                ))}
+                {orphanMaterials.length > 0 ? <option value="none">Ohne Fach</option> : null}
+              </select>
+            </div>
+          </div>
+
+          {groups.length === 0 ? (
+            <div className="glass panel-pad">
+              <EmptyState
+                icon={FolderOpen}
+                tone="blue"
+                title="Keine Materialien in dieser Auswahl"
+                text="Wähle ein anderes Fach oder zeige wieder alle Materialien an."
+              >
+                <button
+                  type="button"
+                  className="btn btn--soft btn--sm"
+                  onClick={() => setFilter('all')}
+                >
+                  Alle anzeigen
+                </button>
+              </EmptyState>
+            </div>
+          ) : (
+            <div className="learn-material-groups">
+              {groups.map((group) => (
+                <section key={group.key} className="learn-material-group" aria-label={group.subject?.name || 'Ohne Fach'}>
+                  <h3 className="learn-group-title">
+                    {group.subject ? (
+                      <>
+                        <SubjectBadge subject={group.subject} />
+                        <span className="learn-group-title__count">
+                          {group.items.length} {group.items.length === 1 ? 'Material' : 'Materialien'}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="learn-pill">Ohne Fach</span>
+                        <span className="learn-group-title__count">
+                          {group.items.length} {group.items.length === 1 ? 'Material' : 'Materialien'}
+                        </span>
+                      </>
+                    )}
+                  </h3>
+                  <div className="learn-materials-grid">
+                    {group.items.map((material) => {
+                      const exam = material.examId ? examLookup.get(material.examId) || null : null;
+                      return (
+                        <MaterialCard
+                          key={material.id}
+                          material={material}
+                          subject={subjectLookup.get(material.subjectId) || null}
+                          exam={exam}
+                          ai={ai}
+                          onOpen={(autoExtract) => setDetail({ id: material.id, autoExtract })}
+                          onDelete={requestDelete}
+                        />
+                      );
+                    })}
+                  </div>
+                </section>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
+      {addOpen ? (
+        <MaterialAddModal
+          state={state}
+          learning={learning}
+          onCreated={addMaterial}
+          onClose={() => setAddOpen(false)}
+        />
+      ) : null}
+
+      {detail && detailMaterial ? (
+        <MaterialDetailModal
+          key={`${detailMaterial.id}-${detail.autoExtract ? 'auto' : 'manual'}`}
+          material={detailMaterial}
+          state={state}
+          learning={learning}
+          mutate={mutate}
+          ai={ai}
+          onAiState={onAiState}
+          requestConfirm={requestConfirm}
+          autoExtract={detail.autoExtract}
+          onSaved={(message) => {
+            setDetail(null);
+            setFeedback(message);
+          }}
+          onClose={() => setDetail(null)}
+        />
+      ) : null}
+    </div>
+  );
+}

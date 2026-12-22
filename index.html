@@ -1,27 +1,53 @@
 <!doctype html>
-<html lang="de">
+<html lang="de" data-design="silber" data-family="glass">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="description" content="Gewohnheiten, Sport, Denktraining und Fokus." />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#e8eaee" />
+    <meta
+      name="description"
+      content="Tagesklar – dein persönlicher Alltagshub für Stundenplan, Aufgaben, Lernen und Trading."
+    />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Daily" />
-    <title>Daily</title>
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Tagesklar" />
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%icons/icon.svg" />
+    <link rel="apple-touch-icon" href="%BASE_URL%icons/apple-touch-icon.png" />
     <script>
-      // Apply a stored light/system theme before the first paint (dark is the default).
-      // A light page needs dark status bar text, which only the "default" style gives.
+      // Apply the saved design before first paint so the look does not flash.
+      // Mirror of DESIGNS, SETTINGS_VERSION and THEME_COLORS in src/data/settings.js
+      // and src/App.jsx – keep these lists in sync when a design is added.
       try {
-        const theme = localStorage.getItem('daily.theme')
-        if (theme === 'light' || theme === 'system') document.documentElement.dataset.theme = theme
-        const light = theme === 'light' || (theme === 'system' && matchMedia('(prefers-color-scheme: light)').matches)
-        if (light) document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content = 'default'
-      } catch {}
+        var savedSettings = JSON.parse(localStorage.getItem('tagesklar.settings.v1') || '{}');
+        var designIds = ['silber', 'perle', 'graphit', 'liquid', 'midnight'];
+        var savedDesign = savedSettings && savedSettings.design;
+        if (savedDesign === 'liquid' && savedSettings.designVersion !== 2) savedDesign = 'silber';
+        var design = designIds.indexOf(savedDesign) !== -1 ? savedDesign : 'silber';
+        document.documentElement.dataset.design = design;
+        if (design === 'silber' || design === 'perle' || design === 'graphit') {
+          document.documentElement.dataset.family = 'glass';
+        } else {
+          delete document.documentElement.dataset.family;
+        }
+        var themeColors = {
+          silber: '#e8eaee',
+          perle: '#f0e9dd',
+          graphit: '#131417',
+          liquid: '#0a1638',
+          midnight: '#090c24',
+        };
+        var themeMeta = document.querySelector('meta[name="theme-color"]');
+        if (themeMeta) themeMeta.setAttribute('content', themeColors[design]);
+      } catch (error) {
+        document.documentElement.dataset.design = 'silber';
+        document.documentElement.dataset.family = 'glass';
+      }
     </script>
+    <title>Tagesklar – Dein Alltag. Ein Ort.</title>
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

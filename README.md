@@ -1,129 +1,213 @@
-# Daily
+# Tagesklar
 
-Persönliche PWA für Gewohnheiten, Sport, Schule (WebUntis und IServ), Denktraining und Fokus, für das iPhone (vom Homescreen) und den PC (im Browser). Die Spezifikation steht in [docs/SPEC.md](docs/SPEC.md).
+Persönlicher Alltagshub für Schule, Aufgaben, Lernen und Trading. Installierbare PWA mit lokalen Daten, Beispielinhalten, echten Quellen (Kalender per ICS, WebUntis) über einen kleinen lokalen Server und fünf Designs: die helle Liquid-Glass-Familie mit **Silber** (Standard), **Perle** und **Graphit** sowie die beiden bisherigen dunklen Designs **Liquid Glass** und **Midnight Glass**.
 
-Stand: Phase 2b plus Dashboard. Fertig sind:
-- der Daily Checker mit Sync, Backup, Streaks, Heatmap und Erfüllungsquoten
-- das Design im Apple-Stil
-- der Tagesplan mit Wochenvorlage, Terminen, Projekten und Börsenzeiten
-- „Heute“ als Dashboard mit Tagesringen, Top 3, Schnellerfassung, Fokus und Tagesrückblick
-- der Fokus-Tab mit Timer, Projektzeiten und Bildschirmzeit
-- die Statistik mit Kennzahlen und Verläufen
+**Adressen**
 
-## Aufbau
+- **Online (Handy und PC):** <https://phil089669.github.io/daily/> – statische Version, ersetzt Daily. Sie läuft ohne lokalen Server; alles, was einen Server braucht, ist dort nicht verfügbar (siehe unten).
+- **Lokal am PC:** <http://localhost:4173/> über `start.cmd` – mit Quellen, KI, Lernmaterialien, Kraken und Server-Sicherung.
 
-| Ordner | Inhalt |
-| --- | --- |
-| `src/domain` | Regeln ohne Browser-Bezug: Tageswechsel, Häufigkeiten, Streaks, Quoten, Heatmap, Tagesplan, US-Börsenkalender, Fokuszeiten, Tageseinträge. Die Edge Functions nutzen sie später mit. |
-| `src/data` | Lokale Datenbank (Dexie), Sync mit Supabase, Backup |
-| `src/features` | Seiten: Heute, Planen, Gewohnheiten, Sport, Lernen, Fokus, Statistik, Einstellungen, Anmeldung |
-| `src/components` | Gemeinsame Bausteine wie Kästchen, Heatmap, Sheets, Widgets und Diagramme (`components/charts`) |
-| `public/exercises` | Übungsfotos aus free-exercise-db (gemeinfrei), Herkunft in [docs/BILDQUELLEN.md](docs/BILDQUELLEN.md) |
-| `supabase` | Migrationen, Auth-Konfiguration, Mail-Vorlage, Edge Function `school` (WebUntis und IServ), Tests |
+## Am PC starten
 
-So funktioniert der Sync:
-- Jede Änderung landet zuerst in IndexedDB und in einer Warteschlange.
-- Sobald eine Verbindung besteht, lädt die App die Warteschlange hoch und holt die Änderungen der anderen Geräte.
-- Pro Eintrag gewinnt die neuere Änderung. Das setzt auch ein Trigger in der Datenbank durch.
-- Jedes Abhaken ist ein eigener Eintrag. So addieren sich Taps von mehreren Geräten, statt sich zu überschreiben.
+**Ein Klick:** `start.cmd` doppelklicken. Das Skript installiert bei Bedarf die Abhängigkeiten, baut die App, startet den kleinen lokalen Server (App und Quellen-Abgleich unter <http://localhost:4173/>) und öffnet den Browser. Das Fenster „Tagesklar“ hält beides am Laufen; zum Beenden das Fenster schließen.
 
-## Lokal starten
+**Alternativ im Terminal:**
 
-Voraussetzung: Node 24.
-
-```sh
-npm install
-npm run dev        # http://localhost:5173/daily/
+```bash
+npm install        # nur beim ersten Mal
+npm run app        # Produktions-Build + lokaler Server: http://localhost:4173/
+npm run dev        # Entwicklung: http://127.0.0.1:5173/ (dazu in einem zweiten Terminal: npm run api)
 ```
 
-Ohne Supabase-Zugangsdaten läuft die App nur lokal, ohne Anmeldung und Sync. Das reicht zum Entwickeln. Für den Sync legst du eine Datei `.env.local` an; sie wird nicht eingecheckt:
+## Am Handy und online nutzen
 
-```sh
-VITE_SUPABASE_URL=https://<projekt-ref>.supabase.co
-VITE_SUPABASE_ANON_KEY=<anon key bzw. publishable key>
-```
+Tagesklar ist eine PWA (Manifest, Symbole, Startbildschirm und Service Worker für Offline-Betrieb). Die gehostete Adresse <https://phil089669.github.io/daily/> zeigt Tagesklar und lässt sich auf Handy und PC installieren. Deine Eingaben werden nur im Browser dieses Geräts gespeichert; es gibt keine Konten und keinen Abgleich zwischen Geräten.
+
+**1. Adresse öffnen:** Auf dem Handy <https://phil089669.github.io/daily/> in Safari (iPhone) oder Chrome (Android) öffnen. Am PC reicht ein normaler Browser.
+
+**2. App installieren:**
+
+- **iPhone (Safari):** **Teilen** → **Zum Home-Bildschirm** → **Hinzufügen**.
+- **Android (Chrome):** **Menü (⋮)** → **App installieren** bzw. **Zum Startbildschirm hinzufügen**.
+- **PC/Tablet (Chrome, Edge):** **Menü** → **App installieren**.
+
+Die gleichen Schritte zeigt auch die Karte **„Tagesklar als App auf dem Handy“** in den Einstellungen und unter Quellen. Für die lokale Version am PC (`start.cmd`, `http://localhost:4173/`) funktioniert die Installation ebenfalls; eine reine WLAN-Adresse wie `http://192.168…` reicht dafür nicht.
+
+**3. Erinnerungen erlauben:** In **Einstellungen → Erinnerungen** den Schalter aktivieren und optional **Browser-Benachrichtigungen erlauben** wählen. Der Browser fragt einmal nach; danach erscheinen Erinnerungen zusätzlich als System-Hinweis. Wichtig: Erinnerungen laufen **nur, solange Tagesklar geöffnet oder im Hintergrund offen ist** – auch als installierte App. Ist die App ganz geschlossen, kommt nichts; dafür bräuchte es einen Server mit Push-Nachrichten. Ruhige Zeiten (Standard 22:00–07:00) halten alles still.
+
+**Ohne Verbindung:** Ist das Handy oder der PC offline, zeigt Tagesklar oben einen klaren Hinweis und läuft mit den zuletzt gespeicherten Daten weiter. Die Online-Version ist nach dem ersten Laden komplett offline nutzbar (Service Worker).
+
+### Was online geht und was lokal bleibt
+
+**Online auf <https://phil089669.github.io/daily/> verfügbar** (Daten im Browser dieses Geräts):
+
+- Heute, Stundenplan, Aufgaben, Projekte, Termine und Prioritäten
+- Lernen mit Fächern, Arbeiten, eigenen Lernzetteln, eigenen Karteikarten, Lernplan, Lerntimer, Fortschritt und vorhandenen Quizzen
+- Trading mit Handeinträgen, Übersicht, PnL-Kalender, Statistik und Journal
+- Design-Wechsel, Erinnerungen (solange die App offen ist) und Sicherung der Browser-Daten als JSON-Datei
+
+**Braucht den lokalen Server am PC (`start.cmd`):**
+
+- Kalender-Abgleich per ICS und WebUntis
+- KI-Funktionen (Aufgaben/Projekte aus Text, Lernzettel, Karteikarten, Quiz und Probeklausur mit KI, Texterkennung aus Materialien)
+- Hochladen und Auswerten von Lernmaterialien (Fotos, PDFs, Dateien)
+- Kraken-Abgleich (Spot und Futures)
+- Sicherung und Wiederherstellung von Zugängen, Schlüsseln und hochgeladenen Lernmaterialien
+
+Die Online-Version ist statisch auf GitHub Pages gehostet. Dort gibt es keine Serverfunktionen (keine Vercel-Funktionen, keine API). Die App zeigt für die Serverfunktionen einen klaren Hinweis, statt still zu scheitern. Jedes Gerät hat eigene Daten; für den Umzug hilft die Sicherung in **Einstellungen → Sicherung** (ohne Zugänge/Uploads online, mit allem lokal am PC).
+
+### Online veröffentlichen (GitHub Pages)
+
+Die bisherige Daily-Adresse gehört zum öffentlichen Repo `Phil089669/daily`. GitHub Pages liefert Projekte unter `/daily/` aus; deshalb baut `npm run build:web` die App mit dem Basispfad `/daily/` und im statischen Online-Modus. Der GitHub-Workflow `.github/workflows/deploy.yml` führt bei jedem Push auf `main` Tests und Build aus und veröffentlicht `dist` auf <https://phil089669.github.io/daily/>.
+
+- **Daily-Backup:** Der Stand vor Tagesklar liegt im Branch `daily-backup-vor-tagesklar` und als Tag `daily-vor-tagesklar` sowie lokal unter `C:\Users\philb\dev\daily`. Nichts von Daily wurde gelöscht; die Daily-Daten in Supabase bleiben bestehen.
+- **Zurück zu Daily:** Branch `daily-backup-vor-tagesklar` wieder auf `main` bringen (oder den Tag `daily-vor-tagesklar` auf `main` setzen) und pushen; der alte Workflow deployed dann wieder Daily. Alternativ den alten Ordner `C:\Users\philb\dev\daily` verwenden.
+- **Neu veröffentlichen:** Änderungen auf `main` pushen. Lokal prüfen mit `npm test`, `npm run build` (für `start.cmd`) und `npm run build:web` (für die Online-Adresse).
+
+## Ansichten
+
+- **Heute** – erste Ansicht mit großen, ruhigen Kacheln: was jetzt ansteht, nächster Termin, heutiges Lernen, offene Aufgaben und – nur wenn Trades vorhanden sind – ein kurzer Trading-Blick. Darunter folgen Tagesplan, Top-3-Prioritäten, offene Aufgaben, nächste Termine (Stundenplan + eigene Termine) und Projekte.
+- **Stundenplan** – Stunden pro Wochentag mit Fach, Raum und Zeit; hinzufügen, bearbeiten, löschen.
+- **Aufgaben** – hinzufügen (einmalig, täglich, werktags oder wöchentlich), abhaken, löschen, nach Status und Fach/Projekt filtern. Wiederkehrende Aufgaben legen beim Abhaken automatisch den nächsten Termin an.
+- **Projekte** – Karten mit Titel, Notiz, Link, Status und verknüpften Aufgaben.
+- **Lernen** – Fächer, Arbeiten (eigene und aus WebUntis), Materialien (Foto, PDF, Text), Lernzettel und Karteikarten mit Übungsmodus sowie die gezielte Prüfungsvorbereitung: Quiz mit KI-Bewertung freier Antworten, Probeklausur, Lernplan mit Aufgaben im Tagesplan, Lernmethoden, ruhiger Lerntimer und ehrlicher Fortschritt. Oben stehen die nächsten Arbeiten mit Countdown und was gerade ansteht.
+- **Trading** – eigenes Dashboard für Futures und Meme Coins: Übersicht mit Konto-Kennzahlen, offenen und geschlossenen Trades, PnL je Trade und je Tag; PnL-Kalender mit grünen und roten Tagen, Tagesdetails sowie Wochen- und Monatssumme; Statistik; Journal mit Notiz und Grund je Trade; manuelles Eintragen und optionaler Read-only-Abgleich mit Kraken (Spot und Futures).
+- **Quellen** – echte Verbindungen: Kalender per ICS-Link und WebUntis. Jede Quelle hat eine Karte mit Status (Verbunden / Nicht verbunden / Fehler), letztem Abgleich, Zugangsdaten-Feldern, **Verbindung testen**, **Jetzt aktualisieren** und **Trennen**. Ohne Verbindung bleiben Beispieltermine aktiv und ein Hinweis erklärt, was fehlt.
+- **Einstellungen** – Design-Auswahl mit Vorschaukarten, der Abschnitt **KI** (Anbieter, Schlüssel, Kostenbremse, Aufgaben/Projekte aus Text), Erinnerungen (an/aus, Zeiten je Art, ruhige Zeiten, Browser-Benachrichtigung), Installationskarte fürs Handy, Beispieldaten löschen und der Abschnitt **Konten** mit Link zu den Quellen.
+
+Der Datumswechsel oben funktioniert über die Pfeile, den Datumsknopf (Gestern/Heute/Morgen + freies Datum) und am PC über die drei Schnellknöpfe. Beim ersten Start sind Beispielinhalte aktiv; in **Einstellungen** lassen sie sich nach einer Rückfrage komplett löschen. Die Design-Auswahl gilt sofort und wird in `localStorage` unter `tagesklar.settings.v1` gespeichert.
+
+## Quellen: Kalender & WebUntis
+
+Tagesklar holt echte Termine über einen kleinen lokalen Server (`server/index.mjs`, nur Node-Bordmittel, keine zusätzlichen Pakete). Er läuft nur auf `127.0.0.1`, speichert die Zugangsdaten ausschließlich auf diesem PC und leitet die Abfragen weiter, damit der Browser nicht an fremden Adressen scheitert. Es gibt keinen Cloud-Dienst und keine Weitergabe an Dritte.
+
+- **Kalender (ICS):** ICS-Adresse eintragen (z. B. „Privatadresse“ oder „Export“ aus dem Kalender) und optional einen Namen. Tagesklar liest die Termine der nächsten 60 Tage ein, ordnet sie dem Kalender zu und zeigt sie im Tagesplan mit der Quelle „Kalender · Name“. Der Abgleich läuft beim Start automatisch und über **Jetzt aktualisieren**. Doppelte Termine entstehen nicht; die Kennung `ics:<UID>:<Datum>` bleibt stabil. Wiederkehrende Termine (täglich, wöchentlich, monatlich, jährlich) werden aufgelöst, verschobene und gelöschte Einzeltermine beachtet.
+- **WebUntis:** Schule, Server (z. B. `wolke.webuntis.com` oder die volle Adresse aus der Anmeldeseite), Benutzername und Passwort. Nach erfolgreichem Test holt Tagesklar sofort den Stundenplan der nächsten zwei Wochen und – wenn die Schule es freigibt – Arbeiten, Hausaufgaben und Fehlzeiten. Stunden erscheinen im Stundenplan unter „Aus WebUntis“ und im Tagesplan, Arbeiten als Termine, Hausaufgaben als Aufgaben (mit Kennzeichnung „WebUntis“), Fehlzeiten auf der Quellen-Karte. Fehlende Rechte für einzelne Bereiche (z. B. Arbeiten bei Schülerkonten) brechen den Abgleich nicht ab, sondern werden als „nicht verfügbar“ angezeigt.
+- **Keine doppelten Einträge:** Jeder Eintrag hat eine feste Kennung (`webuntis:lesson:…`, `webuntis:exam:…`, `webuntis:hw:…`, `webuntis:absence:…`). Ein erneuter Abgleich ersetzt nur die importierten Einträge der Quelle; eigene Termine, Aufgaben und Projekte bleiben unberührt. Bei Hausaufgaben bleibt der lokale Haken „erledigt“ erhalten.
+- **Trennen:** löscht die Zugangsdaten von diesem PC und entfernt die importierten Einträge der Quelle. Eigene Einträge bleiben.
+- **Fehler auf Deutsch:** falsches Passwort, unbekannte Schule, gesperrtes Konto, nicht erreichbarer Server oder Kalender, ungültiger ICS-Inhalt und ein fehlender lokaler Server werden verständlich angezeigt.
+- **Beispieldaten:** Ohne Zugang bleibt die App voll nutzbar; Beispieltermine und -aufgaben sind aktiv, und die Quellen-Seite sagt klar, was für echte Termine fehlt.
+
+Die Zugangsdaten liegen in `server/.data/sources.json` (nicht im Git, nur auf diesem PC). Das WebUntis-Passwort und der volle ICS-Link verlassen den Server nie zurück an den Browser; die Quellen-Seite zeigt nur eine gekürzte Adresse. Mit **Trennen** oder durch Löschen der Datei sind die Daten entfernt.
+
+## KI-Assistent (eigener API-Schlüssel)
+
+In **Einstellungen → KI** lässt sich ein eigener API-Schlüssel eintragen. Der Schlüssel liegt nur auf diesem PC in `server/.data/ai.json` (nicht im Git); der Browser bekommt ihn nie zu sehen, und der lokale Server leitet die Anfragen an den gewählten Anbieter weiter. Ohne Schlüssel bleiben alle anderen Funktionen der App normal nutzbar, der KI-Bereich zeigt dann einen klaren Hinweis.
+
+- **Anbieter:** **Google Gemini** (Standard, `gemini-3.8-flash`; gratis Schlüssel mit Tageslimit über [Google AI Studio](https://aistudio.google.com/apikey)), **DeepSeek** (V4.1 Flash, `deepseek-flash`) und **OpenAI-kompatibel** (eigene API-Adresse wie `https://api.openai.com/v1` oder ein lokaler Anbieter, eigener Modellname und Schlüssel). Der Modellname ist ein Feld mit sinnvollem Standard; **Modelle laden** holt die Liste vom Anbieter, soweit er sie anbietet (sonst bleibt der Modellname von Hand eintragbar). **Verbindung testen** schickt einen kurzen Test und zeigt die Antwort direkt in der Oberfläche.
+- **Schlüssel:** **Speichern** legt Anbieter, Modell, Adresse und Schlüssel auf dem PC ab; **Schlüssel löschen** entfernt ihn wieder. Fehler werden auf Deutsch angezeigt; Meldungen des Anbieters und der Schlüssel selbst werden nie an den Browser durchgereicht.
+- **Kostenbremse:** Monatslimit standardmäßig **8 US-Dollar**, jederzeit änderbar (0 sperrt alle KI-Anfragen, sonst mindestens 0,01 US-Dollar). Die App rechnet die Kosten jeder Anfrage (auch des Verbindungstests) aus den Tokens der Anbieterantwort und den Listenpreisen je Modell aus und speichert sie pro Monat in `server/.data/ai.json`. Im KI-Bereich stehen Monatsverbrauch, Rest und der letzte Schätzwert; alle Beträge sind als **Schätzwerte** gekennzeichnet, ebenso die Preistabelle (Stand Dezember 2026, US-Dollar pro 1 Million Tokens). Ist das Limit erreicht, werden keine KI-Anfragen mehr geschickt und ein Hinweis erklärt, wie es weitergeht (Limit erhöhen oder bis zum nächsten Monat warten). Das Laden der Modellliste kostet nichts und bleibt möglich.
+- **Aufgaben & Projekte aus Text:** Liste oder Text einfügen und daraus **Aufgaben** machen (Titel, Datum, Priorität, Fach/Projekt, wenn im Text erkennbar) oder ein **Projekt** beschreiben und Titel, kurze Beschreibung sowie erste Schritte als Aufgaben erhalten. Alles erscheint zuerst als bearbeitbare Vorschau (Zeilen ändern, entfernen, hinzufügen; bei Projekten Titel und Beschreibung) und wird erst nach **Übernehmen** lokal gespeichert. Unklare Angaben wie Datum oder Fach bleiben leer statt erfunden zu werden; Aufgaben ohne Datum landen am gewählten Tag. Bei Projekten heißt der Status „Idee“, und die Schritte werden als Aufgaben mit dem Projekttitel verknüpft.
+- **Datenschutz:** Was in die KI-Felder eingegeben wird, schickt der lokale Server an den gewählten Anbieter; dort gelten dessen eigene Regeln. Der Schlüssel verlässt den PC nicht in Richtung Browser.
+- **Attrappe für Tests:** `npm test` prüft den KI-Bereich mit einer eingebauten Attrappe (kein echtes Netz, keine echten Schlüssel): Vorschau und Normalisierung, Limit greift vor dem Absenden, falscher Schlüssel, kein Netz, Zeitüberschreitung, Modelllisten, Kostenrechnung und Monatswechsel sowie dass weder Schlüssel noch Anbietermeldungen im Browser ankommen.
+
+## Lernen
+
+Der Bereich **Lernen** bündelt die Vorbereitung auf Arbeiten und Prüfungen. Alle Lerndaten liegen lokal in `localStorage` (siehe **Daten**), es gibt kein Konto und keine Cloud.
+
+- **Fächer:** eigene Fächer anlegen, umbenennen und löschen, jeweils mit Farbe und Symbol. Beim Löschen bleiben Arbeiten, Materialien, Lernzettel und Karteikarten erhalten und sind danach keinem Fach mehr zugeordnet.
+- **Überblick:** oben auf der Seite stehen die nächsten Arbeiten mit Countdown in Tagen („heute“, „morgen“, „in X Tagen“), die nächste Arbeit und was gerade ansteht (fällige Karteikarten, fehlende Lernzettel, Materialien ohne Text). Mit **Jetzt üben** startet der Übungsmodus direkt für alle fälligen Karten.
+- **Arbeiten:** Titel, Fach, Datum, Art (Klassenarbeit, Test, mündlich, Präsentation) und Notiz; anlegen, bearbeiten, löschen. Prüfungen aus WebUntis erscheinen automatisch mit dem Hinweis „WebUntis“ und lassen sich einem Fach zuordnen. Eine automatische Zuordnung über den Fachnamen im Titel wird angeboten; eine eigene Zuordnung (auch „Ohne Fach“) hat Vorrang. WebUntis-Arbeiten selbst sind nicht bearbeitbar oder löschbar – sie kommen aus dem Abgleich.
+- **Materialien:** pro Fach oder pro Arbeit Fotos (Galerie oder Handykamera), PDFs oder Text hinzufügen. Dateien werden **nur lokal auf dem PC** unter `server/.data/learn/files/` gespeichert (Bilder max. 5 MB, PDFs max. 10 MB). Fotos verkleinert der Browser vor dem Hochladen auf höchstens 1600 px (JPEG). Mit gespeichertem KI-Schlüssel holt **Text mit KI holen** den Text aus Foto oder PDF; ohne Schlüssel gibt es ein Textfeld zum Einfügen. Der Text bleibt bearbeitbar und wird am Original geprüft.
+- **Lernzettel:** Die KI fasst die Materialien einer Arbeit oder eines Faches zu Kernpunkten, Definitionen und typischen Prüfungsfragen zusammen. Jede Aussage trägt einen Quellenverweis (M1, M2 …) auf das Material, aus dem sie stammt; Angaben ohne Quelle sind als **Ergänzung** markiert oder werden weggelassen. Der Entwurf ist vor dem Speichern bearbeitbar (Text ändern, Quellen umschalten, Punkte, Definitionen und Fragen ergänzen oder entfernen). Eigene Lernzettel ohne Materialquellen sind ebenfalls möglich. Ein Hinweis nennt ehrlich, dass die KI Fehler machen kann.
+- **Karteikarten:** aus einem Lernzettel, aus Materialien mit Text oder als eigene Karte. Vorder- und Rückseite sind bearbeitbar, eigene Karten lassen sich ergänzen. Neue Karten starten in Box 1 und sind am selben Tag fällig. Der Übungsmodus bewertet mit **Nochmal**, **Schwer**, **Gut** und **Leicht** und plant die Wiederholung wie ein Karteikasten: Nochmal → Box 1 und heute erneut in derselben Runde; Schwer → gleiche Box und gleicher Abstand; Gut → eine Box weiter; Leicht → zwei Boxen weiter. Die Abstände der Boxen 1–5 sind 1, 3, 7, 16 und 35 Tage. Fällige Karten und der nächste Wiederholungstermin werden angezeigt.
+- **Kostenbremse:** KI-Anfragen für Lernen (Text auslesen, Lernzettel, Karteikarten, Quiz, Bewertung, Probeklausur) laufen über denselben Schlüssel, dasselbe Monatslimit und dieselbe Kostenschätzung wie in **Einstellungen → KI**. Ist das Limit erreicht oder fehlt der Schlüssel, erklärt die Oberfläche das und bietet die Handeingabe an.
+
+### Prüfungsvorbereitung
+
+- **Quiz:** Fragen aus einem Lernzettel oder aus Materialien mit Text erzeugen lassen – gemischt Multiple Choice (1 Punkt) und freie Antwort (2 Punkte). Freie Antworten bewertet die KI nach dem Sinn, nicht nach dem Wortlaut („im Wandel der Bevölkerung“ gilt für „demografischer Wandel“ als richtig). Nach jeder Antwort gibt es die Erklärung und die Quelle im Material (M1, M2 … mit Textstelle); MC-Antworten werden sofort ausgewertet. Am Ende stehen Punkte, Prozent und Ergebnis. Falsche Fragen wandern in einen Fehlerkorb und kommen frühestens am nächsten Tag wieder; wer sie später richtig beantwortet, entfernt sie daraus. Ohne Eingabe kostet eine freie Antwort keine KI-Anfrage und gilt als falsch. Eine Batch-Bewertung gibt es nicht: jede freie Antwort wird einzeln nach dem Sinn geprüft.
+- **Probeklausur:** Aufgaben im Stil der gewählten Arbeit (Art, Fach, Quellen) mit Titel, Zeitvorgabe, Hinweisen, Punkten je Aufgabe und Musterlösung. Dauer und Punkte lassen sich vor dem Start anpassen; während der Klausur läuft ein Countdown mit automatischer Abgabe, eine manuelle Abgabe fragt vorher nach. Die Auswertung vergibt Teilpunkte je Aufgabe und zeigt danach je Thema, was sitzt (ab 67 %) und was noch zu üben ist, mit Musterlösung und Erklärung.
+- **Lernplan:** Arbeit und Datum wählen, Themen aus dem Lernzettel übernehmen oder selbst eintragen. Die App verteilt die Themen bis zum Termin: erst Lernen, dann Wiederholungen nach 1, 3 und 7 Tagen und eine Abschluss-Wiederholung; der letzte Tag vor der Arbeit bleibt Pause (ab drei aktiven Tagen). Jeder Planeintrag landet als Aufgabe („Lernen: …“, „Wiederholen: …“) im Tagesplan. Fällt ein Tag aus, verschiebt die App die Themen auf die übrigen Tage; bei verschobenem Prüfungstermin passt sie den Plan an. Erledigte Aufgaben bleiben erhalten, offene werden neu verteilt.
+- **Lernmethoden:** fünf kurze, erwachsene Anleitungen – aktiv abfragen, Karteikasten, aus dem Kopf zusammenfassen, in eigenen Worten erklären, alte Arbeiten durchgehen – jeweils mit Schritten und Tipp. Die Empfehlung oben sagt, was heute dran ist (fällige falsche Quizfragen, offene Plan-Aufgaben, fällige Karten, nahe Arbeit oder freie Wahl) und führt direkt dorthin.
+- **Timer:** ruhige Lern-Sitzung mit Start, Pause, Fortsetzen und Ende, optional mit festen Pausen (25 oder 50 Minuten Fokus). Gezählt wird nur Fokuszeit; Pausen werden getrennt erfasst. Am Ende wird die Sitzung mit Fach und Arbeit im Fortschritt gespeichert.
+- **Fortschritt:** Kennzahlen zu gemeisterten Karten (Box 3 oder höher), Quiz-Schnitt (punktgewichtet), Lernzeit und Probeklausuren; darunter je Fach und je Arbeit Kartenanteil, Quiz-Ergebnisse, gelernte Zeit und die letzten Probeklausur-Themen. Der Verlauf der letzten 14 Tage zeigt Lernzeit, Quiz- und Probeklausur-Punkte sowie Kartenwiederholungen; Tage ohne Eintrag bleiben bei null.
+
+## Trading
+
+Der Bereich **Trading** bündelt Phils Futures- und Meme-Coin-Trades. Alle Trades, Notizen und der zuletzt bekannte Kraken-Kontostand liegen lokal in `localStorage` unter `trading` (siehe **Daten**). Es gibt kein Konto und keine Cloud.
+
+- **Übersicht:** Konto-Kennzahlen (Ergebnis, offene und geschlossene Trades, Trefferquote, optionaler Kraken-Kontostand), Summenkarten für Futures und Meme Coins, offene und geschlossene Trades mit PnL je Trade sowie die letzten Handelstage mit Tagesergebnis. Ein Tagesergebnis öffnet den passenden Tag im Kalender.
+- **Manuell eintragen:** Markt (Futures oder Meme Coins), Symbol, Richtung (Long/Short), Einstieg, Ausstieg (leer = offen), Größe, Datum, Strategie, Grund/These und Notiz. Trades lassen sich bearbeiten und löschen. Der PnL wird ohne Gebühren berechnet: Long `(Ausstieg − Einstieg) × Größe`, Short `(Einstieg − Ausstieg) × Größe`; offene Trades haben keinen PnL. Beträge in USD.
+- **PnL-Kalender:** Monatsansicht (Montag bis Sonntag), Tage über null grün, unter null rot, bei genau null neutral; offene Trades werden am Tag als „offen“ markiert. Jede Zeile zeigt die Wochensumme der sichtbaren Tage im Monat, oben stehen Monatssumme und Plus-/Minus-Tage. Ein Tag ist antippbar und zeigt die Trades dieses Tages.
+- **Statistik:** Trefferquote, durchschnittlicher Gewinn und Verlust, Verhältnis von Ø-Gewinn zu Ø-Verlust (dazu Profitfaktor), bester und schlechtester Tag, längste Gewinn- und Verlustserie (ein Trade bei null unterbricht beide), Ergebnis je Markt und je Strategie („Ohne Strategie“ für leere Angabe).
+- **Filter & Kennzeichnung:** „Alle“, „Futures“ und „Meme Coins“ filtern Übersicht, Kalender, Statistik und Journal. Futures tragen eine blaue, Meme Coins eine amberfarbene Kennzeichnung; die Summen je Bereich stehen immer über der Auswahl.
+- **Journal:** je Trade Grund/These und Notiz, chronologisch mit PnL, Strategie und Quelle; fehlende Einträge werden klar als leer benannt.
+- **Kraken (optional, nur Lesen):** In **Trading → Kraken** lassen sich getrennt ein Spot-Schlüssel (API-Key + Private Key) und ein Futures-Schlüssel (API-Key + Secret) eintragen. Der Server prüft die Verbindung, liest nur Kontostand und Handelshistorie (Spot: `Balance`, `TradesHistory`; Futures: `accounts`, `fills`) und legt die Trades als Importe mit Quelle „Kraken Spot“ bzw. „Kraken Futures“ an. Es gibt keine Order-, Kauf-, Verkaufs-, Transfer- oder Auszahlungsaufrufe. Der Schlüssel wird ausschließlich lokal in `server/.data/kraken.json` gespeichert (nicht im Git) und nie an den Browser zurückgegeben; die Oberfläche zeigt nur die letzten vier Zeichen. **Jetzt abgleichen** blättert die Historie seitenweise (je Quelle bis 30 Seiten à 100 Fills) und aktualisiert Kurse, Mengen und offene Positionen; eigene Notiz, Grund und Strategie bleiben erhalten, auch wenn sie leer sind. Reicht das Seitenlimit nicht, weist die App im Abgleich-Hinweis darauf hin. **Trennen** löscht den Schlüssel, die importierten Trades bleiben. Spot-Fills werden zu Long-Round-Trips (Durchschnittskosten), Futures-Fills zu Long-/Short-Positionen mit Teil- und Gesamtschließungen; Gebühren und Finanzierung sind nicht enthalten und werden als Quellen-Hinweis am importierten Trade gezeigt, nicht als Nutzernotiz.
+- **Ohne Schlüssel:** Alle Funktionen bleiben von Hand nutzbar; die Kraken-Seite zeigt klar „Nicht verbunden“ und erklärt, dass ohne Read-only-Schlüssel keine echten Kraken-Daten geladen werden. Für Tests gibt es eine Attrappe (`npm test`, kein echtes Netz, keine echten Schlüssel).
+- **Fehler auf Deutsch:** ungültige Eingaben, abgelehnter Schlüssel, falsche Rechte, nicht erreichbarer Server oder fehlendes Netz werden verständlich angezeigt; Schlüssel und Kraken-Fehlermeldungen gelangen nicht in Antworten oder Logs.
+
+## Erinnerungen & wiederkehrende Aufgaben
+
+- **Wiederkehrende Aufgaben:** Beim Anlegen einer Aufgabe wählst du „Einmalig“, „Täglich“, „Werktags“ oder „Wöchentlich“. Hakt man eine wiederkehrende Aufgabe ab, wird automatisch die nächste offene Aufgabe mit passendem Datum angelegt (bei überfälligen Aufgaben ab heute gerechnet, „Werktags“ überspringt das Wochenende, „Wöchentlich“ behält den Wochentag).
+- **Schalter und Zeiten je Art:** In **Einstellungen → Erinnerungen** schaltest du alle Erinnerungen zusammen an oder aus. Getrennt einstellbar sind **Termine** (Vorlauf 5, 15, 30 oder 60 Minuten, Standard 15), **Aufgaben** (Uhrzeit am Fälligkeitstag, Standard 09:00) und **Lernen** (tägliche Uhrzeit, Standard 17:00, sobald Lerninhalte vorhanden sind). Ist die gewählte Zeit bei Aufgaben oder Lernen ruhig, kommt der Hinweis direkt nach Ende der Ruhezeit.
+- **Ruhige Zeiten:** Standardmäßig 22:00–07:00. In dieser Zeit erscheint nichts; Aufgaben und Lernen warten bis zum Ende der Ruhezeit, Termine nur, solange sie noch nicht begonnen haben. Von und bis gleich schaltet die Ruhezeit aus.
+- **Hinweise:** Fällige Erinnerungen erscheinen als schwebende Karte in der App (Termine, offene Aufgaben gesammelt je Tag, Lernen). Offene Aufgaben werden je Fälligkeitstag zu einem Hinweis zusammengefasst; erledigte Aufgaben lösen keinen Hinweis mehr aus.
+- **Browser-Benachrichtigung:** Optional und nur mit ausdrücklicher Erlaubnis des Browsers. Am PC erscheint sie direkt, auf dem Handy über den Service Worker (am zuverlässigsten als installierte App; ein Tipp darauf holt Tagesklar nach vorn). Ohne Erlaubnis bleiben die Hinweise innerhalb der App.
+- **Ehrliche Grenze:** Erinnerungen laufen nur, solange Tagesklar geöffnet oder im Hintergrund offen ist – auch als installierte App. Ist die App ganz geschlossen, kommt nichts; es gibt keinen Server und keine Hintergrund-Push-Nachrichten. Der lokale Verlauf liegt unter `tagesklar.reminders.v1` (letzte 200 Hinweise), damit ein Neuladen denselben Hinweis nicht doppelt meldet.
+
+## Sicherung & Wiederherstellung
+
+In **Einstellungen → Sicherung** erstellt Tagesklar mit **Sicherung herunterladen** eine einzelne JSON-Datei mit allen lokalen Daten:
+
+- Aufgaben, Termine, Projekte, Stundenplan, Prioritäten, Fehlzeiten
+- Lernen (Fächer, Arbeiten, Materialien, Lernzettel, Karteikarten, Quiz, Lernpläne, Fortschritt) und die hochgeladenen Lernmaterialien (Fotos/PDFs)
+- Trading (Trades, Notizen, Kraken-Kontostand)
+- Einstellungen (Design, Erinnerungen) sowie Erinnerungsverlauf und laufender Lerntimer
+
+Online (ohne lokalen Server) enthält die Sicherung nur die Daten aus diesem Browser; Zugänge, Schlüssel und hochgeladene Lernmaterialien lassen sich nur am PC mit `start.cmd` mitsichern.
+
+Mit dem Häkchen **„Zugänge und Schlüssel einschließen“** enthält die Datei zusätzlich die ICS-Kalenderadresse, den WebUntis-Zugang, den KI-Schlüssel mit Kostenstand und die Kraken-Read-only-Schlüssel. Die Datei ist dann **nicht verschlüsselt** – Phil sollte sie sicher aufbewahren und nicht weitergeben. Ohne Häkchen bleiben alle Zugänge auf dem PC unverändert.
+
+**Sicherung wiederherstellen:** Datei auswählen, Inhalt prüfen und bestätigen. Alle aktuellen Daten werden ersetzt; Zugänge und Lernmaterialien nur, wenn sie in der Sicherung enthalten sind. Danach lädt Tagesklar neu. Ohne Zugänge in der Datei bleiben Kalender-, WebUntis-, KI- und Kraken-Zugänge auf diesem PC erhalten.
+
+## Design
+
+- **Liquid Glass – Silber** (Standard), **Perle**, **Graphit** – die helle, edle Familie: Milchglas über einem weichen Perlgrau-/Silber-Verlauf mit ganz weichen, ruhig wandernden Lichtflecken (kein Gemälde, kein Violett, kein kräftiges Blau). Die Glasflächen sind durchscheinend weiß mit leichter Unschärfe, feinen hellen Kanten und sanften Schatten; Text ist dunkles Grau bis Fast-Schwarz. Akzent ist Anthrazit mit einem Hauch Champagner-Gold an kleinen Stellen (Kicker, aktive Termine, Fortschritt, Icons). **Silber** ist kühl und hell, **Perle** wärmer mit champagnerfarbenen Lichtflecken, **Graphit** dunkel und edel mit Graphitflächen und silbrigem Glas. Die Geometrie (runde Glasflächen, schwebende Leisten, aktive Auswahl als Glaslinse, Lichtbrechung an den Kanten in Chromium) teilen sie mit dem bisherigen Liquid Glass; die Farben setzt `src/glass.css`. Bei reduzierter Transparenz werden die Flächen deckend, bei „Bewegung reduzieren“ stehen die Lichtflecken still.
+- **Liquid Glass** (bisheriges Design) – das dunkle Design mit violett-blauem Gemälde-Hintergrund, dunklen Glasflächen und Lichtbrechung, unverändert als Auswahl erhalten.
+- **Midnight Glass** – das bisherige dunkle Design mit ruhigem Nachtblau.
+
+Es werden keine externen Design-Bibliotheken oder WebGL geladen; alles läuft offline über CSS, ein kleines Canvas-Map-Modul, die beiden lokalen Hintergrundbilder und den Service Worker.
+
+## Daten
+
+Die App-Daten liegen lokal in `localStorage` unter `tagesklar.store.v1`:
+
+- `schemaVersion` für Migrationen
+- `sync.deviceId`, `sync.revision`, `sync.lastSyncedAt`
+- jedes Objekt mit stabiler `id`, `updatedAt` und `source` (`local`, `calendar`, `webuntis`)
+- Aufgaben mit `repeat` (`none`, `daily`, `weekdays`, `weekly`); die nächste Wiederholung bekommt eine neue `id`
+- Termine mit `externalId`, `calendarId` und `calendarName`; importierte Termine sind nicht bearbeitbar
+- `schoolLessons` (WebUntis-Stundenplan der nächsten zwei Wochen) und `absences` (Fehlzeiten) – beide werden beim Trennen oder Löschen der Beispieldaten geleert
+- `learning` mit `subjects`, `exams`, `materials`, `notes`, `cards`, `examSubjects` (manuelle Zuordnung von WebUntis-Arbeiten zu Fächern; `""` heißt ausdrücklich „Ohne Fach“) sowie `quizzes`, `missedQuestions`, `mockAttempts`, `plans`, `sessions` und `reviews` für die Prüfungsvorbereitung
+- `trading` mit `trades` (Markt, Symbol, Richtung, Einstieg, Ausstieg, Größe, Datum, Strategie, Notiz, Grund, Quelle, `externalId` für Importe) und `krakenAccount` (zuletzt bekannter Futures-Portfoliowert, unrealisierter PnL, Spot-Guthaben)
+- `sources` als Platzhalter für spätere Verbindungen
+
+Einstellungen und Erinnerungen liegen getrennt davon unter `tagesklar.settings.v1` (`design` und `reminders: { enabled, eventsEnabled, eventLeadMinutes, tasksEnabled, taskTime, learnEnabled, learnTime, quietEnabled, quietStart, quietEnd }`) sowie `tagesklar.reminders.v1` (bereits gemeldete Hinweise, maximal 200). Alte gespeicherte Einstellungen mit nur `enabled`/`leadMinutes` werden beim Laden automatisch übernommen.
+
+Die Quellen-Zugangsdaten liegen nur auf dem PC in `server/.data/sources.json` (siehe oben), der KI-Schlüssel und die geschätzten Kosten liegen in `server/.data/ai.json`, hochgeladene Lernmaterialien in `server/.data/learn/files/` und der optionale Kraken-Read-only-Schlüssel in `server/.data/kraken.json`. Es gibt keinen Cloud-Dienst, kein Konto und keine Weitergabe an Dritte; IServ und weitere Plattformen sind noch nicht angebunden. Für KI-Anfragen geht der eingegebene Text an den selbst gewählten KI-Anbieter.
+
+## Befehle
 
 | Befehl | Zweck |
 | --- | --- |
-| `npm test` | Alle Tests (Vitest), auch die Datenbank-Tests in PGlite |
-| `npm run lint` | Linter (oxlint) |
-| `npm run build` | Typprüfung und Produktions-Build nach `dist/` |
-| `npm run preview` | Produktions-Build lokal ansehen |
+| `npm run dev` | Entwicklungsserver auf `127.0.0.1:5173` (dazu `npm run api`) |
+| `npm run dev:phone` | Entwicklungsserver im WLAN (ohne HTTPS) |
+| `npm run api` | Nur der lokale Quellen-Server auf `127.0.0.1:4174` (für `npm run dev`) |
+| `npm run build` | Produktions-Build in `dist/` inkl. Service Worker (Basispfad `/`, für `start.cmd`) |
+| `npm run build:web` | Build für GitHub Pages unter `/daily/` (statisch, ohne lokalen Server) |
+| `npm run server` | Lokaler Server: App + Quellen auf `127.0.0.1:4173` (Port mit `--port=` änderbar, `--api-only` nur API) |
+| `npm run preview` | Build auf `127.0.0.1:4173` anzeigen (ohne Quellen-Server) |
+| `npm run app` | Build und lokaler Server nacheinander |
+| `npm test` | Tests für ICS-Parser, Zusammenführen, lokalen Server, KI-Bereich, Lernen, Trading/Kraken, Erinnerungen, Heute-Logik sowie Sicherung und Wiederherstellung (mit Testdaten und Attrappe) |
+| `node scripts/make-icons.mjs` | PWA-Icons aus den SVGs neu erzeugen |
 
-## Supabase einrichten
+## Kraken-CLI & MCP (optional, für Entwickler)
 
-Einmalig. Die Supabase CLI ist als Dev-Abhängigkeit installiert:
+Die Kraken-CLI ist in WSL (Ubuntu) installiert und als MCP-Server in Claude Code, Codex und Cursor eingetragen (`wsl.exe -d Ubuntu -- kraken-mcp --no-update-check -s market,paper,feedback`). In PowerShell funktioniert `kraken ticker BTC/USD -o json` über das Skript `%USERPROFILE%\.local\bin\kraken.cmd`. Ohne API-Schlüssel sind nur die Dienste `market`, `paper` und `feedback` aktiv. Für Kontodienste später in WSL `kraken auth login` ausführen oder `KRAKEN_API_KEY` und `KRAKEN_API_SECRET` setzen und den MCP-Server mit weiteren Diensten starten.
 
-```sh
-npx supabase login
-npx supabase link --project-ref <projekt-ref>
-npx supabase db push        # Tabellen, Row Level Security, Trigger
-npx supabase config push    # Anmeldung per Passwort, Site-URL, Weiterleitungen
-```
+## Nächste sinnvolle Schritte
 
-Das Konto wurde einmalig über die App angelegt; die Registrierung ist seitdem abgeschaltet (`enable_signup = false` unter `[auth]` und `[auth.email]`). Für ein neues Konto: dort vorübergehend auf `true` setzen, `npx supabase config push`, Konto anlegen, zurücksetzen.
-
-Schul-Abgleich (Edge Function `school`):
-
-```sh
-# 32 zufällige Bytes als Schlüssel für die gespeicherten Schul-Passwörter, nur als Secret
-node -e "console.log('SCHOOL_KEY='+require('crypto').randomBytes(32).toString('base64'))" > school.env
-npx supabase secrets set --env-file school.env && rm school.env
-npx supabase functions deploy school --use-api
-```
-
-Lernen mit KI (Edge Function `learn`, Sonnet 5.5 und Haiku 5.5): den Schlüssel aus der Anthropic Console selbst im eigenen Terminal setzen, nicht im Chat.
-
-```sh
-npx supabase secrets set ANTHROPIC_API_KEY=<dein-schlüssel>
-npx supabase functions deploy learn --use-api
-```
-
-Das Monatslimit (Standard 10 $) steht in der App unter Einstellungen → KI beim Lernen.
-
-WebUntis und IServ haben keine offizielle Schnittstelle für Schüler; die Funktion nutzt die Endpunkte der Web-Oberflächen und kann brechen, wenn sich dort etwas ändert.
-
-Kostenlose Supabase-Projekte pausieren nach 7 Tagen ohne Nutzung. Die App läuft dann offline weiter. Der Sync startet erst wieder, wenn du das Projekt im Supabase-Dashboard fortsetzt.
-
-## Deployment
-
-Jeder Push auf `main` startet die GitHub Action [`deploy.yml`](.github/workflows/deploy.yml): Lint, Tests, Build, Veröffentlichung auf GitHub Pages. Schlägt ein Test fehl, wird nicht deployt.
-
-Einmalig im Repo einrichten:
-
-- Settings → Pages → Source: „GitHub Actions“
-- Settings → Secrets and variables → Actions → Variables: `SUPABASE_URL` und `SUPABASE_ANON_KEY`
-
-Die App liegt unter [phil089669.github.io/daily](https://phil089669.github.io/daily/).
-
-## Auf dem iPhone installieren
-
-1. Die Adresse in **Safari** öffnen.
-2. Teilen-Symbol → **Zum Home-Bildschirm**.
-3. Die App vom Homescreen starten und dort mit E-Mail-Adresse und Passwort anmelden. Der Schlüsselbund schlägt das Passwort vor und speichert es.
-
-Die Homescreen-App hat einen eigenen Speicher, getrennt von Safari. Deshalb erst installieren und dann in der installierten App anmelden. Die Anmeldung bleibt danach bestehen.
-
-Passwort vergessen: Auf der Anmeldeseite „Passwort vergessen?“ antippen. Der Link aus der Mail öffnet sich in Safari; dort legst du das neue Passwort fest und meldest dich danach in der Homescreen-App damit an.
-
-Am PC öffnest du die Adresse einfach im Browser. Chrome und Edge bieten in der Adressleiste zusätzlich „App installieren“ an.
-
-## Backup und Plan-Datei
-
-Unter Einstellungen → Backup:
-- **Backup exportieren** speichert alle Daten als JSON-Datei. Auf dem iPhone geht das über das Teilen-Menü, z. B. „In Dateien sichern“.
-- **Importieren** nimmt ein Backup oder eine Plan-Datei. Ein Backup ersetzt alle Daten, nach dem nächsten Sync auch auf den anderen Geräten.
-- Eine **Plan-Datei** fügt Projekte, Blöcke, Termine und Aufgaben hinzu und lässt alles andere stehen. Einträge mit derselben `id` werden ersetzt, so aktualisiert ein zweiter Import, statt doppelt anzulegen. Persönliche Plan-Dateien gehören nicht ins Repo.
-
-```json
-{
-  "app": "daily",
-  "kind": "plan",
-  "projects": [{ "id": "p-beispiel", "name": "Beispiel", "color": "orange", "activeUntil": "2026-12-31" }],
-  "blocks": [{ "id": "b-lernen", "title": "Lernen", "kind": "study", "weekdays": [0, 1, 2, 3], "startMinute": 1005, "endMinute": 1065 }],
-  "appointments": [{ "id": "a-abgabe", "title": "Abgabe", "day": "2027-01-15", "startMinute": 780, "deadline": true, "warnDays": [7, 1] }],
-  "tasks": [{ "id": "t-1", "title": "Unterlagen sammeln", "projectId": "p-beispiel" }]
-}
-```
-
-Minuten zählen ab Mitternacht (`1005` = 16:45), Wochentage ab Montag = 0. Arten: `school`, `study`, `trading`, `project`, `sport`, `other`. Farben: Apples Systemfarben (`red`, `orange`, `yellow`, `green`, `mint`, `teal`, `cyan`, `blue`, `indigo`, `purple`, `pink`, `brown`, `gray`).
+1. Weitere Quellen wie IServ anbinden.
+2. Anmeldung/Konten, Abgleich zwischen Handy und PC und gemeinsame Backups (die Online-Version speichert nur im jeweiligen Browser).
+3. Hintergrund-Push über einen Server, damit Erinnerungen auch bei ganz geschlossener App ankommen.
+4. Serverfunktionen (Quellen, KI, Lernen, Kraken, Server-Sicherung) auch online bereitstellen, falls gewünscht – dafür wäre ein Server-Hosting mit Functions nötig.

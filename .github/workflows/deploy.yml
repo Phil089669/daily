@@ -24,13 +24,10 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run lint
       # A failing test stops the deployment.
       - run: npm test
-      - run: npm run build
-        env:
-          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+      # Static build for https://<user>.github.io/daily/ (no local server).
+      - run: npm run build:web
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

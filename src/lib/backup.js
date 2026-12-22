@@ -1,0 +1,287 @@
+/**
+ * Local backup file: one JSON file with all browser data and optionally the
+ * server-side access data. Pure helpers so the Node tests can cover build,
+ * validation, summary and restore without a browser.
+ */
+import {
+  DESIGNS,
+  SETTINGS_KEY,
+  SETTINGS_VERSION,
+  normalizeDesign,
+  normalizeReminders,
+} from '../data/settings.js';
+import { STORAGE_KEY, prepareImportedState } from '../data/store.js';
+import { REMINDER_LOG_KEY } from './reminders.js';
+
+export const BACKUP_APP = 'tagesklar';
+export const BACKUP_KIND = 'backup';
+export const BACKUP_VERSION = 1;
+/** Study timer session (see components/learn/StudyTimer.jsx). */
+export const TIMER_STORAGE_KEY = 'tagesklar.timer.v1';
+
+const FILE_ID_PATTERN = /^[a-f0-9]{24}\.(jpg|png|webp|pdf)$/;
+
+function isObject(value) {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function readJson(storage, key) {
+  try {
+    const raw = storage?.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function normalizeServerLearnFiles(value) {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set();
+  const files = [];
+  for (const entry of value) {
+    if (!isObject(entry) || typeof entry.id !== 'string' || !FILE_ID_PATTERN.test(entry.id)) continue;
+    if (seen.has(entry.id) || typeof entry.dataBase64 !== 'string' || !entry.dataBase64) continue;
+    seen.add(entry.id);
+    files.push({ id: entry.id, dataBase64: entry.dataBase64 });
+  }
+  return files;
+}
+
+/**
+ * Builds the backup object. `includeCredentials` controls whether the server
+ * access data (calendar link, WebUntis login, AI key, Kraken keys) is stored;
+ * uploaded learning files are always included in `server.learnFiles`.
+ */
+export function buildBackup({
+  includeCredentials = false,
+  access = null,
+  learnFiles = [],
+  learnFilesIncluded = true,
+  storage = globalThis.localStorage,
+  now = new Date(),
+} = {}) {
+  const store = prepareImportedState(readJson(storage, STORAGE_KEY));
+  if (!store) {
+    throw new Error(
+      'Die lokalen Daten konnten nicht gelesen werden. Bitte lade Tagesklar neu und versuche es noch einmal.',
+    );
+  }
+  const rawSettings = readJson(storage, SETTINGS_KEY);
+  const settingsSource = isObject(rawSettings) ? rawSettings : {};
+  const rawLog = readJson(storage, REMINDER_LOG_KEY);
+  const rawTimer = readJson(storage, TIMER_STORAGE_KEY);
+
+  const accessIncluded = Boolean(includeCredentials);
+  const rawAccess = isObject(access) ? access : {};
+  const serverAccess = accessIncluded
+    ? {
+        sources: isObject(rawAccess.sources) ? rawAccess.sources : null,
+        ai: isObject(rawAccess.ai) ? rawAccess.ai : null,
+        kraken: isObject(rawAccess.kraken) ? rawAccess.kraken : null,
+      }
+    : null;
+
+  return {
+    app: BACKUP_APP,
+    kind: BACKUP_KIND,
+    version: BACKUP_VERSION,
+    exportedAt: now.toISOString(),
+    includesCredentials: Boolean(
+      accessIncluded && serverAccess && backupCredentialKinds(serverAccess).length > 0,
+    ),
+    data: {
+      store,
+      settings: {
+        ...settingsSource,
+        design: normalizeDesign(settingsSource.design),
+        designVersion: SETTINGS_VERSION,
+        reminders: normalizeReminders(settingsSource.reminders),
+      },
+      reminderLog: Array.isArray(rawLog)
+        ? rawLog.filter((value) => typeof value === 'string').slice(-200)
+        : [],
+      timer: isObject(rawTimer) ? rawTimer : null,
+    },
+    server: {
+      accessIncluded,
+      access: serverAccess,
+      filesIncluded: Boolean(learnFilesIncluded),
+      learnFiles: normalizeServerLearnFiles(learnFiles),
+    },
+  };
+}
+
+/**
+ * Reads and validates a backup (JSON text or object). Throws a German Error
+ * when the file is not a Tagesklar backup or its data is unusable.
+ */
+export function validateBackup(input) {
+  let raw = input;
+  if (typeof input === 'string') {
+    try {
+      raw = JSON.parse(input);
+    } catch {
+      throw new Error(
+        'Die Datei ist keine gültige Tagesklar-Sicherung. Bitte wähle eine JSON-Datei, die Tagesklar erstellt hat.',
+      );
+    }
+  }
+  if (!isObject(raw) || raw.app !== BACKUP_APP || raw.kind !== BACKUP_KIND) {
+    throw new Error('Die Datei ist keine Tagesklar-Sicherung.');
+  }
+  const version = Number(raw.version);
+  if (!Number.isInteger(version) || version < 1) {
+    throw new Error('Die Datei ist keine gültige Tagesklar-Sicherung.');
+  }
+  if (version > BACKUP_VERSION) {
+    throw new Error(
+      'Diese Sicherung stammt aus einer neueren Version von Tagesklar. Bitte aktualisiere Tagesklar zuerst.',
+    );
+  }
+  const data = isObject(raw.data) ? raw.data : {};
+  const store = prepareImportedState(data.store);
+  if (!store) {
+    throw new Error(
+      'Die Sicherung enthält keine gültigen Tagesklar-Daten. Bitte wähle eine andere Sicherung.',
+    );
+  }
+  const settingsSource = isObject(data.settings) ? data.settings : {};
+  const serverRaw = isObject(raw.server) ? raw.server : {};
+  const accessIncluded = serverRaw.accessIncluded === true && isObject(serverRaw.access);
+  let access = null;
+  if (accessIncluded) {
+    access = {
+      sources: isObject(serverRaw.access.sources) ? serverRaw.access.sources : null,
+      ai: isObject(serverRaw.access.ai) ? serverRaw.access.ai : null,
+      kraken: isObject(serverRaw.access.kraken) ? serverRaw.access.kraken : null,
+    };
+  }
+  const exportDate = typeof raw.exportedAt === 'string' ? raw.exportedAt : '';
+  const credentialKinds = accessIncluded ? backupCredentialKinds(access) : [];
+  return {
+    app: BACKUP_APP,
+    kind: BACKUP_KIND,
+    version: BACKUP_VERSION,
+    exportedAt: exportDate,
+    includesCredentials: credentialKinds.length > 0,
+    data: {
+      store,
+      settings: {
+        ...settingsSource,
+        design: normalizeDesign(settingsSource.design),
+        designVersion: SETTINGS_VERSION,
+        reminders: normalizeReminders(settingsSource.reminders),
+      },
+      reminderLog: Array.isArray(data.reminderLog)
+        ? data.reminderLog.filter((value) => typeof value === 'string').slice(-200)
+        : [],
+      timer: isObject(data.timer) ? data.timer : null,
+    },
+    server: {
+      accessIncluded,
+      access,
+      filesIncluded: serverRaw.filesIncluded !== false,
+      learnFiles: normalizeServerLearnFiles(serverRaw.learnFiles),
+    },
+  };
+}
+
+/**
+ * Writes the browser part of a backup into localStorage. Server access data
+ * and learning files are restored separately through the local server.
+ */
+export function applyBackupLocal(rawBackup, storage = globalThis.localStorage) {
+  const backup = validateBackup(rawBackup);
+  const keys = [STORAGE_KEY, SETTINGS_KEY, REMINDER_LOG_KEY, TIMER_STORAGE_KEY];
+  const previous = new Map();
+  for (const key of keys) {
+    try {
+      previous.set(key, storage.getItem(key));
+    } catch {
+      previous.set(key, null);
+    }
+  }
+  try {
+    storage.setItem(STORAGE_KEY, JSON.stringify(backup.data.store));
+    storage.setItem(SETTINGS_KEY, JSON.stringify(backup.data.settings));
+    storage.setItem(REMINDER_LOG_KEY, JSON.stringify(backup.data.reminderLog));
+    if (backup.data.timer) storage.setItem(TIMER_STORAGE_KEY, JSON.stringify(backup.data.timer));
+    else storage.removeItem(TIMER_STORAGE_KEY);
+  } catch {
+    for (const key of keys) {
+      try {
+        const value = previous.get(key);
+        if (value === null || value === undefined) storage.removeItem(key);
+        else storage.setItem(key, value);
+      } catch {
+        // Best effort: keep the storage error as the reported reason.
+      }
+    }
+    throw new Error(
+      'Die Sicherung konnte nicht gespeichert werden. Der Speicher im Browser ist voll oder gesperrt.',
+    );
+  }
+  return backup;
+}
+
+export function backupCredentialKinds(access) {
+  if (!isObject(access)) return [];
+  const kinds = [];
+  if (access.sources?.calendar?.url) kinds.push('ICS-Kalenderadresse');
+  if (access.sources?.webuntis?.username || access.sources?.webuntis?.password) {
+    kinds.push('WebUntis-Zugang');
+  }
+  const aiKeys = isObject(access.ai?.keys)
+    ? Object.values(access.ai.keys).filter((value) => Boolean(value)).length
+    : 0;
+  if (aiKeys > 0) kinds.push('KI-Schlüssel');
+  if (access.kraken?.spot?.apiKey) kinds.push('Kraken Spot (nur Lesen)');
+  if (access.kraken?.futures?.apiKey) kinds.push('Kraken Futures (nur Lesen)');
+  return kinds;
+}
+
+export function describeBackup(rawBackup) {
+  const backup = validateBackup(rawBackup);
+  const store = backup.data.store;
+  const learning = store.learning || {};
+  const trading = store.trading || {};
+  const design = DESIGNS.find((item) => item.id === backup.data.settings.design);
+  const credentialKinds = backup.server.accessIncluded
+    ? backupCredentialKinds(backup.server.access)
+    : [];
+  const date = new Date(backup.exportedAt);
+  const exportedLabel = Number.isNaN(date.getTime())
+    ? 'unbekanntem Datum'
+    : new Intl.DateTimeFormat('de-DE', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(date);
+  return {
+    exportedLabel,
+    accessIncluded: backup.server.accessIncluded,
+    includesCredentials: credentialKinds.length > 0,
+    filesIncluded: backup.server.filesIncluded,
+    credentialKinds,
+    counts: {
+      tasks: store.tasks.length,
+      events: store.events.length,
+      projects: store.projects.length,
+      subjects: Array.isArray(learning.subjects) ? learning.subjects.length : 0,
+      cards: Array.isArray(learning.cards) ? learning.cards.length : 0,
+      exams: Array.isArray(learning.exams) ? learning.exams.length : 0,
+      trades: Array.isArray(trading.trades) ? trading.trades.length : 0,
+      learnFiles: backup.server.learnFiles.length,
+      design: design?.name || backup.data.settings.design,
+    },
+  };
+}
+
+export function backupFileName({ includeCredentials = false, now = new Date() } = {}) {
+  const pad = (value) => String(value).padStart(2, '0');
+  const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const time = `${pad(now.getHours())}${pad(now.getMinutes())}`;
+  return `tagesklar-sicherung-${date}-${time}-${includeCredentials ? 'mit-zugaengen' : 'ohne-zugaenge'}.json`;
+}

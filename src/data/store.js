@@ -1,0 +1,79 @@
+import {
+  createEmptyState,
+  createSampleLearning,
+  createSampleState,
+  createSampleTrading,
+  SCHEMA_VERSION,
+} from './sampleData.js';
+import { emptyLearning, normalizeLearning } from '../lib/learning.js';
+import { emptyTrading, normalizeTrading } from '../lib/trading.js';
+
+export const STORAGE_KEY = 'tagesklar.store.v1';
+
+function isUsableState(value) {
+  return (
+    value &&
+    typeof value === 'object' &&
+    value.schemaVersion === SCHEMA_VERSION &&
+    value.meta &&
+    typeof value.meta === 'object' &&
+    Array.isArray(value.tasks) &&
+    Array.isArray(value.projects) &&
+    Array.isArray(value.events) &&
+    value.timetable &&
+    typeof value.timetable === 'object' &&
+    value.priorities &&
+    typeof value.priorities === 'object'
+  );
+}
+
+/** Adds fields that were introduced after the first schema version. */
+function normalizeState(state) {
+  // Existing sample-data browsers get the sample learning content once.
+  const learning = state.learning
+    ? normalizeLearning(state.learning)
+    : state.meta?.sampleData
+      ? createSampleLearning()
+      : emptyLearning();
+  // Existing sample-data browsers get the sample trades once as well.
+  const trading = state.trading
+    ? normalizeTrading(state.trading)
+    : state.meta?.sampleData
+      ? createSampleTrading()
+      : emptyTrading();
+  return {
+    ...state,
+    schoolLessons: Array.isArray(state.schoolLessons) ? state.schoolLessons : [],
+    absences: Array.isArray(state.absences) ? state.absences : [],
+    learning,
+    trading,
+  };
+}
+
+/** Loads local data. Future schema versions can be migrated here. */
+/** Validates and normalises imported state (used by backup restore). */
+export function prepareImportedState(value) {
+  return isUsableState(value) ? normalizeState(value) : null;
+}
+
+export function loadState() {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return createSampleState();
+    const parsed = JSON.parse(raw);
+    return isUsableState(parsed) ? normalizeState(parsed) : createSampleState();
+  } catch {
+    return createSampleState();
+  }
+}
+
+export function saveState(state) {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export { createEmptyState };

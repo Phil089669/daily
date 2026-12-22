@@ -1,0 +1,408 @@
+import { useRef, useState } from 'react';
+import {
+  ArchiveRestore,
+  Check,
+  Download,
+  FileUp,
+  KeyRound,
+  ShieldAlert,
+  TriangleAlert,
+} from 'lucide-react';
+import CardHead from './CardHead.jsx';
+import {
+  applyBackupLocal,
+  backupFileName,
+  buildBackup,
+  describeBackup,
+  validateBackup,
+} from '../lib/backup.js';
+import { backupApi } from '../lib/backupApi.js';
+import { pickText } from '../lib/runtime.js';
+
+function formatFileSize(bytes) {
+  if (bytes < 1024) return `${bytes} Bytes`;
+  if (bytes < 1024 * 1024) {
+    return `${(bytes / 1024).toLocaleString('de-DE', { maximumFractionDigits: 1 })} KB`;
+  }
+  return `${(bytes / (1024 * 1024)).toLocaleString('de-DE', { maximumFractionDigits: 1 })} MB`;
+}
+
+function downloadTextFile(filename, text) {
+  const blob = new Blob([text], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.rel = 'noopener';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+function contentsLine(info) {
+  const c = info.counts;
+  const parts = [
+    `${c.tasks} ${c.tasks === 1 ? 'Aufgabe' : 'Aufgaben'}`,
+    `${c.events} ${c.events === 1 ? 'Termin' : 'Termine'}`,
+    `${c.projects} ${c.projects === 1 ? 'Projekt' : 'Projekte'}`,
+    `Lernen (${c.subjects} ${c.subjects === 1 ? 'Fach' : 'Fächer'}, ${c.cards} ${c.cards === 1 ? 'Karte' : 'Karten'}, ${c.exams} ${c.exams === 1 ? 'Arbeit' : 'Arbeiten'})`,
+    `${c.trades} ${c.trades === 1 ? 'Trade' : 'Trades'}`,
+    `Design ${c.design}`,
+    'Erinnerungen & Lerntimer',
+  ];
+  return parts.join(' · ');
+}
+
+function credentialsLine(info) {
+  if (!info.accessIncluded) {
+    return pickText(
+      'Zugänge: nicht enthalten',
+      'Zugänge: nicht enthalten (bleiben auf diesem PC unverändert)',
+    );
+  }
+  if (!info.credentialKinds.length) {
+    return 'Zugänge: eingeschlossen, aber in dieser Sicherung ist keiner hinterlegt';
+  }
+  return `Zugänge: enthalten (${info.credentialKinds.join(', ')})`;
+}
+
+function filesLine(info) {
+  if (!info.filesIncluded) {
+    return pickText(
+      'Hochgeladene Lernmaterialien: nicht enthalten (online ohne lokalen Server)',
+      'Hochgeladene Lernmaterialien: nicht enthalten (lokaler Server war beim Erstellen nicht erreichbar)',
+    );
+  }
+  const count = info.counts.learnFiles;
+  return `Hochgeladene Lernmaterialien: ${count} ${count === 1 ? 'Datei' : 'Dateien'}`;
+}
+
+function BackupContents({ info }) {
+  return (
+    <ul className="backup-contents">
+      <li>Stand: {info.exportedLabel}</li>
+      <li>Inhalt: {contentsLine(info)}</li>
+      <li>{filesLine(info)}</li>
+      <li>{credentialsLine(info)}</li>
+    </ul>
+  );
+}
+
+/**
+ * Backup and restore card for Settings. One JSON file holds all local browser
+ * data, uploaded learning files and — only when explicitly selected — access
+ * data (calendar link, WebUntis login, AI key, Kraken read-only keys).
+ */
+export default function BackupSection({ requestConfirm }) {
+  const [includeAccess, setIncludeAccess] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportMessage, setExportMessage] = useState('');
+  const [exportWarning, setExportWarning] = useState('');
+  const [exportError, setExportError] = useState('');
+  const [pending, setPending] = useState(null);
+  const [fileError, setFileError] = useState('');
+  const [restoreError, setRestoreError] = useState('');
+  const [restoring, setRestoring] = useState(false);
+  const fileInputRef = useRef(null);
+
+  const handleDownload = async () => {
+    if (exporting) return;
+    setExporting(true);
+    setExportError('');
+    setExportWarning('');
+    setExportMessage('');
+    let serverBundle = null;
+    let serverWarning = '';
+    try {
+      serverBundle = await backupApi.exportServer(includeAccess);
+    } catch (error) {
+      if (includeAccess) {
+        setExportError(
+          error?.code === 'offline'
+            ? pickText(
+                'Zugänge und Schlüssel lassen sich nur am PC mit lokalem Server sichern. Wähle die Sicherung ohne Zugänge.',
+                'Der lokale Server ist nicht erreichbar. Zugänge und Schlüssel lassen sich nur sichern, solange der lokale Server läuft. Wähle die Sicherung ohne Zugänge oder starte Tagesklar über start.cmd.',
+              )
+            : error?.message || 'Die Zugänge konnten nicht gelesen werden.',
+        );
+        setExporting(false);
+        return;
+      }
+      if (error?.code !== 'offline') {
+        setExportError(
+          error?.message ||
+            'Die Sicherung konnte nicht erstellt werden, weil der lokale Server die Lernmaterialien nicht lesen konnte.',
+        );
+        setExporting(false);
+        return;
+      }
+      serverWarning = pickText(
+        'Online sind Zugänge und hochgeladene Lernmaterialien nicht in dieser Sicherung enthalten; die übrigen Daten sind vollständig.',
+        'Der lokale Server war nicht erreichbar. Hochgeladene Lernmaterialien fehlen in dieser Sicherung; die übrigen Daten sind vollständig.',
+      );
+      setExportWarning(serverWarning);
+    }
+    try {
+      const now = new Date();
+      const backup = buildBackup({
+        includeCredentials: includeAccess,
+        access: serverBundle?.access ?? null,
+        learnFiles: serverBundle?.learnFiles ?? [],
+        learnFilesIncluded: Boolean(serverBundle),
+        now,
+      });
+      const text = JSON.stringify(backup, null, 2);
+      const name = backupFileName({ includeCredentials: includeAccess, now });
+      const info = describeBackup(backup);
+      downloadTextFile(name, text);
+      setExportMessage(
+        `Sicherung „${name}“ heruntergeladen (${formatFileSize(new Blob([text]).size)}). ${credentialsLine(info)}.`,
+      );
+    } catch (error) {
+      setExportError(error?.message || 'Die Sicherung konnte nicht erstellt werden.');
+    }
+    setExporting(false);
+  };
+
+  const handleFileChange = async (event) => {
+    const file = event.target.files?.[0];
+    // Allow selecting the same file again after an error.
+    event.target.value = '';
+    if (!file) return;
+    setFileError('');
+    setRestoreError('');
+    setPending(null);
+    try {
+      const text = await file.text();
+      const backup = validateBackup(text);
+      setPending({ backup, fileName: file.name, info: describeBackup(backup) });
+    } catch (error) {
+      setFileError(
+        error?.message ||
+          'Die Sicherungsdatei konnte nicht gelesen werden. Bitte wähle eine Sicherung von Tagesklar.',
+      );
+    }
+  };
+
+  const performRestore = async (backup) => {
+    setRestoring(true);
+    setRestoreError('');
+    try {
+      const server = backup.server;
+      const restoreFiles = server.filesIncluded;
+      if (server.accessIncluded || restoreFiles) {
+        await backupApi.restoreServer({
+          ...(server.accessIncluded ? { access: server.access } : {}),
+          ...(restoreFiles ? { learnFiles: server.learnFiles } : {}),
+        });
+      }
+      applyBackupLocal(backup);
+      try {
+        sessionStorage.setItem('tagesklar.backup.restored', '1');
+      } catch {
+        // Session storage may be blocked; the reload still restores everything.
+      }
+      setPending(null);
+      setRestoreError('');
+      setExportMessage('Sicherung wiederhergestellt. Tagesklar wird neu geladen …');
+      window.setTimeout(() => window.location.reload(), 500);
+    } catch (error) {
+      setRestoring(false);
+      setRestoreError(
+        error?.message ||
+          'Die Sicherung konnte nicht wiederhergestellt werden. Bitte versuche es noch einmal.',
+      );
+    }
+  };
+
+  const requestRestore = () => {
+    if (!pending || !requestConfirm) return;
+    const { backup, info } = pending;
+    const filesText = info.filesIncluded
+      ? backup.server.learnFiles.length
+        ? `Hochgeladene Lernmaterialien werden durch die ${backup.server.learnFiles.length} ${backup.server.learnFiles.length === 1 ? 'Datei' : 'Dateien'} aus der Sicherung ersetzt.`
+        : 'Hochgeladene Lernmaterialien auf diesem PC werden entfernt, weil die Sicherung keine enthält.'
+      : 'Hochgeladene Lernmaterialien auf diesem PC bleiben unverändert.';
+    const accessText = !info.accessIncluded
+      ? 'Die Zugänge auf diesem PC (Kalender, WebUntis, KI, Kraken) bleiben unverändert.'
+      : info.credentialKinds.length
+        ? `Die Zugänge auf diesem PC werden ersetzt: ${info.credentialKinds.join(', ')}.`
+        : 'Die Sicherung enthält keine Zugänge; vorhandene Zugänge auf diesem PC werden entfernt.';
+    requestConfirm({
+      title: 'Sicherung wiederherstellen?',
+      message: `Alle aktuellen Daten in Tagesklar werden durch die Sicherung vom ${info.exportedLabel} ersetzt: ${contentsLine(info)}. ${filesText} ${accessText} Danach lädt Tagesklar neu.`,
+      confirmLabel: 'Sicherung wiederherstellen',
+      onConfirm: () => {
+        void performRestore(backup);
+      },
+    });
+  };
+
+  return (
+    <section className="card glass settings-section" aria-labelledby="backup-title">
+      <CardHead
+        icon={ArchiveRestore}
+        tone="blue"
+        titleId="backup-title"
+        title="Sicherung"
+        subtitle="Alle lokalen Daten in einer Datei sichern und wieder einlesen."
+      />
+
+      <p className="settings-backup-text">
+        Eine Sicherung enthält Aufgaben, Termine, Projekte, Lernen (Fächer, Arbeiten, Materialien,
+        Lernzettel, Karteikarten, Quiz, Lernpläne), Trading, Erinnerungen sowie Design und
+        Einstellungen. Hochgeladene Fotos und PDFs fürs Lernen liegen ebenfalls darin.
+      </p>
+
+      <label className={`backup-toggle${includeAccess ? ' is-on' : ''}`}>
+        <input
+          type="checkbox"
+          checked={includeAccess}
+          onChange={(event) => setIncludeAccess(event.target.checked)}
+          disabled={exporting || restoring}
+        />
+        <span className="backup-toggle__text">
+          <strong>Zugänge und Schlüssel einschließen</strong>
+          <span>
+            Zusätzlich in der Datei: ICS-Kalenderadresse, WebUntis-Zugang, KI-Schlüssel mit
+            Kostenstand und Kraken-Read-only-Schlüssel. Die Datei ist dann{' '}
+            <strong>nicht verschlüsselt</strong> – bewahre sie sicher auf und teile sie nicht.
+            Ohne Häkchen bleiben Zugänge auf diesem PC unverändert.
+          </span>
+        </span>
+      </label>
+
+      <div className="backup-actions">
+        <button
+          type="button"
+          className="btn btn--primary"
+          onClick={handleDownload}
+          disabled={exporting || restoring}
+        >
+          <Download size={17} aria-hidden="true" />
+          {exporting ? 'Sicherung wird erstellt…' : 'Sicherung herunterladen'}
+        </button>
+        <button
+          type="button"
+          className="btn btn--soft"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={exporting || restoring}
+        >
+          <FileUp size={17} aria-hidden="true" />
+          Sicherung wiederherstellen
+        </button>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".json,application/json"
+          className="backup-file-input"
+          onChange={handleFileChange}
+          aria-label="Sicherungsdatei auswählen"
+          tabIndex={-1}
+        />
+      </div>
+
+      {exportError ? (
+        <p className="backup-feedback backup-feedback--error" role="alert">
+          <TriangleAlert size={15} aria-hidden="true" />
+          {exportError}
+        </p>
+      ) : null}
+      {exportWarning ? (
+        <p className="backup-feedback backup-feedback--error" role="alert">
+          <TriangleAlert size={15} aria-hidden="true" />
+          {exportWarning}
+        </p>
+      ) : null}
+      {exportMessage ? (
+        <p className="backup-feedback backup-feedback--ok" role="status">
+          <Check size={15} aria-hidden="true" />
+          {exportMessage}
+        </p>
+      ) : null}
+      {fileError ? (
+        <p className="backup-feedback backup-feedback--error" role="alert">
+          <TriangleAlert size={15} aria-hidden="true" />
+          {fileError}
+        </p>
+      ) : null}
+
+      {pending ? (
+        <div className="backup-preview" role="region" aria-label="Ausgewählte Sicherung">
+          <div className="backup-preview__head">
+            <span className="icon-tile icon-tile--sm tone-blue" aria-hidden="true">
+              <ArchiveRestore size={16} />
+            </span>
+            <div>
+              <strong>{pending.fileName}</strong>
+              <p>Diese Sicherung wurde geprüft und kann eingelesen werden.</p>
+            </div>
+          </div>
+          <BackupContents info={pending.info} />
+          {pending.info.includesCredentials ? (
+            <p className="backup-preview__warning">
+              <ShieldAlert size={15} aria-hidden="true" />
+              Diese Sicherung enthält Zugänge. Beim Wiederherstellen werden die Zugänge auf diesem
+              PC ersetzt.
+            </p>
+          ) : pending.info.accessIncluded ? (
+            <p className="backup-preview__warning">
+              <ShieldAlert size={15} aria-hidden="true" />
+              Zugänge sind eingeschlossen, aber in dieser Sicherung ist keiner hinterlegt. Beim
+              Wiederherstellen werden vorhandene Zugänge auf diesem PC entfernt.
+            </p>
+          ) : null}
+          {pending.info.filesIncluded ? (
+            <p className="backup-preview__note">
+              <KeyRound size={14} aria-hidden="true" />
+              Hochgeladene Lernmaterialien werden mit den Dateien aus der Sicherung abgeglichen.
+            </p>
+          ) : (
+            <p className="backup-preview__note">
+              <KeyRound size={14} aria-hidden="true" />
+              {pickText(
+                'Hochgeladene Lernmaterialien sind nicht in dieser Sicherung enthalten.',
+                'Hochgeladene Lernmaterialien sind nicht in dieser Sicherung enthalten und bleiben auf diesem PC unverändert.',
+              )}
+            </p>
+          )}
+          {restoreError ? (
+            <p className="backup-feedback backup-feedback--error" role="alert">
+              <TriangleAlert size={15} aria-hidden="true" />
+              {restoreError}
+            </p>
+          ) : null}
+          <div className="backup-preview__actions">
+            <button
+              type="button"
+              className="btn btn--soft"
+              onClick={() => {
+                setPending(null);
+                setRestoreError('');
+              }}
+              disabled={restoring}
+            >
+              Abbrechen
+            </button>
+            <button
+              type="button"
+              className="btn btn--danger"
+              onClick={requestRestore}
+              disabled={restoring}
+            >
+              {restoring ? 'Wird wiederhergestellt…' : 'Sicherung einlesen und ersetzen'}
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      <p className="settings-note">
+        <ShieldAlert size={14} aria-hidden="true" />
+        Bewahre die Sicherungsdatei an einem sicheren Ort auf. Ohne Zugänge enthält sie nur deine
+        Inhalte und Einstellungen; mit Zugängen auch Schlüssel im Klartext. Es wird nichts ins
+        Internet hochgeladen oder veröffentlicht.
+      </p>
+    </section>
+  );
+}

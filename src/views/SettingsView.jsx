@@ -1,0 +1,535 @@
+import { useEffect, useState } from 'react';
+import {
+  Bell,
+  BellRing,
+  CalendarClock,
+  Check,
+  CloudCog,
+  Database,
+  GraduationCap,
+  KeyRound,
+  ListTodo,
+  Moon,
+  Palette,
+  ShieldCheck,
+  Sparkles,
+  Trash2,
+} from 'lucide-react';
+import AiPanel from '../components/AiPanel.jsx';
+import BackupSection from '../components/BackupSection.jsx';
+import CardHead from '../components/CardHead.jsx';
+import InstallCard from '../components/InstallCard.jsx';
+import { DESIGNS, REMINDER_LEADS, normalizeReminders } from '../data/settings.js';
+import {
+  notificationPermission,
+  requestNotificationPermission,
+} from '../lib/reminders.js';
+import { pickText } from '../lib/runtime.js';
+
+/** Small pure-CSS mockup that shows the character of each design. */
+function DesignPreview({ id }) {
+  return (
+    <span className={`design-preview design-preview--${id}`} aria-hidden="true">
+      <span className="dp-glow dp-glow--a" />
+      <span className="dp-glow dp-glow--b" />
+      <span className="dp-glow dp-glow--c" />
+      <span className="dp-window">
+        <span className="dp-rail">
+          <i className="dp-dot" />
+          <i />
+          <i className="is-active" />
+          <i />
+          <i />
+        </span>
+        <span className="dp-content">
+          <span className="dp-topbar">
+            <i />
+            <i />
+          </span>
+          <span className="dp-hero" />
+          <span className="dp-tiles">
+            <i />
+            <i />
+            <i />
+          </span>
+        </span>
+      </span>
+    </span>
+  );
+}
+
+function SettingsSwitch({ checked, onChange, labelledBy, label, disabled = false }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-labelledby={labelledBy}
+      aria-label={labelledBy ? undefined : label}
+      className={`switch${checked ? ' is-on' : ''}`}
+      onClick={() => onChange(!checked)}
+      disabled={disabled}
+    >
+      <span className="switch__thumb" aria-hidden="true" />
+    </button>
+  );
+}
+
+export default function SettingsView({
+  design,
+  onChangeDesign,
+  reminders,
+  onChangeReminders,
+  sampleActive,
+  onRequestClearSample,
+  onNavigate,
+  state,
+  onImportTasks,
+  onImportProject,
+  canInstall = false,
+  installed = false,
+  onInstall,
+  requestConfirm,
+}) {
+  const [permission, setPermission] = useState(() => notificationPermission());
+  const [asking, setAsking] = useState(false);
+  const [permissionNote, setPermissionNote] = useState('');
+
+  useEffect(() => {
+    const refresh = () => setPermission(notificationPermission());
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, []);
+
+  const askNotifications = async () => {
+    setAsking(true);
+    setPermissionNote('');
+    const result = await requestNotificationPermission();
+    setPermission(result);
+    setAsking(false);
+    if (result === 'granted') {
+      setPermissionNote(
+        'Benachrichtigungen sind erlaubt. Tagesklar kann dich jetzt zusätzlich als System-Hinweis erinnern, solange die App geöffnet oder im Hintergrund offen ist.',
+      );
+    } else if (result === 'denied') {
+      setPermissionNote(
+        'Benachrichtigungen wurden nicht erlaubt. Du kannst das in den Browser-Einstellungen für diese Seite ändern; innerhalb von Tagesklar erscheinen Erinnerungen weiterhin.',
+      );
+    } else if (result === 'unsupported') {
+      setPermissionNote(
+        'Dieser Browser unterstützt keine System-Benachrichtigungen. Erinnerungen erscheinen innerhalb von Tagesklar.',
+      );
+    }
+  };
+
+  const updateReminder = (patch) => {
+    // Normalise at the state boundary so the visible fields and the reminder
+    // engine never disagree (for example after clearing a time input).
+    onChangeReminders(normalizeReminders({ ...reminders, ...patch }));
+  };
+  const quietSameTime =
+    reminders.quietEnabled && reminders.quietStart === reminders.quietEnd;
+
+  return (
+    <div className="view settings-view">
+      <section className="settings-hero glass" aria-labelledby="settings-hero-title">
+        <div className="settings-hero__copy">
+          <span className="pill pill--accent">
+            <Sparkles size={13} aria-hidden="true" />
+            Einstellungen
+          </span>
+          <h2 id="settings-hero-title">Dein Look. Deine Daten.</h2>
+          <p>
+            Wähle das Design für Tagesklar, richte deinen KI-Zugang ein, stelle Erinnerungen ein
+            und installiere Tagesklar aufs Handy. Alles bleibt lokal auf diesem Gerät gespeichert.
+          </p>
+        </div>
+        <span className="icon-tile tone-violet settings-hero__icon" aria-hidden="true">
+          <Palette size={22} />
+        </span>
+      </section>
+
+      <section className="card glass settings-section" aria-labelledby="design-title">
+        <CardHead
+          icon={Palette}
+          tone="violet"
+          titleId="design-title"
+          title="Design"
+          subtitle="Die Auswahl gilt sofort und bleibt in diesem Browser gespeichert."
+        />
+
+        <div className="design-grid" role="group" aria-labelledby="design-title">
+          {DESIGNS.map((item) => {
+            const active = design === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={`design-card${active ? ' is-active' : ''}`}
+                aria-pressed={active}
+                onClick={() => onChangeDesign(item.id)}
+              >
+                <DesignPreview id={item.id} />
+                <span className="design-card__body">
+                  <span className="design-card__title-row">
+                    <strong>{item.name}</strong>
+                    {item.badge ? (
+                      <span className={`pill${item.isDefault ? ' pill--accent' : ''}`}>
+                        {item.badge}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="design-card__text">{item.description}</span>
+                  <span className="design-card__state">
+                    <span className="design-radio" aria-hidden="true">
+                      {active ? <Check size={14} strokeWidth={3.2} /> : null}
+                    </span>
+                    {active ? 'Ausgewählt' : 'Auswählen'}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <AiPanel
+        state={state}
+        onImportTasks={onImportTasks}
+        onImportProject={onImportProject}
+        onNavigate={onNavigate}
+      />
+
+      <section className="card glass settings-section" aria-labelledby="reminders-title">
+        <CardHead
+          icon={BellRing}
+          tone="amber"
+          titleId="reminders-title"
+          title="Erinnerungen"
+          subtitle="Ruhige Hinweise auf Termine, Aufgaben und Lernen – nur auf diesem Gerät."
+          action={
+            <span className={`pill${reminders.enabled ? ' pill--accent' : ''}`}>
+              {reminders.enabled ? 'An' : 'Aus'}
+            </span>
+          }
+        />
+
+        <div className="settings-row settings-row--toggle">
+          <div className="settings-row__text">
+            <strong id="reminder-switch-label">Erinnerungen</strong>
+            <p>Alle Erinnerungen zusammen ein- oder ausschalten.</p>
+          </div>
+          <SettingsSwitch
+            checked={reminders.enabled}
+            onChange={(value) => updateReminder({ enabled: value })}
+            labelledBy="reminder-switch-label"
+          />
+        </div>
+
+        <div className={`settings-row settings-row--reminder${reminders.enabled ? '' : ' is-disabled'}`}>
+          <span className="icon-tile icon-tile--sm tone-blue" aria-hidden="true">
+            <CalendarClock size={17} />
+          </span>
+          <div className="settings-row__text">
+            <strong id="reminder-events-label">Termine</strong>
+            <p>Erinnert vor Beginn eines Termins. Standard: 15 Minuten vorher.</p>
+          </div>
+          <div className="reminder-type-controls">
+            <div className="reminder-type-time">
+              <span className="reminder-control-label" id="reminder-event-lead-label">
+                Vorlauf
+              </span>
+              <div
+                className="segmented reminder-leads"
+                role="group"
+                aria-labelledby="reminder-event-lead-label"
+              >
+                {REMINDER_LEADS.map((lead) => (
+                  <button
+                    key={lead}
+                    type="button"
+                    className={`segmented__btn${
+                      reminders.eventLeadMinutes === lead ? ' is-active' : ''
+                    }`}
+                    aria-pressed={reminders.eventLeadMinutes === lead}
+                    disabled={!reminders.enabled || !reminders.eventsEnabled}
+                    onClick={() => updateReminder({ eventLeadMinutes: lead })}
+                  >
+                    {lead} Min.
+                  </button>
+                ))}
+              </div>
+            </div>
+            <SettingsSwitch
+              checked={reminders.eventsEnabled}
+              onChange={(value) => updateReminder({ eventsEnabled: value })}
+              labelledBy="reminder-events-label"
+              disabled={!reminders.enabled}
+            />
+          </div>
+        </div>
+
+        <div className={`settings-row settings-row--reminder${reminders.enabled ? '' : ' is-disabled'}`}>
+          <span className="icon-tile icon-tile--sm tone-teal" aria-hidden="true">
+            <ListTodo size={17} />
+          </span>
+          <div className="settings-row__text">
+            <strong id="reminder-tasks-label">Aufgaben</strong>
+            <p>Erinnert am Fälligkeitstag an offene Aufgaben.</p>
+          </div>
+          <div className="reminder-type-controls">
+            <label className="reminder-time-field" htmlFor="reminder-task-time">
+              <span>Am Tag um</span>
+              <input
+                id="reminder-task-time"
+                type="time"
+                className="settings-time-input"
+                value={reminders.taskTime}
+                disabled={!reminders.enabled || !reminders.tasksEnabled}
+                onChange={(event) => updateReminder({ taskTime: event.target.value })}
+              />
+            </label>
+            <SettingsSwitch
+              checked={reminders.tasksEnabled}
+              onChange={(value) => updateReminder({ tasksEnabled: value })}
+              labelledBy="reminder-tasks-label"
+              disabled={!reminders.enabled}
+            />
+          </div>
+        </div>
+
+        <div className={`settings-row settings-row--reminder${reminders.enabled ? '' : ' is-disabled'}`}>
+          <span className="icon-tile icon-tile--sm tone-violet" aria-hidden="true">
+            <GraduationCap size={17} />
+          </span>
+          <div className="settings-row__text">
+            <strong id="reminder-learn-label">Lernen</strong>
+            <p>Täglicher Lern-Blick zur gewählten Uhrzeit, sobald Lerninhalte vorhanden sind.</p>
+          </div>
+          <div className="reminder-type-controls">
+            <label className="reminder-time-field" htmlFor="reminder-learn-time">
+              <span>Uhrzeit</span>
+              <input
+                id="reminder-learn-time"
+                type="time"
+                className="settings-time-input"
+                value={reminders.learnTime}
+                disabled={!reminders.enabled || !reminders.learnEnabled}
+                onChange={(event) => updateReminder({ learnTime: event.target.value })}
+              />
+            </label>
+            <SettingsSwitch
+              checked={reminders.learnEnabled}
+              onChange={(value) => updateReminder({ learnEnabled: value })}
+              labelledBy="reminder-learn-label"
+              disabled={!reminders.enabled}
+            />
+          </div>
+        </div>
+
+        <div className={`settings-row settings-row--reminder${reminders.enabled ? '' : ' is-disabled'}`}>
+          <span className="icon-tile icon-tile--sm tone-indigo" aria-hidden="true">
+            <Moon size={17} />
+          </span>
+          <div className="settings-row__text">
+            <strong id="reminder-quiet-label">Ruhige Zeiten</strong>
+            <p>
+              In dieser Zeit kommt nichts. Aufgaben und Lernen warten bis zum Ende der Ruhezeit;
+              Termine nur, solange sie noch nicht begonnen haben.
+            </p>
+          </div>
+          <div className="reminder-type-controls reminder-type-controls--quiet">
+            <div className="quiet-controls">
+              <label className="reminder-time-field" htmlFor="reminder-quiet-start">
+                <span>Von</span>
+                <input
+                  id="reminder-quiet-start"
+                  type="time"
+                  className="settings-time-input"
+                  value={reminders.quietStart}
+                  disabled={!reminders.enabled || !reminders.quietEnabled}
+                  onChange={(event) => updateReminder({ quietStart: event.target.value })}
+                />
+              </label>
+              <label className="reminder-time-field" htmlFor="reminder-quiet-end">
+                <span>bis</span>
+                <input
+                  id="reminder-quiet-end"
+                  type="time"
+                  className="settings-time-input"
+                  value={reminders.quietEnd}
+                  disabled={!reminders.enabled || !reminders.quietEnabled}
+                  onChange={(event) => updateReminder({ quietEnd: event.target.value })}
+                />
+              </label>
+            </div>
+            <SettingsSwitch
+              checked={reminders.quietEnabled}
+              onChange={(value) => updateReminder({ quietEnabled: value })}
+              labelledBy="reminder-quiet-label"
+              disabled={!reminders.enabled}
+            />
+          </div>
+        </div>
+        {quietSameTime ? (
+          <p className="settings-note settings-note--inline" role="status">
+            Von und bis sind gleich – die ruhigen Zeiten sind damit ausgeschaltet.
+          </p>
+        ) : null}
+
+        <div className="settings-row">
+          <div className="settings-row__text">
+            <strong>Browser-Benachrichtigung</strong>
+            <p>
+              Zusätzlich als System-Hinweis. Ohne Erlaubnis erscheinen Erinnerungen nur innerhalb
+              von Tagesklar. Auf dem Handy ist die installierte App am zuverlässigsten.
+            </p>
+          </div>
+          {permission === 'granted' ? (
+            <span className="settings-done">
+              <Check size={15} aria-hidden="true" />
+              Erlaubt
+            </span>
+          ) : permission === 'denied' ? (
+            <span className="pill">Im Browser blockiert</span>
+          ) : permission === 'unsupported' ? (
+            <span className="pill">Nicht unterstützt</span>
+          ) : (
+            <button
+              type="button"
+              className="btn btn--soft btn--sm settings-row__btn"
+              onClick={askNotifications}
+              disabled={!reminders.enabled || asking}
+            >
+              <Bell size={15} aria-hidden="true" />
+              {asking ? 'Wird angefragt…' : 'Benachrichtigungen erlauben'}
+            </button>
+          )}
+        </div>
+        {permission === 'denied' ? (
+          <p className="settings-note settings-note--inline">
+            Benachrichtigungen sind für diese Seite im Browser blockiert. Du kannst das in den
+            Browser-Einstellungen ändern; innerhalb von Tagesklar erscheinen Erinnerungen
+            weiterhin.
+          </p>
+        ) : null}
+        {permissionNote ? (
+          <p className="settings-permission-note" role="status">
+            {permissionNote}
+          </p>
+        ) : null}
+
+        <p className="settings-note">
+          <ShieldCheck size={14} aria-hidden="true" />
+          Erinnerungen laufen nur, solange Tagesklar geöffnet oder im Hintergrund offen ist – auch
+          als installierte App. Ist die App ganz geschlossen, kommt nichts; dafür bräuchte es
+          einen Server mit Push. Alles bleibt lokal auf diesem Gerät, ohne Konto.
+        </p>
+      </section>
+
+      <InstallCard
+        canInstall={canInstall}
+        onInstall={onInstall}
+        installed={installed}
+      />
+
+      <BackupSection requestConfirm={requestConfirm} />
+
+      <section className="card glass settings-section" aria-labelledby="sample-title">
+        <CardHead
+          icon={Database}
+          tone="teal"
+          titleId="sample-title"
+          title="Beispieldaten"
+          subtitle="Beispielinhalte auf einen Blick sehen und komplett entfernen."
+          action={
+            <span className={`pill${sampleActive ? ' pill--accent' : ' pill--muted'}`}>
+              {sampleActive ? 'Aktiv' : 'Leer'}
+            </span>
+          }
+        />
+
+        <div className="settings-row">
+          <div className="settings-row__text">
+            <strong>
+              {sampleActive ? 'Beispielinhalte sind aktiv' : 'Keine Beispieldaten vorhanden'}
+            </strong>
+            <p>
+              {sampleActive
+                ? 'Aufgaben, Stundenplan, Projekte, Termine, Prioritäten und Lerninhalte stammen aus dem Beispiel. Beim Löschen werden alle diese Inhalte entfernt.'
+                : 'Alle Beispielinhalte sind gelöscht. Tagesklar ist bereit für deine eigenen Einträge.'}
+            </p>
+          </div>
+
+          {sampleActive ? (
+            <button
+              type="button"
+              className="btn btn--danger-ghost settings-row__btn"
+              onClick={onRequestClearSample}
+            >
+              <Trash2 size={16} aria-hidden="true" />
+              Beispieldaten löschen
+            </button>
+          ) : (
+            <span className="settings-done">
+              <Check size={15} aria-hidden="true" />
+              Erledigt
+            </span>
+          )}
+        </div>
+
+        <p className="settings-note">
+          <ShieldCheck size={14} aria-hidden="true" />
+          Dein Name, das gewählte Design und deine Erinnerungseinstellungen bleiben erhalten.
+        </p>
+      </section>
+
+      <section className="card glass settings-section" aria-labelledby="accounts-title">
+        <CardHead
+          icon={KeyRound}
+          tone="blue"
+          titleId="accounts-title"
+          title="Konten"
+          subtitle="Kalender und WebUntis verbindest du im Bereich Quellen."
+          action={<span className="pill pill--accent">Unter Quellen</span>}
+        />
+
+        <div className="settings-row">
+          <div className="settings-row__text">
+            <strong>
+              {pickText('Zugänge nur mit lokalem Server', 'Zugangsdaten bleiben auf diesem PC')}
+            </strong>
+            <p>
+              {pickText(
+                'Kalender- und WebUntis-Zugänge sowie KI- und Kraken-Schlüssel brauchen den lokalen Tagesklar-Server am PC. Online werden sie nicht abgefragt und nicht gespeichert.',
+                'Die App holt Termine über den kleinen lokalen Server. Dort liegen die Zugangsdaten nur auf diesem Rechner – nicht in der Cloud und nicht im Browser.',
+              )}
+            </p>
+          </div>
+          {onNavigate ? (
+            <button
+              type="button"
+              className="btn btn--soft settings-row__btn"
+              onClick={() => onNavigate('sources')}
+            >
+              <CloudCog size={16} aria-hidden="true" />
+              Zu den Quellen
+            </button>
+          ) : null}
+        </div>
+
+        <p className="settings-note">
+          <ShieldCheck size={14} aria-hidden="true" />
+          {pickText(
+            'Online ist der lokale Server nicht verfügbar; am PC startet er mit Tagesklar über start.cmd.',
+            'Der lokale Server startet zusammen mit Tagesklar über start.cmd.',
+          )}
+        </p>
+      </section>
+    </div>
+  );
+}
