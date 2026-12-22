@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ArrowLeft, Check, Info, Sparkles } from 'lucide-react';
 import {
   AI_PLANS,
@@ -7,15 +8,30 @@ import {
   formatPlanPriceLine,
 } from '../../src/lib/aiPlans.js';
 import CheckoutLegalNotice from './CheckoutLegalNotice.jsx';
+import CheckoutPreview, { SubscriptionArea } from './PaymentPreview.jsx';
 import { legalHref } from './legal.js';
+import { PAYMENT_CONNECTED } from './payment.js';
 
 /**
  * Dayclear Pro: honest plan overview. Payment is not connected yet, so the
- * buy buttons stay inactive and say so. No fake ratings, no fake checkout.
+ * buy buttons stay inactive and say so. The checkout preview is only reachable
+ * in the explicit development preview; no fake ratings, no fake payment.
  */
-export default function ProView({ quota, onNavigate, hasLearning = false }) {
+export default function ProView({ quota, onNavigate, hasLearning = false, paymentPreview = false }) {
   const currentPlanId = quota?.planId || 'free';
   const currentPlan = AI_PLAN_BY_ID[currentPlanId] || AI_PLAN_BY_ID.free;
+  const canOpenCheckout = PAYMENT_CONNECTED === true || paymentPreview === true;
+  const [checkoutPlanId, setCheckoutPlanId] = useState(null);
+
+  if (checkoutPlanId && canOpenCheckout) {
+    return (
+      <CheckoutPreview
+        planId={checkoutPlanId}
+        currentPlanId={currentPlanId}
+        onBack={() => setCheckoutPlanId(null)}
+      />
+    );
+  }
 
   return (
     <div className="view pro-view">
@@ -57,6 +73,7 @@ export default function ProView({ quota, onNavigate, hasLearning = false }) {
               Konten und keinen Server; der Plan gilt auf diesem Gerät. Sobald die Bezahlung
               angeschlossen ist, lässt sich der Plan hier wechseln. Bis dahin bleibt es beim
               aktuellen Plan.
+              {paymentPreview ? ' Du siehst gerade die interne Vorschau; es wird keine Zahlung ausgelöst.' : ''}
             </p>
           </div>
         </div>
@@ -120,6 +137,15 @@ export default function ProView({ quota, onNavigate, hasLearning = false }) {
                   <button type="button" className="btn btn--soft pro-plan__buy" disabled>
                     Aktueller Plan
                   </button>
+                ) : canOpenCheckout && paid ? (
+                  <button
+                    type="button"
+                    className="btn btn--primary pro-plan__buy"
+                    data-open-checkout={plan.id}
+                    onClick={() => setCheckoutPlanId(plan.id)}
+                  >
+                    {PAYMENT_CONNECTED === true ? 'Kaufen' : 'Kaufen – Vorschau'}
+                  </button>
                 ) : (
                   <button
                     type="button"
@@ -135,6 +161,8 @@ export default function ProView({ quota, onNavigate, hasLearning = false }) {
           })}
         </div>
       </section>
+
+      {canOpenCheckout ? <SubscriptionArea currentPlanId={currentPlanId} /> : null}
 
       <section className="pro-explain glass" aria-labelledby="pro-explain-title">
         <h3 id="pro-explain-title">Was eine KI-Aktion ist</h3>

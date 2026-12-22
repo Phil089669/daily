@@ -55,6 +55,7 @@ import PhotoExamButton from './PhotoExam.jsx';
 import PublicMaterialAddModal from './PublicMaterialAddModal.jsx';
 import { applyTimetableRows } from '../../src/lib/photoImport.js';
 import { legalHref } from './legal.js';
+import { paymentPreviewAvailable } from './payment.js';
 
 // Areas other than the home page load on first open, so the start stays small.
 const SetupWizard = lazy(() => import('./PublicSetupWizard.jsx'));
@@ -133,6 +134,11 @@ export default function App() {
     return false;
   });
   const [backupStatus, setBackupStatus] = useState(() => loadBackupStatus());
+  const [paymentPreview] = useState(() => {
+    const previewFlag =
+      import.meta.env.DEV === true || import.meta.env.VITE_PAYMENT_PREVIEW === '1';
+    return IS_PUBLIC_APP && paymentPreviewAvailable(previewFlag, window.location.search);
+  });
   const [inputNotice, setInputNotice] = useState(() => {
     try {
       if (sessionStorage.getItem(INPUT_CLEANED_STORAGE_KEY) === '1') {
@@ -1198,6 +1204,7 @@ export default function App() {
                 quota={IS_PUBLIC_APP ? quota : null}
                 onNavigate={navigate}
                 hasLearning={learningEnabled}
+                paymentPreview={paymentPreview}
               />
             ) : null}
 
