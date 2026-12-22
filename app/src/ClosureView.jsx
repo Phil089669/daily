@@ -12,6 +12,8 @@ import {
   normalizeDayClosures,
 } from '../../src/lib/weekly.js';
 
+const CLOSURE_RING_CIRCUMFERENCE = 2 * Math.PI * 46;
+
 export default function ClosureView({
   state,
   today,
@@ -22,6 +24,11 @@ export default function ClosureView({
 }) {
   const dayClosures = normalizeDayClosures(state?.dayClosures);
   const todayClosure = dayClosures[today] || null;
+  const todayTasks = (Array.isArray(state?.tasks) ? state.tasks : []).filter(
+    (task) => task && task.dueDate === today,
+  );
+  const doneOnDay = todayTasks.filter((task) => task.done === true).length;
+  const dayPct = todayTasks.length ? Math.round((doneOnDay / todayTasks.length) * 100) : 0;
   const [draft, setDraft] = useState({ achieved: '', hard: '', tomorrow: '' });
   const [editing, setEditing] = useState(!todayClosure);
   const [note, setNote] = useState('');
@@ -110,9 +117,46 @@ export default function ClosureView({
             ohne Pflicht – und alles bleibt in diesem Browser.
           </p>
         </div>
-        <span className="icon-tile tone-violet settings-hero__icon" aria-hidden="true">
-          <NotebookPen size={22} />
-        </span>
+        <div
+          className="closure-ring"
+          role="img"
+          aria-label={`Tagesfortschritt: ${dayPct} Prozent, ${doneOnDay} von ${todayTasks.length} Aufgaben erledigt`}
+          data-closure-ring
+        >
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle
+              cx="60"
+              cy="60"
+              r="46"
+              fill="none"
+              stroke="var(--grade-ring-track, rgba(255, 255, 255, 0.09))"
+              strokeWidth="8"
+            />
+            <circle
+              className="closure-ring__fill"
+              cx="60"
+              cy="60"
+              r="46"
+              fill="none"
+              stroke="var(--grade-ring-2, #cbd1db)"
+              strokeWidth="8"
+              strokeLinecap="round"
+              strokeDasharray={CLOSURE_RING_CIRCUMFERENCE}
+              strokeDashoffset={CLOSURE_RING_CIRCUMFERENCE * (1 - dayPct / 100)}
+              transform="rotate(-90 60 60)"
+              style={{ opacity: dayPct === 0 ? 0 : 1 }}
+            />
+          </svg>
+          <div className="closure-ring__center">
+            <strong>{dayPct} %</strong>
+            <span>Tagesziel</span>
+          </div>
+          <p>
+            {todayTasks.length === 0
+              ? 'Noch keine Aufgaben für heute'
+              : `${doneOnDay} von ${todayTasks.length} Aufgaben erledigt`}
+          </p>
+        </div>
       </section>
 
       {saved ? (

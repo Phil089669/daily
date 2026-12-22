@@ -11,6 +11,12 @@
  */
 import { IS_PUBLIC_APP, STORAGE_KEYS } from './appVariant.js';
 import { inspectJson, parsePublicJson } from './publicInput.js';
+import {
+  ensureTaskRubric,
+  evaluateTaskGrade,
+  formatPointNumber,
+  normalizeRubric,
+} from './grades.js';
 
 const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 const DEEPSEEK_BASE = 'https://api.deepseek.com';
@@ -898,7 +904,7 @@ Regeln:
 - Erstelle 6 bis 10 Fragen, höchstens 12, gemischt: etwa die Hälfte Multiple Choice (genau eine richtige Antwort, 4 Antwortmöglichkeiten, correctIndex 0 bis 3) und etwa die Hälfte freie Fragen (kurze Musterantwort, 1 bis 2 Sätze).
 - prompt: klare, prüfungsnahe Frage; keine Nummerierung.
 - topic: kurzes Thema (höchstens 6 Wörter), damit man Stärken und Schwächen erkennen kann.
-- explanation: kurze, sachliche Erklärung (1 Satz), warum die Antwort richtig ist bzw. was an der falschen Antwort fehlt. Bei freien Fragen eine knappe Begründung, worauf es inhaltlich ankommt.
+- explanation: 1 bis 2 sachliche Sätze: warum die richtige Antwort stimmt und warum eine typische falsche Antwort danebenliegt. Bei freien Fragen eine knappe Begründung, worauf es inhaltlich ankommt. Keine Floskeln.
 - answer (nur freie Fragen): vollständige Musterantwort als ganze Sätze oder Stichpunkte.
 - sources: Kürzel der Quellen, aus denen Frage und Antwort stammen (z. B. "M1"). Verwende nur Kürzel, die oben vergeben wurden.
 - sourceQuote: ein wörtlicher, kurzer Ausschnitt (höchstens 200 Zeichen) aus einer der genannten Quellen, der die richtige Antwort belegt. Nur kopieren, nicht umformulieren. Wenn kein wörtlicher Beleg möglich ist, sourceQuote leer lassen und sources leer lassen.
@@ -914,29 +920,35 @@ Regeln:
 - Beispiel: Auf die Frage nach "demografischer Wandel" ist die Antwort "im Wandel der Bevölkerung" inhaltlich richtig.
 - correct ist false, wenn die Kernaussage fehlt, fachlich falsch ist oder die Antwort nur aus einem Begriff besteht, obwohl die Frage eine Erklärung verlangt.
 - Bewerte nur mit dem Wissen aus Frage, Musterantwort und Erklärung. Erfinde keine zusätzlichen Anforderungen.
-- feedback: ein kurzer, sachlicher deutscher Satz, der begründet, warum die Antwort als richtig oder nicht richtig gilt. Keine Anrede, keine Floskeln.`;
+- feedback: ein kurzer, sachlicher deutscher Satz, der begründet, warum die Antwort als richtig oder nicht richtig gilt. Bei falscher Antwort konkret sagen, welcher Inhalt fehlt oder falsch ist. Keine Anrede, keine Floskeln, kein KI-Klang.`;
 
 const MOCK_SYSTEM = `Du erstellst eine Probeklausur für die Prüfungsvorbereitung in der App Tagesklar.
 Antworte NUR mit gültigem JSON, ohne Erklärung und ohne Markdown.
 Format:
-{"title":"...","durationMinutes":45,"instructions":"...","tasks":[{"topic":"...","prompt":"...","points":6,"answer":"...","explanation":"...","sources":["M1"],"sourceQuote":"..."}]}
+{"title":"...","durationMinutes":45,"instructions":"...","tasks":[{"topic":"...","prompt":"...","points":6,"criteria":[{"criterion":"Inhalt","maxPoints":3,"expectation":"..."}],"answer":"...","explanation":"...","sources":["M1"],"sourceQuote":"..."}]}
 Regeln:
 - Erstelle 4 bis 7 Aufgaben, höchstens 10, im Stil einer echten Arbeit (Aufgabentyp und Anspruch passend zu Fach und Arbeit). Bei einem kurzen Test eher knappe Aufgaben, bei einer Klassenarbeit auch mehrschrittige Aufgaben.
 - title: kurzer, prüfungsnaher Titel (ohne "Probeklausur:" zu wiederholen).
 - durationMinutes: realistische Zeitvorgabe in Minuten zwischen 15 und 120, passend zum Umfang (Richtwert: 1 bis 1,5 Minuten pro Punkt).
 - instructions: kurze Bearbeitungshinweise (1 bis 2 Sätze), z. B. Rechenweg angeben oder Stichpunkte genügen.
-- tasks: jede Aufgabe mit topic (kurzes Thema, höchstens 5 Wörter), prompt (vollständige Aufgabenstellung, ggf. mit Teilaufgaben a), b)), points (ganze Zahl oder halbe Punkte, 2 bis 15), answer (vollständige Musterlösung), explanation (kurzer Hinweis, worauf es bei der Bewertung ankommt).
+- tasks: jede Aufgabe mit topic (kurzes Thema, höchstens 5 Wörter), prompt (vollständige Aufgabenstellung, ggf. mit Teilaufgaben a), b)), points (ganze Zahl oder halbe Punkte, 2 bis 15), criteria (2 bis 4 Kriterien passend zur Aufgabe, z. B. Inhalt, Vollständigkeit, Fachbegriffe, Aufbau, Rechenweg; jedes mit maxPoints und konkreter Erwartung, was für volle Punkte stehen muss; Summe der maxPoints ist genau points), answer (vollständige Musterlösung), explanation (kurzer Hinweis, worauf es bei der Bewertung ankommt).
 - Jede Aufgabe braucht sources (Kürzel der Quelle, z. B. "M1") und sourceQuote (wörtlicher, kurzer Beleg bis 200 Zeichen aus der Quelle, nur kopieren). Wenn kein wörtlicher Beleg möglich ist, sourceQuote leer lassen und sources leer lassen.
 - Alle Aufgaben müssen sich aus den Quellen beantworten lassen. Erfinde nichts. Summe der Punkte etwa 30 bis 60.
 - Sprache: Deutsch, sachlich, erwachsen. Keine Floskeln, keine Werbung, keine Anrede.`;
 
-const MOCK_GRADE_SYSTEM = `Du bewertest in der App Tagesklar die Lösungen einer Probeklausur.
+const MOCK_GRADE_SYSTEM = `Du bewertest in der App Tagesklar die Lösungen einer Probeklausur wie ein guter Lehrer eine Klassenarbeit.
 Bewerte nach dem Sinn, nicht nach dem Wortlaut. Antworte NUR mit gültigem JSON, ohne Erklärung und ohne Markdown.
-Format: {"results":[{"id":"T1","points":4,"feedback":"...","missing":"...","repeat":"..."}]}
+Format: {"results":[{"id":"T1","points":4,"criteria":[{"criterion":"Inhalt","points":2,"maxPoints":2,"note":"..."}],"verdict":"...","reason":"...","feedback":"...","missing":"...","strengths":["..."],"improvements":["..."],"example":"...","repeat":"..."}]}
 Regeln:
-- Bewerte jede Aufgabe einzeln anhand der Aufgabenstellung, der Musterlösung und der Antwort des Lernenden.
+- Bewerte jede Aufgabe einzeln gegen den vorgegebenen Erwartungshorizont (Kriterien und Punkte).
+- criteria: genau die vorgegebenen Kriterien mit derselben Schreibweise und maxPoints. points ist die erreichte Punktzahl je Kriterium (halbe Punkte erlaubt), nicht mehr als maxPoints. Die Summe der Kriterienpunkte entspricht der Gesamtpunktzahl der Aufgabe.
 - points: erreichte Punkte zwischen 0 und der vorgegebenen Höchstpunktzahl. Teilpunkte sind erlaubt (halbe Punkte möglich). Andere Formulierungen, Synonyme und äquivalente Rechenwege sind richtig. Schreibfehler zählen nicht. Bewerte nach Sinn, nicht nach Wortlaut.
 - Wenn eine Antwort leer ist oder die Aufgabe verfehlt, gibt es 0 Punkte. Erfinde keine Leistung und runde nicht auf.
+- verdict: ein Satz, der die Leistung klar beurteilt (z. B. "Die Rechnung ist richtig aufgebaut, aber der letzte Schritt fehlt.").
+- reason: ein bis zwei Sätze Begründung, die konkret auf Kriterien und Antwort eingeht.
+- strengths: was konkret schon stimmt (höchstens 3 kurze Punkte). Keine leeren Lobsaetze, kein KI-Klang.
+- improvements: was fehlt und wie es besser geht, ehrlich und konkret. Nenne den fehlenden Zwischenschritt oder eine bessere Formulierung.
+- example: ein konkreter Beispielsatz oder der fehlende Zwischenschritt, der die Verbesserung zeigt.
 - feedback: ein kurzer, sachlicher deutscher Satz pro Aufgabe: was stimmt, was fehlt.
 - missing: in einfachen Worten, was inhaltlich gefehlt hat. Leer lassen, wenn alles Wichtige da ist.
 - repeat: in einfachen Worten, was der Lernende wiederholen soll (kurzer Satz oder Stichpunkt). Leer lassen, wenn die Aufgabe vollständig sitzt.
@@ -973,11 +985,12 @@ function trainerSystemPrompt(mode, hasSources, level = trainerLevelInfo('')) {
     return `Du erstellst eine Probeklausur für die Prüfungsvorbereitung in der App Tagesklar: genau eine Aufgabe ${level.style}.
 Antworte NUR mit gültigem JSON, ohne Erklärung und ohne Markdown.
 Format:
-{"title":"...","durationMinutes":20,"instructions":"...","tasks":[{"topic":"...","prompt":"...","points":8,"minutes":20,"answer":"...","explanation":"...","sources":["M1"],"sourceQuote":"..."}]}
+{"title":"...","durationMinutes":20,"instructions":"...","tasks":[{"topic":"...","prompt":"...","points":8,"minutes":20,"criteria":[{"criterion":"Inhalt","maxPoints":4,"expectation":"..."}],"answer":"...","explanation":"...","sources":["M1"],"sourceQuote":"..."}]}
 Regeln:
 - Erstelle genau eine Aufgabe zum vorgegebenen Thema ${level.style}.
 - prompt: vollständige Aufgabenstellung wie in der Prüfung, ggf. mit Teilaufgaben a), b), c); keine Nummerierung davor.
 - points: ganze Zahl oder halbe Punkte zwischen 6 und 15.
+- criteria: 2 bis 4 Kriterien passend zur Aufgabe (z. B. Inhalt, Vollständigkeit, Fachbegriffe, Aufbau, Rechenweg), jedes mit maxPoints und konkreter Erwartung, was für volle Punkte nötig ist. Summe der maxPoints ist genau points.
 - minutes: Zeitrichtwert für diese Aufgabe zwischen 10 und 30 Minuten. durationMinutes muss diesem Wert entsprechen.
 - answer: vollständige Musterlösung. explanation: kurzer Hinweis, worauf es bei der Bewertung ankommt.
 - topic: kurzes Thema der Aufgabe (höchstens 5 Wörter).
@@ -988,11 +1001,12 @@ ${sourceRule}
   return `Du erstellst eine Probeklausur für die Prüfungsvorbereitung in der App Tagesklar: einen ganzen Durchlauf ${level.style}.
 Antworte NUR mit gültigem JSON, ohne Erklärung und ohne Markdown.
 Format:
-{"title":"...","durationMinutes":75,"instructions":"...","tasks":[{"topic":"...","prompt":"...","points":8,"minutes":15,"answer":"...","explanation":"...","sources":["M1"],"sourceQuote":"..."}]}
+{"title":"...","durationMinutes":75,"instructions":"...","tasks":[{"topic":"...","prompt":"...","points":8,"minutes":15,"criteria":[{"criterion":"Inhalt","maxPoints":4,"expectation":"..."}],"answer":"...","explanation":"...","sources":["M1"],"sourceQuote":"..."}]}
 Regeln:
 - Erstelle 4 bis 6 Aufgaben, höchstens 8, als Querschnitt durch die Themen des Fachs ${level.style}.
 - prompt: vollständige Aufgabenstellungen wie in der Prüfung, ggf. mit Teilaufgaben a), b), c); keine Nummerierung davor.
 - points: ganze Zahl oder halbe Punkte zwischen 4 und 12 je Aufgabe. Summe der Punkte etwa 30 bis 60.
+- criteria: 2 bis 4 Kriterien je Aufgabe (z. B. Inhalt, Vollständigkeit, Fachbegriffe, Aufbau, Rechenweg), jedes mit maxPoints und konkreter Erwartung. Summe der maxPoints ist genau points.
 - minutes: Zeitrichtwert je Aufgabe zwischen 5 und 45 Minuten. durationMinutes: realistische Gesamtzeit zwischen 60 und 120 Minuten.
 - answer: vollständige Musterlösung je Aufgabe. explanation: kurzer Hinweis, worauf es bei der Bewertung ankommt.
 - topic: kurzes Thema je Aufgabe (höchstens 5 Wörter). title: kurzer, prüfungsnaher Titel. instructions: kurze Bearbeitungshinweise (1 bis 2 Sätze).
@@ -1342,7 +1356,21 @@ export function normalizeMockExam(parsed, sources = [], fallbackTitle = 'Probekl
     const minutes = Number.isFinite(rawMinutes)
       ? Math.min(90, Math.max(5, Math.round(rawMinutes)))
       : Math.min(90, Math.max(5, Math.round(points * 1.5)));
-    tasks.push({ id: `T${tasks.length + 1}`, topic, prompt, points, minutes, answer, explanation, sourceIds, sourceQuote });
+    tasks.push({
+      id: `T${tasks.length + 1}`,
+      topic,
+      prompt,
+      points,
+      minutes,
+      criteria: normalizeRubric(
+        raw.criteria ?? raw.kriterien ?? raw.rubric ?? raw.erwartungshorizont,
+        { id: `T${tasks.length + 1}`, topic, prompt, points, answer },
+      ),
+      answer,
+      explanation,
+      sourceIds,
+      sourceQuote,
+    });
     if (tasks.length >= maxTasks) break;
   }
   if (tasks.length < minTasks) return { error: EMPTY_MOCK_MESSAGE };
@@ -1370,13 +1398,22 @@ export function normalizeMockGrade(parsed, tasks = []) {
     const fallback = positional && rawList[index] && typeof rawList[index] === 'object' ? rawList[index] : null;
     const raw = byId.get(String(task.id).toUpperCase()) || fallback;
     if (!raw) {
-      return {
-        id: task.id,
-        points: 0,
+      if (task.userAnswer === undefined) {
+        return {
+          id: task.id,
+          points: 0,
+          feedback: 'Keine Bewertung erhalten.',
+          missing: '',
+          repeat: '',
+        };
+      }
+      const noGrade = evaluateTaskGrade({
+        task: { ...task, userAnswer: String(task.userAnswer || '') },
+        earnedPoints: 0,
+        empty: !String(task.userAnswer || '').trim(),
         feedback: 'Keine Bewertung erhalten.',
-        missing: '',
-        repeat: '',
-      };
+      });
+      return { id: task.id, ...noGrade };
     }
     matched += 1;
     const rawPoints = Number(raw.points ?? raw.earnedPoints ?? raw.punkte ?? raw.score);
@@ -1384,7 +1421,22 @@ export function normalizeMockGrade(parsed, tasks = []) {
     const feedback = cleanLine(raw.feedback ?? raw.comment ?? raw.kommentar ?? '', 320);
     const missing = cleanLine(raw.missing ?? raw.fehlendes ?? raw.wasFehlt ?? '', 300);
     const repeat = cleanLine(raw.repeat ?? raw.zuWiederholen ?? raw.wiederholung ?? '', 300);
-    return { id: task.id, points: earned, feedback, missing, repeat };
+    const hasAnswerField = task.userAnswer !== undefined;
+    const result = evaluateTaskGrade({
+      task: { ...task, userAnswer: hasAnswerField ? String(task.userAnswer ?? '') : 'Antwort vorhanden' },
+      earnedPoints: earned,
+      criteria: raw.criteria ?? raw.kriterien ?? null,
+      verdict: raw.verdict ?? raw.urteil ?? '',
+      reason: raw.reason ?? raw.begruendung ?? raw.begründung ?? '',
+      strengths: raw.strengths ?? raw.staerken ?? raw.stärken ?? [],
+      improvements: raw.improvements ?? raw.verbesserungen ?? raw.verbesserung ?? [],
+      example: raw.example ?? raw.beispiel ?? raw.beispielsatz ?? '',
+      feedback,
+      missing,
+      repeat,
+      empty: hasAnswerField && !String(task.userAnswer ?? '').trim(),
+    });
+    return { id: task.id, ...result };
   });
   if (!matched) return { error: MOCK_GRADE_FALLBACK_MESSAGE };
   return { value: { results } };
@@ -2211,7 +2263,7 @@ export function createBrowserAiService({
         Array.isArray(answers) ? answers[index] : answers[raw.id] ?? answers[id] ?? '',
         2000,
       );
-      tasks.push({
+      const baseTask = {
         id,
         topic,
         prompt,
@@ -2219,22 +2271,26 @@ export function createBrowserAiService({
         answer,
         explanation: cleanBlock(raw.explanation, 600),
         userAnswer,
+      };
+      tasks.push({
+        ...baseTask,
+        criteria: normalizeRubric(raw.criteria ?? raw.kriterien ?? raw.rubric, baseTask),
       });
     }
     if (!tasks.length) {
       throw new BrowserAiError(400, 'Die Probeklausur enthält keine vollständigen Aufgaben.', 'validation');
     }
     if (tasks.every((task) => !task.userAnswer)) {
+      const results = tasks.map((task) => {
+        const emptyGrade = evaluateTaskGrade({
+          task: { ...task, userAnswer: '' },
+          earnedPoints: 0,
+          empty: true,
+        });
+        return { id: task.id, ...emptyGrade };
+      });
       return {
-        result: {
-          results: tasks.map((task) => ({
-            id: task.id,
-            points: 0,
-            feedback: 'Keine Antwort abgegeben.',
-            missing: 'Die Aufgabe wurde nicht bearbeitet.',
-            repeat: '',
-          })),
-        },
+        result: { results },
         estimate: null,
         state: await getState(),
       };
@@ -2245,21 +2301,27 @@ export function createBrowserAiService({
       .filter(Boolean)
       .join(' · ');
     const block = tasks
-      .map(
-        (task) =>
-          `--- ${task.id} · ${task.topic} · ${task.points} Punkte ---\nAufgabe: ${task.prompt}\nMusterlösung: ${
-            task.answer
-          }${task.explanation ? `\nBewertungshinweis: ${task.explanation}` : ''}\nAntwort des Lernenden: ${
-            task.userAnswer || '(keine Antwort)'
-          }`,
-      )
+      .map((task) => {
+        const rubric = ensureTaskRubric(task);
+        const rubricText = rubric
+          .map(
+            (entry) =>
+              `- ${entry.criterion} (${formatPointNumber(entry.maxPoints)} P.)${entry.expectation ? `: ${entry.expectation}` : ''}`,
+          )
+          .join('\n');
+        return `--- ${task.id} · ${task.topic} · ${task.points} Punkte ---\nAufgabe: ${task.prompt}\nErwartungshorizont:\n${rubricText}\nMusterlösung: ${
+          task.answer
+        }${task.explanation ? `\nBewertungshinweis: ${task.explanation}` : ''}\nAntwort des Lernenden: ${
+          task.userAnswer || '(keine Antwort)'
+        }`;
+      })
       .join('\n\n');
-    const user = `Fach/Arbeit: ${scope || 'Allgemein'}\n\n${block}\n\nBewerte jede Aufgabe einzeln und gib die Punkte je Aufgabe zurück.`;
+    const user = `Fach/Arbeit: ${scope || 'Allgemein'}\n\n${block}\n\nBewerte jede Aufgabe einzeln gegen den Erwartungshorizont und gib Punkte je Kriterium, Urteil, Begründung und Verbesserungshinweise zurück.`;
     const run = await runJsonTask({
       kind: 'mock-grade',
       system: MOCK_GRADE_SYSTEM,
       user,
-      maxTokens: 4000,
+      maxTokens: 6000,
       normalize: (parsed) => normalizeMockGrade(parsed, tasks),
     });
     return { result: run.result, estimate: run.estimate, state: run.state };

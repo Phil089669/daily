@@ -373,9 +373,12 @@ test('Browser-KI: Gemini komplett – Test, Aufgaben, Lernen, Quiz, Probeklausur
   const mockGrade = await service.gradeMockExam({
     subjectName: 'Mathematik',
     tasks: mockExam.result.tasks,
-    answers: { T1: 'a² + b² = c²', T2: '', T3: 'Im rechtwinkligen Dreieck' },
+    answers: { T1: 'a² + b² = c²', T2: 'Halb richtig', T3: 'Im rechtwinkligen Dreieck' },
   });
   assert.equal(mockGrade.result.results[1].points, 1.5);
+  assert.equal(mockGrade.result.results[0].criteria.length >= 2, true);
+  assert.equal(mockGrade.result.results[0].maxPoints, 4);
+  assert.equal(mockGrade.result.results[0].grade >= 1 && mockGrade.result.results[0].grade <= 6, true);
 
   const state = await service.getState();
   assert.ok(state.usage.costUsd > 0);

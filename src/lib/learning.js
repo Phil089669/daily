@@ -4,6 +4,12 @@
  * same functions are used in the app and in the Node tests.
  */
 import { addDays, dayDiff, formatShortDate, toDateKey } from './dates.js';
+import { IS_PUBLIC_APP } from './appVariant.js';
+import {
+  normalizeGradeHistory,
+  normalizeRubric,
+  normalizeStoredGradeFields,
+} from './grades.js';
 
 export const SUBJECT_COLORS = [
   { id: 'blue', label: 'Blau' },
@@ -438,6 +444,7 @@ export function normalizeLearning(raw) {
         userAnswer: cleanBlock(entry.userAnswer, 1500),
         correct,
         earnedPoints: correct ? question.points : 0,
+        ...(IS_PUBLIC_APP && entry.aiFeedback ? { aiFeedback: cleanBlock(entry.aiFeedback, 400) } : {}),
       });
       if (questions.length >= 20) break;
     }
@@ -502,7 +509,7 @@ export function normalizeLearning(raw) {
       const earnedPoints = Number.isFinite(rawEarned)
         ? Math.min(maxPoints, Math.max(0, Math.round(rawEarned * 2) / 2))
         : 0;
-      tasks.push({
+      const baseTask = {
         id: cleanLine(entry.id, 20) || `T${tasks.length + 1}`,
         topic: cleanLine(entry.topic, 70) || 'Allgemein',
         prompt,
@@ -514,6 +521,10 @@ export function normalizeLearning(raw) {
         userAnswer: cleanBlock(entry.userAnswer, 2000),
         earnedPoints,
         feedback: cleanLine(entry.feedback, 320),
+      };
+      tasks.push({
+        ...baseTask,
+        ...(IS_PUBLIC_APP ? normalizeStoredGradeFields(entry, baseTask) : {}),
       });
     }
     if (!tasks.length) continue;
@@ -613,7 +624,7 @@ export function normalizeLearning(raw) {
         const prompt = cleanBlock(entry.prompt, 1600);
         if (!prompt) continue;
         const maxPoints = Math.min(20, Math.max(0.5, Math.round((Number(entry.points) || 5) * 2) / 2));
-        record.tasks.push({
+        const baseTask = {
           id: cleanLine(entry.id, 20) || `T${record.tasks.length + 1}`,
           topic: cleanLine(entry.topic, 70) || 'Allgemein',
           prompt,
@@ -622,6 +633,12 @@ export function normalizeLearning(raw) {
           explanation: cleanBlock(entry.explanation, 600),
           sourceIds: cleanIdList(entry.sourceIds, allowedSourceIds),
           sourceQuote: cleanBlock(entry.sourceQuote, 300),
+        };
+        record.tasks.push({
+          ...baseTask,
+          ...(IS_PUBLIC_APP && entry.criteria !== undefined
+            ? { criteria: normalizeRubric(entry.criteria, baseTask) }
+            : {}),
         });
       }
       if (!record.tasks.length) continue;
@@ -735,7 +752,7 @@ export function normalizeLearning(raw) {
     const earnedPoints = Number.isFinite(rawEarned)
       ? Math.min(maxPoints, Math.max(0, Math.round(rawEarned * 2) / 2))
       : 0;
-    trainerAttempts.push({
+    const baseRecord = {
       id,
       runId: cleanLine(item.runId, 80) || id,
       subjectId: owner,
@@ -758,6 +775,10 @@ export function normalizeLearning(raw) {
       timeUsedSeconds: Math.min(12 * 3600, Math.max(0, Math.round(Number(item.timeUsedSeconds) || 0))),
       createdAt: item.createdAt || item.completedAt || '',
       completedAt: item.completedAt || item.createdAt || '',
+    };
+    trainerAttempts.push({
+      ...baseRecord,
+      ...(IS_PUBLIC_APP ? normalizeStoredGradeFields(item, baseRecord) : {}),
     });
   }
 
@@ -804,7 +825,7 @@ export function normalizeLearning(raw) {
     });
   }
 
-  return {
+  const result = {
     subjects,
     exams,
     materials,
@@ -822,6 +843,10 @@ export function normalizeLearning(raw) {
     trainerAttempts,
     trainerReviews,
   };
+  if (IS_PUBLIC_APP && Array.isArray(raw.gradeHistory)) {
+    result.gradeHistory = normalizeGradeHistory(raw.gradeHistory);
+  }
+  return result;
 }
 
 // ---------- Subjects & labels ----------

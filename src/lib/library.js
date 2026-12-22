@@ -12,7 +12,9 @@ import {
   nowIso,
   textPreview,
 } from './learning.js';
+import { IS_PUBLIC_APP } from './appVariant.js';
 import { containsSecretData, parsePublicJson } from './publicInput.js';
+import { appendGradeHistory, buildHistoryEntry } from './grades.js';
 import { addToMissedPool, missedFingerprint, resolveMissedQuestions } from './study.js';
 
 export const LIBRARY_MAX_ARTIFACTS = 200;
@@ -39,6 +41,38 @@ const SHARE_TOO_LONG =
 
 const isPlainObject = (value) =>
   Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+
+const RICH_GRADE_FIELDS = [
+  'criteria',
+  'grade',
+  'percent',
+  'verdict',
+  'reason',
+  'strengths',
+  'improvements',
+  'example',
+  'empty',
+  'aiFeedback',
+];
+
+function stripRichGradeFields(item) {
+  if (!isPlainObject(item)) return item;
+  const next = { ...item };
+  for (const key of RICH_GRADE_FIELDS) delete next[key];
+  return next;
+}
+
+/** Private builds keep their old attempt shape; new grading data stays in /daily/app/. */
+function privateSafeAttempt(attempt) {
+  if (IS_PUBLIC_APP || !isPlainObject(attempt)) return attempt;
+  return {
+    ...attempt,
+    tasks: Array.isArray(attempt.tasks) ? attempt.tasks.map(stripRichGradeFields) : attempt.tasks,
+    questions: Array.isArray(attempt.questions)
+      ? attempt.questions.map(stripRichGradeFields)
+      : attempt.questions,
+  };
+}
 
 export function libraryKindLabel(kind) {
   return LIBRARY_KIND_LABELS[kind] || 'Material';
@@ -263,6 +297,7 @@ export function createMockArtifact({
       explanation: task.explanation || '',
       sourceIds: task.sourceIds || [],
       sourceQuote: task.sourceQuote || '',
+      ...(IS_PUBLIC_APP && Array.isArray(task.criteria) ? { criteria: task.criteria } : {}),
     })),
     durationMinutes,
     instructions,
@@ -414,18 +449,34 @@ export function applyQuizAttempt(learning, attempt, today) {
     sources: attempt.sources,
     today,
   });
+  const storedAttempt = privateSafeAttempt(attempt);
   return {
     ...current,
-    quizzes: [attempt, ...current.quizzes].slice(0, 80),
+    quizzes: [storedAttempt, ...current.quizzes].slice(0, 80),
     missedQuestions,
+    ...(IS_PUBLIC_APP
+      ? { gradeHistory: appendGradeHistory(current.gradeHistory || [], buildHistoryEntry(attempt, 'quiz')) }
+      : {}),
   };
 }
 
-export function applyMockAttempt(learning, attempt) {
+export function applyMockAttempt(learning, attempt, { kind = 'mock', recordAttempt = true } = {}) {
   const current = normalizeLearning(learning);
+  const safeKind = kind === 'trainer' ? 'trainer' : 'mock';
+  const storedAttempt = privateSafeAttempt(attempt);
   return {
     ...current,
-    mockAttempts: [attempt, ...current.mockAttempts].slice(0, 40),
+    mockAttempts: recordAttempt
+      ? [storedAttempt, ...current.mockAttempts].slice(0, 40)
+      : current.mockAttempts,
+    ...(IS_PUBLIC_APP
+      ? {
+          gradeHistory: appendGradeHistory(
+            current.gradeHistory || [],
+            buildHistoryEntry(attempt, safeKind),
+          ),
+        }
+      : {}),
   };
 }
 
@@ -455,6 +506,13 @@ export function renameLibraryArtifact(learning, artifactId, nextTitle) {
     mockAttempts: (learning.mockAttempts || []).map((attempt) =>
       attempt.libraryId === artifactId ? { ...attempt, title } : attempt,
     ),
+    ...(IS_PUBLIC_APP && Array.isArray(learning.gradeHistory)
+      ? {
+          gradeHistory: learning.gradeHistory.map((entry) =>
+            entry.libraryId === artifactId ? { ...entry, title } : entry,
+          ),
+        }
+      : {}),
   };
 }
 
@@ -556,6 +614,7 @@ export function libraryStorageSummary(learning) {
     ...(learning?.quizzes || []),
     ...(learning?.mockAttempts || []),
     ...(learning?.reviews || []),
+    ...(learning?.gradeHistory || []),
   ]);
   return {
     artifactCount: library.length,

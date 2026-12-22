@@ -25,7 +25,15 @@ import { QuizSession } from './LearnQuiz.jsx';
 import { MockSession } from './LearnMockExam.jsx';
 import ShareImportModal from './ShareImportModal.jsx';
 import { SubjectBadge } from './SubjectGlyph.jsx';
+import { GradeHistoryChart, GradeLegend, TaskGradeCard } from './GradeUi.jsx';
+import { IS_PUBLIC_APP } from '../../lib/appVariant.js';
 import { toDateKey } from '../../lib/dates.js';
+import {
+  evaluateAttemptSummary,
+  evaluateQuizSummary,
+  formatPointNumber,
+  gradeHistorySummary,
+} from '../../lib/grades.js';
 import {
   applyQuizAttempt,
   artifactAttemptPercent,
@@ -98,6 +106,7 @@ export default function LearnLibrary({
 
   const { groups, total, visible } = groupLibraryArtifacts(learning, query);
   const storage = libraryStorageSummary(learning);
+  const gradeHistory = gradeHistorySummary(learning.gradeHistory || []);
   const detailArtifact = detailId
     ? learning.library.find((artifact) => artifact.id === detailId) || null
     : null;
@@ -370,6 +379,58 @@ export default function LearnLibrary({
         <p className="learn-feedback" role="status">
           {feedback}
         </p>
+      ) : null}
+
+      {IS_PUBLIC_APP ? (
+        <section
+          className="glass panel-pad grade-history-panel"
+          aria-labelledby="learn-grade-history-title"
+          data-grade-history
+        >
+          <div className="learn-section-head">
+            <div>
+              <h3 id="learn-grade-history-title" className="learn-section-title">
+                Notenverlauf
+              </h3>
+              <p className="learn-quiet">
+                Alle Bewertungen bleiben hier gespeichert – auch nach dem Monatswechsel und nach
+                dem Import einer Sicherung. Ansehen und wiederholen kostet keine KI-Aktion.
+              </p>
+            </div>
+            <span className="learn-pill">
+              {gradeHistory.count} {gradeHistory.count === 1 ? 'Ergebnis' : 'Ergebnisse'}
+            </span>
+          </div>
+          <GradeHistoryChart history={learning.gradeHistory || []} limit={8} />
+          <GradeLegend />
+          {gradeHistory.entries.length ? (
+            <ul className="grade-history-list" aria-label="Letzte Bewertungen">
+              {gradeHistory.entries.slice(0, 8).map((entry) => (
+                <li key={entry.id}>
+                  <span className="grade-history-list__kind">
+                    {entry.kind === 'quiz'
+                      ? 'Quiz'
+                      : entry.kind === 'trainer'
+                        ? 'Trainer'
+                        : 'Probeklausur'}
+                  </span>
+                  <div className="grade-history-list__main">
+                    <strong>{entry.title}</strong>
+                    <span>
+                      {dateLabel(entry.completedAt)} · {formatPointNumber(entry.earnedPoints)} von{' '}
+                      {formatPointNumber(entry.totalPoints)} P. · {entry.percent} %
+                    </span>
+                  </div>
+                  <span
+                    className={`grade-history-list__grade${entry.grade ? '' : ' is-empty'}`}
+                  >
+                    {entry.grade ? `Note ${entry.grade}` : 'Keine Note'}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </section>
       ) : null}
 
       {total === 0 ? (
@@ -700,20 +761,26 @@ export default function LearnLibrary({
                   <h4 className="learn-mini-title">Ergebnisverlauf</h4>
                   {detailQuizAttempts.length ? (
                     <ul className="learn-result-list">
-                      {detailQuizAttempts.slice(0, 8).map((attempt) => (
-                        <li key={attempt.id}>
-                          <div className="learn-result-list__main">
-                            <strong>{dateLabel(attempt.completedAt)}</strong>
-                            <span className="learn-quiet">
-                              {attempt.questions.length} Fragen
-                              {attempt.libraryId === detailBest?.id ? ' · Bestwert' : ''}
+                      {detailQuizAttempts.slice(0, 8).map((attempt) => {
+                        const summary = IS_PUBLIC_APP ? evaluateQuizSummary(attempt) : null;
+                        return (
+                          <li key={attempt.id}>
+                            <div className="learn-result-list__main">
+                              <strong>{dateLabel(attempt.completedAt)}</strong>
+                              <span className="learn-quiet">
+                                {attempt.questions.length} Fragen
+                                {attempt.libraryId === detailBest?.id ? ' · Bestwert' : ''}
+                              </span>
+                            </div>
+                            <span className="learn-result-list__score">
+                              {artifactAttemptPercent(attempt)} %
+                              {summary
+                                ? ` · ${summary.grade ? `Note ${summary.grade}` : 'keine Note'} · ${summary.hitRate} % Trefferquote`
+                                : ''}
                             </span>
-                          </div>
-                          <span className="learn-result-list__score">
-                            {artifactAttemptPercent(attempt)} %
-                          </span>
-                        </li>
-                      ))}
+                          </li>
+                        );
+                      })}
                     </ul>
                   ) : (
                     <p className="learn-quiet">Noch nicht gespielt.</p>
@@ -754,20 +821,56 @@ export default function LearnLibrary({
                 <section aria-label="Auswertungen">
                   <h4 className="learn-mini-title">Auswertungen</h4>
                   {detailMockAttempts.length ? (
-                    <ul className="learn-result-list">
-                      {detailMockAttempts.slice(0, 8).map((attempt) => (
-                        <li key={attempt.id}>
-                          <div className="learn-result-list__main">
-                            <strong>{dateLabel(attempt.completedAt)}</strong>
-                            <span className="learn-quiet">
-                              {attempt.tasks.length} Aufgaben
-                            </span>
-                          </div>
-                          <span className="learn-result-list__score">
-                            {artifactAttemptPercent(attempt)} %
-                          </span>
-                        </li>
-                      ))}
+                    <ul className="learn-result-list learn-result-list--stack">
+                      {detailMockAttempts.slice(0, 8).map((attempt) => {
+                        if (!IS_PUBLIC_APP) {
+                          return (
+                            <li key={attempt.id}>
+                              <div className="learn-result-list__main">
+                                <strong>{dateLabel(attempt.completedAt)}</strong>
+                                <span className="learn-quiet">
+                                  {attempt.tasks.length} Aufgaben
+                                </span>
+                              </div>
+                              <span className="learn-result-list__score">
+                                {artifactAttemptPercent(attempt)} %
+                              </span>
+                            </li>
+                          );
+                        }
+                        const summary = evaluateAttemptSummary(attempt, 'mock');
+                        return (
+                          <li key={attempt.id} className="grade-attempt-item">
+                            <details className="grade-attempt-details">
+                              <summary>
+                                <div className="learn-result-list__main">
+                                  <strong>{dateLabel(attempt.completedAt)}</strong>
+                                  <span className="learn-quiet">
+                                    {attempt.tasks.length} Aufgaben ·{' '}
+                                    {formatPointNumber(summary.earnedPoints)} von{' '}
+                                    {formatPointNumber(summary.totalPoints)} P. · {summary.percent} %
+                                  </span>
+                                </div>
+                                <span
+                                  className={`grade-history-list__grade${summary.grade ? '' : ' is-empty'}`}
+                                >
+                                  {summary.grade ? `Note ${summary.grade}` : 'Keine Note'}
+                                </span>
+                              </summary>
+                              <div className="grade-attempt-details__body">
+                                {attempt.tasks.map((task, index) => (
+                                  <TaskGradeCard
+                                    key={task.id || index}
+                                    task={task}
+                                    number={index + 1}
+                                    replay
+                                  />
+                                ))}
+                              </div>
+                            </details>
+                          </li>
+                        );
+                      })}
                     </ul>
                   ) : (
                     <p className="learn-quiet">Noch nicht ausgewertet.</p>
@@ -1017,6 +1120,7 @@ export default function LearnLibrary({
           key={`${quizSession.libraryId}-${quizSession.mode}-${quizSession.startedAt}`}
           session={quizSession}
           onComplete={completeQuiz}
+          gradeHistory={learning.gradeHistory || []}
           onClose={() => setQuizSession(null)}
         />
       ) : null}
@@ -1028,6 +1132,7 @@ export default function LearnLibrary({
           replay
           previousAttempt={mockSession.previousAttempt}
           requestConfirm={requestConfirm}
+          learning={learning}
           onComplete={() => {}}
           onClose={() => setMockSession(null)}
         />

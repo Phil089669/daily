@@ -15,7 +15,16 @@ import Modal from '../Modal.jsx';
 import { AiCost } from '../AiPlanUi.jsx';
 import SourcePickerFields, { useSourceSelection } from './SourcePickerFields.jsx';
 import ReuseOffer from './ReuseOffer.jsx';
+import { GradeDelta, GradeLegend, GradeRing, TaskGradeCard } from './GradeUi.jsx';
 import { formatWeekdayDate, toDateKey } from '../../lib/dates.js';
+import {
+  compareGradeResults,
+  ensureTaskRubric,
+  evaluateAttemptSummary,
+  evaluateTaskGrade,
+  findPreviousAttemptResult,
+  findPreviousTaskResult,
+} from '../../lib/grades.js';
 import { learnApi } from '../../lib/learnApi.js';
 import { pickText } from '../../lib/runtime.js';
 import { IS_PUBLIC_APP } from '../../lib/appVariant.js';
@@ -320,7 +329,7 @@ function MockGenerateModal({ state, learning, ai, onAiState, onGenerated, onReus
 // Probeklausur-Sitzung
 // ---------------------------------------------------------------------------
 
-export function MockSession({ session, onComplete, onClose, requestConfirm, onAiState, replay = false, previousAttempt = null, quota = null, onRunAiAction, onNavigatePlans }) {
+export function MockSession({ session, onComplete, onClose, requestConfirm, onAiState, replay = false, previousAttempt = null, quota = null, onRunAiAction, onNavigatePlans, learning = null }) {
   const quotaBlocked = Boolean(quota && quota.remaining <= 0 && !replay);
   const [phase, setPhase] = useState('intro');
   const [durationMinutes, setDurationMinutes] = useState(session.durationMinutes || 45);
@@ -373,6 +382,17 @@ export function MockSession({ session, onComplete, onClose, requestConfirm, onAi
           userAnswer: String(answers[task.id] || '').trim() || previousTask?.userAnswer || '',
           earnedPoints: previousTask ? Number(previousTask.earnedPoints) || 0 : 0,
           feedback: previousTask?.feedback || '',
+          missing: previousTask?.missing || '',
+          repeat: previousTask?.repeat || '',
+          criteria: previousTask?.criteria || task.criteria || [],
+          grade: previousTask?.grade ?? null,
+          percent: previousTask?.percent ?? null,
+          verdict: previousTask?.verdict || '',
+          reason: previousTask?.reason || '',
+          strengths: previousTask?.strengths || [],
+          improvements: previousTask?.improvements || [],
+          example: previousTask?.example || '',
+          empty: previousTask?.empty === true,
         };
       });
       const totalPoints = evaluated.reduce((sum, task) => sum + task.points, 0);
@@ -397,6 +417,74 @@ export function MockSession({ session, onComplete, onClose, requestConfirm, onAi
       setPhase('result');
       return;
     }
+    const payloadTasks = session.tasks.map((task, index) => ({
+      id: `T${index + 1}`,
+      topic: task.topic,
+      prompt: task.prompt,
+      points: task.points,
+      answer: task.answer,
+      explanation: task.explanation || '',
+      criteria: ensureTaskRubric(task),
+      sourceIds: task.sourceIds || [],
+      sourceQuote: task.sourceQuote || '',
+    }));
+    const answerPayload = Object.fromEntries(
+      session.tasks.map((task, index) => [`T${index + 1}`, String(answers[task.id] || '').trim()]),
+    );
+    if (Object.values(answerPayload).every((value) => !value)) {
+      const evaluated = payloadTasks.map((task, index) => {
+        const maxPoints = Number(task.points) || 0;
+        const emptyGrade = evaluateTaskGrade({
+          task: { ...task, userAnswer: '' },
+          earnedPoints: 0,
+          empty: true,
+        });
+        return {
+          id: `T${index + 1}`,
+          topic: task.topic,
+          prompt: task.prompt,
+          points: maxPoints,
+          answer: task.answer,
+          explanation: task.explanation || '',
+          sourceIds: task.sourceIds || [],
+          sourceQuote: task.sourceQuote || '',
+          userAnswer: '',
+          earnedPoints: 0,
+          feedback: emptyGrade.feedback || '',
+          missing: emptyGrade.missing || '',
+          repeat: emptyGrade.repeat || '',
+          criteria: emptyGrade.criteria || [],
+          grade: null,
+          percent: 0,
+          verdict: emptyGrade.verdict || '',
+          reason: emptyGrade.reason || '',
+          strengths: [],
+          improvements: emptyGrade.improvements || [],
+          example: emptyGrade.example || '',
+          empty: true,
+        };
+      });
+      const emptyAttempt = {
+        id: learnId('mock'),
+        libraryId: session.libraryId || null,
+        title: session.title,
+        subjectId: session.subjectId || '',
+        examId: session.examId || null,
+        sources: session.sources || [],
+        tasks: evaluated,
+        totalPoints: evaluated.reduce((sum, task) => sum + task.points, 0),
+        earnedPoints: 0,
+        durationMinutes,
+        timeUsedSeconds: usedSeconds,
+        instructions: session.instructions || '',
+        createdAt: session.createdAt || nowIso(),
+        completedAt: nowIso(),
+      };
+      setResult(emptyAttempt);
+      setPhase('result');
+      onComplete(emptyAttempt);
+      return;
+    }
     if (quotaBlocked) {
       setError(
         'Alle KI-Aktionen für diesen Monat sind aufgebraucht. Für die Auswertung wird 1 Aktion benötigt; öffne „Dayclear Pro“ für die Pläne.',
@@ -405,19 +493,6 @@ export function MockSession({ session, onComplete, onClose, requestConfirm, onAi
     }
     setPhase('grading');
     setError('');
-    const payloadTasks = session.tasks.map((task, index) => ({
-      id: `T${index + 1}`,
-      topic: task.topic,
-      prompt: task.prompt,
-      points: task.points,
-      answer: task.answer,
-      explanation: task.explanation || '',
-      sourceIds: task.sourceIds || [],
-      sourceQuote: task.sourceQuote || '',
-    }));
-    const answerPayload = Object.fromEntries(
-      session.tasks.map((task, index) => [`T${index + 1}`, String(answers[task.id] || '').trim()]),
-    );
     try {
       const grade = () =>
         learnApi.gradeMockExam({
@@ -448,6 +523,17 @@ export function MockSession({ session, onComplete, onClose, requestConfirm, onAi
           userAnswer: answerPayload[id] || '',
           earnedPoints: earned,
           feedback: graded?.feedback || '',
+          missing: graded?.missing || '',
+          repeat: graded?.repeat || '',
+          criteria: graded?.criteria || [],
+          grade: graded?.grade ?? null,
+          percent: graded?.percent ?? null,
+          verdict: graded?.verdict || '',
+          reason: graded?.reason || '',
+          strengths: graded?.strengths || [],
+          improvements: graded?.improvements || [],
+          example: graded?.example || '',
+          empty: graded?.empty === true,
         };
       });
       const totalPoints = evaluated.reduce((sum, task) => sum + task.points, 0);
@@ -742,6 +828,38 @@ export function MockSession({ session, onComplete, onClose, requestConfirm, onAi
     const topics = mockTopicSummary(result.tasks);
     const strong = topics.filter((topic) => topic.strong);
     const weak = topics.filter((topic) => !topic.strong);
+    const hasEvaluation = !(replay && !previousAttempt);
+    const publicGrade = IS_PUBLIC_APP && hasEvaluation;
+    const summary = publicGrade ? evaluateAttemptSummary(result, 'mock') : null;
+    const history = learning?.gradeHistory || [];
+    const previousAttemptEntry = summary
+      ? findPreviousAttemptResult(history, {
+          excludeAttemptId: result.id,
+          kind: 'mock',
+          libraryId: result.libraryId || '',
+          subjectId: result.subjectId || '',
+        })
+      : null;
+    const comparison =
+      summary && previousAttemptEntry ? compareGradeResults(summary, previousAttemptEntry) : null;
+    const previousTaskFor = (index) => {
+      const taskSummary = summary?.tasks?.[index];
+      if (!taskSummary) return null;
+      const hit = findPreviousTaskResult(history, {
+        excludeAttemptId: result.id,
+        kind: 'mock',
+        libraryId: result.libraryId || '',
+        subjectId: result.subjectId || '',
+        taskKey: taskSummary.taskKey,
+        topicKey: taskSummary.topicKey,
+      });
+      return hit?.task
+        ? {
+            ...hit.task,
+            completedAt: hit.entry?.completedAt || hit.task.completedAt || '',
+          }
+        : null;
+    };
     return (
       <Modal
         title={replay ? 'Probeklausur durchgehen' : 'Auswertung der Probeklausur'}
@@ -749,7 +867,33 @@ export function MockSession({ session, onComplete, onClose, requestConfirm, onAi
         onClose={onClose}
         size="lg"
       >
-        {replay && previousAttempt ? (
+        {publicGrade && summary ? (
+          <>
+            <section className="grade-hero glass" data-grade-hero>
+              <GradeRing percent={summary.percent} grade={summary.grade} />
+              <div className="grade-hero__copy">
+                <span className="grade-hero__eyebrow">
+                  {replay ? 'Gespeicherte Auswertung · ohne neuen KI-Aufruf' : 'Auswertung der Probeklausur'}
+                </span>
+                <h3 className="grade-hero__key">
+                  {formatPoints(summary.earnedPoints)} von {formatPoints(summary.totalPoints)},{' '}
+                  {summary.grade ? `Note ${summary.grade}` : 'keine Note'}
+                </h3>
+                <p className="grade-hero__verdict">{summary.verdict}</p>
+                <p className="grade-hero__reason">{summary.reason}</p>
+                <div className="grade-hero__delta">
+                  <GradeDelta comparison={comparison} />
+                </div>
+                <p className="grade-hero__meta">
+                  {replay
+                    ? `Letzte Auswertung · ${summary.percent} %`
+                    : `${summary.percent} % · ${formatClock(result.timeUsedSeconds)} von ${result.durationMinutes} Min. genutzt`}
+                </p>
+              </div>
+            </section>
+            <GradeLegend />
+          </>
+        ) : replay && previousAttempt ? (
           <div className="learn-practice-done learn-mock-result-head">
             <span
               className={`learn-practice-done__icon ${percent >= 67 ? 'tone-teal' : 'tone-amber'}`}
@@ -825,49 +969,65 @@ export function MockSession({ session, onComplete, onClose, requestConfirm, onAi
         </section>
         ) : null}
 
-        <div className="learn-quiz-review">
-          {result.tasks.map((task, index) => {
-            const taskPercent = task.points ? Math.round((task.earnedPoints / task.points) * 100) : 0;
-            const full = replay && !previousAttempt ? true : task.earnedPoints >= task.points;
-            return (
-              <article
-                key={task.id}
-                className={`learn-quiz-review__item${full ? ' is-correct' : ' is-wrong'}`}
-              >
-                <div className="learn-quiz-review__head">
-                  <span className="learn-pill">{task.topic}</span>
-                  <span className="learn-quiz-review__points">
-                    {full ? (
-                      <CheckCircle2 size={15} aria-hidden="true" />
-                    ) : (
-                      <XCircle size={15} aria-hidden="true" />
-                    )}
-                    {replay && !previousAttempt
-                      ? `${formatPoints(task.points)} ${Number(task.points) === 1 ? 'Punkt' : 'Punkte'}`
-                      : `${formatPoints(task.earnedPoints)} von ${formatPoints(task.points)} Punkten (${taskPercent} %)`}
-                  </span>
-                </div>
-                <p className="learn-quiz-review__prompt">
-                  {index + 1}. {task.prompt}
-                </p>
-                <p className="learn-quiz-review__answer">
-                  <strong>{replay ? 'Deine Antwort aus dem Durchgang:' : 'Deine Antwort:'}</strong>{' '}
-                  {task.userAnswer ? task.userAnswer : 'Keine Antwort abgegeben.'}
-                </p>
-                {task.feedback ? (
-                  <p className="learn-quiz-review__explain">{task.feedback}</p>
-                ) : null}
-                <p className="learn-quiz-review__answer">
-                  <strong>Musterlösung:</strong> {task.answer}
-                </p>
-                {task.explanation ? (
-                  <p className="learn-quiz-review__explain">{task.explanation}</p>
-                ) : null}
+        {IS_PUBLIC_APP && hasEvaluation ? (
+          <div className="grade-task-list">
+            {result.tasks.map((task, index) => (
+              <div key={task.id || index} className="grade-task-wrap">
+                <TaskGradeCard
+                  task={task}
+                  number={index + 1}
+                  previous={previousTaskFor(index)}
+                  replay={replay}
+                />
                 {sourceLine(result.sources, task)}
-              </article>
-            );
-          })}
-        </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="learn-quiz-review">
+            {result.tasks.map((task, index) => {
+              const taskPercent = task.points ? Math.round((task.earnedPoints / task.points) * 100) : 0;
+              const full = replay && !previousAttempt ? true : task.earnedPoints >= task.points;
+              return (
+                <article
+                  key={task.id}
+                  className={`learn-quiz-review__item${full ? ' is-correct' : ' is-wrong'}`}
+                >
+                  <div className="learn-quiz-review__head">
+                    <span className="learn-pill">{task.topic}</span>
+                    <span className="learn-quiz-review__points">
+                      {full ? (
+                        <CheckCircle2 size={15} aria-hidden="true" />
+                      ) : (
+                        <XCircle size={15} aria-hidden="true" />
+                      )}
+                      {replay && !previousAttempt
+                        ? `${formatPoints(task.points)} ${Number(task.points) === 1 ? 'Punkt' : 'Punkte'}`
+                        : `${formatPoints(task.earnedPoints)} von ${formatPoints(task.points)} Punkten (${taskPercent} %)`}
+                    </span>
+                  </div>
+                  <p className="learn-quiz-review__prompt">
+                    {index + 1}. {task.prompt}
+                  </p>
+                  <p className="learn-quiz-review__answer">
+                    <strong>{replay ? 'Deine Antwort aus dem Durchgang:' : 'Deine Antwort:'}</strong>{' '}
+                    {task.userAnswer ? task.userAnswer : 'Keine Antwort abgegeben.'}
+                  </p>
+                  {task.feedback ? (
+                    <p className="learn-quiz-review__explain">{task.feedback}</p>
+                  ) : null}
+                  <p className="learn-quiz-review__answer">
+                    <strong>Musterlösung:</strong> {task.answer}
+                  </p>
+                  {task.explanation ? (
+                    <p className="learn-quiz-review__explain">{task.explanation}</p>
+                  ) : null}
+                  {sourceLine(result.sources, task)}
+                </article>
+              );
+            })}
+          </div>
+        )}
 
         <div className="modal__actions">
           <button type="button" className="btn btn--primary" onClick={onClose}>
@@ -969,9 +1129,17 @@ export function MockSession({ session, onComplete, onClose, requestConfirm, onAi
         <button type="button" className="btn btn--ghost" onClick={requestClose}>
           Abbrechen
         </button>
-        <button type="button" className="btn btn--primary" onClick={requestSubmit}>
-          {replay ? 'Lösungen ansehen' : 'Abgeben'}
-        </button>
+        <span className="ai-action-stack">
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={requestSubmit}
+            disabled={!replay && quotaBlocked}
+          >
+            {replay ? 'Lösungen ansehen' : 'Abgeben'}
+          </button>
+          {replay ? <AiCost free /> : <AiCost quota={quota} />}
+        </span>
       </div>
     </Modal>
   );
@@ -1236,6 +1404,7 @@ export default function LearnMockExam({
           onComplete={recordAttempt}
           onClose={() => setSession(null)}
           quota={quota}
+          learning={learning}
           onRunAiAction={onRunAiAction}
           onNavigatePlans={() => {
             setSession(null);

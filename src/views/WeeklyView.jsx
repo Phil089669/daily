@@ -15,6 +15,7 @@ import {
 } from '../lib/dates.js';
 import { formatStudyTime } from '../lib/study.js';
 import { buildWeeklyOverview } from '../lib/weekly.js';
+import { IS_PUBLIC_APP } from '../lib/appVariant.js';
 
 const longWeekday = new Intl.DateTimeFormat('de-DE', { weekday: 'long' });
 const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -138,6 +139,47 @@ export default function WeeklyView({
           <small>{streakLine(streak)}</small>
         </article>
       </div>
+
+      {IS_PUBLIC_APP ? (
+        <section className="glass weekly-bars" aria-labelledby="weekly-bars-title" data-weekly-bars>
+          <div className="weekly-days__head">
+            <h3 id="weekly-bars-title">Die Woche auf einen Blick</h3>
+            <p>
+              Erfasste {showLearning ? 'Lernzeit' : 'Fokuszeit'} je Tag im Vergleich zum besten Tag
+              dieser Woche. Keine Schätzwerte.
+            </p>
+          </div>
+          <div
+            className="weekly-bars__chart"
+            role="img"
+            aria-label={`Wochenübersicht: ${formatStudyTime(totalFocusSeconds)} ${showLearning ? 'gelernt' : 'Fokuszeit'} in sieben Tagen`}
+          >
+            {days.map((day) => {
+              const pct =
+                maxFocusSeconds > 0 && day.focusSeconds > 0
+                  ? Math.min(100, Math.max(0, Math.round((day.focusSeconds / maxFocusSeconds) * 100)))
+                  : 0;
+              return (
+                <div
+                  key={`bars-${day.date}`}
+                  className={`weekly-bars__col${day.isToday ? ' is-today' : ''}${
+                    day.focusSeconds > 0 ? '' : ' is-empty'
+                  }`}
+                >
+                  <span className="weekly-bars__value">
+                    {day.focusSeconds > 0 ? formatStudyTime(day.focusSeconds) : '–'}
+                  </span>
+                  <div className="weekly-bars__track">
+                    <span style={{ height: `${day.focusSeconds > 0 ? Math.max(6, pct) : 0}%` }} />
+                  </div>
+                  <strong>{dayName(day.date, today)}</strong>
+                  <span>{formatShortDate(day.date)}</span>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
 
       <section className="weekly-days glass" aria-labelledby="weekly-days-title">
         <div className="weekly-days__head">

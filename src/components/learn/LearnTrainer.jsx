@@ -20,7 +20,16 @@ import EmptyState from '../EmptyState.jsx';
 import Modal from '../Modal.jsx';
 import { AiCost } from '../AiPlanUi.jsx';
 import ReuseOffer from './ReuseOffer.jsx';
+import { GradeDelta, GradeLegend, GradeRing, TaskGradeCard } from './GradeUi.jsx';
 import { MockSession } from './LearnMockExam.jsx';
+import {
+  compareGradeResults,
+  ensureTaskRubric,
+  evaluateAttemptSummary,
+  evaluateTaskGrade,
+  findPreviousAttemptResult,
+  findPreviousTaskResult,
+} from '../../lib/grades.js';
 import { SubjectBadge } from './SubjectGlyph.jsx';
 import { formatWeekdayDate, toDateKey } from '../../lib/dates.js';
 import { learnApi } from '../../lib/learnApi.js';
@@ -505,7 +514,7 @@ function TrainerSuggestModal({ subject, suggestions, onAdd, onClose }) {
 // Trainer-Sitzung: Aufgabe schreiben, abgeben, bewerten lassen
 // ---------------------------------------------------------------------------
 
-function TrainerSession({ session, onComplete, onClose, requestConfirm, onAiState, quota = null, onRunAiAction, onNavigatePlans }) {
+function TrainerSession({ session, onComplete, onClose, requestConfirm, onAiState, quota = null, onRunAiAction, onNavigatePlans, learning = null }) {
   const quotaBlocked = Boolean(quota && quota.remaining <= 0);
   const defaultMinutes = useMemo(() => {
     const raw = Number(
@@ -545,14 +554,6 @@ function TrainerSession({ session, onComplete, onClose, requestConfirm, onAiStat
   }, [phase, remaining]);
 
   const submitSession = async () => {
-    if (quotaBlocked) {
-      setError(
-        'Alle KI-Aktionen für diesen Monat sind aufgebraucht. Für die Bewertung wird 1 Aktion benötigt; öffne „Dayclear Pro“ für die Pläne.',
-      );
-      return;
-    }
-    setPhase('grading');
-    setError('');
     const usedSeconds = startedAtMs
       ? Math.min(durationMinutes * 60, Math.round((Date.now() - startedAtMs) / 1000))
       : 0;
@@ -563,12 +564,79 @@ function TrainerSession({ session, onComplete, onClose, requestConfirm, onAiStat
       points: task.points,
       answer: task.answer,
       explanation: task.explanation || '',
+      criteria: ensureTaskRubric(task),
       sourceIds: task.sourceIds || [],
       sourceQuote: task.sourceQuote || '',
     }));
     const answerPayload = Object.fromEntries(
       session.tasks.map((task, index) => [`T${index + 1}`, String(answers[task.id] || '').trim()]),
     );
+    if (Object.values(answerPayload).every((value) => !value)) {
+      const evaluated = payloadTasks.map((task, index) => {
+        const maxPoints = Number(task.points) || 0;
+        const emptyGrade = evaluateTaskGrade({
+          task: { ...task, userAnswer: '' },
+          earnedPoints: 0,
+          empty: true,
+        });
+        return {
+          id: `T${index + 1}`,
+          topic: task.topic,
+          prompt: task.prompt,
+          points: maxPoints,
+          minutes: Number(session.tasks[index]?.minutes) || 0,
+          answer: task.answer,
+          explanation: task.explanation || '',
+          sourceIds: task.sourceIds || [],
+          sourceQuote: task.sourceQuote || '',
+          userAnswer: '',
+          earnedPoints: 0,
+          feedback: emptyGrade.feedback || '',
+          missing: emptyGrade.missing || '',
+          repeat: emptyGrade.repeat || '',
+          criteria: emptyGrade.criteria || [],
+          grade: null,
+          percent: 0,
+          verdict: emptyGrade.verdict || '',
+          reason: emptyGrade.reason || '',
+          strengths: [],
+          improvements: emptyGrade.improvements || [],
+          example: emptyGrade.example || '',
+          empty: true,
+        };
+      });
+      const emptyAttempt = {
+        id: session.runId || learnId('trainer-run'),
+        runId: session.runId || session.id || learnId('trainer-run'),
+        libraryId: session.libraryId || null,
+        examId: null,
+        title: session.title,
+        subjectId: session.subjectId || '',
+        focusTopic: session.focusTopic || '',
+        mode: session.mode === 'full' ? 'full' : 'single',
+        sources: session.sources || [],
+        tasks: evaluated,
+        totalPoints: evaluated.reduce((sum, task) => sum + task.points, 0),
+        earnedPoints: 0,
+        durationMinutes,
+        timeUsedSeconds: usedSeconds,
+        instructions: session.instructions || '',
+        createdAt: session.createdAt || nowIso(),
+        completedAt: nowIso(),
+      };
+      setResult(emptyAttempt);
+      setPhase('result');
+      onComplete(emptyAttempt);
+      return;
+    }
+    if (quotaBlocked) {
+      setError(
+        'Alle KI-Aktionen für diesen Monat sind aufgebraucht. Für die Bewertung wird 1 Aktion benötigt; öffne „Dayclear Pro“ für die Pläne.',
+      );
+      return;
+    }
+    setPhase('grading');
+    setError('');
     try {
       const grade = () =>
         learnApi.gradeMockExam({
@@ -602,6 +670,15 @@ function TrainerSession({ session, onComplete, onClose, requestConfirm, onAiStat
           feedback: graded?.feedback || '',
           missing: graded?.missing || '',
           repeat: graded?.repeat || '',
+          criteria: graded?.criteria || [],
+          grade: graded?.grade ?? null,
+          percent: graded?.percent ?? null,
+          verdict: graded?.verdict || '',
+          reason: graded?.reason || '',
+          strengths: graded?.strengths || [],
+          improvements: graded?.improvements || [],
+          example: graded?.example || '',
+          empty: graded?.empty === true,
         };
       });
       const attempt = {
@@ -874,6 +951,58 @@ function TrainerSession({ session, onComplete, onClose, requestConfirm, onAiStat
     const topics = mockTopicSummary(result.tasks);
     const strong = topics.filter((topic) => topic.strong);
     const weak = topics.filter((topic) => !topic.strong);
+    const summary = IS_PUBLIC_APP ? evaluateAttemptSummary(result, 'trainer') : null;
+    const history = learning?.gradeHistory || [];
+    let comparison = null;
+    if (summary) {
+      if (summary.tasks.length === 1) {
+        const only = summary.tasks[0];
+        const hit = findPreviousTaskResult(history, {
+          excludeAttemptId: result.id,
+          kind: 'trainer',
+          libraryId: result.libraryId || '',
+          subjectId: result.subjectId || '',
+          taskKey: only.taskKey,
+          topicKey: only.topicKey,
+        });
+        if (hit) comparison = compareGradeResults(only, hit);
+        else {
+          const prevAttempt = findPreviousAttemptResult(history, {
+            excludeAttemptId: result.id,
+            kind: 'trainer',
+            libraryId: result.libraryId || '',
+            subjectId: result.subjectId || '',
+          });
+          if (prevAttempt) comparison = compareGradeResults(only, prevAttempt);
+        }
+      } else {
+        const prevAttempt = findPreviousAttemptResult(history, {
+          excludeAttemptId: result.id,
+          kind: 'trainer',
+          libraryId: result.libraryId || '',
+          subjectId: result.subjectId || '',
+        });
+        if (prevAttempt) comparison = compareGradeResults(summary, prevAttempt);
+      }
+    }
+    const previousTaskFor = (index) => {
+      const taskSummary = summary?.tasks?.[index];
+      if (!taskSummary) return null;
+      const hit = findPreviousTaskResult(history, {
+        excludeAttemptId: result.id,
+        kind: 'trainer',
+        libraryId: result.libraryId || '',
+        subjectId: result.subjectId || '',
+        taskKey: taskSummary.taskKey,
+        topicKey: taskSummary.topicKey,
+      });
+      return hit?.task
+        ? {
+            ...hit.task,
+            completedAt: hit.entry?.completedAt || hit.task.completedAt || '',
+          }
+        : null;
+    };
     return (
       <Modal
         title={session.mode === 'full' ? 'Auswertung der Probeklausur' : 'Auswertung der Aufgabe'}
@@ -881,24 +1010,51 @@ function TrainerSession({ session, onComplete, onClose, requestConfirm, onAiStat
         onClose={onClose}
         size="lg"
       >
-        <div className="learn-practice-done learn-mock-result-head">
-          <span
-            className={`learn-practice-done__icon ${percent >= 67 ? 'tone-teal' : 'tone-amber'}`}
-            aria-hidden="true"
-          >
-            {percent >= 67 ? <CheckCircle2 size={26} /> : <BookOpenCheck size={26} />}
-          </span>
-          <h3>
-            {formatPoints(result.earnedPoints)} von {formatPoints(result.totalPoints)} Punkten
-          </h3>
-          <p>
-            {percent} % · {formatClock(result.timeUsedSeconds)} von {result.durationMinutes} Min.
-            genutzt
-          </p>
-          <p className="learn-quiet">
-            Bewertet und gespeichert. Die nächste Wiederholung ist eingeplant.
-          </p>
-        </div>
+        {IS_PUBLIC_APP && summary ? (
+          <>
+            <section className="grade-hero glass" data-grade-hero>
+              <GradeRing percent={summary.percent} grade={summary.grade} />
+              <div className="grade-hero__copy">
+                <span className="grade-hero__eyebrow">
+                  {session.mode === 'full' ? 'Auswertung der Probeklausur' : 'Auswertung der Aufgabe'}
+                </span>
+                <h3 className="grade-hero__key">
+                  {formatPoints(summary.earnedPoints)} von {formatPoints(summary.totalPoints)},{' '}
+                  {summary.grade ? `Note ${summary.grade}` : 'keine Note'}
+                </h3>
+                <p className="grade-hero__verdict">{summary.verdict}</p>
+                <p className="grade-hero__reason">{summary.reason}</p>
+                <div className="grade-hero__delta">
+                  <GradeDelta comparison={comparison} />
+                </div>
+                <p className="grade-hero__meta">
+                  {summary.percent} % · {formatClock(result.timeUsedSeconds)} von {result.durationMinutes}{' '}
+                  Min. genutzt · bewertet und gespeichert.
+                </p>
+              </div>
+            </section>
+            <GradeLegend />
+          </>
+        ) : (
+          <div className="learn-practice-done learn-mock-result-head">
+            <span
+              className={`learn-practice-done__icon ${percent >= 67 ? 'tone-teal' : 'tone-amber'}`}
+              aria-hidden="true"
+            >
+              {percent >= 67 ? <CheckCircle2 size={26} /> : <BookOpenCheck size={26} />}
+            </span>
+            <h3>
+              {formatPoints(result.earnedPoints)} von {formatPoints(result.totalPoints)} Punkten
+            </h3>
+            <p>
+              {percent} % · {formatClock(result.timeUsedSeconds)} von {result.durationMinutes} Min.
+              genutzt
+            </p>
+            <p className="learn-quiet">
+              Bewertet und gespeichert. Die nächste Wiederholung ist eingeplant.
+            </p>
+          </div>
+        )}
 
         <section className="learn-mock-topics" aria-label="Themenauswertung">
           <div>
@@ -936,62 +1092,77 @@ function TrainerSession({ session, onComplete, onClose, requestConfirm, onAiStat
           </div>
         </section>
 
-        <div className="learn-quiz-review">
-          {result.tasks.map((task, index) => {
-            const taskPercent = task.points
-              ? Math.round((task.earnedPoints / task.points) * 100)
-              : 0;
-            const full = task.earnedPoints >= task.points;
-            return (
-              <article
-                key={task.id}
-                className={`learn-quiz-review__item${full ? ' is-correct' : ' is-wrong'}`}
-              >
-                <div className="learn-quiz-review__head">
-                  <span className="learn-pill">{task.topic}</span>
-                  <span className="learn-quiz-review__points">
-                    {full ? (
-                      <CheckCircle2 size={15} aria-hidden="true" />
-                    ) : (
-                      <XCircle size={15} aria-hidden="true" />
-                    )}
-                    {formatPoints(task.earnedPoints)} von {formatPoints(task.points)} Punkten (
-                    {taskPercent} %)
-                  </span>
-                </div>
-                <p className="learn-quiz-review__prompt">
-                  {index + 1}. {task.prompt}
-                </p>
-                <p className="learn-quiz-review__answer">
-                  <strong>Deine Antwort:</strong>{' '}
-                  {task.userAnswer ? task.userAnswer : 'Keine Antwort abgegeben.'}
-                </p>
-                {task.feedback ? (
-                  <p className="learn-quiz-review__explain">
-                    <strong>Bewertung:</strong> {task.feedback}
-                  </p>
-                ) : null}
-                {task.missing ? (
-                  <p className="learn-quiz-review__explain">
-                    <strong>Was gefehlt hat:</strong> {task.missing}
-                  </p>
-                ) : null}
-                {task.repeat ? (
-                  <p className="learn-quiz-review__explain">
-                    <strong>Das solltest du wiederholen:</strong> {task.repeat}
-                  </p>
-                ) : null}
-                <p className="learn-quiz-review__answer">
-                  <strong>Musterlösung:</strong> {task.answer}
-                </p>
-                {task.explanation ? (
-                  <p className="learn-quiz-review__explain">{task.explanation}</p>
-                ) : null}
+        {IS_PUBLIC_APP ? (
+          <div className="grade-task-list">
+            {result.tasks.map((task, index) => (
+              <div key={task.id || index} className="grade-task-wrap">
+                <TaskGradeCard
+                  task={task}
+                  number={index + 1}
+                  previous={previousTaskFor(index)}
+                />
                 {sourceLine(result.sources, task)}
-              </article>
-            );
-          })}
-        </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="learn-quiz-review">
+            {result.tasks.map((task, index) => {
+              const taskPercent = task.points
+                ? Math.round((task.earnedPoints / task.points) * 100)
+                : 0;
+              const full = task.earnedPoints >= task.points;
+              return (
+                <article
+                  key={task.id}
+                  className={`learn-quiz-review__item${full ? ' is-correct' : ' is-wrong'}`}
+                >
+                  <div className="learn-quiz-review__head">
+                    <span className="learn-pill">{task.topic}</span>
+                    <span className="learn-quiz-review__points">
+                      {full ? (
+                        <CheckCircle2 size={15} aria-hidden="true" />
+                      ) : (
+                        <XCircle size={15} aria-hidden="true" />
+                      )}
+                      {formatPoints(task.earnedPoints)} von {formatPoints(task.points)} Punkten (
+                      {taskPercent} %)
+                    </span>
+                  </div>
+                  <p className="learn-quiz-review__prompt">
+                    {index + 1}. {task.prompt}
+                  </p>
+                  <p className="learn-quiz-review__answer">
+                    <strong>Deine Antwort:</strong>{' '}
+                    {task.userAnswer ? task.userAnswer : 'Keine Antwort abgegeben.'}
+                  </p>
+                  {task.feedback ? (
+                    <p className="learn-quiz-review__explain">
+                      <strong>Bewertung:</strong> {task.feedback}
+                    </p>
+                  ) : null}
+                  {task.missing ? (
+                    <p className="learn-quiz-review__explain">
+                      <strong>Was gefehlt hat:</strong> {task.missing}
+                    </p>
+                  ) : null}
+                  {task.repeat ? (
+                    <p className="learn-quiz-review__explain">
+                      <strong>Das solltest du wiederholen:</strong> {task.repeat}
+                    </p>
+                  ) : null}
+                  <p className="learn-quiz-review__answer">
+                    <strong>Musterlösung:</strong> {task.answer}
+                  </p>
+                  {task.explanation ? (
+                    <p className="learn-quiz-review__explain">{task.explanation}</p>
+                  ) : null}
+                  {sourceLine(result.sources, task)}
+                </article>
+              );
+            })}
+          </div>
+        )}
 
         <div className="modal__actions">
           <button type="button" className="btn btn--primary" onClick={onClose}>
@@ -1545,6 +1716,15 @@ export default function LearnTrainer({
         feedback: task.feedback || '',
         missing: task.missing || '',
         repeat: task.repeat || '',
+        criteria: task.criteria || [],
+        grade: task.grade ?? null,
+        percent: task.percent ?? null,
+        verdict: task.verdict || '',
+        reason: task.reason || '',
+        strengths: task.strengths || [],
+        improvements: task.improvements || [],
+        example: task.example || '',
+        empty: task.empty === true,
         durationMinutes: attempt.durationMinutes,
         timeUsedSeconds: attempt.timeUsedSeconds || 0,
         createdAt: attempt.createdAt || completedAt,
@@ -1558,12 +1738,15 @@ export default function LearnTrainer({
             ? Math.round((record.earnedPoints / record.points) * 100)
             : 0,
       }));
-      const savedAttempt =
-        IS_PUBLIC_APP &&
-        attempt.libraryId &&
-        current.library.some((entry) => entry.id === attempt.libraryId)
-          ? applyMockAttempt(current, { ...attempt, examId: null })
-          : current;
+      const hasLibrary =
+        Boolean(attempt.libraryId) &&
+        current.library.some((entry) => entry.id === attempt.libraryId);
+      const savedAttempt = IS_PUBLIC_APP
+        ? applyMockAttempt(current, { ...attempt, examId: null }, {
+            kind: 'trainer',
+            recordAttempt: hasLibrary,
+          })
+        : current;
       return {
         learning: {
           ...savedAttempt,
@@ -2442,6 +2625,7 @@ export default function LearnTrainer({
           requestConfirm={requestConfirm}
           onAiState={onAiState}
           quota={quota}
+          learning={learning}
           onRunAiAction={onRunAiAction}
           onNavigatePlans={() => {
             setSession(null);
@@ -2457,6 +2641,7 @@ export default function LearnTrainer({
           replay
           previousAttempt={reuseMock.previousAttempt}
           requestConfirm={requestConfirm}
+          learning={learning}
           onComplete={() => {}}
           onClose={() => setReuseMock(null)}
         />

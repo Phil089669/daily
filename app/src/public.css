@@ -4419,3 +4419,1034 @@ html[data-design='dayclear'] .dc-intro__next {
     width: 100%;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Bewertung, Note, Erwartungshorizont und Notenverlauf
+   -------------------------------------------------------------------------- */
+
+html[data-family='glass'][data-design='dayclear'] {
+  --grade-ring-1: #f2f3f5;
+  --grade-ring-2: #cbd1db;
+  --grade-ring-3: #8fbfae;
+  --grade-ring-track: rgba(255, 255, 255, 0.09);
+  --grade-card-border: rgba(255, 255, 255, 0.1);
+  --grade-surface: rgba(255, 255, 255, 0.035);
+}
+
+html[data-design='dayclear'] .grade-hero {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 20px;
+  border: 1px solid var(--g-border);
+  border-radius: var(--dc-radius-card);
+  background:
+    radial-gradient(420px 200px at 100% 0%, rgba(203, 209, 219, 0.07), transparent 70%),
+    var(--g-glass-bg);
+  box-shadow: var(--g-card-shadow);
+}
+
+html[data-design='dayclear'] .grade-ring {
+  position: relative;
+  width: 150px;
+  height: 150px;
+  flex: 0 0 auto;
+}
+
+html[data-design='dayclear'] .grade-ring svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+html[data-design='dayclear'] .grade-ring__center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  text-align: center;
+  pointer-events: none;
+}
+
+html[data-design='dayclear'] .grade-ring__grade {
+  color: var(--g-text);
+  font-size: 23px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+html[data-design='dayclear'] .grade-ring--empty .grade-ring__grade {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--g-text-soft);
+}
+
+html[data-design='dayclear'] .grade-ring__percent {
+  color: var(--g-text-soft);
+  font-size: 13px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-design='dayclear'] .grade-ring__label {
+  color: var(--g-muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+html[data-design='dayclear'] .grade-hero__copy {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+html[data-design='dayclear'] .grade-hero__eyebrow {
+  color: var(--g-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+html[data-design='dayclear'] .grade-hero__key {
+  margin: 0;
+  color: var(--g-text);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+
+html[data-design='dayclear'] .grade-hero__verdict {
+  margin: 2px 0 0;
+  color: var(--g-text);
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+html[data-design='dayclear'] .grade-hero__reason {
+  margin: 0;
+  color: var(--g-text-soft);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+html[data-design='dayclear'] .grade-hero__meta {
+  margin: 2px 0 0;
+  color: var(--g-muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+html[data-design='dayclear'] .grade-hero__delta {
+  margin-top: 6px;
+}
+
+html[data-design='dayclear'] .grade-hero__topics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+html[data-design='dayclear'] .grade-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  padding: 9px 12px 9px 10px;
+  border: 1px solid var(--grade-card-border);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+html[data-design='dayclear'] .grade-delta--compact {
+  padding: 7px 10px 7px 8px;
+  gap: 8px;
+}
+
+html[data-design='dayclear'] .grade-delta__ring {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  color: var(--g-text-soft);
+}
+
+html[data-design='dayclear'] .grade-delta--compact .grade-delta__ring {
+  width: 32px;
+  height: 32px;
+}
+
+html[data-design='dayclear'] .grade-delta__ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+html[data-design='dayclear'] .grade-delta__ring circle:last-of-type {
+  stroke: currentColor;
+}
+
+html[data-design='dayclear'] .grade-delta.is-up {
+  border-color: rgba(var(--g-ok-rgb), 0.28);
+  background: rgba(var(--g-ok-rgb), 0.06);
+  color: #b9d9cf;
+}
+
+html[data-design='dayclear'] .grade-delta.is-down {
+  border-color: rgba(var(--g-err-rgb), 0.26);
+  background: rgba(var(--g-err-rgb), 0.05);
+  color: #efb0b5;
+}
+
+html[data-design='dayclear'] .grade-delta__copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+html[data-design='dayclear'] .grade-delta__copy strong {
+  color: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+html[data-design='dayclear'] .grade-delta__copy span {
+  color: var(--g-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+html[data-design='dayclear'] .grade-legend {
+  margin: 8px 2px 12px;
+  color: var(--g-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+html[data-design='dayclear'] .grade-criteria {
+  margin-top: 14px;
+}
+
+html[data-design='dayclear'] .grade-mini-title {
+  margin: 0 0 8px;
+  color: var(--g-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+html[data-design='dayclear'] .grade-criteria__list {
+  display: grid;
+  gap: 10px;
+}
+
+html[data-design='dayclear'] .grade-criterion__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+html[data-design='dayclear'] .grade-criterion__head strong {
+  color: var(--g-text);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+html[data-design='dayclear'] .grade-criterion__head span {
+  color: var(--g-text-soft);
+  font-size: 11.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+html[data-design='dayclear'] .grade-criterion__expectation,
+html[data-design='dayclear'] .grade-criterion__note {
+  margin: 0 0 5px;
+  color: var(--g-muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+html[data-design='dayclear'] .grade-criterion__note {
+  margin: 5px 0 0;
+  color: var(--g-text-soft);
+}
+
+html[data-design='dayclear'] .grade-bar {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+html[data-design='dayclear'] .grade-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--g-progress);
+  box-shadow: var(--g-progress-glow);
+  transition: width 0.55s cubic-bezier(0.22, 0.8, 0.28, 1);
+}
+
+html[data-design='dayclear'] .grade-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 12px;
+}
+
+html[data-design='dayclear'] .grade-chips__group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+html[data-design='dayclear'] .grade-chips__label {
+  color: var(--g-muted);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+html[data-design='dayclear'] .grade-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border: 1px solid var(--grade-card-border);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--g-text-soft);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+html[data-design='dayclear'] .grade-chip.is-strong {
+  border-color: rgba(var(--g-ok-rgb), 0.28);
+  background: rgba(var(--g-ok-rgb), 0.08);
+  color: #b9d9cf;
+}
+
+html[data-design='dayclear'] .grade-chip.is-weak {
+  border-color: rgba(var(--g-err-rgb), 0.24);
+  background: rgba(var(--g-err-rgb), 0.06);
+  color: #efb0b5;
+}
+
+html[data-design='dayclear'] .grade-task-list {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+html[data-design='dayclear'] .grade-task-card {
+  padding: 15px;
+  border: 1px solid var(--grade-card-border);
+  border-radius: var(--dc-radius-tile);
+  background: var(--grade-surface);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  min-width: 0;
+}
+
+html[data-design='dayclear'] .grade-task-card.is-empty {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+html[data-design='dayclear'] .grade-task-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+html[data-design='dayclear'] .grade-task-card__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+html[data-design='dayclear'] .grade-task-card__number {
+  color: var(--g-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+html[data-design='dayclear'] .grade-task-card__key {
+  padding: 4px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--g-text);
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+html[data-design='dayclear'] .grade-task-card__prompt {
+  margin: 10px 0 8px;
+  color: var(--g-text);
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+html[data-design='dayclear'] .grade-task-card__answer {
+  padding: 8px 10px;
+  border-left: 2px solid rgba(203, 209, 219, 0.32);
+  border-radius: 0 8px 8px 0;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--g-text-soft);
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+html[data-design='dayclear'] .grade-task-card__answer strong {
+  color: var(--g-text);
+}
+
+html[data-design='dayclear'] .grade-task-card__delta {
+  margin-top: 10px;
+}
+
+html[data-design='dayclear'] .grade-task-card__verdict {
+  margin-top: 12px;
+}
+
+html[data-design='dayclear'] .grade-task-card__verdict-line {
+  margin: 0 0 4px;
+  color: var(--g-text);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+html[data-design='dayclear'] .grade-task-card__reason {
+  margin: 0;
+  color: var(--g-text-soft);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+html[data-design='dayclear'] .grade-task-card__calm {
+  margin-top: 12px;
+  padding: 11px 12px;
+  border: 1px solid var(--grade-card-border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+html[data-design='dayclear'] .grade-task-card__calm strong {
+  display: block;
+  color: var(--g-text);
+  font-size: 13px;
+  margin-bottom: 3px;
+}
+
+html[data-design='dayclear'] .grade-task-card__calm p {
+  margin: 0;
+  color: var(--g-text-soft);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+html[data-design='dayclear'] .grade-notes {
+  display: grid;
+  gap: 10px;
+  margin-top: 13px;
+}
+
+html[data-design='dayclear'] .grade-note {
+  padding-top: 10px;
+  border-top: 1px solid var(--grade-card-border);
+  min-width: 0;
+}
+
+html[data-design='dayclear'] .grade-note h5 {
+  margin: 0 0 4px;
+  color: var(--g-muted);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+html[data-design='dayclear'] .grade-note ul {
+  margin: 0;
+  padding-left: 16px;
+  display: grid;
+  gap: 3px;
+}
+
+html[data-design='dayclear'] .grade-note li,
+html[data-design='dayclear'] .grade-note p {
+  margin: 0;
+  color: var(--g-text-soft);
+  font-size: 12.5px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+html[data-design='dayclear'] .grade-example {
+  margin-top: 7px !important;
+  padding: 8px 10px;
+  border: 1px solid rgba(232, 235, 239, 0.14);
+  border-radius: 9px;
+  background: rgba(232, 235, 239, 0.055);
+  color: var(--g-text) !important;
+}
+
+html[data-design='dayclear'] .grade-example strong {
+  color: var(--g-text-soft);
+}
+
+html[data-design='dayclear'] .grade-task-card__repeat {
+  margin: 11px 0 0;
+  color: var(--g-text-soft);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+html[data-design='dayclear'] .grade-task-card__solution {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--grade-card-border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--g-text-soft);
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+html[data-design='dayclear'] .grade-task-card__solution strong {
+  color: var(--g-text);
+}
+
+html[data-design='dayclear'] .grade-task-card__hint {
+  margin: 8px 0 0;
+  color: var(--g-muted);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+/* Notenverlauf unter Meine Materialien */
+
+html[data-design='dayclear'] .grade-history-panel {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  border-radius: var(--dc-radius-card);
+}
+
+html[data-design='dayclear'] .grade-history-chart {
+  display: grid;
+  gap: 8px;
+  padding: 12px 12px 10px;
+  border: 1px solid var(--grade-card-border);
+  border-radius: var(--dc-radius-tile);
+  background: rgba(255, 255, 255, 0.025);
+}
+
+html[data-design='dayclear'] .grade-history-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+html[data-design='dayclear'] .grade-history-chart__grid {
+  stroke: rgba(255, 255, 255, 0.08);
+  stroke-width: 1;
+  stroke-dasharray: 3 5;
+}
+
+html[data-design='dayclear'] .grade-history-chart__area {
+  fill: rgba(203, 209, 219, 0.1);
+  stroke: none;
+}
+
+html[data-design='dayclear'] .grade-history-chart__line {
+  fill: none;
+  stroke: var(--grade-ring-2, #cbd1db);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 5px rgba(203, 209, 219, 0.22));
+}
+
+html[data-design='dayclear'] .grade-history-chart__dot {
+  fill: #f2f3f5;
+  stroke: #0b0c0f;
+  stroke-width: 1.6;
+}
+
+html[data-design='dayclear'] .grade-history-chart__dot.is-empty {
+  fill: #1a1d22;
+  stroke: #cbd1db;
+}
+
+html[data-design='dayclear'] .grade-history-chart__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--g-muted);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-design='dayclear'] .grade-history-chart__foot strong {
+  color: var(--g-text);
+  font-size: 11.5px;
+  font-weight: 650;
+  text-align: center;
+}
+
+html[data-design='dayclear'] .grade-history-empty {
+  margin: 0;
+  padding: 14px;
+  border: 1px dashed var(--grade-card-border);
+  border-radius: var(--dc-radius-tile);
+  color: var(--g-muted);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+html[data-design='dayclear'] .grade-history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+html[data-design='dayclear'] .grade-history-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 1px solid var(--grade-card-border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.025);
+  min-width: 0;
+}
+
+html[data-design='dayclear'] .grade-history-list__kind {
+  color: var(--g-muted);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  min-width: 66px;
+}
+
+html[data-design='dayclear'] .grade-history-list__main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+html[data-design='dayclear'] .grade-history-list__main strong {
+  color: var(--g-text);
+  font-size: 12.5px;
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-design='dayclear'] .grade-history-list__main span {
+  color: var(--g-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+html[data-design='dayclear'] .grade-history-list__grade {
+  padding: 4px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.055);
+  color: var(--g-text);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-design='dayclear'] .grade-history-list__grade.is-empty {
+  color: var(--g-muted);
+  font-weight: 600;
+}
+
+html[data-design='dayclear'] .grade-attempt-item {
+  display: block !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+
+html[data-design='dayclear'] .grade-attempt-details {
+  border: 1px solid var(--grade-card-border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.025);
+  overflow: hidden;
+}
+
+html[data-design='dayclear'] .grade-attempt-details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  cursor: pointer;
+  list-style: none;
+}
+
+html[data-design='dayclear'] .grade-attempt-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+html[data-design='dayclear'] .grade-attempt-details[open] > summary {
+  border-bottom: 1px solid var(--grade-card-border);
+}
+
+html[data-design='dayclear'] .grade-attempt-details__body {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  background: rgba(0, 0, 0, 0.16);
+}
+
+/* Tagesabschluss: Ring für den Tagesfortschritt */
+
+html[data-design='dayclear'] .closure-view .settings-hero {
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+html[data-design='dayclear'] .closure-ring {
+  width: 144px;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+html[data-design='dayclear'] .closure-ring svg {
+  display: block;
+  width: 124px;
+  height: 124px;
+}
+
+html[data-design='dayclear'] .closure-ring__center {
+  position: absolute;
+  top: 0;
+  left: 10px;
+  width: 124px;
+  height: 124px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+html[data-design='dayclear'] .closure-ring {
+  position: relative;
+  padding-top: 0;
+}
+
+html[data-design='dayclear'] .closure-ring__center strong {
+  color: var(--g-text);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-design='dayclear'] .closure-ring__center span {
+  color: var(--g-muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+html[data-design='dayclear'] .closure-ring > p {
+  width: 144px;
+  margin: 6px 0 0;
+  color: var(--g-muted);
+  font-size: 10.5px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+html[data-design='dayclear'] .closure-ring__fill {
+  transition: stroke-dashoffset 0.8s cubic-bezier(0.22, 0.8, 0.28, 1), opacity 0.3s ease;
+  filter: drop-shadow(0 0 6px rgba(203, 209, 219, 0.22));
+}
+
+/* Wochenübersicht: Balken */
+
+html[data-design='dayclear'] .weekly-bars {
+  padding: 18px;
+  border-radius: var(--dc-radius-card);
+}
+
+html[data-design='dayclear'] .weekly-bars__chart {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  align-items: end;
+  margin-top: 14px;
+}
+
+html[data-design='dayclear'] .weekly-bars__col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: 164px;
+}
+
+html[data-design='dayclear'] .weekly-bars__value {
+  color: var(--g-text-soft);
+  font-size: 9.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  min-height: 13px;
+}
+
+html[data-design='dayclear'] .weekly-bars__track {
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 26px;
+  display: flex;
+  align-items: flex-end;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.055);
+  overflow: hidden;
+}
+
+html[data-design='dayclear'] .weekly-bars__track > span {
+  display: block;
+  width: 100%;
+  border-radius: 999px;
+  background: var(--g-progress);
+  box-shadow: var(--g-progress-glow);
+  transition: height 0.6s cubic-bezier(0.22, 0.8, 0.28, 1);
+}
+
+html[data-design='dayclear'] .weekly-bars__col > strong {
+  color: var(--g-text-soft);
+  font-size: 10px;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+html[data-design='dayclear'] .weekly-bars__col > span:last-child {
+  color: var(--g-muted);
+  font-size: 9.5px;
+  white-space: nowrap;
+}
+
+html[data-design='dayclear'] .weekly-bars__col.is-today > strong {
+  color: var(--g-text);
+}
+
+html[data-design='dayclear'] .weekly-bars__col.is-today .weekly-bars__track {
+  outline: 1px solid rgba(232, 235, 239, 0.26);
+  outline-offset: 1px;
+}
+
+html[data-design='dayclear'] .weekly-bars__col.is-empty .weekly-bars__value {
+  color: var(--g-faint);
+}
+
+/* Große Zahlen: Countdown und Fokus */
+
+html[data-design='dayclear'] .learn-countdown__big {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+html[data-design='dayclear'] .learn-countdown__big strong {
+  color: var(--g-text);
+  font-size: 44px;
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-design='dayclear'] .learn-countdown__big span {
+  color: var(--g-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+html[data-design='dayclear'] .learn-trainer-countdown strong {
+  display: block;
+  color: var(--g-text);
+  font-size: 38px;
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-design='dayclear'] .focus-view .learn-timer-clock {
+  margin: 16px 0 10px;
+  color: var(--g-text);
+  font-size: clamp(58px, 19vw, 96px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-design='dayclear'] .focus-view .learn-timer-preview strong {
+  color: var(--g-text);
+  font-size: clamp(38px, 14vw, 62px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-design='dayclear'] .learn-quiz-result__why {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--grade-card-border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  display: grid;
+  gap: 5px;
+}
+
+html[data-design='dayclear'] .learn-quiz-result__why p {
+  margin: 0;
+  color: var(--g-text-soft);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+html[data-design='dayclear'] .learn-quiz-result__why strong {
+  color: var(--g-text);
+}
+
+@media (max-width: 480px) {
+  html[data-design='dayclear'] .grade-hero {
+    align-items: flex-start;
+    gap: 13px;
+    padding: 15px;
+  }
+  html[data-design='dayclear'] .grade-ring {
+    width: 112px;
+    height: 112px;
+  }
+  html[data-design='dayclear'] .grade-ring__grade {
+    font-size: 18px;
+  }
+  html[data-design='dayclear'] .grade-ring--empty .grade-ring__grade {
+    font-size: 9.5px;
+  }
+  html[data-design='dayclear'] .grade-ring__percent {
+    font-size: 11.5px;
+  }
+  html[data-design='dayclear'] .grade-hero__key {
+    font-size: 17px;
+  }
+  html[data-design='dayclear'] .grade-task-card {
+    padding: 13px;
+  }
+  html[data-design='dayclear'] .grade-history-panel {
+    padding: 15px;
+  }
+  html[data-design='dayclear'] .grade-history-list__kind {
+    display: none;
+  }
+  html[data-design='dayclear'] .closure-view .settings-hero {
+    gap: 11px;
+  }
+  html[data-design='dayclear'] .closure-ring {
+    width: 108px;
+  }
+  html[data-design='dayclear'] .closure-ring svg,
+  html[data-design='dayclear'] .closure-ring__center {
+    width: 104px;
+    height: 104px;
+  }
+  html[data-design='dayclear'] .closure-ring__center {
+    left: 2px;
+  }
+  html[data-design='dayclear'] .closure-ring > p {
+    width: 108px;
+    font-size: 9.5px;
+  }
+  html[data-design='dayclear'] .closure-ring__center strong {
+    font-size: 20px;
+  }
+  html[data-design='dayclear'] .weekly-bars {
+    padding: 15px;
+  }
+  html[data-design='dayclear'] .weekly-bars__chart {
+    gap: 4px;
+  }
+  html[data-design='dayclear'] .weekly-bars__value {
+    font-size: 8.5px;
+  }
+  html[data-design='dayclear'] .learn-countdown__big strong {
+    font-size: 38px;
+  }
+}

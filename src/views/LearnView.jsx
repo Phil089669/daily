@@ -458,6 +458,20 @@ export default function LearnView({
                           {countdown.long}
                         </span>
                       </div>
+                      {IS_PUBLIC_APP ? (
+                        <div className="learn-countdown__big" aria-hidden="true">
+                          <strong>{countdown.past ? '–' : countdown.days}</strong>
+                          <span>
+                            {countdown.past
+                              ? 'Vorbei'
+                              : countdown.days === 0
+                                ? 'Heute'
+                                : countdown.days === 1
+                                  ? 'Tag'
+                                  : 'Tage'}
+                          </span>
+                        </div>
+                      ) : null}
                       <strong className="learn-countdown__title">{examDisplayTitle(exam)}</strong>
                       <div className="learn-countdown__meta">
                         <SubjectBadge subject={subject} />

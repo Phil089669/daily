@@ -14,7 +14,13 @@ import Modal from '../Modal.jsx';
 import { AiCost } from '../AiPlanUi.jsx';
 import SourcePickerFields, { useSourceSelection } from './SourcePickerFields.jsx';
 import ReuseOffer from './ReuseOffer.jsx';
+import { GradeDelta, GradeLegend, GradeRing } from './GradeUi.jsx';
 import { formatWeekdayDate, toDateKey } from '../../lib/dates.js';
+import {
+  compareGradeResults,
+  evaluateQuizSummary,
+  findPreviousAttemptResult,
+} from '../../lib/grades.js';
 import { learnApi } from '../../lib/learnApi.js';
 import { pickText } from '../../lib/runtime.js';
 import { IS_PUBLIC_APP } from '../../lib/appVariant.js';
@@ -297,6 +303,7 @@ function buildAttempt(session, questions) {
     userAnswer: question.userAnswer || '',
     correct: question.correct === true,
     earnedPoints: question.correct === true ? question.points : 0,
+    ...(IS_PUBLIC_APP && question.aiFeedback ? { aiFeedback: question.aiFeedback } : {}),
   }));
   const totalPoints = sanitized.reduce((sum, question) => sum + question.points, 0);
   const earnedPoints = sanitized.reduce((sum, question) => sum + question.earnedPoints, 0);
@@ -316,7 +323,7 @@ function buildAttempt(session, questions) {
   };
 }
 
-export function QuizSession({ session, onComplete, onClose, quota = null, onRunAiAction, onNavigatePlans }) {
+export function QuizSession({ session, onComplete, onClose, quota = null, onRunAiAction, onNavigatePlans, gradeHistory = [] }) {
   const selfCheck = session.selfCheck === true;
   const quotaBlocked = Boolean(quota && quota.remaining <= 0 && !selfCheck);
   const [questions, setQuestions] = useState(() =>
@@ -439,6 +446,16 @@ export function QuizSession({ session, onComplete, onClose, quota = null, onRunA
       ? Math.round((attempt.earnedPoints / attempt.totalPoints) * 100)
       : 0;
     const wrong = attempt.questions.filter((question) => !question.correct);
+    const summary = IS_PUBLIC_APP ? evaluateQuizSummary(attempt) : null;
+    const prevEntry = summary
+      ? findPreviousAttemptResult(gradeHistory, {
+          excludeAttemptId: attempt.id,
+          kind: 'quiz',
+          libraryId: attempt.libraryId || session.libraryId || '',
+          subjectId: attempt.subjectId || '',
+        })
+      : null;
+    const comparison = summary && prevEntry ? compareGradeResults(summary, prevEntry) : null;
     return (
       <Modal
         title="Quiz-Ergebnis"
@@ -446,30 +463,84 @@ export function QuizSession({ session, onComplete, onClose, quota = null, onRunA
         onClose={onClose}
         size="lg"
       >
-        <div className="learn-practice-done learn-quiz-done">
-          <span className="learn-practice-done__icon tone-teal" aria-hidden="true">
-            <CheckCircle2 size={26} />
-          </span>
-          <h3>
-            {formatPoints(attempt.earnedPoints)} von {formatPoints(attempt.totalPoints)} Punkten
-          </h3>
-          <p>
-            {attempt.questions.length} Fragen · {attempt.questions.filter((q) => q.correct).length}{' '}
-            richtig · {percent} %
+        {IS_PUBLIC_APP && summary ? (
+          <>
+            <section className="grade-hero glass" data-grade-hero>
+              <GradeRing percent={summary.percent} grade={summary.grade} />
+              <div className="grade-hero__copy">
+                <span className="grade-hero__eyebrow">Quiz-Ergebnis</span>
+                <h3 className="grade-hero__key">
+                  {formatPoints(summary.earnedPoints)} von {formatPoints(summary.totalPoints)},{' '}
+                  {summary.grade ? `Note ${summary.grade}` : 'keine Note'}
+                </h3>
+                <p className="grade-hero__verdict">{summary.verdict}</p>
+                <p className="grade-hero__reason">{summary.reason}</p>
+                <div className="grade-hero__delta">
+                  <GradeDelta comparison={comparison} />
+                </div>
+                <p className="grade-hero__meta">
+                  {summary.questionCount} Fragen · {summary.correctCount} richtig · {summary.hitRate} %
+                  {' '}Trefferquote
+                </p>
+                <div className="grade-hero__topics" aria-label="Themen zum Nachholen">
+                  <span className="grade-chips__label">Themen zum Nachholen</span>
+                  {summary.topicsToReview.length ? (
+                    summary.topicsToReview.map((topic) => (
+                      <span key={topic.topicKey} className="grade-chip is-weak">
+                        <TriangleAlert size={12} aria-hidden="true" />
+                        {topic.topic} · {topic.wrong} {topic.wrong === 1 ? 'Frage' : 'Fragen'}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="grade-chip is-strong">
+                      <CheckCircle2 size={12} aria-hidden="true" />
+                      Keine Themen offen
+                    </span>
+                  )}
+                </div>
+              </div>
+            </section>
+            <GradeLegend />
+          </>
+        ) : (
+          <div className="learn-practice-done learn-quiz-done">
+            <span className="learn-practice-done__icon tone-teal" aria-hidden="true">
+              <CheckCircle2 size={26} />
+            </span>
+            <h3>
+              {formatPoints(attempt.earnedPoints)} von {formatPoints(attempt.totalPoints)} Punkten
+            </h3>
+            <p>
+              {attempt.questions.length} Fragen · {attempt.questions.filter((q) => q.correct).length}{' '}
+              richtig · {percent} %
+            </p>
+            {wrong.length > 0 ? (
+              <p className="learn-quiet">
+                {wrong.length} {wrong.length === 1 ? 'falsche Frage kommt' : 'falsche Fragen kommen'} morgen
+                zur Wiederholung. Richtig beantwortet verschwinden sie aus der Liste.
+              </p>
+            ) : (
+              <p className="learn-quiet">
+                {session.mode === 'review'
+                  ? 'Alle Fragen waren richtig. Die Liste der falschen Fragen ist leer.'
+                  : 'Alle Fragen waren richtig.'}
+              </p>
+            )}
+          </div>
+        )}
+        {IS_PUBLIC_APP && summary && wrong.length > 0 ? (
+          <p className="learn-quiet">
+            {wrong.length} {wrong.length === 1 ? 'falsche Frage kommt' : 'falsche Fragen kommen'} morgen
+            zur Wiederholung. Richtig beantwortet verschwinden sie aus der Liste.
           </p>
-          {wrong.length > 0 ? (
-            <p className="learn-quiet">
-              {wrong.length} {wrong.length === 1 ? 'falsche Frage kommt' : 'falsche Fragen kommen'} morgen
-              zur Wiederholung. Richtig beantwortet verschwinden sie aus der Liste.
-            </p>
-          ) : (
-            <p className="learn-quiet">
-              {session.mode === 'review'
-                ? 'Alle Fragen waren richtig. Die Liste der falschen Fragen ist leer.'
-                : 'Alle Fragen waren richtig.'}
-            </p>
-          )}
-        </div>
+        ) : null}
+        {IS_PUBLIC_APP && summary && wrong.length === 0 ? (
+          <p className="learn-quiet">
+            {session.mode === 'review'
+              ? 'Alle Fragen waren richtig. Die Liste der falschen Fragen ist leer.'
+              : 'Alle Fragen waren richtig.'}
+          </p>
+        ) : null}
 
         <div className="learn-quiz-review">
           {attempt.questions.map((question, questionIndex) => (
@@ -491,7 +562,28 @@ export function QuizSession({ session, onComplete, onClose, quota = null, onRunA
               <p className="learn-quiz-review__prompt">
                 {questionIndex + 1}. {question.prompt}
               </p>
-              {!question.correct ? (
+              {IS_PUBLIC_APP ? (
+                <>
+                  <p className="learn-quiz-review__answer">
+                    <strong>Deine Antwort:</strong>{' '}
+                    {question.userAnswer ? question.userAnswer : 'Keine Antwort abgegeben.'}
+                  </p>
+                  {!question.correct ? (
+                    <p className="learn-quiz-review__answer">
+                      <strong>Richtige Antwort:</strong> {question.answer}
+                    </p>
+                  ) : null}
+                  {question.aiFeedback ? (
+                    <p className="learn-quiz-review__explain">
+                      <strong>Begründung:</strong> {question.aiFeedback}
+                    </p>
+                  ) : null}
+                  {question.explanation ? (
+                    <p className="learn-quiz-review__explain">{question.explanation}</p>
+                  ) : null}
+                  {sourceSections(attempt.sources, question)}
+                </>
+              ) : !question.correct ? (
                 <>
                   <p className="learn-quiz-review__answer">
                     <strong>Richtige Antwort:</strong> {question.answer}
@@ -518,6 +610,7 @@ export function QuizSession({ session, onComplete, onClose, quota = null, onRunA
   if (!current) return null;
   const isMc = current.type === 'mc';
   const sourceBlock = sourceSections(session.sources, current);
+  const emptyCurrent = IS_PUBLIC_APP && !String(current.userAnswer || '').trim();
 
   return (
     <Modal
@@ -622,9 +715,11 @@ export function QuizSession({ session, onComplete, onClose, quota = null, onRunA
                 <XCircle size={18} aria-hidden="true" />
               )}
               <strong>
-                {current.correct
-                  ? `Richtig (+${formatPoints(current.points)} ${current.points === 1 ? 'Punkt' : 'Punkte'})`
-                  : `Nicht richtig (0 von ${formatPoints(current.points)} ${current.points === 1 ? 'Punkt' : 'Punkten'})`}
+                {emptyCurrent
+                  ? `Keine Antwort abgegeben (0 von ${formatPoints(current.points)} ${current.points === 1 ? 'Punkt' : 'Punkten'}, keine Note)`
+                  : current.correct
+                    ? `Richtig (+${formatPoints(current.points)} ${current.points === 1 ? 'Punkt' : 'Punkte'})`
+                    : `Nicht richtig (0 von ${formatPoints(current.points)} ${current.points === 1 ? 'Punkt' : 'Punkten'})`}
               </strong>
             </p>
             {!current.correct && isMc ? (
@@ -640,7 +735,41 @@ export function QuizSession({ session, onComplete, onClose, quota = null, onRunA
                 <strong>Musterantwort:</strong> {current.answer}
               </p>
             ) : null}
-            {current.explanation ? (
+            {IS_PUBLIC_APP ? (
+              emptyCurrent ? (
+                <div className="learn-quiz-result__why">
+                  <p>
+                    <strong>Hinweis:</strong> Ohne Antwort gibt es 0 Punkte und keine Note. Die
+                    Musterantwort zeigt dir den Lösungsweg.
+                  </p>
+                  {current.explanation ? (
+                    <p>
+                      <strong>Erklärung:</strong> {current.explanation}
+                    </p>
+                  ) : null}
+                </div>
+              ) : current.correct ? (
+                current.explanation ? (
+                  <p className="learn-quiz-result__explain">
+                    <strong>Erklärung:</strong> {current.explanation}
+                  </p>
+                ) : null
+              ) : (
+                <div className="learn-quiz-result__why">
+                  {!isMc && current.aiFeedback ? (
+                    <p>
+                      <strong>Warum die Antwort nicht reicht:</strong> {current.aiFeedback}
+                    </p>
+                  ) : null}
+                  {current.explanation ? (
+                    <p>
+                      <strong>{isMc ? 'Warum die Wahl nicht passt:' : 'Worum es geht:'}</strong>{' '}
+                      {current.explanation}
+                    </p>
+                  ) : null}
+                </div>
+              )
+            ) : current.explanation ? (
               <p className="learn-quiz-result__explain">{current.explanation}</p>
             ) : null}
             {sourceBlock}
@@ -1037,6 +1166,7 @@ export default function LearnQuiz({ state, learning, mutate, today, ai, onAiStat
             onNavigate?.('plans');
           }}
           onComplete={(attempt) => recordAttempt(attempt, session.mode)}
+          gradeHistory={learning.gradeHistory || []}
           onClose={() => setSession(null)}
         />
       ) : null}
