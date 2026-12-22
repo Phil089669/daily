@@ -75,3 +75,28 @@
           opacity: 0.45;
         }
       }
+      .boot-legal {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        color: #9aa1ad;
+        font-family: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+        font-size: 12px;
+        font-weight: 650;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        text-decoration: none;
+      }
+      .boot-legal:hover {
+        color: #f2f4f7;
+      }
+      .boot-legal:focus-visible {
+        outline: 2px solid #ffffff;
+        outline-offset: 2px;
+      }

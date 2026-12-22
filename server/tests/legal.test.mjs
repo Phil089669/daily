@@ -244,6 +244,12 @@ test('Rechtliches: verlinkt in App-Fuß, Startbereich und Bezahlbereich, Checkou
   assert.match(css, /\.dc-intro__legal\s*\{/);
   assert.match(css, /\.checkout-legal\s*\{/);
 
+  // The delivered index.html carries a static legal link in the loading shell,
+  // so it is visible before React mounts and when JavaScript is unavailable.
+  const indexHtml = source('app/index.html');
+  assert.match(indexHtml, /<a class="boot-legal" href="%BASE_URL%rechtliches\/">Rechtliches<\/a>/);
+  assert.match(source('app/public/boot.css'), /\.boot-legal\s*\{/);
+
   // Static HTML and CSS in public/ are copied into the build and precached for offline use.
   assert.match(vite, /globPatterns:\s*\['\*\*\/\*\.\{js,mjs,css,html,svg,png,ico,webp,woff2\}'\]/);
   assert.doesNotMatch(vite, /rechtliches/);
