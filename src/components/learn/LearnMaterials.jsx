@@ -21,6 +21,11 @@ import { learnApi, learnFileUrl } from '../../lib/learnApi.js';
 import { pickText, STATIC_HOSTED } from '../../lib/runtime.js';
 import { IS_PUBLIC_APP } from '../../lib/appVariant.js';
 import {
+  fileChecksumFor,
+  findDuplicateFileMaterial,
+  findDuplicateMaterial,
+} from '../../lib/library.js';
+import {
   costLine,
   examDisplayTitle,
   formatFileSize,
@@ -50,6 +55,7 @@ function MaterialAddModal({
   imageUnavailable,
   pdfUnavailable,
   onCreated,
+  onOpenExisting,
   onClose,
 }) {
   const [mode, setMode] = useState(imageUnavailable ? 'text' : 'image');
@@ -62,6 +68,7 @@ function MaterialAddModal({
   const [preparing, setPreparing] = useState(false);
   const [fileError, setFileError] = useState('');
   const [error, setError] = useState('');
+  const [duplicate, setDuplicate] = useState(null);
   const [busy, setBusy] = useState(false);
   const imageRef = useRef(null);
   const cameraRef = useRef(null);
@@ -148,12 +155,20 @@ function MaterialAddModal({
         setError('Bitte füge den Text ein.');
         return;
       }
+      const cleanText = text.trim().slice(0, MAX_TEXT);
+      if (IS_PUBLIC_APP) {
+        const existing = findDuplicateMaterial(learning, cleanText);
+        if (existing) {
+          setDuplicate(existing);
+          return;
+        }
+      }
       onCreated({
         title: cleanTitle,
         subjectId,
         examId: examId || null,
         kind: 'text',
-        text: text.trim().slice(0, MAX_TEXT),
+        text: cleanText,
         textOrigin: 'manual',
         fileId: null,
         fileName: '',
@@ -166,6 +181,14 @@ function MaterialAddModal({
     if (!file) {
       setError(mode === 'pdf' ? 'Bitte wähle zuerst eine PDF-Datei aus.' : 'Bitte wähle zuerst ein Foto aus.');
       return;
+    }
+
+    if (IS_PUBLIC_APP) {
+      const existingFile = findDuplicateFileMaterial(learning, file.dataBase64 || '');
+      if (existingFile) {
+        setDuplicate(existingFile);
+        return;
+      }
     }
 
     setBusy(true);
@@ -182,6 +205,7 @@ function MaterialAddModal({
         kind: file.kind,
         text: '',
         textOrigin: 'none',
+        fileChecksum: fileChecksumFor(file.dataBase64 || ''),
         fileId: data.file.fileId,
         fileName: data.file.name,
         mime: data.file.mime,
@@ -397,6 +421,7 @@ function MaterialAddModal({
               onChange={(event) => {
                 setText(event.target.value);
                 setError('');
+                setDuplicate(null);
               }}
               placeholder="Schreibe oder füge hier den Stoff ein, z. B. Merksätze, Formeln oder eine Zusammenfassung."
               maxLength={MAX_TEXT}
@@ -469,6 +494,25 @@ function MaterialAddModal({
                 : 'Dateien werden nur auf diesem PC gespeichert. Texte kannst du danach mit KI auslesen oder von Hand einfügen.'}
         </p>
 
+        {duplicate ? (
+          <div className="learn-reuse-offer" role="alert">
+            <Info size={17} aria-hidden="true" />
+            <div className="learn-reuse-offer__body">
+              <p>
+                Dieses Material ist schon vorhanden: „{duplicate.title}“. Es wird keine zweite
+                Kopie angelegt.
+              </p>
+              <button
+                type="button"
+                className="btn btn--soft btn--sm"
+                onClick={() => onOpenExisting?.(duplicate.id)}
+              >
+                Vorhandenes Material öffnen
+              </button>
+            </div>
+          </div>
+        ) : null}
+
         {error ? (
           <p className="form-error" role="alert">
             {error}
@@ -494,6 +538,7 @@ function MaterialDetailModal({
   learning,
   mutate,
   onSaved,
+  onOpenExisting,
   onClose,
   ai,
   onAiState,
@@ -512,6 +557,7 @@ function MaterialDetailModal({
   const [extractNote, setExtractNote] = useState('');
   const [extractError, setExtractError] = useState('');
   const [error, setError] = useState('');
+  const [duplicate, setDuplicate] = useState(null);
   const startedRef = useRef(false);
 
   const examOptions = exams.filter(
@@ -590,6 +636,14 @@ function MaterialDetailModal({
     if (material.kind === 'text' && !text.trim()) {
       setError('Der Text ist leer. Bitte füge einen Text ein oder lösche das Material.');
       return;
+    }
+    if (IS_PUBLIC_APP && text.trim()) {
+      const existing = findDuplicateMaterial(learning, text.trim(), material.id);
+      if (existing) {
+        setDuplicate(existing);
+        setError('');
+        return;
+      }
     }
     const now = nowIso();
     mutate((previous) => {
@@ -778,6 +832,7 @@ function MaterialDetailModal({
               setText(value);
               setDirty(true);
               setError('');
+              setDuplicate(null);
               if (!value.trim()) setOrigin('none');
               else if (origin === 'none') setOrigin('manual');
             }}
@@ -800,6 +855,25 @@ function MaterialDetailModal({
             </p>
           ) : null}
         </div>
+
+        {duplicate ? (
+          <div className="learn-reuse-offer" role="alert">
+            <Info size={17} aria-hidden="true" />
+            <div className="learn-reuse-offer__body">
+              <p>
+                Dieser Inhalt ist schon gespeichert als „{duplicate.title}“. Es wird keine zweite
+                Kopie angelegt.
+              </p>
+              <button
+                type="button"
+                className="btn btn--soft btn--sm"
+                onClick={() => onOpenExisting?.(duplicate.id)}
+              >
+                Vorhandenes Material öffnen
+              </button>
+            </div>
+          </div>
+        ) : null}
 
         {error ? (
           <p className="form-error" role="alert">
@@ -984,7 +1058,20 @@ export default function LearnMaterials({
   const withoutText = materials.filter((material) => !material.text.trim()).length;
   const detailMaterial = detail ? learning.materials.find((material) => material.id === detail.id) : null;
 
+  const openExistingMaterial = (materialId) => {
+    setAddOpen(false);
+    setDetail({ id: materialId, autoExtract: false });
+    setFeedback('Vorhandenes Material geöffnet.');
+  };
+
   const addMaterial = (input) => {
+    const existing = IS_PUBLIC_APP
+      ? findDuplicateMaterial(learning, input.text || '')
+      : null;
+    if (existing) {
+      openExistingMaterial(existing.id);
+      return;
+    }
     const now = nowIso();
     mutate((previous) => {
       const current = normalizeLearning(previous.learning);
@@ -1235,6 +1322,7 @@ export default function LearnMaterials({
           imageUnavailable={imageUnavailable}
           pdfUnavailable={pdfUnavailable}
           onCreated={addMaterial}
+          onOpenExisting={openExistingMaterial}
           onClose={() => setAddOpen(false)}
         />
       ) : null}
@@ -1254,6 +1342,7 @@ export default function LearnMaterials({
             setDetail(null);
             setFeedback(message);
           }}
+          onOpenExisting={openExistingMaterial}
           onClose={() => setDetail(null)}
         />
       ) : null}

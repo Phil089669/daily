@@ -14,10 +14,18 @@ import {
 import EmptyState from '../EmptyState.jsx';
 import Modal from '../Modal.jsx';
 import PracticeSession from './PracticeSession.jsx';
+import ReuseOffer from './ReuseOffer.jsx';
 import { SubjectBadge } from './SubjectGlyph.jsx';
 import { formatShortDate, formatWeekdayDate, toDateKey } from '../../lib/dates.js';
 import { learnApi } from '../../lib/learnApi.js';
 import { pickText } from '../../lib/runtime.js';
+import { IS_PUBLIC_APP } from '../../lib/appVariant.js';
+import {
+  buildGenerationContext,
+  createCardsArtifact,
+  findExistingArtifact,
+  sourceHashFor,
+} from '../../lib/library.js';
 import {
   cardDueLabel,
   cardSourceLabels,
@@ -174,7 +182,7 @@ function CardModal({ card, learning, defaultSubjectId, onSave, onClose }) {
 // Karten mit KI erstellen
 // ---------------------------------------------------------------------------
 
-function CardGenerateModal({ state, learning, today, ai, onAiState, onCreated, onClose, onOpenTab }) {
+function CardGenerateModal({ state, learning, today, ai, onAiState, onCreated, onReuse, onClose, onOpenTab }) {
   const notes = [...learning.notes]
     .filter(noteHasContent)
     .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
@@ -212,6 +220,46 @@ function CardGenerateModal({ state, learning, today, ai, onAiState, onCreated, o
   const noteText = selectedNote ? flattenNoteText(selectedNote) : '';
   const noteTruncated = noteText.length > MAX_TOTAL_CHARS;
   const nothingAvailable = !notesAvailable && !materialsAvailable;
+  const previewTopic =
+    mode === 'note'
+      ? selectedNote?.title || ''
+      : exam
+        ? examDisplayTitle(exam)
+        : subject?.name || 'Materialien';
+  const previewSources =
+    mode === 'note'
+      ? selectedNote && noteText.trim()
+        ? [
+            {
+              id: selectedNote.id,
+              title: selectedNote.title,
+              kind: 'note',
+              text: noteText.slice(0, MAX_TOTAL_CHARS),
+            },
+          ]
+        : []
+      : selectedMaterials.map((material) => ({
+          id: material.id,
+          title: material.title,
+          kind: 'material',
+          text: material.text.trim(),
+        }));
+  const previewSubjectId =
+    mode === 'note' ? selectedNote?.subjectId || '' : subjectId || '';
+  const previewExamId = mode === 'note' ? selectedNote?.examId || null : examId || null;
+  const existing =
+    previewTopic && previewSources.length && !tooLong
+      ? findExistingArtifact(
+          learning,
+          buildGenerationContext({
+            kind: 'cards',
+            subjectId: previewSubjectId,
+            examId: previewExamId,
+            topic: previewTopic,
+            sources: previewSources,
+          }),
+        )
+      : null;
 
   const resetPreview = () => {
     setPreview(null);
@@ -311,10 +359,24 @@ function CardGenerateModal({ state, learning, today, ai, onAiState, onCreated, o
         back: card.back || '',
         sourceIds: card.sourceIds || [],
       }));
+      const sourceSubjectId =
+        mode === 'note' ? selectedNote?.subjectId || '' : subjectId || '';
+      const sourceExamId = mode === 'note' ? selectedNote?.examId || null : examId || null;
+      const sourceSubject = learning.subjects.find((entry) => entry.id === sourceSubjectId) || null;
       setPreview({
         cards,
         estimate: data.estimate || null,
         truncated: Boolean(fromNoteId && noteTruncated),
+        topic,
+        subjectId: sourceSubjectId,
+        subjectName: sourceSubject?.name || '',
+        examId: sourceExamId,
+        sources: sources.map((source) => ({
+          id: source.id,
+          title: source.title,
+          kind: source.kind,
+        })),
+        sourceHash: sourceHashFor(sources),
       });
     } catch (err) {
       if (err?.data?.state) onAiState(err.data.state);
@@ -374,6 +436,7 @@ function CardGenerateModal({ state, learning, today, ai, onAiState, onCreated, o
       materialIds: sourceNote
         ? []
         : (card.sourceIds || []).filter((id) => learning.materials.some((material) => material.id === id)),
+      libraryId: null,
       box: 1,
       dueDate: today,
       reps: 0,
@@ -384,7 +447,15 @@ function CardGenerateModal({ state, learning, today, ai, onAiState, onCreated, o
       source: 'local',
       externalId: null,
     }));
-    onCreated(cards);
+    onCreated(cards, {
+      title: `Kartenset: ${preview?.topic || 'Lernkarten'}`,
+      subjectId: preview?.subjectId || '',
+      subjectName: preview?.subjectName || '',
+      examId: preview?.examId || null,
+      topic: preview?.topic || '',
+      sources: preview?.sources || [],
+      sourceHash: preview?.sourceHash || '',
+    });
   };
 
   return (
@@ -650,6 +721,8 @@ function CardGenerateModal({ state, learning, today, ai, onAiState, onCreated, o
             </>
           )}
 
+          {IS_PUBLIC_APP ? <ReuseOffer artifact={existing} onUse={onReuse} busy={busy} /> : null}
+
           <div className="learn-disclaimer" role="note">
             <TriangleAlert size={17} aria-hidden="true" />
             <p>
@@ -678,7 +751,11 @@ function CardGenerateModal({ state, learning, today, ai, onAiState, onCreated, o
               }
             >
               <Sparkles size={16} aria-hidden="true" />
-              {busy ? 'Karten werden erstellt …' : 'Karten erstellen'}
+              {busy
+                ? 'Karten werden erstellt …'
+                : IS_PUBLIC_APP && existing
+                  ? 'Neu erstellen'
+                  : 'Karten erstellen'}
             </button>
           </div>
         </form>
@@ -830,13 +907,46 @@ export default function LearnCards({
     });
   };
 
-  const addGeneratedCards = (cards) => {
+  const addGeneratedCards = (cards, meta = {}) => {
+    const now = nowIso();
+    let nextCards = cards;
+    let artifact = null;
+    if (IS_PUBLIC_APP) {
+      artifact = createCardsArtifact({
+        title: meta.title || 'Kartenset',
+        subjectId: meta.subjectId || '',
+        subjectName: meta.subjectName || '',
+        examId: meta.examId || null,
+        topic: meta.topic || '',
+        sources: meta.sources || [],
+        sourceHash: meta.sourceHash || '',
+        cards,
+        createdAt: now,
+      });
+      nextCards = cards.map((card) => ({ ...card, libraryId: artifact.id }));
+    }
     mutate((previous) => {
       const current = normalizeLearning(previous.learning);
-      return { learning: { ...current, cards: [...cards, ...current.cards] } };
+      return {
+        learning: {
+          ...current,
+          cards: [...nextCards, ...current.cards],
+          library: artifact ? [artifact, ...current.library].slice(0, 200) : current.library,
+        },
+      };
     });
     setGenerateOpen(false);
-    setFeedback(`${cards.length} ${cards.length === 1 ? 'Karte' : 'Karten'} hinzugefügt.`);
+    setFeedback(
+      IS_PUBLIC_APP
+        ? `${cards.length} ${cards.length === 1 ? 'Karte' : 'Karten'} gespeichert und in „Meine Materialien“ abgelegt.`
+        : `${cards.length} ${cards.length === 1 ? 'Karte' : 'Karten'} hinzugefügt.`,
+    );
+  };
+
+  const handleReuse = (artifact) => {
+    setGenerateOpen(false);
+    setPractice(artifact.cards.map((card) => ({ ...card })));
+    setFeedback('Gespeichertes Kartenset geöffnet – ohne neuen KI-Aufruf.');
   };
 
   const lead = allCards.length
@@ -1120,6 +1230,7 @@ export default function LearnCards({
           ai={ai}
           onAiState={onAiState}
           onOpenTab={onOpenTab}
+          onReuse={handleReuse}
           onClose={() => setGenerateOpen(false)}
           onCreated={addGeneratedCards}
         />

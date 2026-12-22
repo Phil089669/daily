@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Info,
   NotebookPen,
@@ -10,10 +10,20 @@ import {
 } from 'lucide-react';
 import EmptyState from '../EmptyState.jsx';
 import Modal from '../Modal.jsx';
+import ReuseOffer from './ReuseOffer.jsx';
 import { SubjectBadge } from './SubjectGlyph.jsx';
 import { formatShortDate, formatWeekdayDate, toDateKey } from '../../lib/dates.js';
 import { learnApi } from '../../lib/learnApi.js';
 import { pickText } from '../../lib/runtime.js';
+import { IS_PUBLIC_APP } from '../../lib/appVariant.js';
+import {
+  buildGenerationContext,
+  createNoteArtifact,
+  findExistingArtifact,
+  libraryArtifactForNote,
+  removeLibraryArtifact,
+  sourceHashFor,
+} from '../../lib/library.js';
 import {
   costLine,
   examDisplayTitle,
@@ -60,7 +70,7 @@ function dateFromIso(value) {
 // Lernzettel mit KI erstellen
 // ---------------------------------------------------------------------------
 
-function NoteGenerateModal({ state, learning, ai, onAiState, onCreated, onClose, onOpenTab }) {
+function NoteGenerateModal({ state, learning, ai, onAiState, onCreated, onReuse, onClose, onOpenTab }) {
   const subjects = learning.subjects;
   const initialSubject =
     subjects.find((subject) => eligibleMaterials(learning, subject.id, '').length > 0) || subjects[0] || null;
@@ -86,6 +96,26 @@ function NoteGenerateModal({ state, learning, ai, onAiState, onCreated, onClose,
   const tooLong = totalChars > MAX_TOTAL_CHARS;
   const anyTextAtAll = learning.materials.some((material) => material.text.trim());
   const nothingToUse = subjects.length === 0 || !anyTextAtAll;
+  const previewTopic = exam ? examDisplayTitle(exam) : subject?.name || 'Materialien';
+  const previewSources = selectedMaterials.map((material) => ({
+    id: material.id,
+    title: material.title,
+    kind: 'material',
+    text: material.text.trim(),
+  }));
+  const existing =
+    !nothingToUse && subjectId && previewSources.length && !tooLong
+      ? findExistingArtifact(
+          learning,
+          buildGenerationContext({
+            kind: 'note',
+            subjectId,
+            examId: examId || null,
+            topic: previewTopic,
+            sources: previewSources,
+          }),
+        )
+      : null;
 
   const changeSubject = (value) => {
     setSubjectId(value);
@@ -136,32 +166,48 @@ function NoteGenerateModal({ state, learning, ai, onAiState, onCreated, onClose,
     try {
       const subjectName = subject?.name || '';
       const examTitle = exam ? examDisplayTitle(exam) : '';
+      const sources = selectedMaterials.map((material) => ({
+        id: material.id,
+        title: material.title,
+        kind: 'material',
+        text: material.text.trim(),
+      }));
       const data = await learnApi.generateNotes({
         subjectName,
         examTitle,
-        sources: selectedMaterials.map((material) => ({
-          id: material.id,
-          title: material.title,
-          kind: 'material',
-          text: material.text.trim(),
-        })),
+        sources,
       });
       if (data.state) onAiState(data.state);
       const now = nowIso();
-      onCreated({
-        id: learnId('note'),
-        title: customTitle.trim() || data.result.title || examTitle || subjectName || 'Lernzettel',
-        subjectId,
-        examId: examId || null,
-        sourceMaterials: data.sourceMaterials || [],
-        sections: data.result.sections || [],
-        definitions: data.result.definitions || [],
-        questions: data.result.questions || [],
-        origin: 'ai',
-        estimate: data.estimate || null,
-        createdAt: now,
-        updatedAt: now,
-      });
+      onCreated(
+        {
+          id: learnId('note'),
+          title: customTitle.trim() || data.result.title || examTitle || subjectName || 'Lernzettel',
+          subjectId,
+          examId: examId || null,
+          sourceMaterials:
+            data.sourceMaterials?.length
+              ? data.sourceMaterials
+              : sources.map((source, index) => ({
+                  id: source.id,
+                  title: source.title,
+                  kind: source.kind === 'note' ? 'note' : 'material',
+                  code: `M${index + 1}`,
+                })),
+          sections: data.result.sections || [],
+          definitions: data.result.definitions || [],
+          questions: data.result.questions || [],
+          origin: 'ai',
+          estimate: data.estimate || null,
+          createdAt: now,
+          updatedAt: now,
+        },
+        {
+          subjectName,
+          topic: previewTopic,
+          sourceHash: sourceHashFor(sources),
+        },
+      );
     } catch (err) {
       if (err?.data?.state) onAiState(err.data.state);
       setError(err?.message || 'Der Lernzettel konnte nicht erstellt werden.');
@@ -298,6 +344,8 @@ function NoteGenerateModal({ state, learning, ai, onAiState, onCreated, onClose,
             />
           </div>
 
+          {IS_PUBLIC_APP ? <ReuseOffer artifact={existing} onUse={onReuse} busy={busy} /> : null}
+
           <div className="learn-disclaimer" role="note">
             <TriangleAlert size={17} aria-hidden="true" />
             <p>
@@ -323,7 +371,11 @@ function NoteGenerateModal({ state, learning, ai, onAiState, onCreated, onClose,
               disabled={busy || !selectedMaterials.length || tooLong}
             >
               <Sparkles size={16} aria-hidden="true" />
-              {busy ? 'Lernzettel wird erstellt …' : 'Lernzettel erstellen'}
+              {busy
+                ? 'Lernzettel wird erstellt …'
+                : IS_PUBLIC_APP && existing
+                  ? 'Neu erstellen'
+                  : 'Lernzettel erstellen'}
             </button>
           </div>
         </form>
@@ -847,10 +899,22 @@ export default function LearnNotes({
   onAiState,
   onNavigate,
   onOpenTab,
+  openNoteRequest = '',
+  onOpenNoteRequestHandled,
 }) {
   const [generateOpen, setGenerateOpen] = useState(false);
   const [editor, setEditor] = useState(null);
   const [feedback, setFeedback] = useState('');
+
+  useEffect(() => {
+    if (!openNoteRequest) return;
+    const note = learning.notes.find((entry) => entry.id === openNoteRequest);
+    if (note) setEditor({ note, isNew: false });
+    else setFeedback('Dieser Lernzettel wurde nicht gefunden.');
+    if (onOpenNoteRequestHandled) onOpenNoteRequestHandled();
+    // Only react to a new open request from "Meine Materialien".
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openNoteRequest]);
 
   const exams = getAllExams(state);
   const notes = [...learning.notes].sort((a, b) =>
@@ -868,12 +932,26 @@ export default function LearnNotes({
     mutate((previous) => {
       const current = normalizeLearning(previous.learning);
       const exists = current.notes.some((entry) => entry.id === note.id);
+      const artifact = libraryArtifactForNote(current, note.id);
       return {
         learning: {
           ...current,
           notes: exists
             ? current.notes.map((entry) => (entry.id === note.id ? note : entry))
             : [note, ...current.notes],
+          library: artifact
+            ? current.library.map((entry) =>
+                entry.id === artifact.id
+                  ? {
+                      ...entry,
+                      title: note.title,
+                      subjectId: note.subjectId || '',
+                      examId: note.examId || null,
+                      updatedAt: note.updatedAt || nowIso(),
+                    }
+                  : entry,
+              )
+            : current.library,
         },
       };
     });
@@ -881,10 +959,56 @@ export default function LearnNotes({
     setFeedback('Lernzettel gespeichert.');
   };
 
+  const addGeneratedNote = (note, meta = {}) => {
+    const now = nowIso();
+    const artifact = createNoteArtifact({
+      noteId: note.id,
+      title: note.title,
+      subjectId: note.subjectId || '',
+      subjectName: meta.subjectName || '',
+      examId: note.examId || null,
+      topic: meta.topic || '',
+      sources: (note.sourceMaterials || []).map((source) => ({
+        id: source.id,
+        title: source.title,
+        kind: source.kind === 'note' ? 'note' : 'material',
+        code: source.code,
+      })),
+      sourceHash: meta.sourceHash || '',
+      createdAt: note.createdAt || now,
+    });
+    mutate((previous) => {
+      const current = normalizeLearning(previous.learning);
+      return {
+        learning: {
+          ...current,
+          notes: [note, ...current.notes],
+          library: [artifact, ...current.library].slice(0, 200),
+        },
+      };
+    });
+    setGenerateOpen(false);
+    setEditor({ note, isNew: false });
+    setFeedback('Lernzettel gespeichert und in „Meine Materialien“ abgelegt.');
+  };
+
+  const handleReuse = (artifact) => {
+    setGenerateOpen(false);
+    const note = learning.notes.find((entry) => entry.id === artifact.noteId);
+    if (note) {
+      setEditor({ note, isNew: false });
+      setFeedback('Gespeicherten Lernzettel geöffnet – ohne neuen KI-Aufruf.');
+    } else {
+      setFeedback('Dieser Lernzettel wurde nicht gefunden.');
+    }
+  };
+
   const deleteNote = (noteId) => {
     const now = nowIso();
     mutate((previous) => {
       const current = normalizeLearning(previous.learning);
+      const artifact = libraryArtifactForNote(current, noteId);
+      if (artifact) return { learning: removeLibraryArtifact(current, artifact.id) };
       return {
         learning: {
           ...current,
@@ -1150,11 +1274,16 @@ export default function LearnNotes({
           ai={ai}
           onAiState={onAiState}
           onOpenTab={onOpenTab}
+          onReuse={handleReuse}
           onClose={() => setGenerateOpen(false)}
-          onCreated={(note) => {
-            setGenerateOpen(false);
-            setEditor({ note, isNew: true });
-          }}
+          onCreated={
+            IS_PUBLIC_APP
+              ? addGeneratedNote
+              : (note) => {
+                  setGenerateOpen(false);
+                  setEditor({ note, isNew: true });
+                }
+          }
         />
       ) : null}
 

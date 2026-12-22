@@ -12,16 +12,25 @@ import {
 import EmptyState from '../EmptyState.jsx';
 import Modal from '../Modal.jsx';
 import SourcePickerFields, { useSourceSelection } from './SourcePickerFields.jsx';
+import ReuseOffer from './ReuseOffer.jsx';
 import { formatWeekdayDate, toDateKey } from '../../lib/dates.js';
 import { learnApi } from '../../lib/learnApi.js';
 import { pickText } from '../../lib/runtime.js';
+import { IS_PUBLIC_APP } from '../../lib/appVariant.js';
 import { buildGenerationInput } from '../../lib/learnSources.js';
 import { learnId, normalizeLearning, nowIso } from '../../lib/learning.js';
 import {
-  addToMissedPool,
+  applyQuizAttempt,
+  artifactQuizAttempts,
+  buildGenerationContext,
+  createQuizArtifact,
+  findExistingArtifact,
+  quizSessionFromArtifact,
+  sourceHashFor,
+} from '../../lib/library.js';
+import {
   formatPoints,
   missedDueLabel,
-  resolveMissedQuestions,
   sourceLabelFor,
 } from '../../lib/study.js';
 
@@ -48,11 +57,39 @@ function sourceSections(sources, question) {
 // Quiz erstellen
 // ---------------------------------------------------------------------------
 
-function QuizGenerateModal({ state, learning, ai, onAiState, onGenerated, onClose, onOpenTab }) {
+function QuizGenerateModal({ state, learning, ai, onAiState, onGenerated, onReuse, onClose, onOpenTab }) {
   const selection = useSourceSelection(state, learning);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const nothingAvailable = !selection.notesAvailable && !selection.materialsAvailable;
+  const previewInput = nothingAvailable
+    ? null
+    : buildGenerationInput({
+        state,
+        learning,
+        mode: selection.mode,
+        note: selection.selectedNote,
+        subjectId: selection.subjectId,
+        examId: selection.examId,
+        selectedIds: selection.selectedIds,
+      });
+  const previewSubjectId =
+    selection.mode === 'note' ? selection.selectedNote?.subjectId || '' : selection.subjectId;
+  const previewExamId =
+    selection.mode === 'note' ? selection.selectedNote?.examId || null : selection.examId || null;
+  const existing =
+    previewInput && !previewInput.error && !(selection.mode === 'materials' && selection.tooLong)
+      ? findExistingArtifact(
+          learning,
+          buildGenerationContext({
+            kind: 'quiz',
+            subjectId: previewSubjectId,
+            examId: previewExamId,
+            topic: previewInput.topic,
+            sources: previewInput.sources,
+          }),
+        )
+      : null;
 
   const handleGenerate = async (event) => {
     event.preventDefault();
@@ -100,15 +137,22 @@ function QuizGenerateModal({ state, learning, ai, onAiState, onGenerated, onClos
         selection.mode === 'note'
           ? selection.selectedNote?.examId || null
           : selection.examId || null;
-      onGenerated({
-        mode: 'new',
-        title: `Quiz: ${input.examTitle || input.topic || 'Lernen'}`,
-        subjectId,
-        examId,
-        sources: data.sources || [],
-        questions,
-        estimate: data.estimate || null,
-      });
+      onGenerated(
+        {
+          mode: 'new',
+          title: `Quiz: ${input.examTitle || input.topic || 'Lernen'}`,
+          subjectId,
+          examId,
+          sources: data.sources || [],
+          questions,
+          estimate: data.estimate || null,
+        },
+        {
+          subjectName: input.subjectName,
+          topic: input.topic,
+          sourceHash: sourceHashFor(input.sources),
+        },
+      );
     } catch (err) {
       if (err?.data?.state) onAiState(err.data.state);
       setError(err?.message || 'Das Quiz konnte nicht erstellt werden.');
@@ -155,6 +199,8 @@ function QuizGenerateModal({ state, learning, ai, onAiState, onGenerated, onClos
         <form className="form-stack" onSubmit={handleGenerate}>
           <SourcePickerFields learning={learning} selection={selection} />
 
+          {IS_PUBLIC_APP ? <ReuseOffer artifact={existing} onUse={onReuse} busy={busy} /> : null}
+
           <div className="learn-disclaimer" role="note">
             <TriangleAlert size={17} aria-hidden="true" />
             <p>
@@ -185,7 +231,11 @@ function QuizGenerateModal({ state, learning, ai, onAiState, onGenerated, onClos
               }
             >
               <Sparkles size={16} aria-hidden="true" />
-              {busy ? 'Quiz wird erstellt …' : 'Quiz erstellen'}
+              {busy
+                ? 'Quiz wird erstellt …'
+                : IS_PUBLIC_APP && existing
+                  ? 'Neu erstellen'
+                  : 'Quiz erstellen'}
             </button>
           </div>
         </form>
@@ -219,6 +269,8 @@ function buildAttempt(session, questions) {
   const earnedPoints = sanitized.reduce((sum, question) => sum + question.earnedPoints, 0);
   return {
     id: learnId('quiz'),
+    libraryId: session.libraryId || null,
+    mode: session.mode || '',
     title: session.title,
     subjectId: session.subjectId || '',
     examId: session.examId || null,
@@ -231,7 +283,8 @@ function buildAttempt(session, questions) {
   };
 }
 
-function QuizSession({ session, onComplete, onClose }) {
+export function QuizSession({ session, onComplete, onClose }) {
+  const selfCheck = session.selfCheck === true;
   const [questions, setQuestions] = useState(() =>
     session.questions.map((question) => ({
       ...question,
@@ -289,6 +342,11 @@ function QuizSession({ session, onComplete, onClose }) {
       applyResult({ correct: false, feedback: 'Keine Antwort abgegeben.' }, '');
       return;
     }
+    if (selfCheck) {
+      setError('');
+      setStatus('self');
+      return;
+    }
     setError('');
     setStatus('grading');
     try {
@@ -313,6 +371,11 @@ function QuizSession({ session, onComplete, onClose }) {
     applyResult({ correct: false, feedback: 'Ohne Bewertung übersprungen.' }, answerText.trim());
   };
 
+  const selfGrade = (correct) => {
+    if (status !== 'self' || !current) return;
+    applyResult({ correct, feedback: 'Selbst eingeschätzt nach der Musterantwort.' }, answerText.trim());
+  };
+
   const next = () => {
     if (finishedRef.current) return;
     if (index + 1 >= questions.length) {
@@ -331,6 +394,7 @@ function QuizSession({ session, onComplete, onClose }) {
   };
 
   if (finished && attempt) {
+    const replayMode = typeof session.mode === 'string' && session.mode.startsWith('library-');
     const percent = attempt.totalPoints
       ? Math.round((attempt.earnedPoints / attempt.totalPoints) * 100)
       : 0;
@@ -476,13 +540,32 @@ function QuizSession({ session, onComplete, onClose }) {
               rows={4}
               value={answerText}
               onChange={(event) => setAnswerText(event.target.value)}
-              placeholder="Antwort in eigenen Worten. Auf den Sinn kommt es an, nicht auf den genauen Wortlaut."
+              placeholder={
+                selfCheck
+                  ? 'Antwort in eigenen Worten. Danach vergleichst du mit der Musterantwort.'
+                  : 'Antwort in eigenen Worten. Auf den Sinn kommt es an, nicht auf den genauen Wortlaut.'
+              }
               maxLength={1500}
               disabled={status !== 'answering' && status !== 'grading'}
               data-autofocus
             />
           </div>
         )}
+
+        {status === 'self' ? (
+          <div className="learn-quiz-result" role="status">
+            <p className="learn-quiz-result__title">
+              <strong>Mit der Musterantwort vergleichen – ohne KI</strong>
+            </p>
+            <p className="learn-quiz-result__answer">
+              <strong>Musterantwort:</strong> {current.answer || 'Keine Musterantwort gespeichert.'}
+            </p>
+            {current.explanation ? (
+              <p className="learn-quiz-result__explain">{current.explanation}</p>
+            ) : null}
+            {sourceBlock}
+          </div>
+        ) : null}
 
         {status === 'checked' ? (
           <div className={`learn-quiz-result ${current.correct ? 'is-correct' : 'is-wrong'}`} role="status">
@@ -529,6 +612,20 @@ function QuizSession({ session, onComplete, onClose }) {
             <button type="button" className="btn btn--primary" onClick={next} data-autofocus>
               {index + 1 >= questions.length ? 'Ergebnis ansehen' : 'Nächste Frage'}
             </button>
+          ) : status === 'self' ? (
+            <>
+              <button type="button" className="btn btn--soft" onClick={() => selfGrade(false)}>
+                Falsch
+              </button>
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={() => selfGrade(true)}
+                data-autofocus
+              >
+                Richtig
+              </button>
+            </>
           ) : isMc ? (
             <button
               type="button"
@@ -551,7 +648,11 @@ function QuizSession({ session, onComplete, onClose }) {
                 disabled={status === 'grading'}
                 onClick={checkOpen}
               >
-                {status === 'grading' ? 'Antwort wird geprüft …' : 'Antwort prüfen'}
+                {status === 'grading'
+                  ? 'Antwort wird geprüft …'
+                  : selfCheck
+                    ? 'Mit Musterantwort vergleichen'
+                    : 'Antwort prüfen'}
               </button>
             </>
           )}
@@ -580,41 +681,11 @@ export default function LearnQuiz({ state, learning, mutate, today, ai, onAiStat
   const subjectFor = (subjectId) => learning.subjects.find((subject) => subject.id === subjectId) || null;
 
   const recordAttempt = (attempt, mode) => {
-    mutate((previous) => {
-      const current = normalizeLearning(previous.learning);
-      const wrong = attempt.questions
-        .filter((question) => !question.correct)
-        .map((question) => ({
-          type: question.type,
-          topic: question.topic,
-          prompt: question.prompt,
-          options: question.options,
-          correctIndex: question.correctIndex,
-          answer: question.answer,
-          explanation: question.explanation,
-          sourceIds: question.sourceIds,
-          sourceQuote: question.sourceQuote,
-          points: question.points,
-        }));
-      const correct = attempt.questions.filter((question) => question.correct);
-      let missedQuestions = resolveMissedQuestions(current.missedQuestions, correct);
-      missedQuestions = addToMissedPool(missedQuestions, wrong, {
-        quizId: attempt.id,
-        subjectId: attempt.subjectId,
-        examId: attempt.examId,
-        sources: attempt.sources,
-        today,
-      });
-      return {
-        learning: {
-          ...current,
-          quizzes: [attempt, ...current.quizzes].slice(0, 80),
-          missedQuestions,
-        },
-      };
-    });
+    mutate((previous) => ({ learning: applyQuizAttempt(previous.learning, attempt, today) }));
     setFeedback(
-      mode === 'review' ? 'Wiederholung gespeichert.' : 'Quiz-Ergebnis gespeichert.',
+      mode === 'review' || String(mode || '').startsWith('library-')
+        ? 'Wiederholung gespeichert.'
+        : 'Quiz-Ergebnis gespeichert.',
     );
   };
 
@@ -657,10 +728,49 @@ export default function LearnQuiz({ state, learning, mutate, today, ai, onAiStat
     ? `${learning.quizzes.length} Quiz absolviert${missed.length ? ` · ${missed.length} offene falsche ${missed.length === 1 ? 'Frage' : 'Fragen'}` : ' · keine falschen Fragen offen'}`
     : 'Noch kein Quiz absolviert.';
 
-  const handleGenerated = (nextSession) => {
+  const handleGenerated = (nextSession, meta = {}) => {
+    const now = nowIso();
+    let artifactId = null;
+    if (IS_PUBLIC_APP) {
+      const artifact = createQuizArtifact({
+        title: nextSession.title,
+        subjectId: nextSession.subjectId || '',
+        subjectName: meta.subjectName || '',
+        examId: nextSession.examId || null,
+        topic: meta.topic || '',
+        sources: nextSession.sources || [],
+        sourceHash: meta.sourceHash || '',
+        questions: nextSession.questions || [],
+        createdAt: now,
+      });
+      artifactId = artifact.id;
+      mutate((previous) => {
+        const current = normalizeLearning(previous.learning);
+        return {
+          learning: { ...current, library: [artifact, ...current.library].slice(0, 200) },
+        };
+      });
+    }
+    setGenerateOpen(false);
+    setFeedback(
+      IS_PUBLIC_APP ? 'Quiz gespeichert. Du kannst es beliebig oft wiederholen.' : '',
+    );
+    setSession({ ...nextSession, libraryId: artifactId, startedAt: now, onAiState });
+  };
+
+  const handleReuse = (artifact) => {
     setGenerateOpen(false);
     setFeedback('');
-    setSession({ ...nextSession, startedAt: nowIso(), onAiState });
+    const next = quizSessionFromArtifact(
+      artifact,
+      'same',
+      artifactQuizAttempts(learning, artifact.id),
+      { onAiState },
+    );
+    if (next) {
+      setSession(next);
+      setFeedback('Gespeichertes Quiz geöffnet – ohne neuen KI-Aufruf.');
+    }
   };
 
   return (
@@ -808,6 +918,7 @@ export default function LearnQuiz({ state, learning, mutate, today, ai, onAiStat
           ai={ai}
           onAiState={onAiState}
           onGenerated={handleGenerated}
+          onReuse={handleReuse}
           onClose={() => setGenerateOpen(false)}
           onOpenTab={onOpenTab}
         />

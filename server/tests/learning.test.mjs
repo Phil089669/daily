@@ -65,6 +65,7 @@ test('Lernen: normalizeLearning füllt Fehlendes und verwirft Ungültiges', () =
     quizzes: [],
     missedQuestions: [],
     mockAttempts: [],
+    library: [],
     plans: [],
     sessions: [],
     reviews: [],

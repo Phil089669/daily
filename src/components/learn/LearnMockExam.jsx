@@ -13,10 +13,20 @@ import {
 import EmptyState from '../EmptyState.jsx';
 import Modal from '../Modal.jsx';
 import SourcePickerFields, { useSourceSelection } from './SourcePickerFields.jsx';
+import ReuseOffer from './ReuseOffer.jsx';
 import { formatWeekdayDate, toDateKey } from '../../lib/dates.js';
 import { learnApi } from '../../lib/learnApi.js';
 import { pickText } from '../../lib/runtime.js';
+import { IS_PUBLIC_APP } from '../../lib/appVariant.js';
 import { buildGenerationInput } from '../../lib/learnSources.js';
+import {
+  applyMockAttempt,
+  artifactMockAttempts,
+  buildGenerationContext,
+  createMockArtifact,
+  findExistingArtifact,
+  sourceHashFor,
+} from '../../lib/library.js';
 import {
   costLine,
   examTypeLabel,
@@ -62,12 +72,40 @@ function sourceLine(sources, task) {
 // Probeklausur erstellen
 // ---------------------------------------------------------------------------
 
-function MockGenerateModal({ state, learning, ai, onAiState, onGenerated, onClose, onOpenTab }) {
+function MockGenerateModal({ state, learning, ai, onAiState, onGenerated, onReuse, onClose, onOpenTab }) {
   const selection = useSourceSelection(state, learning);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const nothingAvailable = !selection.notesAvailable && !selection.materialsAvailable;
   const exams = getAllExams(state);
+  const previewInput = nothingAvailable
+    ? null
+    : buildGenerationInput({
+        state,
+        learning,
+        mode: selection.mode,
+        note: selection.selectedNote,
+        subjectId: selection.subjectId,
+        examId: selection.examId,
+        selectedIds: selection.selectedIds,
+      });
+  const previewSubjectId =
+    selection.mode === 'note' ? selection.selectedNote?.subjectId || '' : selection.subjectId;
+  const previewExamId =
+    selection.mode === 'note' ? selection.selectedNote?.examId || null : selection.examId || null;
+  const existing =
+    previewInput && !previewInput.error && !(selection.mode === 'materials' && selection.tooLong)
+      ? findExistingArtifact(
+          learning,
+          buildGenerationContext({
+            kind: 'mock',
+            subjectId: previewSubjectId,
+            examId: previewExamId,
+            topic: previewInput.topic,
+            sources: previewInput.sources,
+          }),
+        )
+      : null;
   const chosenExam =
     selection.mode === 'note'
       ? selection.selectedNote?.examId
@@ -118,22 +156,29 @@ function MockGenerateModal({ state, learning, ai, onAiState, onGenerated, onClos
         selection.mode === 'note' ? selection.selectedNote?.subjectId || '' : selection.subjectId;
       const examId =
         selection.mode === 'note' ? selection.selectedNote?.examId || null : selection.examId || null;
-      onGenerated({
-        title: result.title || input.examTitle || input.topic || 'Probeklausur',
-        subjectName: input.subjectName,
-        examTitle: input.examTitle,
-        subjectId,
-        examId,
-        durationMinutes: result.durationMinutes || 45,
-        instructions: result.instructions || '',
-        tasks: result.tasks.map((task, index) => ({
-          ...task,
-          id: task.id || `T${index + 1}`,
-        })),
-        sources: data.sources || [],
-        estimate: data.estimate || null,
-        createdAt: nowIso(),
-      });
+      onGenerated(
+        {
+          title: result.title || input.examTitle || input.topic || 'Probeklausur',
+          subjectName: input.subjectName,
+          examTitle: input.examTitle,
+          subjectId,
+          examId,
+          durationMinutes: result.durationMinutes || 45,
+          instructions: result.instructions || '',
+          tasks: result.tasks.map((task, index) => ({
+            ...task,
+            id: task.id || `T${index + 1}`,
+          })),
+          sources: data.sources || [],
+          estimate: data.estimate || null,
+          createdAt: nowIso(),
+        },
+        {
+          subjectName: input.subjectName,
+          topic: input.topic,
+          sourceHash: sourceHashFor(input.sources),
+        },
+      );
     } catch (err) {
       if (err?.data?.state) onAiState(err.data.state);
       setError(err?.message || 'Die Probeklausur konnte nicht erstellt werden.');
@@ -180,6 +225,8 @@ function MockGenerateModal({ state, learning, ai, onAiState, onGenerated, onClos
         <form className="form-stack" onSubmit={handleGenerate}>
           <SourcePickerFields learning={learning} selection={selection} />
 
+          {IS_PUBLIC_APP ? <ReuseOffer artifact={existing} onUse={onReuse} busy={busy} /> : null}
+
           <div className="learn-disclaimer" role="note">
             <TriangleAlert size={17} aria-hidden="true" />
             <p>
@@ -210,7 +257,11 @@ function MockGenerateModal({ state, learning, ai, onAiState, onGenerated, onClos
               }
             >
               <Sparkles size={16} aria-hidden="true" />
-              {busy ? 'Probeklausur wird erstellt …' : 'Probeklausur erstellen'}
+              {busy
+                ? 'Probeklausur wird erstellt …'
+                : IS_PUBLIC_APP && existing
+                  ? 'Neu erstellen'
+                  : 'Probeklausur erstellen'}
             </button>
           </div>
         </form>
@@ -223,7 +274,7 @@ function MockGenerateModal({ state, learning, ai, onAiState, onGenerated, onClos
 // Probeklausur-Sitzung
 // ---------------------------------------------------------------------------
 
-function MockSession({ session, onComplete, onClose, requestConfirm, onAiState }) {
+export function MockSession({ session, onComplete, onClose, requestConfirm, onAiState, replay = false, previousAttempt = null }) {
   const [phase, setPhase] = useState('intro');
   const [durationMinutes, setDurationMinutes] = useState(session.durationMinutes || 45);
   const [introError, setIntroError] = useState('');
@@ -254,11 +305,53 @@ function MockSession({ session, onComplete, onClose, requestConfirm, onAiState }
   }, [phase, remaining]);
 
   const submitExam = async () => {
-    setPhase('grading');
-    setError('');
     const usedSeconds = startedAtMs
       ? Math.min(durationMinutes * 60, Math.round((Date.now() - startedAtMs) / 1000))
       : 0;
+    if (replay) {
+      const source = previousAttempt;
+      const evaluated = session.tasks.map((task, index) => {
+        const previousTask =
+          (source?.tasks || []).find((entry) => entry.id === task.id) || source?.tasks?.[index] || null;
+        const maxPoints = Number(task.points) || 0;
+        return {
+          id: task.id || `T${index + 1}`,
+          topic: task.topic,
+          prompt: task.prompt,
+          points: maxPoints,
+          answer: task.answer,
+          explanation: task.explanation || '',
+          sourceIds: task.sourceIds || [],
+          sourceQuote: task.sourceQuote || '',
+          userAnswer: String(answers[task.id] || '').trim() || previousTask?.userAnswer || '',
+          earnedPoints: previousTask ? Number(previousTask.earnedPoints) || 0 : 0,
+          feedback: previousTask?.feedback || '',
+        };
+      });
+      const totalPoints = evaluated.reduce((sum, task) => sum + task.points, 0);
+      const earnedPoints = source
+        ? evaluated.reduce((sum, task) => sum + task.earnedPoints, 0)
+        : 0;
+      setResult({
+        id: source?.id || learnId('mock'),
+        title: session.title,
+        subjectId: session.subjectId || '',
+        examId: session.examId || null,
+        sources: session.sources || [],
+        tasks: evaluated,
+        totalPoints,
+        earnedPoints,
+        durationMinutes,
+        timeUsedSeconds: usedSeconds,
+        instructions: session.instructions || '',
+        createdAt: source?.createdAt || session.createdAt || nowIso(),
+        completedAt: source?.completedAt || nowIso(),
+      });
+      setPhase('result');
+      return;
+    }
+    setPhase('grading');
+    setError('');
     const payloadTasks = session.tasks.map((task, index) => ({
       id: `T${index + 1}`,
       topic: task.topic,
@@ -306,6 +399,7 @@ function MockSession({ session, onComplete, onClose, requestConfirm, onAiState }
       const earnedPoints = evaluated.reduce((sum, task) => sum + task.earnedPoints, 0);
       const attempt = {
         id: learnId('mock'),
+        libraryId: session.libraryId || null,
         title: session.title,
         subjectId: session.subjectId || '',
         examId: session.examId || null,
@@ -352,9 +446,11 @@ function MockSession({ session, onComplete, onClose, requestConfirm, onAiState }
     const unanswered = session.tasks.filter((task) => !String(answers[task.id] || '').trim()).length;
     if (unanswered > 0 && requestConfirm) {
       requestConfirm({
-        title: 'Probeklausur abgeben?',
-        message: `${unanswered} ${unanswered === 1 ? 'Aufgabe ist' : 'Aufgaben sind'} noch ohne Antwort. Abgegebene Aufgaben werden ausgewertet und gespeichert.`,
-        confirmLabel: 'Trotzdem abgeben',
+        title: replay ? 'Probeklausur abgeben?' : 'Probeklausur abgeben?',
+        message: replay
+          ? `${unanswered} ${unanswered === 1 ? 'Aufgabe ist' : 'Aufgaben sind'} noch ohne Antwort. Danach siehst du die gespeicherten Musterlösungen – ohne KI.`
+          : `${unanswered} ${unanswered === 1 ? 'Aufgabe ist' : 'Aufgaben sind'} noch ohne Antwort. Abgegebene Aufgaben werden ausgewertet und gespeichert.`,
+        confirmLabel: replay ? 'Trotzdem ansehen' : 'Trotzdem abgeben',
         onConfirm: () => {
           submittedRef.current = true;
           submitExamRef.current?.();
@@ -391,7 +487,7 @@ function MockSession({ session, onComplete, onClose, requestConfirm, onAiState }
     const totalPoints = session.tasks.reduce((sum, task) => sum + (Number(task.points) || 0), 0);
     return (
       <Modal
-        title="Probeklausur"
+        title={replay ? 'Probeklausur wiederholen' : 'Probeklausur'}
         subtitle={session.title}
         onClose={onClose}
         size="lg"
@@ -448,14 +544,25 @@ function MockSession({ session, onComplete, onClose, requestConfirm, onAiState }
             ))}
           </ol>
 
-          {session.estimate ? <p className="learn-quiet">{costLine(session.estimate)}.</p> : null}
+          {!replay && session.estimate ? <p className="learn-quiet">{costLine(session.estimate)}.</p> : null}
+          {replay && previousAttempt ? (
+            <p className="learn-quiet">
+              Letzte Auswertung: {formatPoints(previousAttempt.earnedPoints)} von{' '}
+              {formatPoints(previousAttempt.totalPoints)} Punkten
+              {previousAttempt.totalPoints
+                ? ` (${Math.round((previousAttempt.earnedPoints / previousAttempt.totalPoints) * 100)} %)`
+                : ''}
+              .
+            </p>
+          ) : null}
 
           <div className="learn-hint" role="note">
             <Info size={17} aria-hidden="true" />
             <div>
               <p>
-                Die Zeit läuft, sobald du startest. Du kannst deine Antworten bis zur Abgabe
-                ändern. Bei Ablauf der Zeit wird automatisch abgegeben.
+                {replay
+                  ? 'Du gehst die gespeicherten Aufgaben noch einmal durch. Danach siehst du die Musterlösungen und deine letzte Auswertung – ohne KI und ohne neuen Aufruf.'
+                  : 'Die Zeit läuft, sobald du startest. Du kannst deine Antworten bis zur Abgabe ändern. Bei Ablauf der Zeit wird automatisch abgegeben.'}
               </p>
             </div>
           </div>
@@ -472,7 +579,7 @@ function MockSession({ session, onComplete, onClose, requestConfirm, onAiState }
             </button>
             <button type="button" className="btn btn--primary" onClick={startExam} data-autofocus>
               <Clock size={16} aria-hidden="true" />
-              Probeklausur starten
+              {replay ? 'Erneut durchgehen' : 'Probeklausur starten'}
             </button>
           </div>
         </div>
@@ -537,23 +644,54 @@ function MockSession({ session, onComplete, onClose, requestConfirm, onAiState }
     const strong = topics.filter((topic) => topic.strong);
     const weak = topics.filter((topic) => !topic.strong);
     return (
-      <Modal title="Auswertung der Probeklausur" subtitle={result.title} onClose={onClose} size="lg">
-        <div className="learn-practice-done learn-mock-result-head">
-          <span
-            className={`learn-practice-done__icon ${percent >= 67 ? 'tone-teal' : 'tone-amber'}`}
-            aria-hidden="true"
-          >
-            {percent >= 67 ? <CheckCircle2 size={26} /> : <BookOpenCheck size={26} />}
-          </span>
-          <h3>
-            {formatPoints(result.earnedPoints)} von {formatPoints(result.totalPoints)} Punkten
-          </h3>
-          <p>
-            {percent} % · {formatClock(result.timeUsedSeconds)} von {result.durationMinutes} Min.
-            genutzt
-          </p>
-        </div>
+      <Modal
+        title={replay ? 'Probeklausur durchgehen' : 'Auswertung der Probeklausur'}
+        subtitle={result.title}
+        onClose={onClose}
+        size="lg"
+      >
+        {replay && previousAttempt ? (
+          <div className="learn-practice-done learn-mock-result-head">
+            <span
+              className={`learn-practice-done__icon ${percent >= 67 ? 'tone-teal' : 'tone-amber'}`}
+              aria-hidden="true"
+            >
+              {percent >= 67 ? <CheckCircle2 size={26} /> : <BookOpenCheck size={26} />}
+            </span>
+            <h3>
+              {formatPoints(result.earnedPoints)} von {formatPoints(result.totalPoints)} Punkten
+            </h3>
+            <p>Letzte Auswertung · {percent} % · ohne neuen KI-Aufruf</p>
+          </div>
+        ) : replay ? (
+          <div className="learn-hint" role="note">
+            <Info size={17} aria-hidden="true" />
+            <div>
+              <p>
+                Musterlösungen der gespeicherten Probeklausur. Es wurde keine KI aufgerufen und
+                keine neue Auswertung erzeugt.
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="learn-practice-done learn-mock-result-head">
+            <span
+              className={`learn-practice-done__icon ${percent >= 67 ? 'tone-teal' : 'tone-amber'}`}
+              aria-hidden="true"
+            >
+              {percent >= 67 ? <CheckCircle2 size={26} /> : <BookOpenCheck size={26} />}
+            </span>
+            <h3>
+              {formatPoints(result.earnedPoints)} von {formatPoints(result.totalPoints)} Punkten
+            </h3>
+            <p>
+              {percent} % · {formatClock(result.timeUsedSeconds)} von {result.durationMinutes} Min.
+              genutzt
+            </p>
+          </div>
+        )}
 
+        {!replay ? (
         <section className="learn-mock-topics" aria-label="Themenauswertung">
           <div>
             <h4 className="learn-mini-title">Das sitzt</h4>
@@ -586,11 +724,12 @@ function MockSession({ session, onComplete, onClose, requestConfirm, onAiState }
             )}
           </div>
         </section>
+        ) : null}
 
         <div className="learn-quiz-review">
           {result.tasks.map((task, index) => {
             const taskPercent = task.points ? Math.round((task.earnedPoints / task.points) * 100) : 0;
-            const full = task.earnedPoints >= task.points;
+            const full = replay && !previousAttempt ? true : task.earnedPoints >= task.points;
             return (
               <article
                 key={task.id}
@@ -604,15 +743,16 @@ function MockSession({ session, onComplete, onClose, requestConfirm, onAiState }
                     ) : (
                       <XCircle size={15} aria-hidden="true" />
                     )}
-                    {formatPoints(task.earnedPoints)} von {formatPoints(task.points)} Punkten (
-                    {taskPercent} %)
+                    {replay && !previousAttempt
+                      ? `${formatPoints(task.points)} ${Number(task.points) === 1 ? 'Punkt' : 'Punkte'}`
+                      : `${formatPoints(task.earnedPoints)} von ${formatPoints(task.points)} Punkten (${taskPercent} %)`}
                   </span>
                 </div>
                 <p className="learn-quiz-review__prompt">
                   {index + 1}. {task.prompt}
                 </p>
                 <p className="learn-quiz-review__answer">
-                  <strong>Deine Antwort:</strong>{' '}
+                  <strong>{replay ? 'Deine Antwort aus dem Durchgang:' : 'Deine Antwort:'}</strong>{' '}
                   {task.userAnswer ? task.userAnswer : 'Keine Antwort abgegeben.'}
                 </p>
                 {task.feedback ? (
@@ -658,7 +798,7 @@ function MockSession({ session, onComplete, onClose, requestConfirm, onAiState }
             {session.tasks.length - unanswered} von {session.tasks.length} beantwortet
           </span>
           <button type="button" className="btn btn--primary" onClick={requestSubmit}>
-            Abgeben
+            {replay ? 'Lösungen ansehen' : 'Abgeben'}
           </button>
         </div>
       </div>
@@ -702,7 +842,7 @@ function MockSession({ session, onComplete, onClose, requestConfirm, onAiState }
           Abbrechen
         </button>
         <button type="button" className="btn btn--primary" onClick={requestSubmit}>
-          Abgeben
+          {replay ? 'Lösungen ansehen' : 'Abgeben'}
         </button>
       </div>
     </Modal>
@@ -734,22 +874,62 @@ export default function LearnMockExam({
   const subjectFor = (subjectId) => learning.subjects.find((subject) => subject.id === subjectId) || null;
 
   const recordAttempt = (attempt) => {
-    mutate((previous) => {
-      const current = normalizeLearning(previous.learning);
-      return {
-        learning: {
-          ...current,
-          mockAttempts: [attempt, ...current.mockAttempts].slice(0, 40),
-        },
-      };
-    });
+    mutate((previous) => ({ learning: applyMockAttempt(previous.learning, attempt) }));
     setFeedback('Probeklausur ausgewertet und gespeichert.');
   };
 
-  const handleGenerated = (nextSession) => {
+  const handleGenerated = (nextSession, meta = {}) => {
+    const now = nowIso();
+    let libraryId = null;
+    if (IS_PUBLIC_APP) {
+      const artifact = createMockArtifact({
+        title: nextSession.title,
+        subjectId: nextSession.subjectId || '',
+        subjectName: meta.subjectName || nextSession.subjectName || '',
+        examId: nextSession.examId || null,
+        topic: meta.topic || '',
+        sources: nextSession.sources || [],
+        sourceHash: meta.sourceHash || '',
+        tasks: nextSession.tasks || [],
+        durationMinutes: nextSession.durationMinutes || 45,
+        instructions: nextSession.instructions || '',
+        createdAt: nextSession.createdAt || now,
+      });
+      libraryId = artifact.id;
+      mutate((previous) => {
+        const current = normalizeLearning(previous.learning);
+        return {
+          learning: { ...current, library: [artifact, ...current.library].slice(0, 200) },
+        };
+      });
+    }
     setGenerateOpen(false);
-    setFeedback('');
-    setSession(nextSession);
+    setFeedback(
+      IS_PUBLIC_APP ? 'Probeklausur gespeichert. Du kannst sie ohne KI erneut durchgehen.' : '',
+    );
+    setSession({ ...nextSession, libraryId, replay: false });
+  };
+
+  const handleReuse = (artifact) => {
+    setGenerateOpen(false);
+    const latest = artifactMockAttempts(learning, artifact.id)[0] || null;
+    setSession({
+      replay: true,
+      previousAttempt: latest,
+      libraryId: artifact.id,
+      title: artifact.title,
+      subjectName: artifact.subjectName || '',
+      examTitle: '',
+      subjectId: artifact.subjectId || '',
+      examId: artifact.examId || null,
+      durationMinutes: artifact.durationMinutes || 45,
+      instructions: artifact.instructions || '',
+      tasks: artifact.tasks || [],
+      sources: artifact.sources || [],
+      createdAt: artifact.createdAt,
+      startedAt: nowIso(),
+    });
+    setFeedback('Gespeicherte Probeklausur geöffnet – ohne neuen KI-Aufruf.');
   };
 
   const lead = attempts.length
@@ -885,6 +1065,7 @@ export default function LearnMockExam({
           ai={ai}
           onAiState={onAiState}
           onGenerated={handleGenerated}
+          onReuse={handleReuse}
           onClose={() => setGenerateOpen(false)}
           onOpenTab={onOpenTab}
         />
@@ -892,8 +1073,10 @@ export default function LearnMockExam({
 
       {session ? (
         <MockSession
-          key={session.createdAt || session.title}
+          key={`${session.libraryId || 'new'}-${session.replay ? 'replay' : 'run'}-${session.startedAt || session.createdAt || session.title}`}
           session={session}
+          replay={session.replay === true}
+          previousAttempt={session.previousAttempt || null}
           requestConfirm={requestConfirm}
           onAiState={onAiState}
           onComplete={recordAttempt}

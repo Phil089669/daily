@@ -4,6 +4,7 @@ import BottomNav from './BottomNav.jsx';
 import ConfirmDialog from '../../src/components/ConfirmDialog.jsx';
 import IntroSlides from './IntroSlides.jsx';
 import ReminderToast from '../../src/components/ReminderToast.jsx';
+import ShareImportModal from '../../src/components/learn/ShareImportModal.jsx';
 import Topbar from '../../src/components/Topbar.jsx';
 import ViewLoading from '../../src/components/ViewLoading.jsx';
 import useMobileViewport from '../../src/hooks/useMobileViewport.js';
@@ -56,6 +57,16 @@ const GradesView = lazy(() => import('./GradesView.jsx'));
 const TopicsView = lazy(() => import('./TopicsView.jsx'));
 
 const nowIso = () => new Date().toISOString();
+
+function readShareCodeFromLocation() {
+  try {
+    const code = new URLSearchParams(window.location.search).get('material');
+    return typeof code === 'string' ? code.slice(0, 80000) : '';
+  } catch {
+    return '';
+  }
+}
+
 const newId = (prefix) =>
   `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -100,6 +111,7 @@ export default function App() {
     return false;
   });
   const [backupStatus, setBackupStatus] = useState(() => loadBackupStatus());
+  const [shareImportCode, setShareImportCode] = useState(() => readShareCodeFromLocation());
   const gestureRef = useRef(null);
 
   const today = todayKey();
@@ -219,6 +231,30 @@ export default function App() {
     }
     setView(nextView);
     window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  const clearShareParam = () => {
+    try {
+      const url = new URL(window.location.href);
+      if (!url.searchParams.has('material')) return;
+      url.searchParams.delete('material');
+      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    } catch {
+      // URL cleanup is optional; the import still works.
+    }
+  };
+
+  const closeShareImport = () => {
+    clearShareParam();
+    setShareImportCode('');
+  };
+
+  const handleShareImported = () => {
+    clearShareParam();
+    setShareImportCode('');
+    setLearnTab('library');
+    const target = resolveNavigation(selectedModules, 'learn', 'library');
+    if (target) navigate(target.view, target.tab);
   };
 
   const openBackup = () => {
@@ -993,6 +1029,16 @@ export default function App() {
       </div>
 
       <ReminderToast reminders={activeReminders} onDismiss={dismissReminder} />
+
+      {shareImportCode ? (
+        <ShareImportModal
+          initialCode={shareImportCode}
+          learning={state.learning}
+          mutate={mutate}
+          onImported={handleShareImported}
+          onClose={closeShareImport}
+        />
+      ) : null}
 
       {confirm ? (
         <ConfirmDialog

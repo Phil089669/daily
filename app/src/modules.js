@@ -308,12 +308,12 @@ const WORKSPACE_DEFAULT_TAB = {
 };
 const WORKSPACE_SUPPORT_TABS = {
   learn: [],
-  trainer: ['subjects', 'materials', 'notes'],
-  cards: ['subjects', 'materials', 'notes'],
-  quiz: ['subjects', 'materials', 'notes'],
+  trainer: ['subjects', 'materials', 'notes', 'library'],
+  cards: ['subjects', 'materials', 'notes', 'library'],
+  quiz: ['subjects', 'materials', 'notes', 'library'],
 };
 const WORKSPACE_PRIMARY_TABS = {
-  learn: ['subjects', 'exams', 'materials', 'notes'],
+  learn: ['subjects', 'exams', 'materials', 'notes', 'library'],
   trainer: ['trainer', 'mock', 'plan', 'methods', 'progress'],
   cards: ['cards'],
   quiz: ['quiz'],
@@ -323,6 +323,7 @@ const LEARNING_TAB_OWNER = {
   exams: 'learn',
   materials: 'learn',
   notes: 'learn',
+  library: 'learn',
   cards: 'cards',
   trainer: 'trainer',
   quiz: 'quiz',

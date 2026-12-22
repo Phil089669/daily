@@ -105,6 +105,23 @@ export function learnId(prefix = 'item') {
   return `${prefix}-${random}`;
 }
 
+/** Fast, deterministic content checksum (FNV-1a variants) for duplicate detection. */
+export function contentChecksum(value) {
+  const normalized = String(value ?? '').replace(/\s+/g, ' ').trim();
+  if (!normalized) return '';
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let index = 0; index < normalized.length; index += 1) {
+    const code = normalized.charCodeAt(index);
+    h1 ^= code;
+    h1 = Math.imul(h1, 0x01000193);
+    h2 ^= code + index;
+    h2 = Math.imul(h2, 0x85ebca6b);
+  }
+  const part = (number) => (number >>> 0).toString(16).padStart(8, '0');
+  return `c1-${part(h1)}${part(h2)}`;
+}
+
 export function emptyLearning() {
   return {
     subjects: [],
@@ -116,6 +133,7 @@ export function emptyLearning() {
     quizzes: [],
     missedQuestions: [],
     mockAttempts: [],
+    library: [],
     plans: [],
     sessions: [],
     reviews: [],
@@ -253,13 +271,16 @@ export function normalizeLearning(raw) {
     const title = cleanLine(item.title, 100);
     const kind = ['image', 'pdf', 'text'].includes(item.kind) ? item.kind : 'text';
     if (!id || !title) continue;
+    const materialText = cleanBlock(item.text, 32000);
     materials.push({
       id,
       title,
       subjectId: subjectId(item.subjectId),
       examId: cleanLine(item.examId, 100) || null,
       kind,
-      text: cleanBlock(item.text, 32000),
+      text: materialText,
+      checksum: materialText ? contentChecksum(materialText) : '',
+      fileChecksum: /^c1-[0-9a-f]{16}$/.test(item.fileChecksum || '') ? item.fileChecksum : '',
       fileId: /^[a-f0-9]{24}\.(jpg|png|webp|pdf)$/.test(item.fileId || '') ? item.fileId : null,
       fileName: cleanLine(item.fileName, 120),
       mime: cleanLine(item.mime, 60),
@@ -345,6 +366,7 @@ export function normalizeLearning(raw) {
       examId: cleanLine(item.examId, 100) || null,
       noteId: noteIds.has(item.noteId) ? item.noteId : null,
       materialIds: cleanIdList(item.materialIds, materialIds),
+      libraryId: cleanLine(item.libraryId, 80) || null,
       box,
       dueDate: /^\d{4}-\d{2}-\d{2}$/.test(item.dueDate || '') ? item.dueDate : '',
       reps: Math.max(0, Math.round(Number(item.reps) || 0)),
@@ -424,6 +446,8 @@ export function normalizeLearning(raw) {
     const earnedPoints = questions.reduce((sum, question) => sum + question.earnedPoints, 0);
     quizzes.push({
       id,
+      libraryId: cleanLine(item.libraryId, 80) || null,
+      mode: cleanLine(item.mode, 24) || '',
       title: cleanLine(item.title, 100) || 'Quiz',
       subjectId: subjectId(item.subjectId),
       examId: cleanLine(item.examId, 100) || null,
@@ -495,6 +519,7 @@ export function normalizeLearning(raw) {
     if (!tasks.length) continue;
     mockAttempts.push({
       id,
+      libraryId: cleanLine(item.libraryId, 80) || null,
       title: cleanLine(item.title, 100) || 'Probeklausur',
       subjectId: subjectId(item.subjectId),
       examId: cleanLine(item.examId, 100) || null,
@@ -508,6 +533,103 @@ export function normalizeLearning(raw) {
       createdAt: item.createdAt || item.completedAt || '',
       completedAt: item.completedAt || item.createdAt || '',
     });
+  }
+
+  // ---------- Meine Materialien: dauerhaft gespeicherte KI-Ergebnisse ----------
+
+  const library = [];
+  const seenLibraryIds = new Set();
+  for (const item of (Array.isArray(raw.library) ? raw.library : []).slice(0, 200)) {
+    if (!isObject(item)) continue;
+    const id = cleanLine(item.id, 80);
+    const kind = ['note', 'cards', 'quiz', 'mock'].includes(item.kind) ? item.kind : '';
+    const title = cleanLine(item.title, 100);
+    if (!id || !kind || !title || seenLibraryIds.has(id)) continue;
+    const sources = cleanStudySources(item.sources);
+    const allowedSourceIds = new Set(sources.map((source) => source.id));
+    const record = {
+      id,
+      kind,
+      title,
+      subjectId: subjectId(item.subjectId),
+      subjectName: cleanLine(item.subjectName, 40),
+      examId: cleanLine(item.examId, 100) || null,
+      topic: cleanLine(item.topic, 100),
+      sources,
+      sourceHash: cleanLine(item.sourceHash, 64),
+      origin: item.origin === 'shared' ? 'shared' : 'ai',
+      createdAt: item.createdAt || '',
+      updatedAt: item.updatedAt || item.createdAt || '',
+      noteId: null,
+      cards: [],
+      questions: [],
+      tasks: [],
+      durationMinutes: null,
+      instructions: '',
+    };
+    if (kind === 'note') {
+      if (!noteIds.has(item.noteId)) continue;
+      record.noteId = item.noteId;
+    } else if (kind === 'cards') {
+      for (const entry of (Array.isArray(item.cards) ? item.cards : []).slice(0, 120)) {
+        if (!isObject(entry)) continue;
+        const cardId = cleanLine(entry.id, 80);
+        const front = cleanBlock(entry.front, 300);
+        const back = cleanBlock(entry.back, 800);
+        if (!cardId || !front || !back) continue;
+        const box = Math.min(MAX_BOX, Math.max(1, Math.round(Number(entry.box) || 1)));
+        record.cards.push({
+          id: cardId,
+          front,
+          back,
+          subjectId: subjectId(entry.subjectId),
+          examId: cleanLine(entry.examId, 100) || null,
+          noteId: noteIds.has(entry.noteId) ? entry.noteId : null,
+          materialIds: cleanIdList(entry.materialIds, materialIds),
+          libraryId: id,
+          box,
+          dueDate: isValidDateKey(entry.dueDate) ? entry.dueDate : '',
+          reps: Math.max(0, Math.round(Number(entry.reps) || 0)),
+          lapses: Math.max(0, Math.round(Number(entry.lapses) || 0)),
+          lastReviewedAt: entry.lastReviewedAt || null,
+          createdAt: entry.createdAt || record.createdAt,
+          updatedAt: entry.updatedAt || record.updatedAt,
+        });
+      }
+      if (!record.cards.length) continue;
+    } else if (kind === 'quiz') {
+      for (const entry of (Array.isArray(item.questions) ? item.questions : []).slice(0, 20)) {
+        const question = cleanQuestion(entry, allowedSourceIds);
+        if (!question) continue;
+        record.questions.push({
+          id: cleanLine(entry.id, 80) || `q-${record.questions.length + 1}`,
+          ...question,
+        });
+      }
+      if (!record.questions.length) continue;
+    } else {
+      for (const entry of (Array.isArray(item.tasks) ? item.tasks : []).slice(0, 20)) {
+        if (!isObject(entry)) continue;
+        const prompt = cleanBlock(entry.prompt, 1600);
+        if (!prompt) continue;
+        const maxPoints = Math.min(20, Math.max(0.5, Math.round((Number(entry.points) || 5) * 2) / 2));
+        record.tasks.push({
+          id: cleanLine(entry.id, 20) || `T${record.tasks.length + 1}`,
+          topic: cleanLine(entry.topic, 70) || 'Allgemein',
+          prompt,
+          points: maxPoints,
+          answer: cleanBlock(entry.answer, 2500),
+          explanation: cleanBlock(entry.explanation, 600),
+          sourceIds: cleanIdList(entry.sourceIds, allowedSourceIds),
+          sourceQuote: cleanBlock(entry.sourceQuote, 300),
+        });
+      }
+      if (!record.tasks.length) continue;
+      record.durationMinutes = Math.min(180, Math.max(10, Math.round(Number(item.durationMinutes) || 45)));
+      record.instructions = cleanBlock(item.instructions, 600);
+    }
+    seenLibraryIds.add(id);
+    library.push(record);
   }
 
   const plans = [];
@@ -692,6 +814,7 @@ export function normalizeLearning(raw) {
     quizzes,
     missedQuestions,
     mockAttempts,
+    library,
     plans,
     sessions,
     reviews: reviews.slice(-2000),

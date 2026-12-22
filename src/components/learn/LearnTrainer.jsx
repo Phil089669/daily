@@ -18,6 +18,8 @@ import {
 } from 'lucide-react';
 import EmptyState from '../EmptyState.jsx';
 import Modal from '../Modal.jsx';
+import ReuseOffer from './ReuseOffer.jsx';
+import { MockSession } from './LearnMockExam.jsx';
 import { SubjectBadge } from './SubjectGlyph.jsx';
 import { formatWeekdayDate, toDateKey } from '../../lib/dates.js';
 import { learnApi } from '../../lib/learnApi.js';
@@ -41,6 +43,14 @@ import {
 } from '../../lib/study.js';
 import { findTopicPackage, mergePackageTopics } from '../../lib/topicPackages.js';
 import { IS_PUBLIC_APP } from '../../lib/appVariant.js';
+import {
+  applyMockAttempt,
+  artifactMockAttempts,
+  buildGenerationContext,
+  createMockArtifact,
+  findExistingArtifact,
+  sourceHashFor,
+} from '../../lib/library.js';
 import {
   buildTrainerReport,
   buildTrainerSources,
@@ -109,6 +119,7 @@ function TrainerGenerateModal({
   publicGrade = '',
   onAiState,
   onGenerated,
+  onReuse,
   onClose,
   onNavigate,
 }) {
@@ -138,6 +149,19 @@ function TrainerGenerateModal({
     [learning, subject.id, mode, topic],
   );
   const hasSources = preview.sources.length > 0;
+  const trainerTopic = mode === 'single' ? String(topic || '').trim() : 'Ganzer Durchlauf';
+  const existing =
+    IS_PUBLIC_APP && preview.sources.length
+      ? findExistingArtifact(
+          learning,
+          buildGenerationContext({
+            kind: 'mock',
+            subjectId: subject.id,
+            topic: trainerTopic,
+            sources: preview.sources,
+          }),
+        )
+      : null;
 
   const handleGenerate = async (event) => {
     event.preventDefault();
@@ -201,7 +225,13 @@ function TrainerGenerateModal({
     } finally {
       setBusy(false);
     }
-    if (session) onGenerated(session);
+    if (session) {
+      onGenerated(session, {
+        subjectName: subject.name,
+        topic: mode === 'single' ? String(topic || '').trim() : 'Ganzer Durchlauf',
+        sourceHash: sourceHashFor(preview.sources),
+      });
+    }
   };
 
   return (
@@ -292,6 +322,8 @@ function TrainerGenerateModal({
           </div>
         )}
 
+        {IS_PUBLIC_APP ? <ReuseOffer artifact={existing} onUse={onReuse} busy={busy} /> : null}
+
         {!aiReady ? (
           <div className="learn-hint" role="note">
             <Info size={17} aria-hidden="true" />
@@ -342,9 +374,11 @@ function TrainerGenerateModal({
             <Sparkles size={16} aria-hidden="true" />
             {busy
               ? 'Aufgabe wird erstellt …'
-              : mode === 'single'
-                ? 'Aufgabe erzeugen'
-                : 'Durchlauf erzeugen'}
+              : IS_PUBLIC_APP && existing
+                ? 'Neu erstellen'
+                : mode === 'single'
+                  ? 'Aufgabe erzeugen'
+                  : 'Durchlauf erzeugen'}
           </button>
         </div>
       </form>
@@ -520,6 +554,8 @@ function TrainerSession({ session, onComplete, onClose, requestConfirm, onAiStat
       const attempt = {
         id: session.runId || learnId('trainer-run'),
         runId: session.runId || session.id || learnId('trainer-run'),
+        libraryId: session.libraryId || null,
+        examId: null,
         title: session.title,
         subjectId: session.subjectId || '',
         focusTopic: session.focusTopic || '',
@@ -963,6 +999,7 @@ export default function LearnTrainer({
   const [generate, setGenerate] = useState(null);
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [session, setSession] = useState(null);
+  const [reuseMock, setReuseMock] = useState(null);
   const [feedback, setFeedback] = useState('');
   const [packageFeedback, setPackageFeedback] = useState('');
   const [topicDraft, setTopicDraft] = useState('');
@@ -1379,11 +1416,17 @@ export default function LearnTrainer({
             ? Math.round((record.earnedPoints / record.points) * 100)
             : 0,
       }));
+      const savedAttempt =
+        IS_PUBLIC_APP &&
+        attempt.libraryId &&
+        current.library.some((entry) => entry.id === attempt.libraryId)
+          ? applyMockAttempt(current, { ...attempt, examId: null })
+          : current;
       return {
         learning: {
-          ...current,
-          trainerAttempts: [...records, ...current.trainerAttempts].slice(0, 160),
-          trainerReviews: updateTrainerReviews(current.trainerReviews, reviewEntries, {
+          ...savedAttempt,
+          trainerAttempts: [...records, ...savedAttempt.trainerAttempts].slice(0, 160),
+          trainerReviews: updateTrainerReviews(savedAttempt.trainerReviews, reviewEntries, {
             today,
             at: completedAt,
           }),
@@ -1396,6 +1439,59 @@ export default function LearnTrainer({
         ? 'Aufgabe bewertet und gespeichert. Dein Eintrag für heute ist abgehakt, die Wiederholung ist geplant.'
         : 'Aufgabe bewertet und gespeichert. Die nächste Wiederholung ist eingeplant.',
     );
+  };
+
+  const handleTrainerGenerated = (nextSession, meta = {}) => {
+    let libraryId = null;
+    if (IS_PUBLIC_APP) {
+      const artifact = createMockArtifact({
+        title: nextSession.title,
+        subjectId: nextSession.subjectId || '',
+        subjectName: meta.subjectName || nextSession.subjectName || '',
+        examId: null,
+        topic: meta.topic || nextSession.focusTopic || '',
+        sources: nextSession.sources || [],
+        sourceHash: meta.sourceHash || '',
+        tasks: nextSession.tasks || [],
+        durationMinutes: nextSession.durationMinutes || 60,
+        instructions: nextSession.instructions || '',
+        createdAt: nextSession.createdAt || nowIso(),
+      });
+      libraryId = artifact.id;
+      mutate((previous) => {
+        const current = normalizeLearning(previous.learning);
+        return {
+          learning: { ...current, library: [artifact, ...current.library].slice(0, 200) },
+        };
+      });
+      setFeedback(
+        'Aufgabe gespeichert. Du kannst sie in „Meine Materialien“ beliebig oft wiederholen.',
+      );
+    }
+    setGenerate(null);
+    setSession({ ...nextSession, libraryId });
+  };
+
+  const handleTrainerReuse = (artifact) => {
+    setGenerate(null);
+    const latest = artifactMockAttempts(learning, artifact.id)[0] || null;
+    setReuseMock({
+      replay: true,
+      previousAttempt: latest,
+      libraryId: artifact.id,
+      title: artifact.title,
+      subjectName: artifact.subjectName || '',
+      examTitle: '',
+      subjectId: artifact.subjectId || '',
+      examId: null,
+      durationMinutes: artifact.durationMinutes || 45,
+      instructions: artifact.instructions || '',
+      tasks: artifact.tasks || [],
+      sources: artifact.sources || [],
+      createdAt: artifact.createdAt,
+      startedAt: nowIso(),
+    });
+    setFeedback('Gespeicherte Aufgabe geöffnet – ohne neuen KI-Aufruf.');
   };
 
   const unavailable = aiUnavailableText(ai, online);
@@ -2160,10 +2256,8 @@ export default function LearnTrainer({
           online={online}
           publicGrade={publicGrade}
           onAiState={onAiState}
-          onGenerated={(nextSession) => {
-            setGenerate(null);
-            setSession(nextSession);
-          }}
+          onGenerated={handleTrainerGenerated}
+          onReuse={handleTrainerReuse}
           onClose={() => setGenerate(null)}
           onNavigate={onNavigate}
         />
@@ -2176,6 +2270,18 @@ export default function LearnTrainer({
           onClose={() => setSession(null)}
           requestConfirm={requestConfirm}
           onAiState={onAiState}
+        />
+      ) : null}
+
+      {reuseMock ? (
+        <MockSession
+          key={`${reuseMock.libraryId}-${reuseMock.startedAt}`}
+          session={reuseMock}
+          replay
+          previousAttempt={reuseMock.previousAttempt}
+          requestConfirm={requestConfirm}
+          onComplete={() => {}}
+          onClose={() => setReuseMock(null)}
         />
       ) : null}
     </div>

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import {
+  Archive,
   ArrowRight,
   BarChart3,
   BookOpen,
@@ -29,6 +30,7 @@ import '../learn.css';
 // Each learning tab loads only when opened; the trainer is not part of the start.
 const LearnCards = lazy(() => import('../components/learn/LearnCards.jsx'));
 const LearnExams = lazy(() => import('../components/learn/LearnExams.jsx'));
+const LearnLibrary = lazy(() => import('../components/learn/LearnLibrary.jsx'));
 const LearnMaterials = lazy(() => import('../components/learn/LearnMaterials.jsx'));
 const LearnMethods = lazy(() => import('../components/learn/LearnMethods.jsx'));
 const LearnMockExam = lazy(() => import('../components/learn/LearnMockExam.jsx'));
@@ -74,7 +76,8 @@ const EXAM_TABS = [
   { id: 'progress', label: 'Fortschritt', icon: BarChart3 },
 ];
 
-const ALL_TABS = [...TABS, ...EXAM_TABS];
+const LIBRARY_TAB = { id: 'library', label: 'Meine Materialien', icon: Archive };
+const ALL_TABS = [...TABS, ...EXAM_TABS, LIBRARY_TAB];
 
 // Public module views use the same learning engine, scoped to one module.
 const PUBLIC_SCOPES = {
@@ -129,7 +132,9 @@ export default function LearnView({
 }) {
   const publicScope = PUBLIC_SCOPES[moduleScope] ? moduleScope : '';
   const scope = publicScope ? PUBLIC_SCOPES[publicScope] : null;
-  const allowedTabs = scope ? [...scope.primary, ...scope.support] : ALL_TABS.map((entry) => entry.id);
+  const allowedTabs = scope
+    ? [...scope.primary, ...scope.support, 'library']
+    : ALL_TABS.filter((entry) => entry.id !== 'library').map((entry) => entry.id);
   const requestedTab = ALL_TABS.some((entry) => entry.id === tab) ? tab : '';
   const activeTab = allowedTabs.includes(requestedTab)
     ? requestedTab
@@ -137,6 +142,7 @@ export default function LearnView({
       ? scope.primary[0]
       : 'subjects';
   const [materialAddRequest, setMaterialAddRequest] = useState(0);
+  const [openLibraryNoteId, setOpenLibraryNoteId] = useState('');
   const [practice, setPractice] = useState(null);
   const [trainerRequest, setTrainerRequest] = useState(null);
   const [ai, setAi] = useState(EMPTY_AI_SUMMARY);
@@ -337,7 +343,14 @@ export default function LearnView({
     if (id === 'exams') return exams.length;
     if (id === 'materials') return learning.materials.length;
     if (id === 'notes') return learning.notes.length;
+    if (id === 'library') return learning.library.length;
     return learning.cards.length;
+  };
+
+  const openLibraryNote = (noteId) => {
+    if (!noteId) return;
+    setOpenLibraryNoteId(noteId);
+    switchTab('notes');
   };
 
   const examTabBadge = (id) => {
@@ -557,34 +570,33 @@ export default function LearnView({
       ) : null}
 
       {publicScope ? (
-        scope.primary.length > 1 ? (
-          <nav className="learn-tabs" aria-label={scope.label}>
-            {scope.primary.map((id) => {
-              const entry = ALL_TABS.find((item) => item.id === id);
-              if (!entry) return null;
-              const Icon = entry.icon;
-              const active = activeTab === entry.id;
-              const badge = TABS.some((item) => item.id === entry.id)
+        <nav className="learn-tabs" aria-label={scope.label}>
+          {[...scope.primary, 'library'].map((id) => {
+            const entry = ALL_TABS.find((item) => item.id === id);
+            if (!entry) return null;
+            const Icon = entry.icon;
+            const active = activeTab === entry.id;
+            const badge =
+              entry.id === 'library' || TABS.some((item) => item.id === entry.id)
                 ? tabCount(entry.id)
                 : examTabBadge(entry.id);
-              return (
-                <button
-                  key={entry.id}
-                  type="button"
-                  className={`learn-tab${active ? ' is-active' : ''}`}
-                  aria-pressed={active}
-                  onClick={() => switchTab(entry.id)}
-                >
-                  <Icon size={16} aria-hidden="true" />
-                  <span>{entry.label}</span>
-                  {badge !== null && badge !== undefined ? (
-                    <span className="learn-tab__count">{badge}</span>
-                  ) : null}
-                </button>
-              );
-            })}
-          </nav>
-        ) : null
+            return (
+              <button
+                key={entry.id}
+                type="button"
+                className={`learn-tab${active ? ' is-active' : ''}`}
+                aria-pressed={active}
+                onClick={() => switchTab(entry.id)}
+              >
+                <Icon size={16} aria-hidden="true" />
+                <span>{entry.label}</span>
+                {badge !== null && badge !== undefined ? (
+                  <span className="learn-tab__count">{badge}</span>
+                ) : null}
+              </button>
+            );
+          })}
+        </nav>
       ) : (
       <>
       <nav className="learn-tabs" aria-label="Bereiche im Lernen">
@@ -680,6 +692,19 @@ export default function LearnView({
             ai={ai}
             onAiState={applyAiState}
             onNavigate={onNavigate}
+            onOpenTab={switchTab}
+            openNoteRequest={openLibraryNoteId}
+            onOpenNoteRequestHandled={() => setOpenLibraryNoteId('')}
+          />
+        ) : null}
+
+        {activeTab === 'library' ? (
+          <LearnLibrary
+            learning={learning}
+            mutate={mutate}
+            today={today}
+            requestConfirm={requestConfirm}
+            onOpenNote={openLibraryNote}
             onOpenTab={switchTab}
           />
         ) : null}
