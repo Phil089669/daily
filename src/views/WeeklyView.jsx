@@ -52,7 +52,13 @@ function streakLine(streak) {
   return 'Beginnt mit deiner ersten erledigten Sache.';
 }
 
-export default function WeeklyView({ state, today, onNavigate }) {
+export default function WeeklyView({
+  state,
+  today,
+  onNavigate,
+  showLearning = true,
+  showClosure = true,
+}) {
   const overview = buildWeeklyOverview(state, today);
   const { days, totals, maxFocusSeconds, streak, hasAnyEntry } = overview;
   const totalFocusSeconds =
@@ -70,8 +76,9 @@ export default function WeeklyView({ state, today, onNavigate }) {
           </span>
           <h2 id="weekly-title">Die letzten sieben Tage.</h2>
           <p>
-            Was du erledigt hast, wie viel du gelernt hast und wie dein Tagesabschluss lief –
-            ehrlich gezählt. Tage ohne Eintrag bleiben leer.
+            {showLearning
+              ? 'Was du erledigt hast, wie viel du gelernt hast und wie dein Tagesabschluss lief – ehrlich gezählt. Tage ohne Eintrag bleiben leer.'
+              : `Was du erledigt hast, wie viel Fokuszeit lief${showClosure ? ' und wie dein Tagesabschluss lief' : ''} – ehrlich gezählt. Tage ohne Eintrag bleiben leer.`}
           </p>
         </div>
         <span className="icon-tile tone-teal settings-hero__icon" aria-hidden="true">
@@ -81,12 +88,13 @@ export default function WeeklyView({ state, today, onNavigate }) {
 
       {!hasAnyEntry ? (
         <p className="weekly-empty glass" role="status">
-          In den letzten sieben Tagen ist nichts eingetragen. Sobald du eine Aufgabe erledigst,
-          lernst oder einen Tag abschließt, erscheinen die Tage hier.
+          {showLearning
+            ? 'In den letzten sieben Tagen ist nichts eingetragen. Sobald du eine Aufgabe erledigst, lernst oder einen Tag abschließt, erscheinen die Tage hier.'
+            : `In den letzten sieben Tagen ist nichts eingetragen. Sobald du eine Aufgabe erledigst${showClosure ? ' oder einen Tag abschließt' : ''}, erscheinen die Tage hier.`}
         </p>
       ) : null}
 
-      <div className="weekly-summary">
+      <div className={`weekly-summary${showClosure ? '' : ' weekly-summary--three'}`}>
         <article className="weekly-stat glass">
           <span className="weekly-stat__icon tone-teal" aria-hidden="true">
             <ListTodo size={16} />
@@ -99,10 +107,15 @@ export default function WeeklyView({ state, today, onNavigate }) {
           <span className="weekly-stat__icon tone-blue" aria-hidden="true">
             <Clock size={16} />
           </span>
-          <span className="weekly-stat__label">Gelernt</span>
+          <span className="weekly-stat__label">{showLearning ? 'Gelernt' : 'Fokuszeit'}</span>
           <strong>{formatStudyTime(totalFocusSeconds)}</strong>
-          <small>Nur beendete Lern-Sitzungen mit Fokuszeit.</small>
+          <small>
+            {showLearning
+              ? 'Nur beendete Lern-Sitzungen mit Fokuszeit.'
+              : 'Nur beendete Fokus-Sitzungen mit Fokuszeit.'}
+          </small>
         </article>
+        {showClosure ? (
         <article className="weekly-stat glass">
           <span className="weekly-stat__icon tone-violet" aria-hidden="true">
             <NotebookPen size={16} />
@@ -113,6 +126,7 @@ export default function WeeklyView({ state, today, onNavigate }) {
           </strong>
           <small>Freiwillig ausgefüllt.</small>
         </article>
+        ) : null}
         <article className="weekly-stat glass">
           <span className="weekly-stat__icon tone-amber" aria-hidden="true">
             <Flame size={16} />
@@ -129,14 +143,15 @@ export default function WeeklyView({ state, today, onNavigate }) {
         <div className="weekly-days__head">
           <h3 id="weekly-days-title">Tag für Tag</h3>
           <p>
-            Der Balken zeigt die erfasste Lernzeit im Vergleich zum besten Tag dieser Woche.
-            Es werden keine Werte geschätzt oder aufgefüllt.
+            {showLearning
+              ? 'Der Balken zeigt die erfasste Lernzeit im Vergleich zum besten Tag dieser Woche. Es werden keine Werte geschätzt oder aufgefüllt.'
+              : 'Der Balken zeigt die erfasste Fokuszeit im Vergleich zum besten Tag dieser Woche. Es werden keine Werte geschätzt oder aufgefüllt.'}
           </p>
         </div>
 
         <ol className="weekly-list">
           {days.map((day) => {
-            const learning = learningParts(day);
+            const learning = showLearning ? learningParts(day) : [];
             const widthPct =
               maxFocusSeconds > 0 && day.focusSeconds > 0
                 ? Math.min(100, Math.max(0, (day.focusSeconds / maxFocusSeconds) * 100))
@@ -154,7 +169,7 @@ export default function WeeklyView({ state, today, onNavigate }) {
                   <span>{formatShortDate(day.date)}</span>
                 </div>
 
-                <div className="weekly-day__stats">
+                <div className={`weekly-day__stats${showClosure ? '' : ' weekly-day__stats--two'}`}>
                   <div className="weekly-day__stat">
                     <span className="weekly-day__label">
                       <ListTodo size={13} aria-hidden="true" />
@@ -188,18 +203,19 @@ export default function WeeklyView({ state, today, onNavigate }) {
                   <div className="weekly-day__stat">
                     <span className="weekly-day__label">
                       <Clock size={13} aria-hidden="true" />
-                      Gelernt
+                      {showLearning ? 'Gelernt' : 'Fokuszeit'}
                     </span>
                     <div
                       className="weekly-bar"
                       role="img"
-                      aria-label={`${formatStudyTime(day.focusSeconds)} gelernt am ${formatWeekdayDate(day.date)}`}
+                      aria-label={`${formatStudyTime(day.focusSeconds)} ${showLearning ? 'gelernt' : 'Fokuszeit'} am ${formatWeekdayDate(day.date)}`}
                     >
                       <span className="weekly-bar__fill" style={{ width: `${widthPct}%` }} />
                     </div>
                     <p className="weekly-day__value">{formatStudyTime(day.focusSeconds)}</p>
                   </div>
 
+                  {showClosure ? (
                   <div className="weekly-day__stat">
                     <span className="weekly-day__label">
                       <NotebookPen size={13} aria-hidden="true" />
@@ -227,6 +243,7 @@ export default function WeeklyView({ state, today, onNavigate }) {
                       <p className="weekly-day__quiet">Nicht ausgefüllt.</p>
                     )}
                   </div>
+                  ) : null}
                 </div>
               </li>
             );

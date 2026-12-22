@@ -120,7 +120,7 @@ export function backupStatusInfo(status, now = new Date()) {
 export function hasBackupWorthyData(state) {
   if (!isObject(state)) return false;
   if (
-    ['tasks', 'events', 'projects', 'absences', 'schoolLessons'].some(
+    ['tasks', 'events', 'projects', 'absences', 'schoolLessons', 'notes', 'grades'].some(
       (key) => Array.isArray(state[key]) && state[key].length > 0,
     )
   ) {

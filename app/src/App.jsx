@@ -20,12 +20,24 @@ import { normalizeFirstName } from '../../src/lib/setup.js';
 import { toggleTaskOccurrence } from '../../src/lib/tasks.js';
 import { buildDayClosure } from '../../src/lib/weekly.js';
 import { INTRO_STORAGE_KEY, STORAGE_KEYS } from '../../src/lib/appVariant.js';
-import { NAV_ITEMS, VIEW_HINTS } from './navigation.js';
+import { VIEW_HINTS } from './navigation.js';
 import {
   buildPublicSetupChanges,
   normalizePublicProfileFields,
   withPublicProfile,
 } from './publicSetup.js';
+import {
+  hasLearningModules,
+  hasSchoolContent,
+  moveModule,
+  normalizeModules,
+  normalizeRole,
+  resolveNavigation,
+  resolvePublicAccess,
+  rolePreset,
+  toggleModule,
+} from './modules.js';
+import { buildNavItems, moduleTitle } from './moduleUi.jsx';
 import TodayView from '../../src/views/TodayView.jsx';
 
 // Areas other than the home page load on first open, so the start stays small.
@@ -36,8 +48,12 @@ const ProjectsView = lazy(() => import('../../src/views/ProjectsView.jsx'));
 const LearnView = lazy(() => import('../../src/views/LearnView.jsx'));
 const SettingsView = lazy(() => import('./PublicSettingsView.jsx'));
 const WeeklyView = lazy(() => import('../../src/views/WeeklyView.jsx'));
-
-const VIEW_ORDER = [...NAV_ITEMS.map((item) => item.id), 'weekly'];
+const CalendarView = lazy(() => import('./CalendarView.jsx'));
+const FocusView = lazy(() => import('./FocusView.jsx'));
+const ClosureView = lazy(() => import('./ClosureView.jsx'));
+const NotesView = lazy(() => import('./NotesView.jsx'));
+const GradesView = lazy(() => import('./GradesView.jsx'));
+const TopicsView = lazy(() => import('./TopicsView.jsx'));
 
 const nowIso = () => new Date().toISOString();
 const newId = (prefix) =>
@@ -46,21 +62,17 @@ const newId = (prefix) =>
 export default function App() {
   useMobileViewport();
   const [state, setState] = useState(() => withPublicProfile(loadState()));
+  const initialAccess = resolvePublicAccess(state.meta);
   const { reminders, setReminders, activeReminders, dismissReminder } = useReminders({
     events: state.events,
     tasks: state.tasks,
-    learning: state.learning,
+    learning: hasLearningModules(initialAccess.modules) ? state.learning : null,
   });
   const [view, setView] = useState('today');
   const [navDir, setNavDir] = useState('next');
-  const [showIntro, setShowIntro] = useState(() => {
-    if (!state.meta.onboardingDone) return false;
-    try {
-      return window.localStorage.getItem(INTRO_STORAGE_KEY) !== '1';
-    } catch {
-      return false;
-    }
-  });
+  const [showIntro, setShowIntro] = useState(
+    () => state.meta.onboardingDone === true && state.meta.tourDone === false,
+  );
   const [learnTab, setLearnTab] = useState('subjects');
   const [selectedDate, setSelectedDate] = useState(() => todayKey());
   const [confirm, setConfirm] = useState(null);
@@ -91,10 +103,29 @@ export default function App() {
   const gestureRef = useRef(null);
 
   const today = todayKey();
+  const { role: activeRole, modules: selectedModules } = resolvePublicAccess(state.meta);
+  const selectedModulesKey = selectedModules.join('|');
+  const navItems = buildNavItems(selectedModules);
+  const viewOrder = navItems.map((item) => item.id);
+  const learningEnabled = hasLearningModules(selectedModules);
+  const timetableEnabled = selectedModules.includes('timetable');
+  const schoolTermsEnabled = hasSchoolContent(selectedModules);
+  const closureEnabled = selectedModules.includes('closure');
+  const weeklyEnabled = selectedModules.includes('weekly');
+  const tasksEnabled = selectedModules.includes('tasks');
+  const projectsEnabled = selectedModules.includes('projects');
+  const trainerEnabled = selectedModules.includes('trainer');
 
   useEffect(() => {
     setStorageOk(saveState(state));
   }, [state]);
+
+  useEffect(() => {
+    if (view !== 'settings' && !selectedModules.includes(view)) {
+      setView('today');
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, [selectedModulesKey, view]);
 
   useEffect(() => {
     // Dayclear has one coherent dark silver look; legacy design settings stay ignored.
@@ -172,10 +203,17 @@ export default function App() {
     backupInfo.due &&
     hasBackupWorthyData(state);
 
-  const navigate = (nextView, tab) => {
-    if (nextView === 'learn') setLearnTab(tab || 'subjects');
-    const currentIndex = VIEW_ORDER.indexOf(view);
-    const nextIndex = VIEW_ORDER.indexOf(nextView);
+  const navigate = (requestedView, tab) => {
+    const target = resolveNavigation(selectedModules, requestedView, tab);
+    if (!target) return;
+    const nextView = target.view;
+    const nextTab = target.tab;
+    if (nextView !== 'settings' && !viewOrder.includes(nextView)) return;
+    if (nextView === 'learn' || nextView === 'trainer' || nextView === 'cards' || nextView === 'quiz') {
+      setLearnTab(nextTab || (nextView === 'learn' ? 'subjects' : nextView));
+    }
+    const currentIndex = viewOrder.indexOf(view);
+    const nextIndex = viewOrder.indexOf(nextView);
     if (nextView !== view) {
       setNavDir(nextIndex >= currentIndex ? 'next' : 'prev');
     }
@@ -242,14 +280,9 @@ export default function App() {
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
     if (Math.abs(dx) < 64 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
-    // Swiping right on the weekly review returns to its parent area (Settings).
-    if (view === 'weekly') {
-      if (dx > 0) navigate('settings');
-      return;
-    }
-    const index = NAV_ITEMS.findIndex((item) => item.id === view);
-    const next = NAV_ITEMS[index + (dx < 0 ? 1 : -1)];
-    if (next) navigate(next.id);
+    const index = viewOrder.indexOf(view);
+    const nextId = viewOrder[index + (dx < 0 ? 1 : -1)];
+    if (nextId) navigate(nextId);
   };
 
   const handleWorkspaceTouchCancel = () => {
@@ -268,10 +301,11 @@ export default function App() {
   };
 
   const finishIntro = () => {
+    mutate((previous) => ({ meta: { ...previous.meta, tourDone: true } }));
     try {
       window.localStorage.setItem(INTRO_STORAGE_KEY, '1');
     } catch {
-      // Blocked storage: the intro may show again on the next start.
+      // Blocked storage: tourDone in saved state still prevents a second tour.
     }
     setShowIntro(false);
     window.requestAnimationFrame(() => {
@@ -292,6 +326,35 @@ export default function App() {
         ...normalizePublicProfileFields({ ...previous.meta, ...patch }),
       },
     }));
+  };
+
+  const changeRole = (nextRole) => {
+    mutate((previous) => ({
+      meta: { ...previous.meta, role: normalizeRole(nextRole) },
+    }));
+  };
+
+  const changeModules = (nextModules) => {
+    mutate((previous) => {
+      const current = normalizeModules(previous.meta.modules);
+      const next = normalizeModules(
+        typeof nextModules === 'function' ? nextModules(current) : nextModules,
+      );
+      if (next.join('|') === current.join('|')) return {};
+      return { meta: { ...previous.meta, modules: next } };
+    });
+  };
+
+  const applyRolePreset = () => {
+    changeModules(rolePreset(activeRole));
+  };
+
+  const toggleModuleFromSettings = (id) => {
+    changeModules((current) => toggleModule(current, id));
+  };
+
+  const moveModuleFromSettings = (id, direction) => {
+    changeModules((current) => moveModule(current, id, direction));
   };
 
   // ---------- Priorities & tasks ----------
@@ -641,7 +704,7 @@ export default function App() {
         >
           <SetupWizard
             initialName={state.meta.ownerName || ''}
-            initialProfile={normalizePublicProfileFields(state.meta)}
+            initialProfile={state.meta}
             remindersEnabled={reminders.enabled}
             today={today}
             onFinish={finishSetup}
@@ -652,7 +715,13 @@ export default function App() {
   }
 
   if (showIntro) {
-    return <IntroSlides onDone={finishIntro} />;
+    return (
+      <IntroSlides
+        onDone={finishIntro}
+        role={activeRole}
+        modules={selectedModules}
+      />
+    );
   }
 
   const dayTasks = state.tasks.filter((task) => task.dueDate === selectedDate);
@@ -663,10 +732,7 @@ export default function App() {
     pct: dayTasks.length ? Math.round((dayDone / dayTasks.length) * 100) : 0,
   };
 
-  const viewTitle =
-    view === 'weekly'
-      ? 'Wochenübersicht'
-      : NAV_ITEMS.find((item) => item.id === view)?.label || 'Heute';
+  const viewTitle = moduleTitle(view);
   const viewHint = VIEW_HINTS[view] || '';
 
   return (
@@ -689,7 +755,7 @@ export default function App() {
             today={today}
             onSelectDate={setSelectedDate}
             progress={progress}
-            showCalendar={view !== 'settings' && view !== 'learn' && view !== 'weekly'}
+            showCalendar={view === 'today' || view === 'tasks' || view === 'timetable'}
           />
 
           <main className="main" id="main" tabIndex={-1}>
@@ -769,11 +835,24 @@ export default function App() {
                 onSaveDayClosure={saveDayClosure}
                 onNavigate={navigate}
                 showTrading={false}
+                showLearning={learningEnabled}
+                showTimetable={timetableEnabled}
+                showClosureCard={closureEnabled}
+                showWeeklyLink={weeklyEnabled}
+                showTasks={tasksEnabled}
+                showProjects={projectsEnabled}
+                showTrainerPlan={trainerEnabled}
               />
             ) : null}
 
             {view === 'weekly' ? (
-              <WeeklyView state={state} today={today} onNavigate={navigate} />
+              <WeeklyView
+                state={state}
+                today={today}
+                onNavigate={navigate}
+                showLearning={learningEnabled}
+                showClosure={closureEnabled}
+              />
             ) : null}
 
             {view === 'timetable' ? (
@@ -793,6 +872,7 @@ export default function App() {
                 onAddTask={addTask}
                 onToggleTask={toggleTask}
                 onDeleteTask={deleteTask}
+                showSubjects={schoolTermsEnabled}
               />
             ) : null}
 
@@ -800,6 +880,7 @@ export default function App() {
               <ProjectsView
                 state={state}
                 today={today}
+                showSchoolTerms={schoolTermsEnabled}
                 onSaveProject={saveProject}
                 onRequestDeleteProject={requestDeleteProject}
                 onToggleTask={toggleTask}
@@ -808,8 +889,9 @@ export default function App() {
               />
             ) : null}
 
-            {view === 'learn' ? (
+            {view === 'learn' || view === 'trainer' || view === 'cards' || view === 'quiz' ? (
               <LearnView
+                key={view}
                 state={state}
                 today={today}
                 mutate={mutate}
@@ -818,6 +900,62 @@ export default function App() {
                 tab={learnTab}
                 onTabChange={setLearnTab}
                 online={online}
+                moduleScope={view}
+                showWeeklyLink={weeklyEnabled}
+              />
+            ) : null}
+
+            {view === 'calendar' ? (
+              <CalendarView
+                state={state}
+                today={today}
+                selectedDate={selectedDate}
+                onAddEvent={addEvent}
+                onDeleteEvent={deleteEvent}
+                requestConfirm={setConfirm}
+              />
+            ) : null}
+
+            {view === 'focus' ? (
+              <FocusView state={state} mutate={mutate} />
+            ) : null}
+
+            {view === 'closure' ? (
+              <ClosureView
+                state={state}
+                today={today}
+                onSaveDayClosure={saveDayClosure}
+                onNavigate={navigate}
+                showLearning={learningEnabled}
+                showWeeklyLink={weeklyEnabled}
+              />
+            ) : null}
+
+            {view === 'notes' ? (
+              <NotesView
+                state={state}
+                today={today}
+                mutate={mutate}
+                requestConfirm={setConfirm}
+              />
+            ) : null}
+
+            {view === 'grades' ? (
+              <GradesView
+                state={state}
+                today={today}
+                mutate={mutate}
+                requestConfirm={setConfirm}
+              />
+            ) : null}
+
+            {view === 'topics' ? (
+              <TopicsView
+                state={state}
+                today={today}
+                mutate={mutate}
+                onNavigate={navigate}
+                canTrain={trainerEnabled}
               />
             ) : null}
 
@@ -829,6 +967,13 @@ export default function App() {
                 onChangeName={changeOwnerName}
                 onChangeProfile={changeProfile}
                 state={state}
+                role={activeRole}
+                modules={selectedModules}
+                onChangeRole={changeRole}
+                onChangeModules={changeModules}
+                onToggleModule={toggleModuleFromSettings}
+                onMoveModule={moveModuleFromSettings}
+                onApplyRolePreset={applyRolePreset}
                 onImportTasks={addAiTasks}
                 onImportProject={addAiProject}
                 canInstall={Boolean(installPrompt)}
@@ -844,7 +989,7 @@ export default function App() {
           </main>
         </div>
 
-        <BottomNav view={view} onNavigate={navigate} items={NAV_ITEMS} />
+        <BottomNav view={view} onNavigate={navigate} items={navItems} />
       </div>
 
       <ReminderToast reminders={activeReminders} onDismiss={dismissReminder} />

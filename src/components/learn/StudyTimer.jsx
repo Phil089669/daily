@@ -46,7 +46,7 @@ function formatClock(totalSeconds) {
 }
 
 /** Calm study timer with optional fixed breaks; ended sessions count as study time. */
-export default function StudyTimer({ state, learning, mutate, hidden = false }) {
+export default function StudyTimer({ state, learning, mutate, hidden = false, focusMode = false }) {
   const [subjectId, setSubjectId] = useState('');
   const [examId, setExamId] = useState('');
   const [rhythmId, setRhythmId] = useState('off');
@@ -138,8 +138,8 @@ export default function StudyTimer({ state, learning, mutate, hidden = false }) 
     setClock(now);
     setSession({
       startedAtIso: new Date(now).toISOString(),
-      subjectId,
-      examId: examId || null,
+      subjectId: focusMode ? '' : subjectId,
+      examId: focusMode ? null : examId || null,
       rhythmId,
       phase: 'focus',
       running: true,
@@ -194,15 +194,20 @@ export default function StudyTimer({ state, learning, mutate, hidden = false }) 
     const totalBreakMs = session.completedBreakMs + (session.phase === 'break' ? elapsed : 0);
     const focusSeconds = Math.round(totalFocusMs / 1000);
     if (focusSeconds < 1) {
-      setError('Die Sitzung ist noch keine Sekunde lang. Lerne kurz weiter oder beende sie später.');
+      setError(
+        focusMode
+          ? 'Die Sitzung ist noch keine Sekunde lang. Arbeite kurz weiter oder beende sie später.'
+          : 'Die Sitzung ist noch keine Sekunde lang. Lerne kurz weiter oder beende sie später.',
+      );
       return;
     }
     const record = {
       id: learnId('session'),
-      subjectId: learning.subjects.some((subject) => subject.id === session.subjectId)
-        ? session.subjectId
-        : '',
-      examId: exams.some((exam) => exam.id === session.examId) ? session.examId : null,
+      subjectId:
+        !focusMode && learning.subjects.some((subject) => subject.id === session.subjectId)
+          ? session.subjectId
+          : '',
+      examId: !focusMode && exams.some((exam) => exam.id === session.examId) ? session.examId : null,
       startedAt: session.startedAtIso,
       endedAt: new Date(now).toISOString(),
       day: toDateKey(new Date(now)),
@@ -222,7 +227,9 @@ export default function StudyTimer({ state, learning, mutate, hidden = false }) 
     setSession(null);
     setError('');
     setFeedback(
-      `Sitzung gespeichert: ${formatStudyTime(focusSeconds)} Lernen. Der Eintrag steht im Lernfortschritt.`,
+      focusMode
+        ? `Fokus-Sitzung gespeichert: ${formatStudyTime(focusSeconds)} Fokuszeit. Der Eintrag steht in der Wochenübersicht.`
+        : `Sitzung gespeichert: ${formatStudyTime(focusSeconds)} Lernen. Der Eintrag steht im Lernfortschritt.`,
     );
   };
 
@@ -239,11 +246,12 @@ export default function StudyTimer({ state, learning, mutate, hidden = false }) 
         <div className="learn-section-head">
           <div>
             <h2 id="learn-timer-title" className="learn-section-title">
-              Lern-Sitzung
+              {focusMode ? 'Fokus-Sitzung' : 'Lern-Sitzung'}
             </h2>
             <p className="learn-quiet">
-              Ruhig lernen, ohne Ablenkung. Pausen sind optional und werden nicht als Lernzeit
-              gezählt.
+              {focusMode
+                ? 'Ruhig an einer Sache arbeiten, ohne Ablenkung. Pausen sind optional und werden nicht als Fokuszeit gezählt.'
+                : 'Ruhig lernen, ohne Ablenkung. Pausen sind optional und werden nicht als Lernzeit gezählt.'}
             </p>
           </div>
           <span className="learn-pill">
@@ -255,6 +263,7 @@ export default function StudyTimer({ state, learning, mutate, hidden = false }) 
 
         {!session ? (
           <>
+            {!focusMode ? (
             <div className="form-row">
               <div className="field">
                 <label htmlFor="learn-timer-subject">Fach (optional)</label>
@@ -291,6 +300,7 @@ export default function StudyTimer({ state, learning, mutate, hidden = false }) 
                 </select>
               </div>
             </div>
+            ) : null}
 
             <fieldset className="learn-picker">
               <legend>Pausen im festen Rhythmus</legend>
@@ -316,7 +326,7 @@ export default function StudyTimer({ state, learning, mutate, hidden = false }) 
               </div>
               <button type="button" className="btn btn--primary" onClick={startSession}>
                 <Play size={17} aria-hidden="true" />
-                Sitzung starten
+                {focusMode ? 'Fokus starten' : 'Sitzung starten'}
               </button>
             </div>
 
@@ -339,10 +349,14 @@ export default function StudyTimer({ state, learning, mutate, hidden = false }) 
                   {session.phase === 'break'
                     ? 'Pause'
                     : sessionRhythm.id === 'off'
-                      ? 'Lernzeit'
-                      : 'Lernen'}
+                      ? focusMode
+                        ? 'Fokuszeit'
+                        : 'Lernzeit'
+                      : focusMode
+                        ? 'Fokus'
+                        : 'Lernen'}
                 </span>
-                {selectedSubject || selectedExam || session.subjectId || session.examId ? (
+                {!focusMode && (selectedSubject || selectedExam || session.subjectId || session.examId) ? (
                   <span className="learn-quiet">
                     {subjectFor(session.subjectId)?.name || 'Ohne Fach'}
                     {session.examId
@@ -360,7 +374,8 @@ export default function StudyTimer({ state, learning, mutate, hidden = false }) 
 
               {sessionRhythm.id === 'off' ? (
                 <p className="learn-quiet">
-                  {formatStudyTime(Math.round(focusMs / 1000))} gelernt · läuft ohne feste Pausen
+                  {formatStudyTime(Math.round(focusMs / 1000))}{' '}
+                  {focusMode ? 'Fokuszeit' : 'gelernt'} · läuft ohne feste Pausen
                 </p>
               ) : (
                 <>
@@ -430,8 +445,9 @@ export default function StudyTimer({ state, learning, mutate, hidden = false }) 
                 <li key={entry.id}>
                   <div className="learn-result-list__main">
                     <strong>
-                      {subject?.name || 'Ohne Fach'}
-                      {exam ? ` · ${examDisplayTitle(exam)}` : ''}
+                      {focusMode
+                        ? 'Fokus-Sitzung'
+                        : `${subject?.name || 'Ohne Fach'}${exam ? ` · ${examDisplayTitle(exam)}` : ''}`}
                     </strong>
                     <span className="learn-quiet">
                       {entry.day ? formatWeekdayDate(entry.day) : ''} ·{' '}
@@ -454,7 +470,8 @@ export default function StudyTimer({ state, learning, mutate, hidden = false }) 
           <div>
             <p>
               Jede beendete Sitzung zählt nur mit der tatsächlichen Fokuszeit. Pausen und
-              abgebrochene Sitzungen ohne Lernzeit werden nicht eingetragen.
+              abgebrochene Sitzungen ohne {focusMode ? 'Fokuszeit' : 'Lernzeit'} werden nicht
+              eingetragen.
             </p>
           </div>
         </div>

@@ -29,6 +29,23 @@ import {
   normalizePublicProfileFields,
   withPublicProfile,
 } from '../../app/src/publicSetup.js';
+import {
+  LEGACY_MODULES,
+  MODULE_CATALOG,
+  ROLE_PRESETS,
+  ROLES,
+  formatModuleList,
+  hasLearningModules,
+  hasSchoolContent,
+  moveModule,
+  navOrder,
+  normalizeModules,
+  normalizeRole,
+  resolveNavigation,
+  resolvePublicAccess,
+  rolePreset,
+  toggleModule,
+} from '../../app/src/modules.js';
 
 test('Öffentliche App: alle Speicher-Schlüssel sind von der privaten App getrennt', () => {
   const privateKeys = buildStorageKeys('private');
@@ -820,4 +837,286 @@ test('Dayclear: Public-Build filtert Secrets, fremde Strukturen, Sync-Bomben und
   assert.equal(result.test.keyHeader, true);
   assert.equal(result.test.keyInUrl, false);
   assert.equal(result.test.keyInBody, false);
+});
+
+test('Rollen: fünf Rollen mit kurzen Sätzen und passenden Voreinstellungen', () => {
+  assert.deepEqual(
+    ROLES.map((entry) => [entry.id, entry.label, entry.sentence]),
+    [
+      ['schueler', 'Schüler', 'Schule, Fächer, Prüfungen'],
+      ['student', 'Student', 'Module und Abgaben'],
+      ['beruf', 'Ausbildung / Beruf', 'Aufgaben, Termine, Fokus'],
+      ['eltern', 'Eltern', 'Familie, Termine'],
+      ['frei', 'Selbst und frei', 'Alles manuell'],
+    ],
+  );
+  assert.equal(normalizeRole('unbekannt'), 'schueler');
+  assert.equal(normalizeRole('beruf'), 'beruf');
+
+  const general = MODULE_CATALOG.filter((entry) => entry.group === 'general').map((entry) => entry.id);
+  const school = MODULE_CATALOG.filter((entry) => entry.group === 'school').map((entry) => entry.id);
+  assert.deepEqual(general, [
+    'today',
+    'tasks',
+    'projects',
+    'calendar',
+    'focus',
+    'closure',
+    'weekly',
+    'notes',
+  ]);
+  assert.deepEqual(school, [
+    'learn',
+    'trainer',
+    'cards',
+    'quiz',
+    'topics',
+    'timetable',
+    'grades',
+  ]);
+  const labels = Object.fromEntries(MODULE_CATALOG.map((entry) => [entry.id, entry.label]));
+  assert.equal(labels.today, 'Heute');
+  assert.equal(labels.calendar, 'Kalender & Termine');
+  assert.equal(labels.focus, 'Fokus-Timer');
+  assert.equal(labels.weekly, 'Wochenübersicht');
+  assert.equal(labels.trainer, 'Prüfungstrainer');
+  assert.equal(labels.topics, 'Themenpakete');
+
+  for (const role of ROLES) {
+    const modules = rolePreset(role.id);
+    assert.equal(modules[0], 'today', `${role.id} enthält Heute zuerst`);
+    assert.deepEqual(modules, normalizeModules(ROLE_PRESETS[role.id]));
+    if (role.id === 'schueler') {
+      for (const id of school) assert.ok(modules.includes(id), `Schüler-Vorschlag enthält ${id}`);
+      assert.ok(hasLearningModules(modules));
+    } else {
+      for (const id of school) {
+        assert.equal(modules.includes(id), false, `${role.id} schlägt kein Schulfach-Modul ${id} vor`);
+      }
+      assert.equal(hasLearningModules(modules), false);
+    }
+  }
+  assert.deepEqual(rolePreset('frei'), ['today', ...general.slice(1)]);
+  assert.ok(rolePreset('student').includes('calendar'));
+  assert.ok(rolePreset('student').includes('focus'));
+  assert.ok(rolePreset('beruf').includes('closure'));
+  assert.ok(rolePreset('eltern').includes('calendar'));
+  assert.equal(formatModuleList(['Heute', 'Aufgaben', 'Projekte']), 'Heute, Aufgaben und Projekte');
+});
+
+test('Rollen schränken nichts dauerhaft ein: Module bleiben frei umschaltbar', () => {
+  const student = rolePreset('student');
+  const withLearn = toggleModule(student, 'learn');
+  assert.ok(withLearn.includes('learn'));
+  assert.ok(withLearn.includes('today'));
+  const withGrades = toggleModule(withLearn, 'grades');
+  assert.ok(withGrades.includes('grades'));
+  assert.equal(toggleModule(student, 'today').join('|'), student.join('|'));
+});
+
+test('Modul-Umschalten: Heute bleibt gesperrt, letztes Modul bleibt bestehen', () => {
+  assert.deepEqual(normalizeModules([]), ['today']);
+  assert.deepEqual(normalizeModules(['tasks', 'tasks', 'today', 'quatsch']), ['today', 'tasks']);
+  assert.deepEqual(toggleModule(['today'], 'tasks'), ['today', 'tasks']);
+  assert.deepEqual(toggleModule(['today', 'tasks'], 'tasks'), ['today']);
+  assert.deepEqual(toggleModule(['today'], 'today'), ['today']);
+  assert.deepEqual(toggleModule(['today', 'tasks'], 'unbekannt'), ['today', 'tasks']);
+  let current = ['today', 'tasks', 'projects', 'calendar'];
+  for (const id of ['tasks', 'projects', 'calendar']) {
+    current = toggleModule(current, id);
+  }
+  assert.deepEqual(current, ['today']);
+});
+
+test('Leisten-Reihenfolge: gewählte Module in gespeicherter Reihenfolge, Einstellungen zuletzt', () => {
+  assert.deepEqual(navOrder(['today', 'tasks', 'calendar']), [
+    'today',
+    'tasks',
+    'calendar',
+    'settings',
+  ]);
+  assert.deepEqual(navOrder([]), ['today', 'settings']);
+  assert.deepEqual(moveModule(['today', 'tasks', 'calendar'], 'tasks', -1), [
+    'today',
+    'tasks',
+    'calendar',
+  ]);
+  assert.deepEqual(moveModule(['today', 'tasks', 'calendar'], 'calendar', -1), [
+    'today',
+    'calendar',
+    'tasks',
+  ]);
+  assert.deepEqual(moveModule(['today', 'calendar', 'tasks'], 'tasks', 1), [
+    'today',
+    'calendar',
+    'tasks',
+  ]);
+  assert.deepEqual(moveModule(['today', 'tasks'], 'today', 1), ['today', 'tasks']);
+  assert.deepEqual(navOrder(moveModule(['today', 'tasks', 'projects'], 'projects', -1)), [
+    'today',
+    'projects',
+    'tasks',
+    'settings',
+  ]);
+});
+
+test('Einrichtung: Rolle, Module und Tour-Status werden gespeichert, Schüler behalten ihren Weg', () => {
+  const now = new Date(2026, 11, 22, 10);
+  const makeId = (prefix) => `${prefix}-1`;
+  const schueler = buildPublicSetupChanges(
+    { meta: {}, learning: normalizeLearning({}) },
+    {
+      name: 'Mia',
+      role: 'schueler',
+      modules: rolePreset('schueler'),
+      grade: '9',
+      subjectNames: ['Mathematik'],
+      exams: [{ subject: 'Mathematik', date: '2027-01-12', type: 'klassenarbeit' }],
+    },
+    { now, makeId },
+  );
+  assert.equal(schueler.meta.role, 'schueler');
+  assert.deepEqual(schueler.meta.modules, rolePreset('schueler'));
+  assert.equal(schueler.meta.tourDone, false);
+  assert.equal(schueler.meta.grade, '9');
+  assert.equal(schueler.learning.subjects.length, 1);
+  assert.equal(schueler.learning.exams.length, 1);
+
+  const beruf = buildPublicSetupChanges(
+    { meta: {}, learning: normalizeLearning({}) },
+    {
+      name: 'Sam',
+      role: 'beruf',
+      modules: rolePreset('beruf'),
+      grade: '',
+      schoolState: '',
+      schoolType: '',
+      graduation: '',
+      subjectNames: [],
+      exams: [],
+    },
+    { now, makeId },
+  );
+  assert.equal(beruf.meta.role, 'beruf');
+  assert.deepEqual(beruf.meta.modules, rolePreset('beruf'));
+  assert.equal(beruf.meta.tourDone, false);
+  assert.equal(beruf.meta.grade, '');
+  assert.equal(beruf.learning.subjects.length, 0);
+  assert.equal(beruf.learning.exams.length, 0);
+
+  const legacy = resolvePublicAccess({ ownerName: 'Alt', onboardingDone: true });
+  assert.equal(legacy.role, 'schueler');
+  assert.deepEqual(legacy.modules, normalizeModules(LEGACY_MODULES));
+  assert.equal(legacy.tourDone, true);
+  assert.ok(legacy.modules.includes('learn'));
+  assert.ok(legacy.modules.includes('timetable'));
+  assert.ok(legacy.modules.includes('trainer'));
+  assert.ok(legacy.modules.includes('cards'));
+  assert.ok(legacy.modules.includes('quiz'));
+  assert.ok(legacy.modules.includes('focus'));
+  assert.ok(legacy.modules.includes('closure'));
+  assert.ok(legacy.modules.includes('weekly'));
+  assert.deepEqual(normalizeModules(LEGACY_MODULES).slice(0, 1), ['today']);
+});
+
+test('Alte Daten laden: Standardrolle Schüler, alle bisherigen Module, keine Tour, neue Listen bleiben', () => {
+  const root = process.cwd();
+  const url = (file) => pathToFileURL(path.join(root, file)).href;
+  const script = `
+    globalThis.__TAGESKLAR_VARIANT__ = 'public';
+    const store = await import(${JSON.stringify(url('src/data/store.js'))});
+    const d = await import(${JSON.stringify(url('src/data/sampleData.js'))});
+    const empty = d.createEmptyState(new Date(2026, 11, 22, 10));
+    empty.meta.onboardingDone = true;
+    empty.meta.ownerName = 'Alt';
+    empty.notes = [{ id: 'note-old', title: 'Alte Notiz', text: 'Bleibt', createdAt: '2026-12-01T10:00:00.000Z', updatedAt: '2026-12-01T10:00:00.000Z', extra: { evil: true } }];
+    empty.grades = [{ id: 'grade-old', subject: 'Mathematik', grade: '2', weight: 2, date: '2026-12-01', note: 'Test', createdAt: '2026-12-01T10:00:00.000Z', updatedAt: '2026-12-01T10:00:00.000Z', evil: { bad: true } }];
+    const legacy = store.prepareImportedState(JSON.parse(JSON.stringify(empty)));
+    const customRaw = JSON.parse(JSON.stringify(empty));
+    customRaw.meta.role = 'beruf';
+    customRaw.meta.modules = ['today', 'calendar', 'unbekannt', 'focus'];
+    customRaw.meta.tourDone = false;
+    const custom = store.prepareImportedState(customRaw);
+    const brokenRaw = JSON.parse(JSON.stringify(empty));
+    brokenRaw.meta.role = 'student';
+    brokenRaw.meta.modules = [];
+    const broken = store.prepareImportedState(brokenRaw);
+    console.log(JSON.stringify({
+      legacyMeta: legacy.meta,
+      legacyNotes: legacy.notes,
+      legacyGrades: legacy.grades,
+      customMeta: custom.meta,
+      brokenMeta: broken.meta,
+    }));
+  `;
+  const stdout = execFileSync(process.execPath, ['--input-type=module', '-e', script], {
+    encoding: 'utf8',
+  });
+  const result = JSON.parse(stdout.trim().split('\n').pop());
+  assert.equal(result.legacyMeta.role, 'schueler');
+  assert.deepEqual(result.legacyMeta.modules, normalizeModules(LEGACY_MODULES));
+  assert.equal(result.legacyMeta.tourDone, true);
+  assert.equal(result.legacyMeta.onboardingDone, true);
+  assert.equal(result.legacyMeta.ownerName, 'Alt');
+  assert.equal(result.legacyNotes.length, 1);
+  assert.equal(result.legacyNotes[0].title, 'Alte Notiz');
+  assert.equal(result.legacyNotes[0].extra, undefined);
+  assert.equal(result.legacyGrades.length, 1);
+  assert.equal(result.legacyGrades[0].grade, '2');
+  assert.equal(result.legacyGrades[0].weight, 2);
+  assert.equal(result.legacyGrades[0].evil, undefined);
+  assert.equal(result.customMeta.role, 'beruf');
+  assert.deepEqual(result.customMeta.modules, ['today', 'calendar', 'focus']);
+  assert.equal(result.customMeta.tourDone, false);
+  assert.equal(result.brokenMeta.role, 'student');
+  assert.deepEqual(result.brokenMeta.modules, rolePreset('student'));
+  assert.equal(result.brokenMeta.tourDone, true);
+});
+test('Navigation: Lernplan landet im Prüfungstrainer und Modulgrenzen werden respektiert', () => {
+  const schueler = rolePreset('schueler');
+  assert.deepEqual(resolveNavigation(schueler, 'learn', 'plan'), { view: 'trainer', tab: 'plan' });
+  assert.deepEqual(resolveNavigation(schueler, 'learn', 'exams'), { view: 'learn', tab: 'exams' });
+  assert.deepEqual(resolveNavigation(schueler, 'learn'), { view: 'learn', tab: 'subjects' });
+  assert.deepEqual(resolveNavigation(['today', 'trainer'], 'learn', 'subjects'), {
+    view: 'trainer',
+    tab: 'subjects',
+  });
+  assert.deepEqual(resolveNavigation(['today', 'learn'], 'learn', 'plan'), {
+    view: 'learn',
+    tab: 'subjects',
+  });
+  assert.deepEqual(resolveNavigation(['today', 'learn', 'cards'], 'learn', 'cards'), {
+    view: 'cards',
+    tab: 'cards',
+  });
+  assert.deepEqual(resolveNavigation(['today', 'trainer'], 'weekly'), null);
+  assert.deepEqual(resolveNavigation(rolePreset('beruf'), 'tasks'), { view: 'tasks', tab: '' });
+  assert.equal(resolveNavigation(rolePreset('beruf'), 'timetable'), null);
+  assert.equal(resolveNavigation(rolePreset('student'), 'learn'), null);
+  assert.deepEqual(resolveNavigation(rolePreset('beruf'), 'calendar'), {
+    view: 'calendar',
+    tab: '',
+  });
+  assert.deepEqual(resolveNavigation(rolePreset('student'), 'settings'), {
+    view: 'settings',
+    tab: '',
+  });
+  assert.equal(resolveNavigation(['today', 'tasks'], 'learn', 'plan'), null);
+});
+
+test('Lernbereich: Nur Noten oder Themen öffnen keinen Lernbereich, gelten aber als Schulinhalt', () => {
+  assert.equal(hasLearningModules(['today', 'grades', 'topics']), false);
+  assert.equal(hasLearningModules(['today', 'grades', 'cards']), true);
+  assert.equal(hasSchoolContent(['today', 'grades']), true);
+  assert.equal(hasSchoolContent(['today', 'topics']), true);
+  assert.equal(hasSchoolContent(rolePreset('beruf')), false);
+  assert.equal(hasSchoolContent(rolePreset('schueler')), true);
+});
+
+test('Sicherung: eigene Notizen und Noten gelten als sicherungswürdige Daten', async () => {
+  const { hasBackupWorthyData, backupStatusInfo } = await import('../../src/lib/backupStatus.js');
+  assert.equal(hasBackupWorthyData({ notes: [{ id: 'note-1' }] }), true);
+  assert.equal(hasBackupWorthyData({ grades: [{ id: 'grade-1' }] }), true);
+  assert.equal(hasBackupWorthyData({ notes: [], grades: [] }), false);
+  assert.equal(backupStatusInfo(null, new Date(2026, 11, 22)).due, true);
 });

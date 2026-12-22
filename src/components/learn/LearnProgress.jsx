@@ -37,7 +37,14 @@ function MasteryBar({ stats }) {
   );
 }
 
-export default function LearnProgress({ state, learning, today, onOpenTab, onNavigate }) {
+export default function LearnProgress({
+  state,
+  learning,
+  today,
+  onOpenTab,
+  onNavigate,
+  showWeeklyLink = true,
+}) {
   const exams = getAllExams(state);
   const report = buildProgressReport({ learning, exams, today, days: 14 });
   const { totals, subjects, withoutSubject, history } = report;
@@ -60,7 +67,7 @@ export default function LearnProgress({ state, learning, today, onOpenTab, onNav
             Welche Themen sitzen und wie viel du gelernt hast. Ehrlich gezählt.
           </p>
         </div>
-        {onNavigate ? (
+        {onNavigate && showWeeklyLink ? (
           <button
             type="button"
             className="btn btn--soft btn--sm"

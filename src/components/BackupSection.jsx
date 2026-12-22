@@ -51,17 +51,29 @@ function downloadTextFile(filename, text) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
-function contentsLine(info) {
+function contentsLine(info, showLearning = true, showGrades = true) {
   const c = info.counts;
   const parts = [
     `${c.tasks} ${c.tasks === 1 ? 'Aufgabe' : 'Aufgaben'}`,
     `${c.events} ${c.events === 1 ? 'Termin' : 'Termine'}`,
     `${c.projects} ${c.projects === 1 ? 'Projekt' : 'Projekte'}`,
     `${c.dayClosures} ${c.dayClosures === 1 ? 'Tagesabschluss' : 'Tagesabschlüsse'}`,
-    `Lernen (${c.subjects} ${c.subjects === 1 ? 'Fach' : 'Fächer'}, ${c.cards} ${c.cards === 1 ? 'Karte' : 'Karten'}, ${c.exams} ${c.exams === 1 ? 'Arbeit' : 'Arbeiten'})`,
-    ...(IS_PUBLIC_APP ? [] : [`${c.trades} ${c.trades === 1 ? 'Trade' : 'Trades'}`, `Design ${c.design}`]),
-    'Erinnerungen & Lerntimer',
   ];
+  if (!IS_PUBLIC_APP || showLearning) {
+    parts.push(
+      `Lernen (${c.subjects} ${c.subjects === 1 ? 'Fach' : 'Fächer'}, ${c.cards} ${c.cards === 1 ? 'Karte' : 'Karten'}, ${c.exams} ${c.exams === 1 ? 'Arbeit' : 'Arbeiten'})`,
+    );
+  }
+  if (IS_PUBLIC_APP) {
+    parts.push(`${c.notes || 0} ${c.notes === 1 ? 'Notiz' : 'Notizen'}`);
+    if (showGrades || c.grades > 0) {
+      parts.push(`${c.grades || 0} ${c.grades === 1 ? 'Note' : 'Noten'}`);
+    }
+    parts.push(showLearning ? 'Erinnerungen & Timer' : 'Erinnerungen');
+  } else {
+    parts.push(`${c.trades} ${c.trades === 1 ? 'Trade' : 'Trades'}`, `Design ${c.design}`);
+    parts.push('Erinnerungen & Lerntimer');
+  }
   return parts.join(' · ');
 }
 
@@ -91,11 +103,11 @@ function filesLine(info) {
   return `Hochgeladene Lernmaterialien: ${count} ${count === 1 ? 'Datei' : 'Dateien'}`;
 }
 
-function BackupContents({ info }) {
+function BackupContents({ info, showLearning = true, showGrades = true }) {
   return (
     <ul className="backup-contents">
       <li>Stand: {info.exportedLabel}</li>
-      <li>Inhalt: {contentsLine(info)}</li>
+      <li>Inhalt: {contentsLine(info, showLearning, showGrades)}</li>
       <li>{filesLine(info)}</li>
       {IS_PUBLIC_APP ? null : <li>{credentialsLine(info)}</li>}
     </ul>
@@ -107,7 +119,13 @@ function BackupContents({ info }) {
  * data, uploaded learning files and — only when explicitly selected — access
  * data (calendar link, WebUntis login, AI key, Kraken read-only keys).
  */
-export default function BackupSection({ requestConfirm, backupStatus, onBackupStatusChange }) {
+export default function BackupSection({
+  requestConfirm,
+  backupStatus,
+  onBackupStatusChange,
+  showLearning = true,
+  showGrades = true,
+}) {
   const status = backupStatusInfo(backupStatus, new Date());
   const [includeAccess, setIncludeAccess] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -290,7 +308,7 @@ export default function BackupSection({ requestConfirm, backupStatus, onBackupSt
           : 'Die Sicherung enthält keine Zugänge; vorhandene Zugänge auf diesem PC werden entfernt.';
     requestConfirm({
       title: 'Sicherung wiederherstellen?',
-      message: `Alle aktuellen Daten in Tagesklar werden durch die Sicherung vom ${info.exportedLabel} ersetzt: ${contentsLine(info)}. ${filesText} ${accessText} Danach lädt Tagesklar neu.`,
+      message: `Alle aktuellen Daten in Tagesklar werden durch die Sicherung vom ${info.exportedLabel} ersetzt: ${contentsLine(info, showLearning, showGrades)}. ${filesText} ${accessText} Danach lädt Tagesklar neu.`,
       confirmLabel: 'Sicherung wiederherstellen',
       onConfirm: () => {
         void performRestore(backup);
@@ -327,7 +345,14 @@ export default function BackupSection({ requestConfirm, backupStatus, onBackupSt
 
       <p className="settings-backup-text">
         {IS_PUBLIC_APP
-          ? 'Eine Sicherung enthält Aufgaben, Termine, Projekte, Tagesabschlüsse, Lernen (Fächer, Arbeiten, Materialien, Lernzettel, Karteikarten, Quiz, Lernpläne), Erinnerungen sowie Einstellungen. Fotos und dein KI-Schlüssel werden nicht in der Sicherung gespeichert. Alles bleibt bei dir, ohne Konto.'
+          ? [
+              'Eine Sicherung enthält Aufgaben, Termine, Projekte, Tagesabschlüsse, eigene Notizen',
+              showGrades ? ', Noten' : '',
+              showLearning
+                ? ', Lernen (Fächer, Arbeiten, Materialien, Lernzettel, Karteikarten, Quiz, Lernpläne), Erinnerungen'
+                : ', Erinnerungen',
+              'sowie Einstellungen. Fotos und dein KI-Schlüssel werden nicht in der Sicherung gespeichert. Alles bleibt bei dir, ohne Konto.',
+            ].join('')
           : 'Eine Sicherung enthält Aufgaben, Termine, Projekte, Tagesabschlüsse, Lernen (Fächer, Arbeiten, Materialien, Lernzettel, Karteikarten, Quiz, Lernpläne), Trading, Erinnerungen sowie Design und Einstellungen. Hochgeladene Fotos und PDFs fürs Lernen liegen ebenfalls darin. Alles bleibt bei dir, ohne Konto.'}
       </p>
 
@@ -417,7 +442,7 @@ export default function BackupSection({ requestConfirm, backupStatus, onBackupSt
               <p>Diese Sicherung wurde geprüft und kann eingelesen werden.</p>
             </div>
           </div>
-          <BackupContents info={pending.info} />
+          <BackupContents info={pending.info} showLearning={showLearning} showGrades={showGrades} />
           {IS_PUBLIC_APP && pending.info.containsSecrets ? (
             <p className="backup-preview__warning">
               <ShieldAlert size={15} aria-hidden="true" />

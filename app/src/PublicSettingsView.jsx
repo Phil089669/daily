@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
+  ArrowDown,
+  ArrowUp,
   Bell,
   BellRing,
   BookOpen,
@@ -8,8 +10,11 @@ import {
   FolderOpen,
   GraduationCap,
   Info,
+  LayoutGrid,
   ListTodo,
+  Lock,
   Moon,
+  RefreshCw,
   ShieldCheck,
   Sparkles,
   User,
@@ -30,6 +35,20 @@ import {
   PUBLIC_SCHOOL_TYPES,
   PUBLIC_STATES,
 } from './publicSetup.js';
+import {
+  MODULE_CATALOG,
+  MODULE_GROUPS,
+  ROLES,
+  formatModuleList,
+  hasLearningModules,
+  hasSchoolContent,
+  moduleById,
+  moduleLabels,
+  normalizeModules,
+  roleById,
+  rolePreset,
+} from './modules.js';
+import { ModulePreview, RoleGlyph } from './moduleUi.jsx';
 
 function SettingsSwitch({ checked, onChange, labelledBy, label, disabled = false }) {
   return (
@@ -55,6 +74,13 @@ export default function PublicSettingsView({
   onChangeName,
   onChangeProfile,
   state,
+  role = 'schueler',
+  modules = ['today'],
+  onChangeRole,
+  onChangeModules,
+  onToggleModule,
+  onMoveModule,
+  onApplyRolePreset,
   onImportTasks,
   onImportProject,
   canInstall = false,
@@ -64,6 +90,7 @@ export default function PublicSettingsView({
   backupStatus,
   onBackupStatusChange,
 }) {
+  const [areasNote, setAreasNote] = useState('');
   const [permission, setPermission] = useState(() => notificationPermission());
   const [asking, setAsking] = useState(false);
   const [permissionNote, setPermissionNote] = useState('');
@@ -132,6 +159,12 @@ export default function PublicSettingsView({
     ? state.learning.subjects.length
     : 0;
   const examsCount = Array.isArray(state?.learning?.exams) ? state.learning.exams.length : 0;
+  const activeRole = roleById(role);
+  const selectedModules = normalizeModules(modules);
+  const learningSelected = hasLearningModules(selectedModules);
+  const schoolSelected = hasSchoolContent(selectedModules);
+  const weeklySelected = selectedModules.includes('weekly');
+  const closureSelected = selectedModules.includes('closure');
   const savedName = state?.meta?.ownerName || '';
   const nameDirty = normalizeFirstName(nameDraft) !== savedName;
   const profileDirty =
@@ -169,14 +202,191 @@ export default function PublicSettingsView({
           </span>
           <h2 id="settings-hero-title">Dein Profil. Deine Daten.</h2>
           <p>
-            Passe Name, Klasse, Fächer und Prüfungen an, richte deinen KI-Zugang ein, stelle
-            Erinnerungen ein und installiere Dayclear aufs Handy. Alles bleibt in diesem Browser
-            auf diesem Gerät gespeichert; für ein anderes Gerät gibt es eine Sicherungsdatei.
+            {schoolSelected
+              ? 'Passe Name, Klasse, Fächer und Prüfungen an, richte deinen KI-Zugang ein, stelle Erinnerungen ein und installiere Dayclear aufs Handy. Alles bleibt in diesem Browser auf diesem Gerät gespeichert; für ein anderes Gerät gibt es eine Sicherungsdatei.'
+              : 'Passe Name, Rolle und Module an, richte deinen KI-Zugang ein, stelle Erinnerungen ein und installiere Dayclear aufs Handy. Alles bleibt in diesem Browser auf diesem Gerät gespeichert; für ein anderes Gerät gibt es eine Sicherungsdatei.'}
           </p>
         </div>
         <span className="icon-tile tone-violet settings-hero__icon" aria-hidden="true">
           <ShieldCheck size={22} />
         </span>
+      </section>
+
+      <section className="card glass settings-section settings-areas" aria-labelledby="areas-title">
+        <CardHead
+          icon={LayoutGrid}
+          tone="blue"
+          titleId="areas-title"
+          title="Meine Bereiche"
+          subtitle="Rolle, Module und Reihenfolge für deine untere Leiste."
+        />
+
+        <div className="settings-areas__block">
+          <div className="settings-areas__head">
+            <div>
+              <strong>Rolle</strong>
+              <p>
+                Die Rolle setzt nur einen Vorschlag. Sie schränkt keine Module dauerhaft ein.
+              </p>
+            </div>
+            <span className="pill">{activeRole.label}</span>
+          </div>
+          <div className="settings-role-grid" role="radiogroup" aria-label="Rolle wählen">
+            {ROLES.map((entry) => {
+              const selected = activeRole.id === entry.id;
+              return (
+                <button
+                  key={entry.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  data-settings-role={entry.id}
+                  className={`settings-role-card${selected ? ' is-selected' : ''}`}
+                  onClick={() => {
+                    onChangeRole?.(entry.id);
+                    setAreasNote(
+                      `Rolle ${entry.label} gewählt. Mit „Rollen-Vorschlag neu laden“ übernimmst du die passenden Module.`,
+                    );
+                  }}
+                >
+                  <span className="settings-role-card__icon" aria-hidden="true">
+                    <RoleGlyph id={entry.id} size={18} />
+                  </span>
+                  <span className="settings-role-card__copy">
+                    <strong>{entry.label}</strong>
+                    <small>{entry.sentence}</small>
+                  </span>
+                  <span className="settings-role-card__check" aria-hidden="true">
+                    {selected ? <Check size={14} strokeWidth={3} /> : null}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="settings-areas__preset">
+            <p>
+              <strong>Vorschlag für {activeRole.label}:</strong>{' '}
+              {formatModuleList(moduleLabels(rolePreset(activeRole.id)))}
+            </p>
+            <button
+              type="button"
+              className="btn btn--soft btn--sm"
+              onClick={() => {
+                onApplyRolePreset?.();
+                setAreasNote(`Rollen-Vorschlag für ${activeRole.label} neu geladen.`);
+              }}
+            >
+              <RefreshCw size={14} aria-hidden="true" />
+              Rollen-Vorschlag neu laden
+            </button>
+          </div>
+        </div>
+
+        <div className="settings-areas__block">
+          <div className="settings-areas__head">
+            <div>
+              <strong>Module</strong>
+              <p>
+                Tippe Module an oder ab. „Heute“ bleibt immer da; das letzte Modul lässt sich
+                nicht abschalten.
+              </p>
+            </div>
+          </div>
+          {['general', 'school'].map((group) => (
+            <div key={group} className="settings-module-group">
+              <h4>{MODULE_GROUPS[group]}</h4>
+              <div className="settings-module-list">
+                {MODULE_CATALOG.filter((entry) => entry.group === group).map((entry) => {
+                  const selected = selectedModules.includes(entry.id);
+                  const locked = Boolean(entry.locked);
+                  return (
+                    <div
+                      key={entry.id}
+                      className={`settings-module-row${selected ? ' is-selected' : ''}${
+                        locked ? ' is-locked' : ''
+                      }`}
+                    >
+                      <ModulePreview id={entry.id} size="sm" />
+                      <div className="settings-module-row__text">
+                        <strong id={`settings-module-${entry.id}-label`}>
+                          {entry.label}
+                          {locked ? <span className="settings-module-lock">Immer dabei</span> : null}
+                        </strong>
+                        <p>{entry.sentence}</p>
+                      </div>
+                      <SettingsSwitch
+                        checked={selected || locked}
+                        onChange={() => onToggleModule?.(entry.id)}
+                        labelledBy={`settings-module-${entry.id}-label`}
+                        disabled={locked || !onToggleModule}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="settings-areas__block">
+          <div className="settings-areas__head">
+            <div>
+              <strong>Reihenfolge</strong>
+              <p>
+                So erscheinen deine Module in der unteren Leiste. „Heute“ bleibt immer an erster
+                Stelle.
+              </p>
+            </div>
+          </div>
+          <ol className="settings-order-list">
+            {selectedModules.map((id, index) => {
+              const entry = moduleById(id);
+              if (!entry) return null;
+              const locked = Boolean(entry.locked);
+              const canUp = index > 1;
+              const canDown = !locked && index < selectedModules.length - 1;
+              return (
+                <li key={id} className={`settings-order-item${locked ? ' is-locked' : ''}`}>
+                  <span className="settings-order-index" aria-hidden="true">
+                    {index + 1}
+                  </span>
+                  <span className="settings-order-name">
+                    {entry.label}
+                    {locked ? <Lock size={12} aria-hidden="true" /> : null}
+                  </span>
+                  <span className="settings-order-actions">
+                    <button
+                      type="button"
+                      className="icon-btn icon-btn--quiet"
+                      aria-label={`${entry.label} nach oben`}
+                      title="Nach oben"
+                      disabled={!canUp || !onMoveModule}
+                      onClick={() => onMoveModule?.(id, -1)}
+                    >
+                      <ArrowUp size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-btn icon-btn--quiet"
+                      aria-label={`${entry.label} nach unten`}
+                      title="Nach unten"
+                      disabled={!canDown || !onMoveModule}
+                      onClick={() => onMoveModule?.(id, 1)}
+                    >
+                      <ArrowDown size={15} />
+                    </button>
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+
+        {areasNote ? (
+          <p className="settings-permission-note" role="status">
+            {areasNote}
+          </p>
+        ) : null}
       </section>
 
       <section className="card glass settings-section" aria-labelledby="profile-title">
@@ -185,7 +395,11 @@ export default function PublicSettingsView({
           tone="blue"
           titleId="profile-title"
           title="Profil & Einrichtung"
-          subtitle="Name, Klasse, Fächer und Prüfungen – jederzeit änderbar."
+          subtitle={
+            schoolSelected
+              ? 'Name, Klasse, Fächer und Prüfungen – jederzeit änderbar.'
+              : 'Name und Rolle – jederzeit änderbar.'
+          }
         />
 
         <form className="settings-profile-form" onSubmit={handleNameSubmit}>
@@ -219,6 +433,8 @@ export default function PublicSettingsView({
           </p>
         ) : null}
 
+        {schoolSelected ? (
+          <>
         <form className="settings-profile-form" onSubmit={handleProfileSubmit}>
           <div className="public-settings-profile-grid">
             <div className="field">
@@ -295,7 +511,11 @@ export default function PublicSettingsView({
             Profil gespeichert.
           </p>
         ) : null}
+          </>
+        ) : null}
 
+        {learningSelected ? (
+          <>
         <div className="settings-row">
           <span className="icon-tile icon-tile--sm tone-violet" aria-hidden="true">
             <BookOpen size={17} />
@@ -345,6 +565,8 @@ export default function PublicSettingsView({
             Materialien
           </button>
         </div>
+          </>
+        ) : null}
 
         <p className="settings-note">
           <ShieldCheck size={14} aria-hidden="true" />
@@ -353,6 +575,7 @@ export default function PublicSettingsView({
         </p>
       </section>
 
+      {weeklySelected ? (
       <section className="card glass settings-section" aria-labelledby="weekly-settings-title">
         <CardHead
           icon={CalendarClock}
@@ -369,8 +592,9 @@ export default function PublicSettingsView({
           <div className="settings-row__text">
             <strong>Was in dieser Woche lief</strong>
             <p>
-              Erledigte Aufgaben, Lernzeit und Tagesabschluss – ehrlich gezählt, ohne
-              Schätzwerte. Tage ohne Eintrag bleiben leer.
+              {learningSelected
+                ? 'Erledigte Aufgaben, Lernzeit und Tagesabschluss – ehrlich gezählt, ohne Schätzwerte. Tage ohne Eintrag bleiben leer.'
+                : `Erledigte Aufgaben${closureSelected ? ', Fokuszeit und Tagesabschluss' : ' und Fokuszeit'} – ehrlich gezählt, ohne Schätzwerte. Tage ohne Eintrag bleiben leer.`}
             </p>
           </div>
           <button
@@ -382,12 +606,14 @@ export default function PublicSettingsView({
           </button>
         </div>
       </section>
+      ) : null}
 
       <AiPanel
         state={state}
         onImportTasks={onImportTasks}
         onImportProject={onImportProject}
         onNavigate={onNavigate}
+        showLearning={learningSelected}
       />
 
       <section className="card glass settings-section" aria-labelledby="reminders-title">
@@ -396,7 +622,11 @@ export default function PublicSettingsView({
           tone="amber"
           titleId="reminders-title"
           title="Erinnerungen"
-          subtitle="Ruhige Hinweise auf Termine, Aufgaben und Lernen – nur auf diesem Gerät."
+          subtitle={
+            learningSelected
+              ? 'Ruhige Hinweise auf Termine, Aufgaben und Lernen – nur auf diesem Gerät.'
+              : 'Ruhige Hinweise auf Termine und Aufgaben – nur auf diesem Gerät.'
+          }
           action={
             <span className={`pill${reminders.enabled ? ' pill--accent' : ''}`}>
               {reminders.enabled ? 'An' : 'Aus'}
@@ -488,6 +718,7 @@ export default function PublicSettingsView({
           </div>
         </div>
 
+        {learningSelected ? (
         <div className={`settings-row settings-row--reminder${reminders.enabled ? '' : ' is-disabled'}`}>
           <span className="icon-tile icon-tile--sm tone-violet" aria-hidden="true">
             <GraduationCap size={17} />
@@ -516,6 +747,7 @@ export default function PublicSettingsView({
             />
           </div>
         </div>
+        ) : null}
 
         <div className={`settings-row settings-row--reminder${reminders.enabled ? '' : ' is-disabled'}`}>
           <span className="icon-tile icon-tile--sm tone-indigo" aria-hidden="true">
@@ -524,8 +756,9 @@ export default function PublicSettingsView({
           <div className="settings-row__text">
             <strong id="reminder-quiet-label">Ruhige Zeiten</strong>
             <p>
-              In dieser Zeit kommt nichts. Aufgaben und Lernen warten bis zum Ende der Ruhezeit;
-              Termine nur, solange sie noch nicht begonnen haben.
+              {learningSelected
+                ? 'In dieser Zeit kommt nichts. Aufgaben und Lernen warten bis zum Ende der Ruhezeit; Termine nur, solange sie noch nicht begonnen haben.'
+                : 'In dieser Zeit kommt nichts. Aufgaben warten bis zum Ende der Ruhezeit; Termine nur, solange sie noch nicht begonnen haben.'}
             </p>
           </div>
           <div className="reminder-type-controls reminder-type-controls--quiet">
@@ -628,6 +861,8 @@ export default function PublicSettingsView({
         requestConfirm={requestConfirm}
         backupStatus={backupStatus}
         onBackupStatusChange={onBackupStatusChange}
+        showLearning={learningSelected}
+        showGrades={selectedModules.includes('grades')}
       />
 
       <section className="card glass settings-section" aria-labelledby="about-title">
@@ -643,8 +878,9 @@ export default function PublicSettingsView({
           <div className="settings-row__text">
             <strong>Was Dayclear kann</strong>
             <p>
-              Aufgaben, Stundenplan, Termine, Projekte, Lernen mit Prüfungstrainer, Lernplan,
-              Karteikarten und Quiz, Tagesabschluss, Serie und Wochenübersicht.
+              Deine gewählten Bereiche: {formatModuleList(moduleLabels(selectedModules))}. Dazu
+              Profil, Erinnerungen, Sicherung und optionale KI. Du kannst Rolle und Module unter
+              „Meine Bereiche“ jederzeit ändern.
             </p>
           </div>
         </div>
@@ -659,9 +895,9 @@ export default function PublicSettingsView({
               Deine Daten bleiben nur auf diesem Gerät in diesem Browser. Dayclear hat keinen
               eigenen Server und kein Konto. An die KI geht nur der Text oder das Foto, das du in
               ein KI-Feld eingibst oder auswählst – direkt an Google (Gemini). Zusätzliche
-              Einträge wie Klasse oder Projekte werden nicht mitgeschickt. Dein Schlüssel bleibt
-              in diesem Browser. Dayclear hat keine Werbung, kein Tracking und verkauft keine
-              Daten.
+              Einträge wie {schoolSelected ? 'Klasse oder Projekte' : 'Projekte oder Aufgaben'}{' '}
+              werden nicht mitgeschickt. Dein Schlüssel bleibt in diesem Browser. Dayclear hat
+              keine Werbung, kein Tracking und verkauft keine Daten.
             </p>
           </div>
         </div>
@@ -682,11 +918,9 @@ export default function PublicSettingsView({
           <div className="settings-row__text">
             <strong>KI nur mit eigenem Schlüssel</strong>
             <p>
-              Die KI ist freiwillig. Mit deinem eigenen Schlüssel gehen Anfragen direkt von diesem
-              Browser an deinen KI-Anbieter; der Schlüssel bleibt in diesem Browser. Ohne
-              Schlüssel funktionieren Aufgaben, Stundenplan, eigene Karteikarten und alle
-              Bereiche ohne KI. Aufgaben erzeugen, Quiz- und Probeklausur-Auswertung sowie
-              KI-Lernzettel brauchen einen Schlüssel.
+              {learningSelected
+                ? 'Die KI ist freiwillig. Mit deinem eigenen Schlüssel gehen Anfragen direkt von diesem Browser an deinen KI-Anbieter; der Schlüssel bleibt in diesem Browser. Ohne Schlüssel funktionieren Aufgaben, Stundenplan, eigene Karteikarten und alle Bereiche ohne KI. Aufgaben erzeugen, Quiz- und Probeklausur-Auswertung sowie KI-Lernzettel brauchen einen Schlüssel.'
+                : 'Die KI ist freiwillig. Mit deinem eigenen Schlüssel gehen Anfragen direkt von diesem Browser an deinen KI-Anbieter; der Schlüssel bleibt in diesem Browser. Ohne Schlüssel funktionieren Aufgaben, Projekte, Termine und alle Bereiche ohne KI. Aufgaben und Projektvorschläge erzeugen braucht einen Schlüssel.'}
             </p>
           </div>
         </div>

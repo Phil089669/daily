@@ -10,6 +10,7 @@ import {
   normalizeLearning,
 } from '../../src/lib/learning.js';
 import { isValidSetupDate, normalizeFirstName, normalizeSubjectName } from '../../src/lib/setup.js';
+import { normalizeModules, normalizeRole, resolvePublicAccess, rolePreset } from './modules.js';
 
 export const PUBLIC_GRADES = ['5', '6', '7', '8', '9', '10', '11', '12', '13'];
 
@@ -102,7 +103,7 @@ export function normalizePublicProfileFields(input = {}) {
   };
 }
 
-/** Adds the generic public profile fields to a normalised state. */
+/** Adds the generic public profile, role and module fields to a normalised state. */
 export function withPublicProfile(state) {
   const safe = state && typeof state === 'object' ? state : {};
   return {
@@ -110,6 +111,7 @@ export function withPublicProfile(state) {
     meta: {
       ...(safe.meta || {}),
       ...normalizePublicProfileFields(safe.meta || {}),
+      ...resolvePublicAccess(safe.meta || {}),
     },
   };
 }
@@ -215,12 +217,21 @@ export function buildPublicSetupChanges(
     });
   }
 
+  const role = normalizeRole(setup?.role);
+  const modules = Array.isArray(setup?.modules)
+    ? normalizeModules(setup.modules)
+    : rolePreset(role);
+
   return {
     meta: {
       ...(previous?.meta || {}),
       ...normalizePublicProfileFields(setup || {}),
       ownerName: normalizeFirstName(setup?.name),
       onboardingDone: true,
+      role,
+      modules,
+      // A fresh setup starts the tour once; existing users never get tourDone false.
+      tourDone: false,
     },
     learning: { ...current, subjects, exams },
   };

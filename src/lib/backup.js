@@ -374,6 +374,8 @@ export function describeBackup(rawBackup) {
       events: store.events.length,
       projects: store.projects.length,
       dayClosures: Object.keys(store.dayClosures || {}).length,
+      notes: Array.isArray(store.notes) ? store.notes.length : 0,
+      grades: Array.isArray(store.grades) ? store.grades.length : 0,
       subjects: Array.isArray(learning.subjects) ? learning.subjects.length : 0,
       cards: Array.isArray(learning.cards) ? learning.cards.length : 0,
       exams: Array.isArray(learning.exams) ? learning.exams.length : 0,

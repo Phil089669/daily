@@ -955,6 +955,7 @@ export default function LearnTrainer({
   onOpenTab,
   onStartCards,
   online = true,
+  showWeeklyLink = true,
   trainerRequest = null,
   onTrainerRequestHandled,
 }) {
@@ -1724,7 +1725,7 @@ export default function LearnTrainer({
                     Ehrliche Werte aus deinen bewerteten Aufgaben. Nichts wird beschönigt.
                   </p>
                 </div>
-                {onNavigate ? (
+                {onNavigate && showWeeklyLink ? (
                   <button
                     type="button"
                     className="btn btn--soft btn--sm"

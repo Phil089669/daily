@@ -197,7 +197,7 @@ function ProjectCard({
   );
 }
 
-function ProjectModal({ project, onSave, onClose }) {
+function ProjectModal({ project, onSave, onClose, showSchoolTerms = true }) {
   const [title, setTitle] = useState(project?.title || '');
   const [note, setNote] = useState(project?.note || '');
   const [link, setLink] = useState(project?.link || '');
@@ -244,7 +244,7 @@ function ProjectModal({ project, onSave, onClose }) {
               setTitle(event.target.value);
               setError('');
             }}
-            placeholder="z. B. Schulsachen"
+            placeholder={showSchoolTerms ? 'z. B. Schulsachen' : 'z. B. Umzug planen'}
             maxLength={70}
             required
             autoComplete="off"
@@ -328,6 +328,7 @@ function ProjectModal({ project, onSave, onClose }) {
 export default function ProjectsView({
   state,
   today,
+  showSchoolTerms = true,
   onSaveProject,
   onRequestDeleteProject,
   onToggleTask,
@@ -365,7 +366,11 @@ export default function ProjectsView({
             icon={FolderKanban}
             tone="violet"
             title="Noch keine Projekte"
-            text="Sammle hier Schulsachen, Programmierprojekte und Ideen. Titel, Notiz, Link, Status und verknüpfte Aufgaben halten alles zusammen."
+            text={
+              showSchoolTerms
+                ? 'Sammle hier Schulsachen, Programmierprojekte und Ideen. Titel, Notiz, Link, Status und verknüpfte Aufgaben halten alles zusammen.'
+                : 'Sammle hier Projekte, Vorhaben und Ideen. Titel, Notiz, Link, Status und verknüpfte Aufgaben halten alles zusammen.'
+            }
           >
             <button
               type="button"
@@ -399,6 +404,7 @@ export default function ProjectsView({
         <ProjectModal
           key={modal.project?.id || 'new'}
           project={modal.project}
+          showSchoolTerms={showSchoolTerms}
           onSave={(input) => {
             onSaveProject(input);
             setModal(null);

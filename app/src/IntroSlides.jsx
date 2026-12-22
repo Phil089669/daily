@@ -1,72 +1,75 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  ArrowRight,
-  CalendarDays,
-  GraduationCap,
-  House,
-  ListChecks,
-  Settings,
-} from 'lucide-react';
+import { ArrowRight, CalendarDays, Settings, Sparkles } from 'lucide-react';
+import { MODULE_BY_ID, moduleLabels, normalizeModules, roleById } from './modules.js';
+import { ModulePreview, RoleGlyph, moduleIcon } from './moduleUi.jsx';
 
-const SLIDES = [
-  {
-    key: 'today',
-    index: '01',
-    area: 'Heute',
-    title: 'Alles Wichtige auf einen Blick.',
-    sentence:
-      'Heute zeigt dir Termine, offene Aufgaben und deinen Fortschritt für den Tag – ohne Umwege.',
-    icon: House,
-  },
-  {
-    key: 'learn',
-    index: '02',
-    area: 'Lernen',
-    title: 'Mit Prüfungstrainer lernen.',
-    sentence:
-      'Lege Fächer, Arbeiten und Karten an und trainiere mit Quiz, Probeklausur und Lernplan genau das, was ansteht.',
-    icon: GraduationCap,
-  },
-  {
-    key: 'tasks',
-    index: '03',
-    area: 'Aufgaben',
-    title: 'Aufgaben klar abarbeiten.',
-    sentence:
-      'Erfasse Aufgaben mit Fach und Fälligkeit, hake sie ab und behalte Projekte an einem Ort im Blick.',
-    icon: ListChecks,
-  },
-  {
-    key: 'settings',
-    index: '04',
-    area: 'Einstellungen',
-    title: 'Deine App, deine Daten.',
-    sentence:
-      'In den Einstellungen pflegst du Profil, Erinnerungen und Sicherung; zwischen den Bereichen wechselst du per Tippen oder Wischen.',
-    icon: Settings,
-  },
-];
+function buildSlides(roleEntry, selected) {
+  const labels = moduleLabels(selected);
+  const count = labels.length;
+  const first = MODULE_BY_ID[selected[1]]?.label || MODULE_BY_ID[selected[0]]?.label || 'Heute';
+  const last = MODULE_BY_ID[selected[selected.length - 1]]?.label || first;
+
+  return [
+    {
+      key: 'role',
+      index: '01',
+      area: 'Deine Rolle',
+      title: `Dayclear für ${roleEntry.label}.`,
+      sentence: `${roleEntry.sentence} – du kannst jederzeit alles ändern.`,
+    },
+    {
+      key: 'modules',
+      index: '02',
+      area: 'Deine Module',
+      title: 'Deine Leiste, deine Auswahl.',
+      sentence:
+        count <= 1
+          ? 'In deiner unteren Leiste steht dein gewählter Bereich.'
+          : count === 2
+            ? `In deiner unteren Leiste stehen deine beiden gewählten Bereiche: ${first} und ${last}.`
+            : `In deiner unteren Leiste stehen deine ${count} gewählten Bereiche – von ${first} bis ${last}.`,
+    },
+    {
+      key: 'today',
+      index: '03',
+      area: 'Heute',
+      title: 'Alles Wichtige auf einen Blick.',
+      sentence: 'Heute zeigt dir, was in deinen gewählten Bereichen gerade ansteht – ohne Umwege.',
+    },
+    {
+      key: 'settings',
+      index: '04',
+      area: 'Einstellungen',
+      title: 'Deine App, deine Daten.',
+      sentence:
+        'Unter „Meine Bereiche“ in den Einstellungen änderst du Module und Reihenfolge; deine Daten bleiben auf diesem Gerät.',
+    },
+  ];
+}
 
 /**
- * Calm first-run tour. Four short pages, one sentence each, skippable at any
- * time. The parent stores the "seen" flag once `onDone` runs.
+ * Calm first-run tour. Four short pages with one sentence each, driven by the
+ * chosen role and modules. Skippable at any time; the parent stores the
+ * "seen" flag once `onDone` runs, so the tour appears only once.
  */
-export default function IntroSlides({ onDone }) {
+export default function IntroSlides({ onDone, role = 'schueler', modules = [] }) {
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState('next');
   const rootRef = useRef(null);
   const primaryRef = useRef(null);
   const touchRef = useRef(null);
-  const slide = SLIDES[index];
-  const Icon = slide.icon;
-  const isLast = index === SLIDES.length - 1;
+  const roleEntry = roleById(role);
+  const selected = normalizeModules(modules);
+  const slides = buildSlides(roleEntry, selected);
+  const slide = slides[index];
+  const isLast = index === slides.length - 1;
 
   useEffect(() => {
     primaryRef.current?.focus({ preventScroll: true });
   }, [index]);
 
   const go = (nextIndex, nextDirection) => {
-    if (nextIndex < 0 || nextIndex >= SLIDES.length) return;
+    if (nextIndex < 0 || nextIndex >= slides.length) return;
     setDirection(nextDirection);
     setIndex(nextIndex);
   };
@@ -142,24 +145,90 @@ export default function IntroSlides({ onDone }) {
         >
           <div className="dc-intro__meta">
             <span className="dc-intro__count">
-              {slide.index} <span>/ {String(SLIDES.length).padStart(2, '0')}</span>
+              {slide.index} <span>/ {String(slides.length).padStart(2, '0')}</span>
             </span>
             <span className="dc-intro__area">{slide.area}</span>
           </div>
+
           <div className="dc-intro__visual" aria-hidden="true">
-            <span className="dc-intro__glyph">
-              <Icon size={30} strokeWidth={1.6} />
-            </span>
-            <span className="dc-intro__rule" />
-            {slide.key === 'learn' ? (
-              <span className="dc-intro__bars">
-                <i />
-                <i />
-                <i />
-                <i />
-              </span>
+            {slide.key === 'role' ? (
+              <div className="dc-intro__role-card">
+                <span className="dc-intro__role-icon">
+                  <RoleGlyph id={roleEntry.id} size={26} />
+                </span>
+                <span className="dc-intro__role-copy">
+                  <small>Deine Rolle</small>
+                  <strong>{roleEntry.label}</strong>
+                  <em>{roleEntry.sentence}</em>
+                </span>
+                <span className="dc-intro__role-spark">
+                  <Sparkles size={17} />
+                </span>
+              </div>
+            ) : null}
+
+            {slide.key === 'modules' ? (
+              <div className="dc-intro__modules">
+                {selected.map((id) => {
+                  const entry = MODULE_BY_ID[id];
+                  const Icon = moduleIcon(id);
+                  return (
+                    <span key={id} className="dc-intro__module-chip">
+                      <Icon size={14} strokeWidth={1.9} />
+                      {entry?.label || id}
+                    </span>
+                  );
+                })}
+              </div>
+            ) : null}
+
+            {slide.key === 'today' ? (
+              <div className="dc-intro__today-card">
+                <div className="dc-intro__today-head">
+                  <span className="dc-intro__glyph">
+                    <ModulePreview id="today" size="md" />
+                  </span>
+                  <div>
+                    <small>Heute</small>
+                    <strong>
+                      {roleEntry.label === 'Schüler' ? 'Dein Schultag' : 'Dein Tag'}
+                    </strong>
+                  </div>
+                </div>
+                <div className="dc-intro__today-row">
+                  {selected.slice(0, 5).map((id) => {
+                    const Icon = moduleIcon(id);
+                    return (
+                      <span key={id} className="dc-intro__today-pill">
+                        <Icon size={13} strokeWidth={1.9} />
+                      </span>
+                    );
+                  })}
+                  {selected.length > 5 ? (
+                    <span className="dc-intro__today-more">+{selected.length - 5}</span>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
+
+            {slide.key === 'settings' ? (
+              <div className="dc-intro__settings-card">
+                <span className="dc-intro__glyph">
+                  <Settings size={26} strokeWidth={1.7} />
+                </span>
+                <div className="dc-intro__settings-copy">
+                  <small>Meine Bereiche</small>
+                  <strong>{roleEntry.label}</strong>
+                  <span className="dc-intro__settings-bars">
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                </div>
+              </div>
             ) : null}
           </div>
+
           <h1 id="dc-intro-title" className="dc-intro__title">
             {slide.title}
           </h1>
@@ -168,7 +237,7 @@ export default function IntroSlides({ onDone }) {
 
         <footer className="dc-intro__footer">
           <div className="dc-intro__dots" role="group" aria-label="Fortschritt der Einführung">
-            {SLIDES.map((entry, dotIndex) => (
+            {slides.map((entry, dotIndex) => (
               <button
                 key={entry.key}
                 type="button"

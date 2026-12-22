@@ -1,0 +1,315 @@
+import { useState } from 'react';
+import {
+  CalendarDays,
+  Clock,
+  Plus,
+  Trash2,
+  X,
+} from 'lucide-react';
+import CardHead from '../../src/components/CardHead.jsx';
+import {
+  formatLongDate,
+  formatShortDate,
+  formatWeekdayDate,
+  relativeDayLabel,
+} from '../../src/lib/dates.js';
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function eventTime(event) {
+  if (event.allDay) return 'Ganztägig';
+  return `${event.start || '00:00'}${event.end ? `–${event.end}` : ''}`;
+}
+
+export default function CalendarView({
+  state,
+  today,
+  selectedDate,
+  onAddEvent,
+  onDeleteEvent,
+  requestConfirm,
+}) {
+  const [formOpen, setFormOpen] = useState(false);
+  const [title, setTitle] = useState('');
+  const [date, setDate] = useState(selectedDate || today || '');
+  const [start, setStart] = useState('16:00');
+  const [end, setEnd] = useState('17:00');
+  const [note, setNote] = useState('');
+  const [error, setError] = useState('');
+  const [feedback, setFeedback] = useState('');
+
+  const events = Array.isArray(state?.events) ? state.events : [];
+  const sorted = [...events].sort(
+    (a, b) =>
+      String(a.date || '').localeCompare(String(b.date || '')) ||
+      String(a.start || '').localeCompare(String(b.start || '')),
+  );
+  const upcoming = sorted.filter((event) => String(event.date || '') >= today);
+  const past = sorted
+    .filter((event) => String(event.date || '') < today)
+    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  const todayEvents = sorted.filter((event) => event.date === today);
+
+  const resetForm = () => {
+    setTitle('');
+    setNote('');
+    setError('');
+  };
+
+  const submit = (event) => {
+    event.preventDefault();
+    const cleanTitle = title.trim();
+    if (!cleanTitle) {
+      setError('Bitte gib einen Titel für den Termin ein.');
+      return;
+    }
+    if (!DATE_RE.test(date)) {
+      setError('Bitte wähle ein gültiges Datum.');
+      return;
+    }
+    if (!start) {
+      setError('Bitte wähle eine Startzeit.');
+      return;
+    }
+    if (end && end <= start) {
+      setError('Das Ende muss nach dem Beginn liegen.');
+      return;
+    }
+    onAddEvent?.({
+      title: cleanTitle,
+      date,
+      start,
+      end: end || '',
+      note: note.trim(),
+    });
+    resetForm();
+    setFormOpen(false);
+    setFeedback('Termin gespeichert.');
+  };
+
+  const remove = (entry) => {
+    const ask = () => {
+      onDeleteEvent?.(entry.id);
+      setFeedback('Termin gelöscht.');
+    };
+    if (requestConfirm) {
+      requestConfirm({
+        title: 'Termin löschen?',
+        message: `„${entry.title}“ wird gelöscht.`,
+        confirmLabel: 'Termin löschen',
+        onConfirm: ask,
+      });
+    } else {
+      ask();
+    }
+  };
+
+  const renderEvent = (entry) => {
+    const relative = relativeDayLabel(entry.date, today);
+    return (
+      <li key={entry.id} className="calendar-event glass">
+        <span className="icon-tile icon-tile--sm tone-blue" aria-hidden="true">
+          <CalendarDays size={16} />
+        </span>
+        <div className="calendar-event__body">
+          <div className="calendar-event__top">
+            <strong>{entry.title}</strong>
+            <span className="pill">
+              <Clock size={12} aria-hidden="true" />
+              {eventTime(entry)}
+            </span>
+          </div>
+          <p className="calendar-event__meta">
+            {formatWeekdayDate(entry.date)} · {formatShortDate(entry.date)}
+            {relative ? ` · ${relative}` : ''}
+          </p>
+          {entry.note ? <p className="calendar-event__note">{entry.note}</p> : null}
+        </div>
+        <button
+          type="button"
+          className="icon-btn icon-btn--quiet"
+          aria-label={`Termin „${entry.title}“ löschen`}
+          title="Termin löschen"
+          onClick={() => remove(entry)}
+        >
+          <Trash2 size={16} />
+        </button>
+      </li>
+    );
+  };
+
+  return (
+    <div className="view calendar-view">
+      <section className="settings-hero glass" aria-labelledby="calendar-title">
+        <div className="settings-hero__copy">
+          <span className="pill pill--accent">
+            <CalendarDays size={13} aria-hidden="true" />
+            Kalender
+          </span>
+          <h2 id="calendar-title">Alle Termine an einem Ort.</h2>
+          <p>
+            Termine anlegen, nach Datum sortieren und im Blick behalten – unabhängig von
+            anderen Bereichen. Alles bleibt in diesem Browser.
+          </p>
+        </div>
+        <span className="icon-tile tone-blue settings-hero__icon" aria-hidden="true">
+          <CalendarDays size={22} />
+        </span>
+      </section>
+
+      {feedback ? (
+        <p className="settings-permission-note" role="status">
+          {feedback}
+        </p>
+      ) : null}
+
+      <section className="card glass calendar-card" aria-labelledby="calendar-add-title">
+        <CardHead
+          icon={Plus}
+          tone="blue"
+          titleId="calendar-add-title"
+          title="Termin eintragen"
+          subtitle={`Heute ist ${formatLongDate(today)} – ${todayEvents.length} ${
+            todayEvents.length === 1 ? 'Termin' : 'Termine'
+          }.`}
+          action={
+            <button
+              type="button"
+              className={`btn btn--sm ${formOpen ? 'btn--ghost' : 'btn--primary'}`}
+              onClick={() => {
+                setFormOpen((value) => !value);
+                setError('');
+              }}
+              aria-expanded={formOpen}
+            >
+              {formOpen ? <X size={15} aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}
+              {formOpen ? 'Schließen' : 'Neuer Termin'}
+            </button>
+          }
+        />
+
+        {formOpen ? (
+          <form className="event-form calendar-form" onSubmit={submit} noValidate>
+            <div className="field calendar-form__title">
+              <label htmlFor="calendar-title-input">Titel</label>
+              <input
+                id="calendar-title-input"
+                type="text"
+                value={title}
+                onChange={(event) => {
+                  setTitle(event.target.value);
+                  setError('');
+                }}
+                placeholder="z. B. Zahnarzt, Teamrunde, Abgabe"
+                maxLength={60}
+                required
+                autoComplete="off"
+              />
+            </div>
+            <div className="form-row">
+              <div className="field">
+                <label htmlFor="calendar-date-input">Datum</label>
+                <input
+                  id="calendar-date-input"
+                  type="date"
+                  value={date}
+                  onChange={(event) => {
+                    setDate(event.target.value);
+                    setError('');
+                  }}
+                  required
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="calendar-start-input">Von</label>
+                <input
+                  id="calendar-start-input"
+                  type="time"
+                  value={start}
+                  onChange={(event) => setStart(event.target.value)}
+                  required
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="calendar-end-input">Bis (optional)</label>
+                <input
+                  id="calendar-end-input"
+                  type="time"
+                  value={end}
+                  onChange={(event) => setEnd(event.target.value)}
+                />
+              </div>
+            </div>
+            <div className="field">
+              <label htmlFor="calendar-note-input">Notiz (optional)</label>
+              <textarea
+                id="calendar-note-input"
+                rows={2}
+                maxLength={500}
+                value={note}
+                onChange={(event) => setNote(event.target.value)}
+                placeholder="Ort, Ansprechpartner oder was du mitbringen musst"
+              />
+            </div>
+            {error ? (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            ) : null}
+            <div className="event-form__actions">
+              <button type="submit" className="btn btn--primary btn--sm">
+                <Plus size={15} aria-hidden="true" />
+                Termin speichern
+              </button>
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={() => {
+                  setFormOpen(false);
+                  resetForm();
+                }}
+              >
+                Abbrechen
+              </button>
+            </div>
+          </form>
+        ) : null}
+      </section>
+
+      <section className="card glass calendar-list-card" aria-labelledby="calendar-upcoming-title">
+        <CardHead
+          icon={CalendarDays}
+          tone="teal"
+          titleId="calendar-upcoming-title"
+          title="Kommende Termine"
+          subtitle={
+            upcoming.length
+              ? `${upcoming.length} ${upcoming.length === 1 ? 'Termin' : 'Termine'} ab heute.`
+              : 'Noch nichts geplant.'
+          }
+        />
+        {upcoming.length === 0 ? (
+          <p className="calendar-empty">
+            Noch keine kommenden Termine. Trage oben deinen nächsten Termin ein – er erscheint
+            dann auch auf „Heute“.
+          </p>
+        ) : (
+          <ul className="calendar-list">{upcoming.map(renderEvent)}</ul>
+        )}
+      </section>
+
+      {past.length > 0 ? (
+        <section className="card glass calendar-list-card" aria-labelledby="calendar-past-title">
+          <CardHead
+            icon={Clock}
+            tone="violet"
+            titleId="calendar-past-title"
+            title="Vergangene Termine"
+            subtitle={`${past.length} ${past.length === 1 ? 'Termin' : 'Termine'}.`}
+          />
+          <ul className="calendar-list">{past.slice(0, 30).map(renderEvent)}</ul>
+        </section>
+      ) : null}
+    </div>
+  );
+}

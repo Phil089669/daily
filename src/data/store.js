@@ -11,6 +11,7 @@ import { normalizeDayClosures } from '../lib/weekly.js';
 import { IS_PUBLIC_APP, STORAGE_KEYS } from '../lib/appVariant.js';
 import { parsePublicJson } from '../lib/publicInput.js';
 import { normalizePublicProfileFields } from '../../app/src/publicSetup.js';
+import { resolvePublicAccess } from '../../app/src/modules.js';
 
 export const STORAGE_KEY = STORAGE_KEYS.store;
 
@@ -37,6 +38,8 @@ const PUBLIC_LIST_LIMITS = {
   events: 3000,
   schoolLessons: 3000,
   absences: 1000,
+  notes: 500,
+  grades: 500,
 };
 const PUBLIC_DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
@@ -93,6 +96,7 @@ function sanitizePublicState(state) {
       sampleData: meta.sampleData === true,
       onboardingDone: meta.onboardingDone !== false,
       ...normalizePublicProfileFields(meta),
+      ...resolvePublicAccess(meta),
       createdAt: typeof meta.createdAt === 'string' ? meta.createdAt.slice(0, 40) : nowIso,
       updatedAt: typeof meta.updatedAt === 'string' ? meta.updatedAt.slice(0, 40) : nowIso,
     },
@@ -111,6 +115,8 @@ function sanitizePublicState(state) {
     dayClosures: state.dayClosures,
     schoolLessons: cleanPublicList(state.schoolLessons, PUBLIC_LIST_LIMITS.schoolLessons, false),
     absences: cleanPublicList(state.absences, PUBLIC_LIST_LIMITS.absences, false),
+    notes: cleanPublicList(state.notes, PUBLIC_LIST_LIMITS.notes),
+    grades: cleanPublicList(state.grades, PUBLIC_LIST_LIMITS.grades),
     learning: state.learning,
     trading: state.trading,
   };

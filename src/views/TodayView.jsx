@@ -78,6 +78,13 @@ export default function TodayView({
   onSaveDayClosure,
   onNavigate,
   showTrading = true,
+  showLearning = true,
+  showTimetable = true,
+  showClosureCard = true,
+  showWeeklyLink = true,
+  showTasks = true,
+  showProjects = true,
+  showTrainerPlan = true,
 }) {
   const [now, setNow] = useState(() => new Date());
   const name = String(state.meta.ownerName || '').trim();
@@ -149,12 +156,14 @@ export default function TodayView({
   const overdue = state.tasks.filter((task) => !task.done && task.dueDate < today).length;
 
   const dayEvents = buildDayEvents(
-    state.timetable,
+    showTimetable
+      ? state.timetable
+      : { mon: [], tue: [], wed: [], thu: [], fri: [], sat: [], sun: [] },
     state.events,
     selectedDate,
     today,
     currentMinutes(now),
-    state.schoolLessons || [],
+    showTimetable ? state.schoolLessons || [] : [],
   );
   const lessonCount = dayEvents.filter((item) => item.kind === 'class').length;
   const localEventCount = dayEvents.filter((item) => item.kind === 'event').length;
@@ -184,9 +193,21 @@ export default function TodayView({
   const learningToday = summarizeLearningToday(state, today);
   const learningSubjects = normalizeLearning(state.learning).subjects;
   const todayClosure = normalizeDayClosures(state.dayClosures)[today] || null;
-  const tomorrowPreview = todayClosure ? buildTomorrowPreview(state, today) : null;
+  const rawTomorrowPreview = todayClosure ? buildTomorrowPreview(state, today) : null;
+  const tomorrowPreview =
+    rawTomorrowPreview && !showLearning
+      ? {
+          ...rawTomorrowPreview,
+          learningDetails: [],
+          examLabel: '',
+          nextExamTitle: '',
+          hasTomorrow:
+            rawTomorrowPreview.openTaskCount > 0 || rawTomorrowPreview.eventCount > 0,
+        }
+      : rawTomorrowPreview;
   const streak = computeStreak(collectActivityDays(state), today);
   const showClosure =
+    showClosureCard &&
     selectedDate === today &&
     !closureHidden &&
     (Boolean(todayClosure) || isEveningClosureTime(now));
@@ -200,7 +221,7 @@ export default function TodayView({
       tomorrow: todayClosure.tomorrow,
     });
   }, [todayClosure?.achieved, todayClosure?.hard, todayClosure?.tomorrow]);
-  const nextExam = learningToday.nextExam;
+  const nextExam = showLearning ? learningToday.nextExam : null;
   const nextExamSubject = nextExam
     ? learningSubjects.find((subject) => subject.id === nextExam.subjectId) || null
     : null;
@@ -209,7 +230,7 @@ export default function TodayView({
   const openCountForDay = openRelevant.length;
 
   const summaryParts = [];
-  if (openRelevant.length > 0) {
+  if (showTasks && openRelevant.length > 0) {
     summaryParts.push(
       `${openRelevant.length} offene ${openRelevant.length === 1 ? 'Aufgabe' : 'Aufgaben'}`,
     );
@@ -222,7 +243,7 @@ export default function TodayView({
   }
   const summary = summaryParts.length
     ? `${summaryParts.join(' · ')} im Blick.`
-    : doneOnDay > 0
+    : showTasks && doneOnDay > 0
       ? 'Alles für heute erledigt. Gut gemacht.'
       : 'Noch nichts geplant – starte mit deinen Top 3.';
 
@@ -234,7 +255,14 @@ export default function TodayView({
         : streak.lastActiveDate
           ? 'Keine laufende Serie'
           : 'Noch keine Serie';
-  let streakNote = 'Beginnt, sobald du eine Aufgabe erledigst oder lernst.';
+  let streakNote =
+    showTasks && showLearning
+      ? 'Beginnt, sobald du eine Aufgabe erledigst oder lernst.'
+      : showTasks
+        ? 'Beginnt, sobald du eine Aufgabe erledigst.'
+        : showLearning
+          ? 'Beginnt, sobald du lernst.'
+          : 'Beginnt, sobald du einen Tag abschließt oder Fokuszeit sammelst.';
   if (streak.current > 0) {
     streakNote = streak.todayActive
       ? 'Heute zählt sie schon mit.'
@@ -334,6 +362,7 @@ export default function TodayView({
           <p className="hero__sub">{summary}</p>
         </div>
 
+        {showTasks ? (
         <div
           className="hero__progress"
           role="img"
@@ -385,6 +414,7 @@ export default function TodayView({
               : `${doneOnDay} von ${dayTasks.length} Aufgaben erledigt`}
           </p>
         </div>
+        ) : null}
       </section>
 
       {showClosure ? (
@@ -417,7 +447,11 @@ export default function TodayView({
                   maxLength={500}
                   value={closureDraft.achieved}
                   onChange={updateClosureDraft('achieved')}
-                  placeholder="z. B. Mathe-Blatt fertig, 20 Karten geübt"
+                  placeholder={
+                    showLearning
+                      ? 'z. B. Mathe-Blatt fertig, 20 Karten geübt'
+                      : 'z. B. Drei Aufgaben erledigt, Termin vorbereitet'
+                  }
                 />
               </div>
               <div className="day-closure__field">
@@ -428,7 +462,11 @@ export default function TodayView({
                   maxLength={500}
                   value={closureDraft.hard}
                   onChange={updateClosureDraft('hard')}
-                  placeholder="z. B. Ableitungen waren noch unsicher"
+                  placeholder={
+                    showLearning
+                      ? 'z. B. Ableitungen waren noch unsicher'
+                      : 'z. B. Der Nachmittag war zu voll'
+                  }
                 />
               </div>
               <div className="day-closure__field">
@@ -439,7 +477,11 @@ export default function TodayView({
                   maxLength={500}
                   value={closureDraft.tomorrow}
                   onChange={updateClosureDraft('tomorrow')}
-                  placeholder="z. B. 15 Minuten Vokabeln"
+                  placeholder={
+                    showLearning
+                      ? 'z. B. 15 Minuten Vokabeln'
+                      : 'z. B. Zwei Aufgaben vor dem Mittagessen'
+                  }
                 />
               </div>
               {closureNote ? (
@@ -541,6 +583,7 @@ export default function TodayView({
                 >
                   Eintrag ändern
                 </button>
+                {showWeeklyLink ? (
                 <button
                   type="button"
                   className="btn btn--ghost btn--sm"
@@ -549,6 +592,7 @@ export default function TodayView({
                   Wochenübersicht
                   <ArrowRight size={15} aria-hidden="true" />
                 </button>
+                ) : null}
               </div>
             </div>
           ) : null}
@@ -568,7 +612,7 @@ export default function TodayView({
         </div>
       </section>
 
-      {!nextExam ? (
+      {showLearning && !nextExam ? (
         <p className="today-exam-hint">
           <GraduationCap size={16} aria-hidden="true" />
           <span>
@@ -586,11 +630,11 @@ export default function TodayView({
       ) : null}
 
       <section className="today-tiles" aria-label="Überblick für heute">
-        {nextExam ? (
+        {showLearning && nextExam ? (
           <article
             className="today-tile today-tile--wide today-tile--exam glass tone-violet"
             aria-labelledby="today-tile-exam-title"
-            onClick={() => onNavigate('learn', 'plan')}
+            onClick={() => onNavigate('learn', showTrainerPlan ? 'plan' : 'exams')}
           >
             <header className="today-tile__head">
               <span className="today-tile__icon" aria-hidden="true">
@@ -612,10 +656,10 @@ export default function TodayView({
                 className="btn btn--soft btn--sm"
                 onClick={(event) => {
                   event.stopPropagation();
-                  onNavigate('learn', 'plan');
+                  onNavigate('learn', showTrainerPlan ? 'plan' : 'exams');
                 }}
               >
-                Zum Lernplan
+                {showTrainerPlan ? 'Zum Lernplan' : 'Zum Lernen'}
                 <ArrowRight size={15} aria-hidden="true" />
               </button>
             </div>
@@ -715,6 +759,7 @@ export default function TodayView({
           )}
         </article>
 
+        {showLearning ? (
         <article className="today-tile glass tone-violet" aria-labelledby="today-tile-learn-title">
           <header className="today-tile__head">
             <span className="today-tile__icon" aria-hidden="true">
@@ -755,7 +800,9 @@ export default function TodayView({
             </button>
           </div>
         </article>
+        ) : null}
 
+        {showTasks ? (
         <article className="today-tile glass tone-amber" aria-labelledby="today-tile-tasks-title">
           <header className="today-tile__head">
             <span className="today-tile__icon" aria-hidden="true">
@@ -812,6 +859,7 @@ export default function TodayView({
             </button>
           </div>
         </article>
+        ) : null}
 
         {glance ? (
           <article
@@ -918,6 +966,7 @@ export default function TodayView({
             </div>
           </section>
 
+          {showTasks ? (
           <section className="card glass">
             <CardHead
               icon={ListTodo}
@@ -978,6 +1027,7 @@ export default function TodayView({
               </>
             )}
           </section>
+          ) : null}
         </div>
 
         <div className="today-col">
@@ -1015,7 +1065,11 @@ export default function TodayView({
                       setEventTitle(event.target.value);
                       setEventError('');
                     }}
-                    placeholder="z. B. Nachhilfe Mathe"
+                    placeholder={
+                      showLearning || showTimetable
+                        ? 'z. B. Nachhilfe Mathe'
+                        : 'z. B. Zahnarzt oder Teamrunde'
+                    }
                     maxLength={60}
                     required
                     autoComplete="off"
@@ -1076,7 +1130,11 @@ export default function TodayView({
                 icon={CalendarDays}
                 tone="blue"
                 title="Keine Termine"
-                text="Für diesen Tag stehen keine Stunden oder Termine an."
+                text={
+                  showTimetable
+                    ? 'Für diesen Tag stehen keine Stunden oder Termine an.'
+                    : 'Für diesen Tag stehen keine Termine an.'
+                }
               />
             ) : (
               <ol className="agenda">
@@ -1137,6 +1195,7 @@ export default function TodayView({
             )}
           </section>
 
+          {showProjects ? (
           <section className="card glass">
             <CardHead
               icon={FolderKanban}
@@ -1194,6 +1253,7 @@ export default function TodayView({
               </div>
             )}
           </section>
+          ) : null}
         </div>
       </div>
     </div>

@@ -110,6 +110,7 @@ export default function AiPanel({
   onImportTasks,
   onImportProject,
   onNavigate,
+  showLearning = true,
 }) {
   const [ai, setAi] = useState(null);
   const [loadState, setLoadState] = useState('loading');
@@ -574,7 +575,11 @@ export default function AiPanel({
         tone="violet"
         titleId="ai-title"
         title="KI"
-        subtitle="Aufgaben, Projekte und Lernen – mit deinem eigenen KI-Schlüssel."
+        subtitle={
+          showLearning
+            ? 'Aufgaben, Projekte und Lernen – mit deinem eigenen KI-Schlüssel.'
+            : 'Aufgaben und Projekte – mit deinem eigenen KI-Schlüssel.'
+        }
         action={statusPill}
       />
 
@@ -611,10 +616,15 @@ export default function AiPanel({
       {ai && loadState === 'ready' ? (
         <>
           <p className="ai-lead">
-            {pickText(
-              'Mit einem eigenen Schlüssel macht die KI aus einer Liste oder einem Text Aufgaben und Projektvorschläge. Im Bereich Lernen liest sie Materialien und Fotos aus und erstellt daraus Lernzettel, Karteikarten, Quizze und Probeklausuren. Du prüfst und bearbeitest jeden Vorschlag, bevor du ihn übernimmst. Der Schlüssel bleibt in diesem Browser auf diesem Gerät.',
-              'Mit einem eigenen Schlüssel macht die KI aus einer Liste oder einem Text Aufgaben und Projektvorschläge. Im Bereich Lernen liest sie Materialien aus und erstellt daraus Lernzettel und Karteikarten. Du prüfst und bearbeitest jeden Vorschlag, bevor du ihn übernimmst. Der Schlüssel bleibt auf diesem PC.',
-            )}
+            {showLearning
+              ? pickText(
+                  'Mit einem eigenen Schlüssel macht die KI aus einer Liste oder einem Text Aufgaben und Projektvorschläge. Im Bereich Lernen liest sie Materialien und Fotos aus und erstellt daraus Lernzettel, Karteikarten, Quizze und Probeklausuren. Du prüfst und bearbeitest jeden Vorschlag, bevor du ihn übernimmst. Der Schlüssel bleibt in diesem Browser auf diesem Gerät.',
+                  'Mit einem eigenen Schlüssel macht die KI aus einer Liste oder einem Text Aufgaben und Projektvorschläge. Im Bereich Lernen liest sie Materialien aus und erstellt daraus Lernzettel und Karteikarten. Du prüfst und bearbeitest jeden Vorschlag, bevor du ihn übernimmst. Der Schlüssel bleibt auf diesem PC.',
+                )
+              : pickText(
+                  'Mit einem eigenen Schlüssel macht die KI aus einer Liste oder einem Text Aufgaben und Projektvorschläge. Du prüfst und bearbeitest jeden Vorschlag, bevor du ihn übernimmst. Der Schlüssel bleibt in diesem Browser auf diesem Gerät.',
+                  'Mit einem eigenen Schlüssel macht die KI aus einer Liste oder einem Text Aufgaben und Projektvorschläge. Du prüfst und bearbeitest jeden Vorschlag, bevor du ihn übernimmst. Der Schlüssel bleibt auf diesem PC.',
+                )}
           </p>
 
           {STATIC_HOSTED && !IS_PUBLIC_APP ? (
@@ -1072,14 +1082,18 @@ export default function AiPanel({
                   maxLength={8000}
                   placeholder={
                     tool === 'tasks'
-                      ? 'z. B.: Mathe Blatt 7 bis Freitag. Physik-Protokoll morgen, wichtig. Vokabeln Unit 4 lernen.\nOder ein ganzer Text mit Aufgaben und Terminen.'
+                      ? showLearning
+                        ? 'z. B.: Mathe Blatt 7 bis Freitag. Physik-Protokoll morgen, wichtig. Vokabeln Unit 4 lernen.\nOder ein ganzer Text mit Aufgaben und Terminen.'
+                        : 'z. B.: Angebot bis Freitag fertigstellen. Team-Meeting morgen, wichtig. Bericht nächste Woche abgeben.\nOder ein ganzer Text mit Aufgaben und Terminen.'
                       : 'z. B.: Ich möchte eine Portfolio-Website bauen. Das Design steht, die Inhalte fehlen noch. Bis Ende des Monats soll die Über-mich-Seite fertig sein.'
                   }
                 />
                 <p className="field__hint">
                   {formatTokens(text.length)} von 8.000 Zeichen.{' '}
                   {tool === 'tasks'
-                    ? 'Datum, Priorität und Fach/Projekt werden nur gesetzt, wenn sie im Text klar erkennbar sind; sonst bleiben sie leer bzw. auf „Normal“.'
+                    ? showLearning
+                      ? 'Datum, Priorität und Fach/Projekt werden nur gesetzt, wenn sie im Text klar erkennbar sind; sonst bleiben sie leer bzw. auf „Normal“.'
+                      : 'Datum und Priorität werden nur gesetzt, wenn sie im Text klar erkennbar sind; sonst bleiben sie leer bzw. auf „Normal“.'
                     : 'Titel, Beschreibung und erste Schritte werden nur aus dem Text abgeleitet; Unklares bleibt leer.'}
                 </p>
               </div>
@@ -1190,8 +1204,8 @@ export default function AiPanel({
                             list="ai-subject-options"
                             value={row.subject}
                             onChange={(event) => updateRow(row.key, 'subject', event.target.value)}
-                            placeholder="Fach / Projekt (optional)"
-                            aria-label="Fach oder Projekt"
+                            placeholder={showLearning ? 'Fach / Projekt (optional)' : 'Projekt (optional)'}
+                            aria-label={showLearning ? 'Fach oder Projekt' : 'Projekt'}
                             maxLength={60}
                           />
                         ) : null}
@@ -1280,7 +1294,8 @@ export default function AiPanel({
                 <>
                   Datenschutz in einfachen Worten: Nur der Text oder das Foto, das du in ein
                   KI-Feld eingibst oder auswählst, wird direkt von deinem Browser an Google
-                  (Gemini) geschickt. Zusätzliche Einträge wie Klasse oder Projekte werden nicht
+                  (Gemini) geschickt. Zusätzliche Einträge wie{' '}
+                  {showLearning ? 'Klasse oder Projekte' : 'Projekte oder Aufgaben'} werden nicht
                   mitgeschickt. Der KI-Schlüssel bleibt in diesem Browser auf diesem Gerät
                   gespeichert. Google verarbeitet die Anfrage nach seinen eigenen Regeln.
                 </>

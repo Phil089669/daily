@@ -41,6 +41,7 @@ export default function TasksView({
   onAddTask,
   onToggleTask,
   onDeleteTask,
+  showSubjects = true,
 }) {
   const [status, setStatus] = useState('open');
   const [contextFilter, setContextFilter] = useState('all');
@@ -65,7 +66,7 @@ export default function TasksView({
         key,
         task.projectId && projectById.has(task.projectId)
           ? projectById.get(task.projectId).title
-          : task.subject || 'Ohne Fach/Projekt',
+          : task.subject || (showSubjects ? 'Ohne Fach/Projekt' : 'Ohne Projekt'),
       );
     }
   }
@@ -94,8 +95,10 @@ export default function TasksView({
   const visibleTasks = sortTasks(statusTasks);
 
   const contextSuggestions = new Set();
-  for (const day of Object.values(state.timetable)) {
-    for (const lesson of day || []) contextSuggestions.add(lesson.subject);
+  if (showSubjects) {
+    for (const day of Object.values(state.timetable)) {
+      for (const lesson of day || []) contextSuggestions.add(lesson.subject);
+    }
   }
   for (const project of state.projects) contextSuggestions.add(project.title);
   const suggestions = [...contextSuggestions].sort((a, b) => a.localeCompare(b, 'de'));
@@ -155,14 +158,14 @@ export default function TasksView({
           </div>
 
           <div className="field field--context">
-            <label htmlFor="task-context">Fach / Projekt</label>
+            <label htmlFor="task-context">{showSubjects ? 'Fach / Projekt' : 'Projekt (optional)'}</label>
             <input
               id="task-context"
               type="text"
               list="task-context-options"
               value={context}
               onChange={(event) => setContext(event.target.value)}
-              placeholder="z. B. Mathematik"
+              placeholder={showSubjects ? 'z. B. Mathematik' : 'z. B. Umzug'}
               maxLength={60}
               autoComplete="off"
             />
@@ -243,11 +246,13 @@ export default function TasksView({
         <div className="filter-select">
           <Filter size={16} aria-hidden="true" />
           <select
-            aria-label="Nach Fach oder Projekt filtern"
+            aria-label={showSubjects ? 'Nach Fach oder Projekt filtern' : 'Nach Projekt filtern'}
             value={activeContext}
             onChange={(event) => setContextFilter(event.target.value)}
           >
-            <option value="all">Alle Fächer &amp; Projekte</option>
+            <option value="all">
+              {showSubjects ? 'Alle Fächer & Projekte' : 'Alle Projekte'}
+            </option>
             {contextList.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
@@ -276,7 +281,11 @@ export default function TasksView({
             icon={ListChecks}
             tone="violet"
             title="Noch keine Aufgaben"
-            text="Trag oben deine erste Aufgabe ein. Fach oder Projekt, Fälligkeit und Priorität kannst du dazuwählen."
+            text={
+              showSubjects
+                ? 'Trag oben deine erste Aufgabe ein. Fach oder Projekt, Fälligkeit und Priorität kannst du dazuwählen.'
+                : 'Trag oben deine erste Aufgabe ein. Projekt, Fälligkeit und Priorität kannst du dazuwählen.'
+            }
           />
         </div>
       ) : (

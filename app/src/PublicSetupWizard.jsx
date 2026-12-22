@@ -9,11 +9,12 @@ import {
   Check,
   GraduationCap,
   Info,
+  LayoutGrid,
+  Lock,
   Plus,
+  RefreshCw,
   ShieldCheck,
-  Sparkles,
   Trash2,
-  User,
   X,
 } from 'lucide-react';
 import { SubjectGlyph } from '../../src/components/learn/SubjectGlyph.jsx';
@@ -31,14 +32,37 @@ import {
   PUBLIC_STATES,
   validatePublicExams,
 } from './publicSetup.js';
+import {
+  LEGACY_MODULES,
+  MODULE_CATALOG,
+  MODULE_GROUPS,
+  ROLES,
+  hasLearningModules,
+  moduleLabels,
+  normalizeModules,
+  normalizeRole,
+  roleById,
+  rolePreset,
+  toggleModule,
+} from './modules.js';
+import { ModulePreview, RoleGlyph } from './moduleUi.jsx';
 
-const STEPS = [
-  { key: 'start', label: 'Start', icon: Sparkles },
-  { key: 'class', label: 'Klasse', icon: GraduationCap },
-  { key: 'subjects', label: 'Fächer', icon: BookOpen },
-  { key: 'exams', label: 'Prüfungen', icon: CalendarDays },
-  { key: 'reminders', label: 'Erinnerungen', icon: Bell },
-];
+const STEP_DEFS = {
+  role: { key: 'role', label: 'Rolle', icon: GraduationCap },
+  modules: { key: 'modules', label: 'Module', icon: LayoutGrid },
+  class: { key: 'class', label: 'Klasse', icon: GraduationCap },
+  subjects: { key: 'subjects', label: 'Fächer', icon: BookOpen },
+  exams: { key: 'exams', label: 'Prüfungen', icon: CalendarDays },
+  reminders: { key: 'reminders', label: 'Erinnerungen', icon: Bell },
+};
+
+function stepsForRole(role) {
+  const keys =
+    role === 'schueler'
+      ? ['role', 'modules', 'class', 'subjects', 'exams', 'reminders']
+      : ['role', 'modules', 'reminders'];
+  return keys.map((key) => STEP_DEFS[key]);
+}
 
 export default function PublicSetupWizard({
   initialName = '',
@@ -47,7 +71,12 @@ export default function PublicSetupWizard({
   today,
   onFinish,
 }) {
+  // New users always choose their role explicitly in the first step.
   const [step, setStep] = useState(0);
+  const [role, setRole] = useState('');
+  const [modules, setModules] = useState(() => normalizeModules([]));
+  const [roleError, setRoleError] = useState('');
+  const [schoolOpen, setSchoolOpen] = useState(false);
   const [name, setName] = useState(initialName || '');
   const [grade, setGrade] = useState(initialProfile.grade || '');
   const [schoolState, setSchoolState] = useState(initialProfile.schoolState || '');
@@ -61,15 +90,27 @@ export default function PublicSetupWizard({
   const [examError, setExamError] = useState('');
   const [wantsReminders, setWantsReminders] = useState(Boolean(remindersEnabled));
   const headingRef = useRef(null);
-  const nameInputRef = useRef(null);
   const rowCounter = useRef(1);
   const initialReminders = Boolean(remindersEnabled);
-  const StepIcon = STEPS[step].icon;
+  const steps = stepsForRole(role || 'schueler');
+  const currentStep = steps[step] || steps[0];
+  const currentKey = currentStep.key;
+  const StepIcon = currentStep.icon;
+  const activeRole = roleById(role || 'schueler');
+  const learningSelected = hasLearningModules(modules);
+  const schoolModules = MODULE_CATALOG.filter((entry) => entry.group === 'school');
+  const generalModules = MODULE_CATALOG.filter((entry) => entry.group === 'general');
 
   useEffect(() => {
-    if (step === 0) nameInputRef.current?.focus();
-    else headingRef.current?.focus();
-  }, [step]);
+    headingRef.current?.focus();
+  }, [currentKey]);
+
+  const selectRole = (nextRole) => {
+    setRole(nextRole);
+    setRoleError('');
+    setModules(rolePreset(nextRole));
+    setSchoolOpen(nextRole === 'schueler');
+  };
 
   const toggleSuggestion = (subjectName) => {
     setSubjectNames((previous) =>
@@ -150,60 +191,76 @@ export default function PublicSetupWizard({
       );
 
   const finish = () => {
+    const isSchoolRole = normalizeRole(role) === 'schueler';
     onFinish({
       name: normalizeFirstName(name),
-      grade,
-      schoolState,
-      schoolType,
-      graduation,
-      subjectNames: collectSubjects(),
-      exams: cleanExams(),
+      role: normalizeRole(role),
+      modules: normalizeModules(modules),
+      grade: isSchoolRole ? grade : '',
+      schoolState: isSchoolRole ? schoolState : '',
+      schoolType: isSchoolRole ? schoolType : '',
+      graduation: isSchoolRole ? graduation : '',
+      subjectNames: isSchoolRole ? collectSubjects() : [],
+      exams: isSchoolRole ? cleanExams() : [],
       remindersEnabled: wantsReminders,
     });
   };
 
+  const goNext = () => {
+    setStep((previous) => Math.min(steps.length - 1, previous + 1));
+  };
+
   const handleNext = () => {
-    if (step === 1) {
-      setStep(2);
+    if (currentKey === 'role') {
+      if (!role) {
+        setRoleError('Bitte wähle eine Rolle aus.');
+        return;
+      }
+      setRoleError('');
+      goNext();
       return;
     }
-    if (step === 2) {
+    if (currentKey === 'modules') {
+      goNext();
+      return;
+    }
+    if (currentKey === 'subjects') {
       const merged = collectSubjects();
       setSubjectNames(merged);
       setCustomSubject('');
       syncExamSubject(merged);
       setExamError('');
-      setStep(3);
+      goNext();
       return;
     }
-    if (step === 3) {
+    if (currentKey === 'exams') {
       const error = validatePublicExams(exams, today);
       if (error) {
         setExamError(error);
         return;
       }
       setExamError('');
-      setStep(4);
+      goNext();
       return;
     }
-    if (step === 4) {
+    if (currentKey === 'reminders') {
       finish();
       return;
     }
-    setStep(1);
+    goNext();
   };
 
   const handleSkipStep = () => {
-    if (step === 4) {
+    if (currentKey === 'reminders') {
       finish();
       return;
     }
-    if (step === 2) {
+    if (currentKey === 'subjects') {
       setCustomSubject('');
       syncExamSubject(subjectNames);
     }
-    if (step === 3) setExamError('');
-    setStep((previous) => Math.min(STEPS.length - 1, previous + 1));
+    if (currentKey === 'exams') setExamError('');
+    goNext();
   };
 
   const handleBack = () => {
@@ -214,6 +271,8 @@ export default function PublicSetupWizard({
   const handleSkipAll = () => {
     onFinish({
       name: '',
+      role: 'schueler',
+      modules: LEGACY_MODULES,
       grade: '',
       schoolState: '',
       schoolType: '',
@@ -235,25 +294,29 @@ export default function PublicSetupWizard({
   ];
 
   const heading =
-    step === 0
-      ? 'Willkommen bei Dayclear'
-      : step === 1
-        ? 'In welche Klasse gehst du?'
-        : step === 2
-          ? 'Welche Fächer hast du?'
-          : step === 3
-            ? 'Welche Prüfungstermine stehen an?'
-            : 'Willst du Erinnerungen?';
+    currentKey === 'role'
+      ? 'Wer bist du?'
+      : currentKey === 'modules'
+        ? 'Welche Bereiche willst du?'
+        : currentKey === 'class'
+          ? 'In welche Klasse gehst du?'
+          : currentKey === 'subjects'
+            ? 'Welche Fächer hast du?'
+            : currentKey === 'exams'
+              ? 'Welche Prüfungstermine stehen an?'
+              : 'Willst du Erinnerungen?';
   const subline =
-    step === 0
-      ? 'Dein Schulalltag an einem Ort – ohne Konto und ohne Kosten.'
-      : step === 1
-        ? 'Klasse, Bundesland und Schulart sind freiwillig. Sie helfen nur, Themen passend einzuordnen.'
-        : step === 2
-          ? 'Tippe übliche Fächer an oder trage eigene ein. Du kannst alles später ändern.'
-          : step === 3
-            ? 'Fach, Datum und Art. Du kannst so viele Prüfungen eintragen, wie du brauchst.'
-            : 'Ruhige Hinweise, kein Druck. Du entscheidest.';
+    currentKey === 'role'
+      ? 'Wähle deine Rolle. Sie schlägt passende Module vor und schränkt nichts dauerhaft ein.'
+      : currentKey === 'modules'
+        ? 'Tippe Module an oder ab. „Heute“ bleibt immer dabei; alles änderst du später unter „Meine Bereiche“.'
+        : currentKey === 'class'
+          ? 'Klasse, Bundesland und Schulart sind freiwillig. Sie helfen nur, Themen passend einzuordnen.'
+          : currentKey === 'subjects'
+            ? 'Tippe übliche Fächer an oder trage eigene ein. Du kannst alles später ändern.'
+            : currentKey === 'exams'
+              ? 'Fach, Datum und Art. Du kannst so viele Prüfungen eintragen, wie du brauchst.'
+              : 'Ruhige Hinweise, kein Druck. Du entscheidest.';
 
   return (
     <div className="setup public-setup">
@@ -278,10 +341,10 @@ export default function PublicSetupWizard({
       <main className="setup-main">
         <div className="setup-progress-wrap">
           <p className="setup-step-count">
-            Schritt {step + 1} von {STEPS.length} · etwa zwei Minuten
+            {role ? `Schritt ${step + 1} von ${steps.length}` : 'Schritt 1'} · {currentStep.label}
           </p>
           <div className="setup-progress" aria-hidden="true">
-            {STEPS.map((entry, index) => (
+            {steps.map((entry, index) => (
               <span
                 key={entry.key}
                 className={`setup-progress__bar${
@@ -313,52 +376,44 @@ export default function PublicSetupWizard({
           </div>
 
           <div className="setup-body">
-            {step === 0 ? (
+            {currentKey === 'role' ? (
               <>
-                <ul className="setup-points public-setup-points">
-                  <li>
-                    <span className="icon-tile icon-tile--sm tone-blue" aria-hidden="true">
-                      <BookOpen size={17} />
-                    </span>
-                    <div>
-                      <strong>Was Dayclear kann</strong>
-                      <p>
-                        Aufgaben, Stundenplan, Termine, Lernen mit Karteikarten, Quiz und
-                        Prüfungstrainer, Tagesabschluss, Serie und Wochenübersicht.
-                      </p>
-                    </div>
-                  </li>
-                  <li>
-                    <span className="icon-tile icon-tile--sm tone-teal" aria-hidden="true">
-                      <ShieldCheck size={17} />
-                    </span>
-                    <div>
-                      <strong>Wo deine Daten liegen</strong>
-                      <p>
-                        Alles bleibt in diesem Browser auf diesem Gerät gespeichert. Kein Konto,
-                        keine Werbung, keine Daten an uns. Für ein anderes Gerät gibt es eine
-                        Sicherungsdatei.
-                      </p>
-                    </div>
-                  </li>
-                  <li>
-                    <span className="icon-tile icon-tile--sm tone-violet" aria-hidden="true">
-                      <Sparkles size={17} />
-                    </span>
-                    <div>
-                      <strong>KI ist freiwillig</strong>
-                      <p>
-                        Mit einem eigenen Schlüssel hilft die KI bei Lernzetteln, Karten und
-                        Aufgaben. Ohne Schlüssel funktioniert der Rest vollständig.
-                      </p>
-                    </div>
-                  </li>
-                </ul>
-                <div className="field">
+                <div className="setup-role-grid" role="radiogroup" aria-label="Rolle wählen">
+                  {ROLES.map((entry) => {
+                    const selected = role === entry.id;
+                    return (
+                      <button
+                        key={entry.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        data-role={entry.id}
+                        className={`setup-role-card${selected ? ' is-selected' : ''}`}
+                        onClick={() => selectRole(entry.id)}
+                      >
+                        <span className="setup-role-card__icon" aria-hidden="true">
+                          <RoleGlyph id={entry.id} size={22} />
+                        </span>
+                        <span className="setup-role-card__copy">
+                          <strong>{entry.label}</strong>
+                          <span>{entry.sentence}</span>
+                        </span>
+                        <span className="setup-role-card__check" aria-hidden="true">
+                          {selected ? <Check size={15} strokeWidth={3} /> : null}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {roleError ? (
+                  <p className="form-error" role="alert">
+                    {roleError}
+                  </p>
+                ) : null}
+                <div className="field setup-name-field">
                   <label htmlFor="setup-name">Wie heißt du? (freiwillig)</label>
                   <input
                     id="setup-name"
-                    ref={nameInputRef}
                     type="text"
                     value={name}
                     onChange={(event) => setName(event.target.value)}
@@ -370,10 +425,124 @@ export default function PublicSetupWizard({
                     Erscheint nur als Begrüßung auf der Startseite und lässt sich später ändern.
                   </p>
                 </div>
+                <p className="setup-hint setup-privacy-hint">
+                  <ShieldCheck size={15} aria-hidden="true" />
+                  Alles bleibt in diesem Browser auf diesem Gerät. Kein Konto, keine Werbung.
+                </p>
               </>
             ) : null}
 
-            {step === 1 ? (
+            {currentKey === 'modules' ? (
+              <>
+                <div className="setup-module-head">
+                  <p className="setup-hint">
+                    <strong>Vorschlag für {activeRole.label}:</strong>{' '}
+                    {moduleLabels(modules).length} Module sind vorgewählt. Tippe Karten an oder ab.
+                  </p>
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm setup-module-reset"
+                    onClick={() => setModules(rolePreset(role || 'schueler'))}
+                  >
+                    <RefreshCw size={14} aria-hidden="true" />
+                    Vorschlag neu laden
+                  </button>
+                </div>
+
+                <section className="setup-module-group" aria-labelledby="setup-modules-general">
+                  <h2 id="setup-modules-general">
+                    {MODULE_GROUPS.general}
+                    <span>{generalModules.length} Module</span>
+                  </h2>
+                  <div className="setup-module-grid">
+                    {generalModules.map((entry) => {
+                      const selected = modules.includes(entry.id);
+                      return (
+                        <button
+                          key={entry.id}
+                          type="button"
+                          role="switch"
+                          aria-checked={selected}
+                          data-module-id={entry.id}
+                          disabled={entry.locked}
+                          className={`setup-module-card${selected ? ' is-selected' : ''}${
+                            entry.locked ? ' is-locked' : ''
+                          }`}
+                          onClick={() => setModules((previous) => toggleModule(previous, entry.id))}
+                        >
+                          <ModulePreview id={entry.id} size="sm" />
+                          <span className="setup-module-card__copy">
+                            <strong>{entry.label}</strong>
+                            <span>{entry.sentence}</span>
+                          </span>
+                          <span className="setup-module-switch" aria-hidden="true">
+                            {entry.locked ? (
+                              <Lock size={13} strokeWidth={2.2} />
+                            ) : selected ? (
+                              <Check size={14} strokeWidth={3} />
+                            ) : null}
+                          </span>
+                          {entry.locked ? (
+                            <span className="setup-module-card__lock">Immer dabei</span>
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                <section className="setup-module-group" aria-labelledby="setup-modules-school">
+                  <h2 id="setup-modules-school">
+                    {MODULE_GROUPS.school}
+                    <span>{schoolModules.length} Module</span>
+                  </h2>
+                  {role === 'schueler' || schoolOpen ? (
+                    <div className="setup-module-grid">
+                      {schoolModules.map((entry) => {
+                        const selected = modules.includes(entry.id);
+                        return (
+                          <button
+                            key={entry.id}
+                            type="button"
+                            role="switch"
+                            aria-checked={selected}
+                            data-module-id={entry.id}
+                            className={`setup-module-card${selected ? ' is-selected' : ''}`}
+                            onClick={() => setModules((previous) => toggleModule(previous, entry.id))}
+                          >
+                            <ModulePreview id={entry.id} size="sm" />
+                            <span className="setup-module-card__copy">
+                              <strong>{entry.label}</strong>
+                              <span>{entry.sentence}</span>
+                            </span>
+                            <span className="setup-module-switch" aria-hidden="true">
+                              {selected ? <Check size={14} strokeWidth={3} /> : null}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn btn--ghost btn--sm setup-module-more"
+                      onClick={() => setSchoolOpen(true)}
+                    >
+                      <Plus size={14} aria-hidden="true" />
+                      Schul-Module anzeigen (optional)
+                    </button>
+                  )}
+                  {role === 'schueler' ? (
+                    <p className="setup-hint">
+                      Für Klasse, Fächer und Prüfungstermine kommt gleich die gewohnte
+                      Schülereinrichtung.
+                    </p>
+                  ) : null}
+                </section>
+              </>
+            ) : null}
+
+            {currentKey === 'class' ? (
               <div className="public-profile-grid">
                 <div className="field">
                   <label htmlFor="setup-grade">Klasse</label>
@@ -437,7 +606,7 @@ export default function PublicSetupWizard({
               </div>
             ) : null}
 
-            {step === 2 ? (
+            {currentKey === 'subjects' ? (
               <>
                 <div className="setup-chips" role="group" aria-label="Fächervorschläge">
                   {COMMON_SUBJECTS.map((suggestion) => {
@@ -524,7 +693,7 @@ export default function PublicSetupWizard({
               </>
             ) : null}
 
-            {step === 3 ? (
+            {currentKey === 'exams' ? (
               <>
                 <div className="setup-exams">
                   {exams.map((row, index) => (
@@ -613,7 +782,7 @@ export default function PublicSetupWizard({
               </>
             ) : null}
 
-            {step === 4 ? (
+            {currentKey === 'reminders' ? (
               <>
                 <div className="setup-choice-grid" role="radiogroup" aria-label="Erinnerungen">
                   <button
@@ -628,7 +797,9 @@ export default function PublicSetupWizard({
                     </span>
                     <strong>Ja, erinnern</strong>
                     <span className="setup-choice__text">
-                      Ruhige Hinweise auf Termine, Aufgaben und Lernen.
+                      {learningSelected
+                        ? 'Ruhige Hinweise auf Termine, Aufgaben und Lernen.'
+                        : 'Ruhige Hinweise auf Termine und Aufgaben.'}
                     </span>
                     <span className="setup-choice__radio" aria-hidden="true">
                       {wantsReminders ? <Check size={13} strokeWidth={3} /> : null}
@@ -684,11 +855,11 @@ export default function PublicSetupWizard({
                   className="btn btn--ghost setup-skip-step"
                   onClick={handleSkipStep}
                 >
-                  {step === STEPS.length - 1 ? 'Überspringen' : 'Schritt überspringen'}
+                  {step === steps.length - 1 ? 'Überspringen' : 'Schritt überspringen'}
                 </button>
               ) : null}
               <button type="submit" className="btn btn--primary">
-                {step === STEPS.length - 1 ? "Fertig – los geht's" : 'Weiter'}
+                {step === steps.length - 1 ? "Fertig – los geht's" : 'Weiter'}
                 <ArrowRight size={16} aria-hidden="true" />
               </button>
             </div>
@@ -696,7 +867,7 @@ export default function PublicSetupWizard({
         </form>
 
         <p className="setup-footnote">
-          Jeder Schritt ist freiwillig. Alles lässt sich später in den Einstellungen ändern.
+          Alles lässt sich später in den Einstellungen ändern – ohne Konto und ohne Kosten.
         </p>
       </main>
     </div>
