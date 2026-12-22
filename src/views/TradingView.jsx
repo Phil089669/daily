@@ -290,7 +290,7 @@ export default function TradingView({ state, today, mutate, requestConfirm }) {
     requestConfirm({
       title: `${label} trennen?`,
       message:
-        'Der Read-only-Schlüssel wird vom lokalen Server gelöscht (server/.data/kraken.json). Bereits importierte Trades und deine Notizen bleiben erhalten.',
+        'Der Schlüssel wird beim Trennen gelöscht. Bereits importierte Trades und deine Notizen bleiben erhalten.',
       confirmLabel: 'Verbindung trennen',
       onConfirm: async () => {
         setKrakenBusy(`${source}-disconnect`);

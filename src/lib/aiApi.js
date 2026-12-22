@@ -48,14 +48,14 @@ async function request(path, { method = 'GET', body } = {}) {
       );
     }
     throw new SourceApiError(
-      'Der lokale Server hat eine unerwartete Antwort geliefert. Bitte versuche es noch einmal.',
+      'Tagesklar am PC hat eine unerwartete Antwort geliefert. Bitte versuche es noch einmal.',
       'bad_response',
     );
   }
 
   if (!response.ok || data.ok === false) {
     throw new SourceApiError(
-      data.error || 'Der lokale Server hat einen Fehler gemeldet.',
+      data.error || 'Tagesklar am PC hat einen Fehler gemeldet.',
       data.code || 'error',
       data,
     );

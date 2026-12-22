@@ -517,10 +517,10 @@ export default function SourcesView({
     });
   };
 
-  let serverLabel = pickText('Server wird geprüft…', 'Lokaler Server wird geprüft…');
-  if (status.serverUp === true) serverLabel = 'Lokaler Server bereit';
+  let serverLabel = pickText('Verbindung wird geprüft…', 'Verbindung wird geprüft…');
+  if (status.serverUp === true) serverLabel = 'Am PC bereit';
   if (status.serverUp === false) {
-    serverLabel = pickText('Online ohne lokalen Server', 'Lokaler Server nicht erreichbar');
+    serverLabel = pickText('Am PC verfügbar', 'Am PC gerade nicht erreichbar');
   }
 
   return (
@@ -534,8 +534,8 @@ export default function SourcesView({
           <h2 id="sources-hero-title">Deine Quellen.</h2>
           <p>
             {pickText(
-              'Kalender- und WebUntis-Abgleich brauchen den lokalen Tagesklar-Server am PC. Online sind diese Quellen nicht verfügbar; deine übrigen Daten bleiben in diesem Browser gespeichert.',
-              'Verbinde deinen Kalender und WebUntis. Die Abfragen laufen über den kleinen Server auf diesem PC. Deine Zugangsdaten bleiben hier – ohne Cloud und ohne Weitergabe an Dritte.',
+              'Kalender- und WebUntis-Abgleich gibt es am PC mit Tagesklar. Online sind diese Quellen nicht verfügbar; deine übrigen Daten bleiben in diesem Browser gespeichert.',
+              'Verbinde deinen Kalender und WebUntis. Die Abfragen laufen direkt auf diesem PC. Deine Zugangsdaten bleiben hier – ohne Cloud und ohne Weitergabe an Dritte.',
             )}
           </p>
         </div>
@@ -562,14 +562,14 @@ export default function SourcesView({
           <div>
             <strong>
               {pickText(
-                'Online ohne lokalen Server nicht verfügbar.',
-                'Der lokale Server ist nicht erreichbar.',
+                'Am PC verfügbar.',
+                'Tagesklar am PC ist gerade nicht erreichbar.',
               )}
             </strong>
             <p>
               {pickText(
-                'Kalender- und WebUntis-Abgleich brauchen den lokalen Tagesklar-Server am PC. Öffne Tagesklar dafür über start.cmd. Deine bisherigen Einträge bleiben sichtbar.',
-                'Bitte starte Tagesklar über start.cmd. Dann sind Kalender- und WebUntis-Abgleich verfügbar. Deine bisherigen Einträge bleiben sichtbar, und die Beispielinhalte helfen beim Ausprobieren.',
+                'Kalender- und WebUntis-Abgleich gibt es am PC mit Tagesklar. Deine bisherigen Einträge bleiben sichtbar.',
+                'Bitte starte Tagesklar am PC neu. Dann sind Kalender- und WebUntis-Abgleich verfügbar. Deine bisherigen Einträge bleiben sichtbar.',
               )}
             </p>
           </div>

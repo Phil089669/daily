@@ -141,7 +141,7 @@ export function buildSetupChanges(previous, setup = {}, { now = new Date(), make
     if (!subject) continue;
     exams.push({
       id: nextId('exam'),
-      title: 'Abschlussprüfung',
+      title: `Abschlussprüfung ${subject.name}`,
       subjectId: subject.id,
       date: examDate,
       type: 'abschlusspruefung',

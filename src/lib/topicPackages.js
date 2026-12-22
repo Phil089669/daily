@@ -99,7 +99,7 @@ export const TOPIC_PACKAGES = [
         id: 'bewerbung-lebenslauf',
         title: 'Bewerbung und Lebenslauf',
         description:
-          'Anschreiben und tabellarischen Lebenslauf aufbauen, formal richtig und mit passenden Formulierungen.',
+          'Anschreiben und tabellarischen Lebenslauf aufbauen und formal richtig mit passenden Formulierungen schreiben.',
       },
       {
         id: 'berichten-zeitungsartikel',
@@ -141,7 +141,7 @@ export const TOPIC_PACKAGES = [
         id: 'rechtschreibung-zeichensetzung',
         title: 'Rechtschreibung und Zeichensetzung',
         description:
-          'Kommaregeln, das und dass, Groß- und Kleinschreibung sowie Fremdwörter richtig schreiben.',
+          'Kommaregeln, „das“ und „dass“, Groß- und Kleinschreibung sowie Fremdwörter richtig schreiben.',
       },
       {
         id: 'sprachliche-mittel-stil',
@@ -202,7 +202,7 @@ export const TOPIC_PACKAGES = [
         id: 'word-formation',
         title: 'Word formation and vocabulary',
         description:
-          'Wortfamilien mit Vor- und Nachsilben bilden, typische Fehler wie false friends vermeiden und Themenwortschatz sicher verwenden.',
+          'Wortfamilien mit Vor- und Nachsilben bilden, typische Fehler wie „falsche Freunde“ (false friends) vermeiden und Themenwortschatz sicher verwenden.',
       },
       {
         id: 'reading-comprehension',
@@ -214,7 +214,7 @@ export const TOPIC_PACKAGES = [
         id: 'writing',
         title: 'Writing: email, letter and essay',
         description:
-          'Formelle und informelle Texte strukturieren, linking words nutzen und Meinungen begründet darstellen.',
+          'Formelle und informelle Texte strukturieren, Verbindungswörter (linking words) nutzen und Meinungen begründet darstellen.',
       },
       {
         id: 'mediation',
@@ -348,7 +348,7 @@ export const TOPIC_PACKAGES = [
         id: 'alkane-alkene',
         title: 'Alkane und Alkene',
         description:
-          'Homologe Reihe, Strukturformeln, Eigenschaften und Reaktionen der wichtigsten Kohlenwasserstoffe.',
+          'Die homologe Reihe, Strukturformeln, Eigenschaften und Reaktionen der wichtigsten Kohlenwasserstoffe kennenlernen.',
       },
       {
         id: 'alkohole-carbonsaeuren-ester',
@@ -385,7 +385,7 @@ export const TOPIC_PACKAGES = [
         id: 'zelle-zellteilung',
         title: 'Zelle und Zellteilung',
         description:
-          'Bau von Pflanzen-, Tier- und Bakterienzelle vergleichen sowie Mitose und Meiose beschreiben.',
+          'Bau von Pflanzen-, Tier- und Bakterienzellen vergleichen sowie Mitose und Meiose beschreiben.',
       },
       {
         id: 'dna-proteinbiosynthese',
@@ -714,7 +714,7 @@ export const TOPIC_PACKAGES = [
         id: 'passe-compose-imparfait',
         title: 'Passé composé und imparfait',
         description:
-          'Vergangenheitszeiten bilden und den Unterschied zwischen abgeschlossener Handlung und Beschreibung anwenden.',
+          'Vergangenheitszeiten bilden und den Unterschied zwischen abgeschlossener Handlung und Beschreibung erklären.',
       },
       {
         id: 'futur-conditionnel',
@@ -939,7 +939,7 @@ export const TOPIC_PACKAGES = [
         id: 'kirche-geschichte',
         title: 'Kirche und Kirchengeschichte',
         description:
-          'Ursprung und Entwicklung der Kirche und aktuelle Herausforderungen.',
+          'Ursprung und Entwicklung der Kirche erklären und aktuelle Herausforderungen beschreiben.',
       },
       {
         id: 'weltreligionen',
@@ -1013,19 +1013,19 @@ export const TOPIC_PACKAGES = [
         id: 'intervalle-akkorde',
         title: 'Intervalle und Akkorde',
         description:
-          'Intervalle bestimmen und Dur-, Moll- und Dreiklangsakkorde bilden.',
+          'Intervalle bestimmen und Dur- und Mollakkorde sowie Dreiklänge bilden.',
       },
       {
         id: 'musikgeschichte',
         title: 'Musikgeschichte',
         description:
-          'Epochen der Musik vom Mittelalter bis zur Moderne mit typischen Merkmalen und Komponisten.',
+          'Epochen der Musik vom Mittelalter bis zur Moderne mit typischen Merkmalen und Komponisten kennenlernen.',
       },
       {
         id: 'formen-analyse',
         title: 'Formen und Analyse',
         description:
-          'Liedformen, Sonate und weitere Formen erkennen und Musikstücke mit Fachbegriffen analysieren.',
+          'Liedformen, Sonaten und weitere Formen erkennen und Musikstücke mit Fachbegriffen analysieren.',
       },
       {
         id: 'instrumente-orchester',
@@ -1050,7 +1050,7 @@ export const TOPIC_PACKAGES = [
         id: 'wirtschaftsordnung',
         title: 'Wirtschaftsordnung und soziale Marktwirtschaft',
         description:
-          'Grundlagen der Wirtschaftsordnung und die Rolle des Staates in der sozialen Marktwirtschaft.',
+          'Grundlagen der Wirtschaftsordnung und die Rolle des Staates in der sozialen Marktwirtschaft erklären.',
       },
       {
         id: 'markt-preisbildung',
@@ -1061,7 +1061,7 @@ export const TOPIC_PACKAGES = [
         id: 'unternehmen-produktion',
         title: 'Unternehmen und Produktion',
         description:
-          'Aufgaben, Ziele und Aufbau von Unternehmen sowie die Produktionsfaktoren.',
+          'Aufgaben, Ziele und Aufbau von Unternehmen sowie die Produktionsfaktoren beschreiben.',
       },
       {
         id: 'haushalt-finanzen',
@@ -1073,13 +1073,13 @@ export const TOPIC_PACKAGES = [
         id: 'arbeitsmarkt-beruf',
         title: 'Arbeitsmarkt und Beruf',
         description:
-          'Arbeitsmarkt, Tarifverträge, Mitbestimmung und Wege nach der Schule wie Ausbildung und Studium.',
+          'Arbeitsmarkt, Tarifverträge, Mitbestimmung und Wege nach der Schule wie Ausbildung und Studium kennenlernen.',
       },
       {
         id: 'geld-konjunktur',
         title: 'Geld und Konjunktur',
         description:
-          'Inflation, Zinsen, Zentralbank und die Folgen wirtschaftlicher Krisen.',
+          'Inflation, Zinsen, Zentralbank und die Folgen wirtschaftlicher Krisen erklären.',
       },
     ],
   },

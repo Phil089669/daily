@@ -182,7 +182,9 @@ export default function TodayView({
   }
   const summary = summaryParts.length
     ? `${summaryParts.join(' · ')} im Blick.`
-    : 'Noch nichts geplant – starte mit deinen Top 3.';
+    : doneOnDay > 0
+      ? 'Alles für heute erledigt. Gut gemacht.'
+      : 'Noch nichts geplant – starte mit deinen Top 3.';
 
   const revealEventForm = () => {
     setEventFormOpen(true);
@@ -308,6 +310,7 @@ export default function TodayView({
           <article
             className="today-tile today-tile--wide today-tile--exam glass tone-violet"
             aria-labelledby="today-tile-exam-title"
+            onClick={() => onNavigate('learn', 'plan')}
           >
             <header className="today-tile__head">
               <span className="today-tile__icon" aria-hidden="true">
@@ -327,7 +330,10 @@ export default function TodayView({
               <button
                 type="button"
                 className="btn btn--soft btn--sm"
-                onClick={() => onNavigate('learn', 'plan')}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onNavigate('learn', 'plan');
+                }}
               >
                 Zum Lernplan
                 <ArrowRight size={15} aria-hidden="true" />

@@ -53,7 +53,12 @@ export default function LearnStudyPlan({
 }) {
   const exams = getAllExams(state);
   const upcoming = sortExamsByDate(exams.filter((exam) => exam.date >= today));
-  const [selectedExamId, setSelectedExamId] = useState(upcoming[0]?.id || '');
+  const [selectedExamId, setSelectedExamId] = useState(() => {
+    const plannedExam = upcoming.find((exam) =>
+      (learning.plans || []).some((entry) => entry.examId === exam.id),
+    );
+    return plannedExam?.id || upcoming[0]?.id || '';
+  });
   const [dateDraft, setDateDraft] = useState('');
   const [topicsText, setTopicsText] = useState('');
   const [error, setError] = useState('');

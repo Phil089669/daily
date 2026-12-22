@@ -317,20 +317,20 @@ export default function LearnView({
   } else if (ai.offline) {
     firstEntryNote = pickText(
       'Die KI-Einstellungen konnten in diesem Browser nicht geladen werden. Lade die Seite neu; eigene Karten kannst du trotzdem hier anlegen.',
-      'Der lokale Server ist nicht erreichbar. Die KI funktioniert, wenn du Tagesklar am PC mit start.cmd startest. Eigene Karten kannst du trotzdem anlegen.',
+      'Die KI-Einstellungen konnten nicht geladen werden. Die KI funktioniert, wenn du Tagesklar am PC startest. Eigene Karten kannst du trotzdem anlegen.',
     );
   } else if (!ai.hasKey) {
     firstEntryNote = pickText(
-      'Für die KI fehlt ein API-Schlüssel. Trage ihn in den Einstellungen ein – dann arbeitet die KI direkt in diesem Browser. Eigene Karten gehen auch ohne.',
-      'Für die KI fehlt ein API-Schlüssel. In den Einstellungen einrichten – eigene Karten gehen auch ohne.',
+      'Für die KI fehlt ein KI-Schlüssel. Trage ihn in den Einstellungen ein – dann arbeitet die KI direkt in diesem Browser. Eigene Karten gehen auch ohne.',
+      'Für die KI fehlt ein KI-Schlüssel. In den Einstellungen einrichten – eigene Karten gehen auch ohne.',
     );
   } else if (ai.limitReached) {
     firstEntryNote =
       'Das Monatslimit für KI ist erreicht. Eigene Karten und Texte einfügen gehen weiter.';
   } else {
     firstEntryNote = pickText(
-      'Die KI ist bereit. Du kannst Text einfügen oder ein Foto aufnehmen; die KI liest es direkt im Browser aus. Große PDFs gehen am PC mit start.cmd.',
-      'Die KI ist bereit. Am PC mit start.cmd lädst du PDFs oder Fotos hoch; online fügst du den Text deiner Unterlagen ein.',
+      'Die KI ist bereit. Du kannst Text einfügen oder ein Foto aufnehmen; die KI liest es direkt im Browser aus. Große PDFs gehen in der PC-App.',
+      'Die KI ist bereit. In der PC-App lädst du PDFs oder Fotos hoch; online fügst du den Text deiner Unterlagen ein.',
     );
   }
 
@@ -447,8 +447,8 @@ export default function LearnView({
             <li>
               <strong>Unterlagen hinzufügen:</strong>{' '}
               {pickText(
-                'Füge den Text deiner Unterlagen ein oder nimm ein Foto auf. Große PDFs lädst du am PC mit start.cmd hoch.',
-                'Am PC mit start.cmd lädst du PDFs oder Fotos hoch. Online oder ohne Server fügst du den Text deiner Unterlagen ein.',
+                'Füge den Text deiner Unterlagen ein oder nimm ein Foto auf. Große PDFs lädst du in der PC-App hoch.',
+                'In der PC-App lädst du PDFs oder Fotos hoch. Sonst fügst du den Text deiner Unterlagen ein.',
               )}
             </li>
             <li>

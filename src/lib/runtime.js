@@ -8,8 +8,8 @@ export const STATIC_HOSTED =
   typeof __TAGESKLAR_STATIC__ !== 'undefined' && __TAGESKLAR_STATIC__ === true;
 
 export const SERVER_OFFLINE_MESSAGE = STATIC_HOSTED
-  ? 'Nur am PC mit lokalem Server verfügbar: Diese Funktion braucht den Tagesklar-Server (start.cmd).'
-  : 'Der lokale Server ist nicht erreichbar. Starte Tagesklar bitte über start.cmd.';
+  ? 'Diese Funktion gibt es am PC mit Tagesklar.'
+  : 'Tagesklar am PC ist gerade nicht erreichbar. Bitte starte die App neu.';
 
 /** Online text in the hosted build, local-server text in the local build. */
 export function pickText(onlineText, localText) {

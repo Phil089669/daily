@@ -422,9 +422,9 @@ const OFFLINE_MESSAGE =
 const NETWORK_MESSAGE =
   'Der Anbieter ist nicht erreichbar. Prüfe die Internetverbindung und versuche es noch einmal. Es wurde keine KI-Anfrage verschickt.';
 const BROWSER_BLOCKED_MESSAGE =
-  'Der Anbieter ist nicht erreichbar oder erlaubt keine Aufrufe aus dem Browser (CORS). Prüfe die Internetverbindung. Als Alternative: Google Gemini als Anbieter wählen oder am PC mit start.cmd arbeiten.';
+  'Der Anbieter ist nicht erreichbar oder erlaubt keine Aufrufe aus dem Browser. Prüfe die Internetverbindung. Alternativ: Google Gemini wählen oder die PC-App nutzen.';
 const OPENAI_REJECTED_MESSAGE =
-  'Der Anbieter hat die Anfrage nicht angenommen. Prüfe die Internetverbindung und den Schlüssel. Wenn dein Anbieter Aufrufe aus dem Browser blockiert, nutze Google Gemini oder arbeite am PC mit start.cmd.';
+  'Der Anbieter hat die Anfrage nicht angenommen. Prüfe die Internetverbindung und den Schlüssel. Wenn dein Anbieter Aufrufe aus dem Browser blockiert, nutze Google Gemini oder die PC-App.';
 
 async function readFailure(response) {
   let data = null;
@@ -1574,7 +1574,7 @@ export function createBrowserAiService({
     if (requireKey && !key) {
       throw new BrowserAiError(
         400,
-        'Bitte trage zuerst einen API-Schlüssel ein. Ohne Schlüssel werden keine KI-Anfragen geschickt.',
+        'Bitte trage zuerst einen KI-Schlüssel ein. Ohne Schlüssel werden keine KI-Anfragen geschickt.',
         'missing_key',
       );
     }
@@ -1867,7 +1867,7 @@ export function createBrowserAiService({
       if (!['image/jpeg', 'image/png', 'image/webp'].includes(mime)) {
         throw new BrowserAiError(
           400,
-          'Online erlaubt sind Fotos (JPG, PNG, WebP). PDFs lädst du am PC mit start.cmd hoch.',
+          'Online erlaubt sind Fotos (JPG, PNG, WebP). PDFs lädst du in der PC-App hoch.',
           'validation',
         );
       }

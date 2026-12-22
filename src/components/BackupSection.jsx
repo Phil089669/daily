@@ -4,6 +4,7 @@ import {
   Check,
   Download,
   FileUp,
+  Info,
   KeyRound,
   ShieldAlert,
   ShieldCheck,
@@ -76,8 +77,8 @@ function credentialsLine(info) {
 function filesLine(info) {
   if (!info.filesIncluded) {
     return pickText(
-      'Hochgeladene Lernmaterialien: nicht enthalten (online ohne lokalen Server)',
-      'Hochgeladene Lernmaterialien: nicht enthalten (lokaler Server war beim Erstellen nicht erreichbar)',
+      'Hochgeladene Lernmaterialien: nicht in dieser Sicherung enthalten',
+      'Hochgeladene Lernmaterialien: nicht in dieser Sicherung enthalten (am PC nicht erreichbar)',
     );
   }
   const count = info.counts.learnFiles;
@@ -128,8 +129,8 @@ export default function BackupSection({ requestConfirm, backupStatus, onBackupSt
         setExportError(
           error?.code === 'offline'
             ? pickText(
-                'Zugänge und Schlüssel lassen sich nur am PC mit lokalem Server sichern. Wähle die Sicherung ohne Zugänge.',
-                'Der lokale Server ist nicht erreichbar. Zugänge und Schlüssel lassen sich nur sichern, solange der lokale Server läuft. Wähle die Sicherung ohne Zugänge oder starte Tagesklar über start.cmd.',
+                'Zugänge und Schlüssel lassen sich nur am PC sichern. Wähle die Sicherung ohne Zugänge.',
+                'Die Zugänge lassen sich gerade nicht lesen. Wähle die Sicherung ohne Zugänge oder starte Tagesklar am PC neu.',
               )
             : error?.message || 'Die Zugänge konnten nicht gelesen werden.',
         );
@@ -139,14 +140,14 @@ export default function BackupSection({ requestConfirm, backupStatus, onBackupSt
       if (error?.code !== 'offline') {
         setExportError(
           error?.message ||
-            'Die Sicherung konnte nicht erstellt werden, weil der lokale Server die Lernmaterialien nicht lesen konnte.',
+            'Die Sicherung konnte nicht erstellt werden, weil die Lernmaterialien am PC nicht gelesen werden konnten.',
         );
         setExporting(false);
         return;
       }
       serverWarning = pickText(
         'Online sind Zugänge und hochgeladene Lernmaterialien nicht in dieser Sicherung enthalten; die übrigen Daten sind vollständig.',
-        'Der lokale Server war nicht erreichbar. Hochgeladene Lernmaterialien fehlen in dieser Sicherung; die übrigen Daten sind vollständig.',
+        'Tagesklar am PC war nicht erreichbar. Hochgeladene Lernmaterialien fehlen in dieser Sicherung; die übrigen Daten sind vollständig.',
       );
       setExportWarning(serverWarning);
     }
@@ -283,8 +284,8 @@ export default function BackupSection({ requestConfirm, backupStatus, onBackupSt
       <p className="settings-backup-text">
         Eine Sicherung enthält Aufgaben, Termine, Projekte, Lernen (Fächer, Arbeiten, Materialien,
         Lernzettel, Karteikarten, Quiz, Lernpläne), Trading, Erinnerungen sowie Design und
-        Einstellungen. Hochgeladene Fotos und PDFs fürs Lernen liegen ebenfalls darin. Alles läuft
-        ohne Server und ohne Konto.
+        Einstellungen. Hochgeladene Fotos und PDFs fürs Lernen liegen ebenfalls darin. Alles bleibt
+        bei dir, ohne Konto.
       </p>
 
       <label className={`backup-toggle${includeAccess ? ' is-on' : ''}`}>
@@ -342,8 +343,8 @@ export default function BackupSection({ requestConfirm, backupStatus, onBackupSt
         </p>
       ) : null}
       {exportWarning ? (
-        <p className="backup-feedback backup-feedback--error" role="alert">
-          <TriangleAlert size={15} aria-hidden="true" />
+        <p className="backup-feedback backup-feedback--note" role="status">
+          <Info size={15} aria-hidden="true" />
           {exportWarning}
         </p>
       ) : null}

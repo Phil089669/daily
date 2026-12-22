@@ -271,7 +271,7 @@ test('Browser-KI: Grundzustand, Sicherheitsform und fehlender Schlüssel', async
     await assert.rejects(attempt, (error) => {
       assert.ok(error instanceof BrowserAiError);
       assert.equal(error.code, 'missing_key');
-      assert.match(error.message, /API-Schlüssel/);
+      assert.match(error.message, /KI-Schlüssel/);
       return true;
     });
   }
@@ -670,7 +670,7 @@ test('Browser-Dateien: Fotos bleiben lokal und liefern eine Vorschau-URL', async
 
   await assert.rejects(
     () => saveBrowserFile({ name: 'skript.pdf', mime: 'application/pdf', dataBase64: 'aGVsbG8=' }),
-    /PDFs lädst du am PC/,
+          /PDFs lädst du in der PC-App/,
   );
 
   await deleteBrowserFile(saved.file.fileId);

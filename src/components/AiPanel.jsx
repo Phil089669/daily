@@ -555,7 +555,7 @@ export default function AiPanel({
   if (loadState === 'offline') {
     statusPill = (
       <span className="pill pill--muted">
-        {pickText('Einstellungen nicht geladen', 'Server nicht erreichbar')}
+        {pickText('Einstellungen nicht geladen', 'PC nicht erreichbar')}
       </span>
     );
   } else if (ai && loadState === 'ready') {
@@ -574,7 +574,7 @@ export default function AiPanel({
         tone="violet"
         titleId="ai-title"
         title="KI"
-        subtitle="Aufgaben, Projekte und Lernen – mit deinem eigenen API-Schlüssel."
+        subtitle="Aufgaben, Projekte und Lernen – mit deinem eigenen KI-Schlüssel."
         action={statusPill}
       />
 
@@ -591,13 +591,13 @@ export default function AiPanel({
             <strong>
               {pickText(
                 'Die KI-Einstellungen konnten in diesem Browser nicht geladen werden.',
-                'Der lokale Server ist nicht erreichbar.',
+                'Tagesklar am PC ist gerade nicht erreichbar.',
               )}
             </strong>
             <p>
               {pickText(
                 'Prüfe, ob dein Browser Speicher erlaubt, und lade die Seite neu. Alles andere in Tagesklar funktioniert weiter.',
-                'Starte Tagesklar bitte über start.cmd. Dann stehen die KI-Einstellungen und die KI-Funktionen zur Verfügung. Alles andere in Tagesklar funktioniert weiter.',
+                'Starte Tagesklar am PC neu. Dann stehen die KI-Einstellungen und die KI-Funktionen zur Verfügung. Alles andere in Tagesklar funktioniert weiter.',
               )}
             </p>
             <button type="button" className="btn btn--soft btn--sm" onClick={loadAi}>
@@ -622,7 +622,7 @@ export default function AiPanel({
               <ShieldCheck size={18} aria-hidden="true" />
               <span>
                 <strong>Dein Schlüssel bleibt nur in diesem Browser auf diesem Gerät</strong> –
-                nicht auf einem Server. Die App schickt ihn direkt an den Anbieter. Wer Zugriff auf
+                nicht im Internet. Die App schickt ihn direkt an den Anbieter. Wer Zugriff auf
                 dieses Gerät und diesen Browser hat, kann ihn nutzen. Das Monatslimit wird hier auf
                 diesem Gerät gezählt.
               </span>
@@ -673,10 +673,10 @@ export default function AiPanel({
                 <p className="ai-hint">
                   <Info size={14} aria-hidden="true" />
                   <span>
-                    Im Online-Betrieb ruft dein Browser die API-Adresse direkt auf. Sie muss
-                    Aufrufe aus dem Browser erlauben (CORS) und mit <code>https://</code> beginnen.
-                    Google Gemini funktioniert im Browser ohne diese Hürde. Wenn dein Anbieter
-                    Browser-Aufrufe blockiert, wähle Gemini oder arbeite am PC mit start.cmd.
+                    Im Online-Betrieb ruft dein Browser die Adresse direkt auf. Der Anbieter muss
+                    Aufrufe aus dem Browser erlauben und die Adresse muss mit <code>https://</code>{' '}
+                    beginnen. Google Gemini funktioniert ohne diese Hürde. Wenn dein Anbieter
+                    Browser-Aufrufe blockiert, wähle Gemini oder nutze die PC-App.
                   </span>
                 </p>
               ) : null}
@@ -689,10 +689,10 @@ export default function AiPanel({
                     <a href={ai.freeKeyUrl} target="_blank" rel="noopener noreferrer">
                       aistudio.google.com/apikey
                     </a>
-                    ), melde dich mit deinem Google-Konto an und erstelle dort einen API-Schlüssel.
+                    ), melde dich mit deinem Google-Konto an und erstelle dort einen KI-Schlüssel.
                     Der Schlüssel ist gratis und hat ein Tageslimit.{' '}
                     {STATIC_HOSTED
-                      ? 'Er funktioniert direkt im Browser – ohne Server und ohne start.cmd.'
+                      ? 'Er funktioniert direkt im Browser.'
                       : ''}
                   </span>
                 </p>
@@ -762,7 +762,7 @@ export default function AiPanel({
                 </div>
 
                 <div className="field">
-                  <label htmlFor="ai-key">API-Schlüssel</label>
+                  <label htmlFor="ai-key">KI-Schlüssel</label>
                   <input
                     id="ai-key"
                     type="password"
@@ -784,8 +784,8 @@ export default function AiPanel({
                           'Ein Schlüssel für diesen Anbieter ist auf diesem PC gespeichert.',
                         )
                       : pickText(
-                          'Bleibt nur in diesem Browser auf diesem Gerät und wird direkt an den Anbieter geschickt – nicht an einen Tagesklar-Server.',
-                          'Wird nur auf diesem PC in server/.data gespeichert und nie an den Browser zurückgegeben.',
+                          'Bleibt nur in diesem Browser auf diesem Gerät und wird direkt an den Anbieter geschickt – nicht an Tagesklar.',
+                          'Wird nur auf diesem PC gespeichert und nie an den Browser zurückgegeben.',
                         )}
                   </p>
                 </div>
@@ -1015,7 +1015,7 @@ export default function AiPanel({
                 <span>
                   {form.provider !== settings.provider
                     ? `Für ${savedProviderName} ist noch kein Schlüssel gespeichert. Trage oben den Schlüssel für ${formProviderName} ein und klicke auf „Verbindung testen“ oder „Speichern“. Ohne Schlüssel werden keine KI-Anfragen geschickt – alles andere in Tagesklar bleibt normal bedienbar.`
-                    : 'Noch kein Schlüssel gespeichert. Trage oben deinen API-Schlüssel ein und klicke auf „Verbindung testen“ oder „Speichern“. Ohne Schlüssel werden keine KI-Anfragen geschickt – alles andere in Tagesklar bleibt normal bedienbar.'}
+                    : 'Noch kein Schlüssel gespeichert. Trage oben deinen KI-Schlüssel ein und klicke auf „Verbindung testen“ oder „Speichern“. Ohne Schlüssel werden keine KI-Anfragen geschickt – alles andere in Tagesklar bleibt normal bedienbar.'}
                 </span>
               </p>
             ) : null}
@@ -1250,16 +1250,16 @@ export default function AiPanel({
                 <>
                   Datenschutz in einfachen Worten: Was du in die KI-Felder eingibst oder als Foto
                   auswählst, schickt dein Browser direkt an den gewählten Anbieter
-                  {savedProviderKnown ? ` (${savedProviderName})` : ''}. Der API-Schlüssel bleibt in
-                  diesem Browser auf diesem Gerät gespeichert – nicht auf einem Server. Der Anbieter
-                  verarbeitet Text und Fotos nach seinen eigenen Regeln.
+                  {savedProviderKnown ? ` (${savedProviderName})` : ''}. Der KI-Schlüssel bleibt in
+                  diesem Browser auf diesem Gerät gespeichert. Der Anbieter verarbeitet Text und
+                  Fotos nach seinen eigenen Regeln.
                 </>
               ) : (
                 <>
-                  Datenschutz in einfachen Worten: Was du in die KI-Felder eingibst, schickt der
-                  lokale Server an den gewählten Anbieter
-                  {savedProviderKnown ? ` (${savedProviderName})` : ''}. Der API-Schlüssel bleibt auf
-                  diesem PC in <code>server/.data</code> und geht nicht an den Browser. Der Anbieter
+                  Datenschutz in einfachen Worten: Was du in die KI-Felder eingibst, schickt
+                  Tagesklar am PC an den gewählten Anbieter
+                  {savedProviderKnown ? ` (${savedProviderName})` : ''}. Der KI-Schlüssel bleibt auf
+                  diesem PC gespeichert und geht nicht an den Browser. Der Anbieter
                   verarbeitet den Text nach seinen eigenen Regeln.
                 </>
               )}

@@ -674,10 +674,12 @@ export default function LearnQuiz({ state, learning, mutate, today, ai, onAiStat
               Falsche Fragen wiederholen ({missed.length})
             </button>
           ) : null}
-          <button type="button" className="btn btn--primary" onClick={() => setGenerateOpen(true)}>
-            <Plus size={18} aria-hidden="true" />
-            Quiz erstellen
-          </button>
+          {learning.quizzes.length > 0 || missed.length > 0 ? (
+            <button type="button" className="btn btn--primary" onClick={() => setGenerateOpen(true)}>
+              <Plus size={18} aria-hidden="true" />
+              Quiz erstellen
+            </button>
+          ) : null}
         </div>
       </div>
 
@@ -689,12 +691,12 @@ export default function LearnQuiz({ state, learning, mutate, today, ai, onAiStat
               <p>
                 {pickText(
                   'Die KI-Einstellungen konnten in diesem Browser nicht geladen werden. Quiz und Bewertung sind gerade nicht erreichbar; lade die Seite neu und versuche es noch einmal.',
-                  'Der lokale Server ist nicht erreichbar. Quiz und Bewertung brauchen den lokalen Server; starte Tagesklar über start.cmd.',
+                  'Die KI-Einstellungen konnten nicht geladen werden. Quiz und Bewertung gehen gerade nicht; starte Tagesklar am PC neu.',
                 )}
               </p>
             ) : !ai.hasKey ? (
               <p>
-                Für Quiz und Bewertung fehlt ein API-Schlüssel.{' '}
+                Für Quiz und Bewertung fehlt ein KI-Schlüssel.{' '}
                 <button type="button" className="text-link" onClick={() => onNavigate('settings')}>
                   KI in den Einstellungen einrichten
                 </button>
@@ -756,15 +758,15 @@ export default function LearnQuiz({ state, learning, mutate, today, ai, onAiStat
             icon={ListChecks}
             tone="blue"
             title="Noch keine Quizze"
-            text="Erstelle ein Quiz aus einem Lernzettel oder aus Materialien. Es mischt Multiple-Choice- und freie Fragen. Falsche Fragen kommen später zur Wiederholung wieder."
+            text="Erstelle ein Quiz aus einem Lernzettel oder aus Materialien. Es mischt Fragen mit Auswahl und freie Fragen. Falsche Fragen kommen später zur Wiederholung wieder."
           >
             <button
               type="button"
-              className="btn btn--soft btn--sm"
+              className="btn btn--primary btn--sm"
               onClick={() => setGenerateOpen(true)}
             >
               <Plus size={16} aria-hidden="true" />
-              Erstes Quiz erstellen
+              Quiz erstellen
             </button>
           </EmptyState>
         </div>

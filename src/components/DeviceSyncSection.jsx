@@ -442,7 +442,7 @@ export default function DeviceSyncSection({ state, onMergeSync }) {
         tone="teal"
         titleId="device-sync-title"
         title="Geräte-Abgleich"
-        subtitle="Handy und PC ohne Server und ohne Konto zusammenbringen."
+        subtitle="Handy und PC ohne Konto zusammenbringen."
       />
 
       <p className="settings-backup-text">
@@ -863,8 +863,8 @@ export default function DeviceSyncSection({ state, onMergeSync }) {
 
       <p className="settings-note">
         <ShieldCheck size={14} aria-hidden="true" />
-        Der Abgleich läuft direkt zwischen deinen Geräten – ohne Server, ohne Konto und ohne
-        Internet. Der Code ist nicht verschlüsselt; teile ihn nur mit deinen eigenen Geräten.
+        Der Abgleich läuft direkt zwischen deinen Geräten – ohne Konto und ohne Internet. Der
+        Code ist nicht verschlüsselt; teile ihn nur mit deinen eigenen Geräten.
         Für ein vollständiges Abbild inklusive Fotos und Einstellungen nutze die Sicherungsdatei.
       </p>
     </section>

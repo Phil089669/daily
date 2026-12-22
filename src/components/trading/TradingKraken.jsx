@@ -302,7 +302,7 @@ export default function TradingKraken({ kraken, busy, feedback, onConnect, onSyn
             <TriangleAlert size={14} aria-hidden="true" />
             <span>
               {pickText(
-                'Online ohne Server nicht verfügbar. Handeinträge funktionieren weiter; der Kraken-Abgleich braucht den lokalen Tagesklar-Server am PC (start.cmd).',
+                'Online nicht verfügbar. Handeinträge funktionieren weiter; den Kraken-Abgleich gibt es am PC mit Tagesklar.',
                 'Der lokale Server ist nicht erreichbar. Handeinträge funktionieren weiter; der Kraken-Abgleich ist gerade nicht möglich.',
               )}
             </span>

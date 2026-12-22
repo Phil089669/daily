@@ -196,8 +196,8 @@ function MaterialAddModal({
   const fileNotice =
     imageUnavailable || pdfUnavailable
       ? STATIC_HOSTED
-        ? 'Fotos und Texte bleiben in diesem Browser. Die KI liest Fotos direkt hier aus, wenn du in den Einstellungen einen Schlüssel eingetragen hast. PDFs gehen am PC mit start.cmd.'
-        : 'Der lokale Server ist nicht erreichbar. Text einfügen geht; Fotos, PDFs und KI brauchen den Server – starte Tagesklar über start.cmd.'
+        ? 'Fotos und Texte bleiben in diesem Browser. Die KI liest Fotos direkt hier aus, wenn du in den Einstellungen einen Schlüssel eingetragen hast. PDFs gehen in der PC-App.'
+        : 'Die KI ist gerade nicht erreichbar. Text einfügen geht trotzdem. Fotos, PDFs und KI brauchst du am PC.'
       : '';
 
   return (
@@ -231,7 +231,7 @@ function MaterialAddModal({
               aria-pressed={mode === 'image'}
               onClick={() => switchMode('image')}
               disabled={imageUnavailable}
-              title={imageUnavailable ? 'Der lokale Server ist nicht erreichbar' : undefined}
+              title={imageUnavailable ? 'Fotos sind gerade nicht verfügbar' : undefined}
             >
               <ImagePlus size={16} aria-hidden="true" />
               Foto
@@ -242,7 +242,7 @@ function MaterialAddModal({
               aria-pressed={mode === 'pdf'}
               onClick={() => switchMode('pdf')}
               disabled={pdfUnavailable}
-              title={pdfUnavailable ? pickText('PDFs nur am PC mit start.cmd', 'Nur am PC mit start.cmd') : undefined}
+              title={pdfUnavailable ? pickText('PDFs nur in der PC-App', 'PDFs nur in der PC-App') : undefined}
             >
               <FileText size={16} aria-hidden="true" />
               PDF
@@ -452,9 +452,9 @@ function MaterialAddModal({
 
         <p className="learn-quiet">
           {STATIC_HOSTED
-            ? 'Fotos und Texte bleiben in diesem Browser. Die KI arbeitet direkt hier, wenn ein Schlüssel eingetragen ist. Große PDFs gehen am PC mit start.cmd.'
+            ? 'Fotos und Texte bleiben in diesem Browser. Die KI arbeitet direkt hier, wenn ein Schlüssel eingetragen ist. Große PDFs gehen in der PC-App.'
             : imageUnavailable || pdfUnavailable
-              ? 'Texte bleiben in diesem Browser. Fotos, PDFs und KI gibt es am PC mit start.cmd.'
+              ? 'Texte bleiben in diesem Browser. Fotos, PDFs und KI gibt es in der PC-App.'
               : 'Dateien werden nur auf diesem PC gespeichert. Texte kannst du danach mit KI auslesen oder von Hand einfügen.'}
         </p>
 
@@ -734,7 +734,7 @@ function MaterialDetailModal({
                   {ai.offline
                     ? pickText(
                         'Die KI-Einstellungen konnten in diesem Browser nicht geladen werden. Du kannst den Text unten von Hand einfügen.',
-                        'Der lokale Server ist nicht erreichbar. Du kannst den Text später von Hand einfügen.',
+                        'Die KI ist gerade nicht erreichbar. Du kannst den Text später von Hand einfügen.',
                       )
                     : !ai.hasKey
                       ? pickText(
@@ -1081,14 +1081,14 @@ export default function LearnMaterials({
               <p>
                 {pickText(
                   'Die KI-Einstellungen konnten in diesem Browser nicht geladen werden. Materialien und Texte funktionieren weiter. Lade die Seite neu, um die KI wieder zu verbinden.',
-                  'Der lokale Server ist nicht erreichbar. Dateien und KI-Texte brauchen den lokalen Server; starte Tagesklar über start.cmd. Texte kannst du von Hand einfügen.',
+                  'Die KI ist gerade nicht erreichbar. Texte kannst du trotzdem von Hand einfügen; starte Tagesklar am PC neu.',
                 )}
               </p>
             ) : !ai.hasKey ? (
               <p>
                 {pickText(
-                  'Für die KI fehlt ein API-Schlüssel. Du kannst Materialien anlegen und den Text von Hand einfügen. Mit Schlüssel in den Einstellungen liest die KI Fotos aus und baut Lernzettel und Karten.',
-                  'Für „Text mit KI holen“ fehlt ein API-Schlüssel. Du kannst Materialien trotzdem anlegen und den Text von Hand einfügen.',
+                  'Für die KI fehlt ein KI-Schlüssel. Du kannst Materialien anlegen und den Text von Hand einfügen. Mit Schlüssel in den Einstellungen liest die KI Fotos aus und baut Lernzettel und Karten.',
+                  'Für „Text mit KI holen“ fehlt ein KI-Schlüssel. Du kannst Materialien trotzdem anlegen und den Text von Hand einfügen.',
                 )}{' '}
                 <button type="button" className="text-link" onClick={() => onNavigate('settings')}>
                   KI in den Einstellungen einrichten
@@ -1121,9 +1121,9 @@ export default function LearnMaterials({
             title="Noch keine Materialien"
             text={
               STATIC_HOSTED
-                ? 'Füge den Text deiner Unterlagen ein oder nimm ein Foto auf – beides bleibt in diesem Browser. Mit deinem KI-Schlüssel in den Einstellungen baut die KI daraus Lernzettel und Karten. Große PDFs gehen am PC mit start.cmd.'
+                ? 'Füge den Text deiner Unterlagen ein oder nimm ein Foto auf – beides bleibt in diesem Browser. Mit deinem KI-Schlüssel in den Einstellungen baut die KI daraus Lernzettel und Karten. Große PDFs gehen in der PC-App.'
                 : imageUnavailable || pdfUnavailable
-                  ? 'Der lokale Server ist nicht erreichbar. Text einfügen geht; Fotos, PDFs und KI brauchen den Server – starte Tagesklar über start.cmd.'
+                  ? 'Die KI ist gerade nicht erreichbar. Text einfügen geht trotzdem. Fotos, PDFs und KI brauchst du am PC.'
                   : 'Füge Fotos, PDFs oder Texte hinzu – pro Fach oder pro Arbeit. Bilder werden vor dem Speichern verkleinert und bleiben nur auf diesem PC.'
             }
           >

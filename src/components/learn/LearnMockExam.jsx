@@ -774,12 +774,12 @@ export default function LearnMockExam({
               <p>
                 {pickText(
                   'Die KI-Einstellungen konnten in diesem Browser nicht geladen werden. Probeklausur und Auswertung sind gerade nicht erreichbar; lade die Seite neu und versuche es noch einmal.',
-                  'Der lokale Server ist nicht erreichbar. Probeklausur und Auswertung brauchen den lokalen Server; starte Tagesklar über start.cmd.',
+                  'Die KI-Einstellungen konnten nicht geladen werden. Probeklausur und Auswertung gehen gerade nicht; starte Tagesklar am PC neu.',
                 )}
               </p>
             ) : !ai.hasKey ? (
               <p>
-                Für Probeklausur und Auswertung fehlt ein API-Schlüssel.{' '}
+                Für Probeklausur und Auswertung fehlt ein KI-Schlüssel.{' '}
                 <button type="button" className="text-link" onClick={() => onNavigate('settings')}>
                   KI in den Einstellungen einrichten
                 </button>

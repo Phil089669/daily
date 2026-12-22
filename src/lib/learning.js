@@ -62,7 +62,7 @@ export function formatCostUsd(value) {
 /** Short cost line for AI results (the server's estimates are always approximate). */
 export function costLine(estimate) {
   if (!estimate || estimate.costUsd === undefined) return '';
-  return `Geschätzte Kosten: ${formatCostUsd(estimate.costUsd)} (Schätzwert, Monatslimit beachten)`;
+  return `KI-Kosten: etwa ${formatCostUsd(estimate.costUsd)}`;
 }
 
 /** Public AI state as returned by the server, reduced to what the learning UI needs. */
@@ -765,12 +765,22 @@ export function guessSubjectId(event, subjects) {
  */
 export function getAllExams(state) {
   const learning = normalizeLearning(state?.learning);
-  const local = learning.exams.map((exam) => ({
-    ...exam,
-    imported: false,
-    refId: exam.id,
-    subjectAuto: false,
-  }));
+  const local = learning.exams.map((exam) => {
+    const subject = learning.subjects.find((entry) => entry.id === exam.subjectId) || null;
+    const rawTitle = String(exam.title || '').replace(/^Arbeit:\s*/i, '').trim();
+    // Older profiles stored every setup exam as just "Abschlussprüfung".
+    const title =
+      /^abschlussprüfung$/i.test(rawTitle) && subject?.name
+        ? `Abschlussprüfung ${subject.name}`
+        : exam.title;
+    return {
+      ...exam,
+      title,
+      imported: false,
+      refId: exam.id,
+      subjectAuto: false,
+    };
+  });
   const imported = [];
   const seen = new Set();
   for (const event of Array.isArray(state?.events) ? state.events : []) {
@@ -812,8 +822,11 @@ export function examCountdown(date, today) {
   return { days, past: false, long, short, urgent: days <= 3, near: days <= 7 };
 }
 
-export function examDisplayTitle(exam) {
-  return String(exam?.title || '').replace(/^Arbeit:\s*/i, '') || 'Arbeit';
+export function examDisplayTitle(exam, subjectName = '') {
+  const title = String(exam?.title || '').replace(/^Arbeit:\s*/i, '').trim() || 'Arbeit';
+  const subject = String(subjectName || '').trim();
+  if (subject && /^abschlussprüfung$/i.test(title)) return `Abschlussprüfung ${subject}`;
+  return title;
 }
 
 // ---------- Materials ----------
@@ -848,6 +861,18 @@ export function noteStats(note) {
     definitions: note?.definitions?.length || 0,
     questions: note?.questions?.length || 0,
   };
+}
+
+/** Short grammar-safe summary of a note, e.g. "1 Abschnitt · 2 Kernpunkte". */
+export function noteStatsText(note) {
+  const stats = noteStats(note);
+  const count = (value, one, many) => `${value} ${value === 1 ? one : many}`;
+  return [
+    count(stats.sections, 'Abschnitt', 'Abschnitte'),
+    count(stats.points, 'Kernpunkt', 'Kernpunkte'),
+    count(stats.definitions, 'Definition', 'Definitionen'),
+    count(stats.questions, 'Frage', 'Fragen'),
+  ].join(' · ');
 }
 
 export function noteHasContent(note) {

@@ -35,7 +35,7 @@ async function request(path, { method = 'GET', body } = {}) {
 
   if (response.status === 404) {
     throw new TradingApiError(
-      'Der lokale Server ist nicht erreichbar oder veraltet. Bitte starte Tagesklar über start.cmd neu.',
+      'Tagesklar am PC ist gerade nicht erreichbar. Bitte starte die App neu.',
       'offline',
     );
   }
@@ -52,14 +52,14 @@ async function request(path, { method = 'GET', body } = {}) {
       throw new TradingApiError(OFFLINE_MESSAGE, 'offline');
     }
     throw new TradingApiError(
-      'Der lokale Server hat eine unerwartete Antwort geliefert. Bitte versuche es noch einmal.',
+      'Tagesklar am PC hat eine unerwartete Antwort geliefert. Bitte versuche es noch einmal.',
       'bad_response',
     );
   }
 
   if (!response.ok || data.ok === false) {
     throw new TradingApiError(
-      data.error || 'Der lokale Server hat einen Fehler gemeldet.',
+      data.error || 'Tagesklar am PC hat einen Fehler gemeldet.',
       data.code || 'error',
       data,
     );

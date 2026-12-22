@@ -1401,6 +1401,12 @@ input.settings-time-input:disabled {
   color: var(--text);
 }
 
+.backup-feedback--note {
+  border-color: rgba(122, 167, 255, 0.32);
+  background: rgba(122, 167, 255, 0.09);
+  color: var(--text);
+}
+
 .backup-preview {
   display: flex;
   flex-direction: column;
@@ -2613,6 +2619,10 @@ input.settings-time-input:disabled {
   font-size: clamp(24px, 4vw, 34px);
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
+}
+
+.today-tile--exam {
+  cursor: pointer;
 }
 
 .today-tile--exam .today-tile__foot {

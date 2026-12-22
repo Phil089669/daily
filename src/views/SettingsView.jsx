@@ -9,6 +9,7 @@ import {
   Database,
   FolderOpen,
   GraduationCap,
+  Info,
   KeyRound,
   ListTodo,
   Moon,
@@ -30,6 +31,7 @@ import {
 } from '../lib/reminders.js';
 import { normalizeFirstName } from '../lib/setup.js';
 import { pickText } from '../lib/runtime.js';
+import packageInfo from '../../package.json';
 
 /** Small pure-CSS mockup that shows the character of each design. */
 function DesignPreview({ id }) {
@@ -261,8 +263,7 @@ export default function SettingsView({
             <strong>Lernunterlagen</strong>
             <p>
               Materialien, Lernzettel und Karteikarten findest du unter Lernen. Die KI richtest du
-              oben mit deinem Schlüssel ein; am PC mit start.cmd kommen Kalender, WebUntis und
-              PDF-Upload dazu.
+              oben mit deinem Schlüssel ein; Kalender und WebUntis verbindest du unter Quellen.
             </p>
           </div>
           <button
@@ -554,8 +555,9 @@ export default function SettingsView({
         <p className="settings-note">
           <ShieldCheck size={14} aria-hidden="true" />
           Erinnerungen laufen nur, solange Tagesklar geöffnet oder im Hintergrund offen ist – auch
-          als installierte App. Ist die App ganz geschlossen, kommt nichts; dafür bräuchte es
-          einen Server mit Push. Alles bleibt lokal auf diesem Gerät, ohne Konto.
+          als installierte App. Ist die App ganz geschlossen, kommt nichts; dafür müssten
+          Nachrichten über das Internet geschickt werden. Alles bleibt lokal auf diesem Gerät,
+          ohne Konto.
         </p>
       </section>
 
@@ -635,12 +637,12 @@ export default function SettingsView({
         <div className="settings-row">
           <div className="settings-row__text">
             <strong>
-              {pickText('Zugänge nur mit lokalem Server', 'Zugangsdaten bleiben auf diesem PC')}
+              {pickText('Zugänge bleiben auf diesem Gerät', 'Zugangsdaten bleiben auf diesem PC')}
             </strong>
             <p>
               {pickText(
-                'Kalender- und WebUntis-Zugänge sowie KI- und Kraken-Schlüssel brauchen den lokalen Tagesklar-Server am PC. Online werden sie nicht abgefragt und nicht gespeichert.',
-                'Die App holt Termine über den kleinen lokalen Server. Dort liegen die Zugangsdaten nur auf diesem Rechner – nicht in der Cloud und nicht im Browser.',
+                'Kalender- und WebUntis-Zugänge brauchst du am PC. Dein KI-Schlüssel und deine Kraken-Schlüssel bleiben in diesem Browser gespeichert.',
+                'Kalender- und WebUntis-Zugänge werden am PC abgerufen. Die Zugangsdaten bleiben auf diesem Rechner.',
               )}
             </p>
           </div>
@@ -659,9 +661,62 @@ export default function SettingsView({
         <p className="settings-note">
           <ShieldCheck size={14} aria-hidden="true" />
           {pickText(
-            'Online ist der lokale Server nicht verfügbar; am PC startet er mit Tagesklar über start.cmd.',
-            'Der lokale Server startet zusammen mit Tagesklar über start.cmd.',
+            'Kalender- und WebUntis-Abgleich gibt es am PC. Dein KI-Schlüssel bleibt in diesem Browser gespeichert.',
+            'Kalender- und WebUntis-Abgleich gibt es am PC. Die Zugänge bleiben auf diesem Rechner.',
           )}
+        </p>
+      </section>
+
+      <section className="card glass settings-section" aria-labelledby="about-title">
+        <CardHead
+          icon={Info}
+          tone="teal"
+          titleId="about-title"
+          title="Über Tagesklar"
+          subtitle="Was die App kann und wo deine Daten bleiben."
+        />
+
+        <div className="settings-row">
+          <div className="settings-row__text">
+            <strong>Version</strong>
+            <p>{packageInfo.version}</p>
+          </div>
+        </div>
+
+        <div className="settings-row">
+          <div className="settings-row__text">
+            <strong>Was Tagesklar kann</strong>
+            <p>
+              Aufgaben, Termine, Projekte, Lernen mit Prüfungstrainer, Lernplan, Karteikarten und
+              Quiz sowie ein Trading-Buch.
+            </p>
+          </div>
+        </div>
+
+        <div className="settings-row">
+          <div className="settings-row__text">
+            <strong>Wo deine Daten liegen</strong>
+            <p>
+              Deine Einträge bleiben in diesem Browser auf diesem Gerät. Mit Abgleich-Code oder
+              Sicherung bringst du sie auf ein anderes Gerät. Nur KI-Anfragen gehen an deinen
+              KI-Anbieter.
+            </p>
+          </div>
+        </div>
+
+        <div className="settings-row">
+          <div className="settings-row__text">
+            <strong>Kostenlos</strong>
+            <p>
+              Tagesklar ist kostenlos und braucht kein Konto. Die KI nutzt deinen eigenen
+              Schlüssel.
+            </p>
+          </div>
+        </div>
+
+        <p className="settings-note">
+          <ShieldCheck size={14} aria-hidden="true" />
+          Keine Werbung und keine Abos.
         </p>
       </section>
     </div>

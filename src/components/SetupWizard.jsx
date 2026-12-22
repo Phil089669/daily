@@ -292,8 +292,8 @@ export default function SetupWizard({
                       : step === 3
                         ? 'Ruhige Hinweise, kein Druck. Du entscheidest.'
                         : pickText(
-                            'Am PC mit start.cmd kommen Kalender, WebUntis und große PDFs dazu. Die KI funktioniert auch online mit deinem Schlüssel.',
-                            'Am PC mit start.cmd kommen Kalender, WebUntis und KI dazu.',
+                            'Am PC kommen Kalender, WebUntis und große PDFs dazu. Die KI funktioniert auch online mit deinem Schlüssel.',
+                            'Am PC kommen Kalender, WebUntis und KI dazu.',
                           )}
                 </p>
               </div>
@@ -539,11 +539,11 @@ export default function SetupWizard({
                       <FolderOpen size={17} />
                     </span>
                     <div>
-                      <strong>Am PC mit start.cmd</strong>
+                      <strong>Am PC</strong>
                       <p>
                         {pickText(
                           'Dort laufen Kalender, WebUntis und große PDFs. Die KI funktioniert auch ohne PC, wenn du deinen Schlüssel in den Einstellungen einträgst.',
-                          'Dort startet Tagesklar mit kleinem Server. Kalender, WebUntis und KI kommen dazu.',
+                          'Dort startet Tagesklar mit allen Funktionen. Kalender, WebUntis und KI sind dabei.',
                         )}
                       </p>
                     </div>

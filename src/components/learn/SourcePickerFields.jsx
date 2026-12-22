@@ -8,7 +8,7 @@ import {
   eligibleMaterials,
   notesWithContent,
 } from '../../lib/learnSources.js';
-import { examDisplayTitle, getAllExams, materialKindLabel, noteStats, sortExamsByDate } from '../../lib/learning.js';
+import { examDisplayTitle, getAllExams, materialKindLabel, noteStatsText, sortExamsByDate } from '../../lib/learning.js';
 
 /** Local selection state for "from a study note" or "from materials". */
 export function useSourceSelection(state, learning) {
@@ -152,10 +152,7 @@ export default function SourcePickerFields({ learning, selection }) {
             </select>
           </div>
           {selectedNote ? (
-            <p className="learn-quiet">
-              {noteStats(selectedNote).sections} Abschnitte · {noteStats(selectedNote).points} Kernpunkte ·{' '}
-              {noteStats(selectedNote).definitions} Definitionen · {noteStats(selectedNote).questions} Fragen
-            </p>
+            <p className="learn-quiet">{noteStatsText(selectedNote)}</p>
           ) : null}
         </div>
       ) : (

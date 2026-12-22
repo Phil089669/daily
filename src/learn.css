@@ -4097,6 +4097,16 @@ html[data-family='glass'] .learn-tabs--exam {
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 8px;
+  min-width: 0;
+}
+
+.learn-plan-builder__topics-actions .btn {
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+  line-height: 1.35;
+  text-align: left;
+  overflow-wrap: anywhere;
 }
 
 .learn-hint.learn-plan-tight {

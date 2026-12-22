@@ -123,7 +123,7 @@ function base64Bytes(base64) {
 export async function saveBrowserFile({ name, mime, dataBase64 }) {
   const cleanMime = String(mime || '').toLowerCase();
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(cleanMime)) {
-    throw new Error('Online erlaubt sind Fotos (JPG, PNG, WebP). PDFs lädst du am PC mit start.cmd hoch.');
+    throw new Error('Online erlaubt sind Fotos (JPG, PNG, WebP). PDFs lädst du in der PC-App hoch.');
   }
   const base64 = String(dataBase64 || '').replace(/\s+/g, '');
   if (!base64) throw new Error('Die Datei konnte nicht gelesen werden.');

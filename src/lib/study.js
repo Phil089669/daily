@@ -469,6 +469,46 @@ export function todayPlanEntries({ learning, tasks, today, subjectId = '' }) {
   );
 }
 
+/**
+ * Marks today's open study-plan tasks as done when the matching trainer unit
+ * was completed. A single unit matches its topic; a full run matches every
+ * open plan task of the subject for today.
+ */
+export function completePlanTasksForTrainer({
+  tasks,
+  learning,
+  subjectId = '',
+  subjectName = '',
+  topic = '',
+  mode = 'single',
+  today,
+  now = nowIso(),
+} = {}) {
+  const list = Array.isArray(tasks) ? tasks : [];
+  const plans = Array.isArray(learning?.plans) ? learning.plans : [];
+  const planSubject = new Map(plans.map((plan) => [plan.id, plan.subjectId || '']));
+  const wantedTopic = String(topic || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const wantedSubject = String(subjectName || '').trim().toLowerCase();
+  let completed = 0;
+  const next = list.map((task) => {
+    if (!task || task.done || !task.planId || task.dueDate !== today) return task;
+    const taskSubjectId = task.subjectId || planSubject.get(task.planId) || '';
+    const subjectMatches = subjectId
+      ? taskSubjectId === subjectId
+      : Boolean(wantedSubject) && String(task.subject || '').trim().toLowerCase() === wantedSubject;
+    if (!subjectMatches) return task;
+    const isFinal = task.planKind === 'final' || task.topic === 'Alle Themen';
+    const topicMatches =
+      mode === 'full'
+        ? true
+        : !isFinal && Boolean(wantedTopic) && String(task.topic || '').trim().toLowerCase() === wantedTopic;
+    if (!topicMatches) return task;
+    completed += 1;
+    return { ...task, done: true, completedAt: now, updatedAt: now };
+  });
+  return { tasks: completed ? next : list, completed };
+}
+
 function planTaskFromEntry(plan, entry, subjectName, now, taskId) {
   return {
     id: taskId,
@@ -588,7 +628,6 @@ export function suggestTopicsForExam(learning, exam) {
     const materials = examMaterials.length ? examMaterials : subjectMaterials;
     for (const material of materials) push(topicFromTitle(material.title));
   }
-  if (!topics.length) push(examDisplayTitle(exam));
   return topics.slice(0, 20);
 }
 

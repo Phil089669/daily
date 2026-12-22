@@ -10,6 +10,7 @@ import {
   buildPlanEntries,
   buildPlanTopicProgress,
   buildProgressReport,
+  completePlanTasksForTrainer,
   dueMissedQuestions,
   formatPoints,
   formatStudyTime,
@@ -1102,4 +1103,69 @@ test('Lernen Schritt 2: Quellenwahl baut Eingaben aus Lernzettel oder Materialie
     }).error,
     /zu lang/,
   );
+});
+
+test('Lernen Schritt 2: erledigte Trainer-Aufgabe hakt den passenden Plan-Eintrag für heute ab', () => {
+  const learning = normalizeLearning({
+    subjects: [
+      { id: 's1', name: 'Mathematik' },
+      { id: 's2', name: 'Deutsch' },
+    ],
+    plans: [
+      { id: 'p1', subjectId: 's1', examDate: '2027-01-12', topics: ['Ableitungen'] },
+      { id: 'p2', subjectId: 's2', examDate: '2027-01-12', topics: ['Ableitungen'] },
+    ],
+  });
+  const tasks = [
+    { id: 't1', planId: 'p1', planEntryId: 'e1', dueDate: TODAY, done: false, subject: 'Mathematik', topic: 'Ableitungen', planKind: 'learn' },
+    { id: 't2', planId: 'p1', planEntryId: 'e2', dueDate: TODAY, done: false, subject: 'Mathematik', topic: 'Kettenregel', planKind: 'learn' },
+    { id: 't3', planId: 'p1', planEntryId: 'e3', dueDate: '2026-12-23', done: false, subject: 'Mathematik', topic: 'Ableitungen', planKind: 'review' },
+    { id: 't4', planId: 'p2', planEntryId: 'e4', dueDate: TODAY, done: false, subject: 'Deutsch', topic: 'Ableitungen', planKind: 'learn' },
+  ];
+  const now = '2026-12-22T10:00:00.000Z';
+  const single = completePlanTasksForTrainer({
+    tasks,
+    learning,
+    subjectId: 's1',
+    topic: 'Ableitungen',
+    mode: 'single',
+    today: TODAY,
+    now,
+  });
+  assert.equal(single.completed, 1);
+  assert.equal(single.tasks.find((task) => task.id === 't1').done, true);
+  assert.equal(single.tasks.find((task) => task.id === 't1').completedAt, now);
+  assert.equal(single.tasks.find((task) => task.id === 't2').done, false);
+  assert.equal(single.tasks.find((task) => task.id === 't3').done, false, 'morgen ist noch nicht dran');
+  assert.equal(single.tasks.find((task) => task.id === 't4').done, false, 'anderes Fach bleibt offen');
+
+  const full = completePlanTasksForTrainer({
+    tasks: single.tasks,
+    learning,
+    subjectId: 's1',
+    mode: 'full',
+    today: TODAY,
+    now,
+  });
+  assert.equal(full.completed, 1);
+  assert.equal(full.tasks.find((task) => task.id === 't2').done, true);
+  assert.equal(full.tasks.find((task) => task.id === 't4').done, false);
+
+  const again = completePlanTasksForTrainer({
+    tasks: full.tasks,
+    learning,
+    subjectId: 's1',
+    mode: 'full',
+    today: TODAY,
+    now,
+  });
+  assert.equal(again.completed, 0);
+});
+
+test('Lernen Schritt 2: ohne Lerninhalte werden keine Themen erfunden', () => {
+  const learning = normalizeLearning({
+    subjects: [{ id: 's1', name: 'Deutsch' }],
+    exams: [{ id: 'e1', title: 'Abschlussprüfung Deutsch', subjectId: 's1', date: '2027-01-20' }],
+  });
+  assert.deepEqual(suggestTopicsForExam(learning, learning.exams[0]), []);
 });

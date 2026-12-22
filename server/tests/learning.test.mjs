@@ -595,3 +595,25 @@ test('Lernen: Beispieldaten sind in sich stimmig', () => {
   assert.equal(learning.exams[1].date, '2026-12-23');
   assert.equal(learning.exams[1].subjectId, 'subject-history');
 });
+
+test('Lernen: alter Prüfungstitel ohne Fach bekommt auf der Startseite das Fach dazu', () => {
+  const state = {
+    learning: {
+      subjects: [{ id: 's1', name: 'Deutsch', color: 'violet', icon: 'book' }],
+      exams: [
+        {
+          id: 'e1',
+          title: 'Abschlussprüfung',
+          subjectId: 's1',
+          date: '2027-01-20',
+          type: 'abschlusspruefung',
+        },
+      ],
+    },
+    events: [],
+  };
+  const exams = getAllExams(state);
+  assert.equal(exams[0].title, 'Abschlussprüfung Deutsch');
+  assert.equal(examDisplayTitle(exams[0]), 'Abschlussprüfung Deutsch');
+  assert.equal(examDisplayTitle({ title: 'Abschlussprüfung' }, 'Mathematik'), 'Abschlussprüfung Mathematik');
+});

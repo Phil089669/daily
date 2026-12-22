@@ -122,7 +122,8 @@ test('Einrichtung: buildSetupChanges legt Fächer und mehrere Prüfungen an', ()
   // Invalid row (Biologie without date) is skipped; exam subject Physik was added.
   assert.equal(changes.learning.exams.length, 3);
   const [first, second, third] = changes.learning.exams;
-  assert.equal(first.title, 'Abschlussprüfung');
+  assert.equal(first.title, 'Abschlussprüfung Mathematik');
+  assert.equal(second.title, 'Abschlussprüfung Deutsch');
   assert.equal(first.type, 'abschlusspruefung');
   assert.equal(first.date, '2027-05-12');
   assert.equal(first.subjectId, math.id);

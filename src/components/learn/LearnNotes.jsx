@@ -965,12 +965,12 @@ export default function LearnNotes({
               <p>
                 {pickText(
                   'Die KI-Einstellungen konnten in diesem Browser nicht geladen werden. Lernzettel mit KI sind gerade nicht erreichbar; eigene Zettel kannst du trotzdem schreiben. Lade die Seite neu und versuche es noch einmal.',
-                  'Der lokale Server ist nicht erreichbar. Lernzettel mit KI brauchen den lokalen Server; eigene Zettel kannst du trotzdem schreiben.',
+                  'Die KI-Einstellungen konnten nicht geladen werden. Lernzettel mit KI gehen gerade nicht; eigene Zettel kannst du trotzdem schreiben.',
                 )}
               </p>
             ) : !ai.hasKey ? (
               <p>
-                Für Lernzettel mit KI fehlt ein API-Schlüssel. Du kannst Lernzettel auch von Hand
+                Für Lernzettel mit KI fehlt ein KI-Schlüssel. Du kannst Lernzettel auch von Hand
                 anlegen.{' '}
                 <button type="button" className="text-link" onClick={() => onNavigate('settings')}>
                   KI in den Einstellungen einrichten
@@ -1058,7 +1058,7 @@ export default function LearnNotes({
               ) : null}
               <button type="button" className="btn btn--ghost btn--sm" onClick={createBlankNote}>
                 <Plus size={16} aria-hidden="true" />
-                Leeren Lernzettel anlegen
+                Eigenen Lernzettel anlegen
               </button>
             </div>
           </EmptyState>

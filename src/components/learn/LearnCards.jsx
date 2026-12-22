@@ -33,6 +33,7 @@ import {
   normalizeLearning,
   noteHasContent,
   noteStats,
+  noteStatsText,
   nowIso,
   sortExamsByDate,
   textPreview,
@@ -562,11 +563,7 @@ function CardGenerateModal({ state, learning, today, ai, onAiState, onCreated, o
                 </select>
               </div>
               {selectedNote ? (
-                <p className="learn-quiet">
-                  {noteStats(selectedNote).sections} Abschnitte · {noteStats(selectedNote).points}{' '}
-                  Kernpunkte · {noteStats(selectedNote).definitions} Definitionen ·{' '}
-                  {noteStats(selectedNote).questions} Fragen
-                </p>
+                <p className="learn-quiet">{noteStatsText(selectedNote)}</p>
               ) : null}
               {noteTruncated ? (
                 <p className="learn-quiet">
@@ -845,46 +842,50 @@ export default function LearnCards({
   const lead = allCards.length
     ? `${filtered.length} ${filtered.length === 1 ? 'Karte' : 'Karten'}${filtered.length !== allCards.length ? ' in dieser Auswahl' : ''} · ${due.length} fällig`
     : 'Noch keine Karteikarten.';
+  const hasCardSources =
+    learning.notes.length > 0 || learning.materials.some((material) => material.text.trim());
 
   return (
     <div className="learn-panel">
       <div className="view-toolbar">
         <p className="view-toolbar__lead">{lead}</p>
-        <div className="learn-toolbar-actions">
-          <button
-            type="button"
-            className="btn btn--primary"
-            onClick={() => setPractice(due)}
-            disabled={due.length === 0}
-            title={due.length === 0 ? 'Heute ist keine Karte fällig.' : undefined}
-          >
-            <Play size={16} aria-hidden="true" />
-            Üben{due.length ? ` (${due.length})` : ''}
-          </button>
-          <button
-            type="button"
-            className="btn btn--soft"
-            onClick={() => setGenerateOpen(true)}
-            disabled={!aiReady}
-            title={
-              !aiReady
-                ? ai.hasKey
-                  ? pickText(
-                      'Die KI ist gerade nicht verfügbar (Limit erreicht oder Einstellungen nicht geladen).',
-                      'Das Monatslimit ist erreicht oder der Server ist nicht erreichbar.',
-                    )
-                  : 'Dafür brauchst du einen API-Schlüssel in den Einstellungen.'
-                : undefined
-            }
-          >
-            <Sparkles size={16} aria-hidden="true" />
-            Karten mit KI
-          </button>
-          <button type="button" className="btn btn--soft" onClick={() => setCardModal({ card: null })}>
-            <Plus size={16} aria-hidden="true" />
-            Eigene Karte
-          </button>
-        </div>
+        {allCards.length > 0 ? (
+          <div className="learn-toolbar-actions">
+            <button
+              type="button"
+              className="btn btn--primary"
+              onClick={() => setPractice(due)}
+              disabled={due.length === 0}
+              title={due.length === 0 ? 'Heute ist keine Karte fällig.' : undefined}
+            >
+              <Play size={16} aria-hidden="true" />
+              Üben{due.length ? ` (${due.length})` : ''}
+            </button>
+            <button
+              type="button"
+              className="btn btn--soft"
+              onClick={() => setGenerateOpen(true)}
+              disabled={!aiReady}
+              title={
+                !aiReady
+                  ? ai.hasKey
+                    ? pickText(
+                        'Die KI ist gerade nicht verfügbar (Limit erreicht oder Einstellungen nicht geladen).',
+                        'Die KI ist gerade nicht verfügbar. Prüfe deine Einstellungen.',
+                      )
+                    : 'Dafür brauchst du einen KI-Schlüssel in den Einstellungen.'
+                  : undefined
+              }
+            >
+              <Sparkles size={16} aria-hidden="true" />
+              Karten mit KI
+            </button>
+            <button type="button" className="btn btn--soft" onClick={() => setCardModal({ card: null })}>
+              <Plus size={16} aria-hidden="true" />
+              Eigene Karte
+            </button>
+          </div>
+        ) : null}
       </div>
 
       {!ai.loading && !aiReady ? (
@@ -895,12 +896,12 @@ export default function LearnCards({
               <p>
                 {pickText(
                   'Die KI-Einstellungen konnten in diesem Browser nicht geladen werden. Karten mit KI sind gerade nicht erreichbar; eigene Karten kannst du trotzdem anlegen und üben. Lade die Seite neu und versuche es noch einmal.',
-                  'Der lokale Server ist nicht erreichbar. Karten mit KI brauchen den lokalen Server; eigene Karten kannst du trotzdem anlegen und üben.',
+                  'Die KI-Einstellungen konnten nicht geladen werden. Karten mit KI gehen gerade nicht; eigene Karten kannst du trotzdem anlegen und üben.',
                 )}
               </p>
             ) : !ai.hasKey ? (
               <p>
-                Karteikarten mit KI brauchen einen API-Schlüssel. Eigene Karten kannst du immer
+                Karteikarten mit KI brauchen einen KI-Schlüssel. Eigene Karten kannst du immer
                 anlegen und üben.{' '}
                 <button type="button" className="text-link" onClick={() => onNavigate('settings')}>
                   KI in den Einstellungen einrichten
@@ -937,13 +938,15 @@ export default function LearnCards({
                 : ai.limitReached
                   ? 'Das Monatslimit für KI ist erreicht. Lege eigene Karten von Hand an oder erhöhe das Limit in den Einstellungen.'
                   : pickText(
-                      'Lege eigene Karten von Hand an. Für Karten mit KI trägst du in den Einstellungen deinen API-Schlüssel ein – dann erstellt die KI sie direkt in diesem Browser aus deinen Unterlagen.',
-                      'Lege eigene Karten von Hand an. Für Karten mit KI brauchst du den PC mit start.cmd – dort erstellt die KI sie aus deinen Unterlagen.',
+                      'Lege eigene Karten von Hand an. Für Karten mit KI trägst du in den Einstellungen deinen KI-Schlüssel ein – dann erstellt die KI sie direkt in diesem Browser aus deinen Unterlagen.',
+                      'Lege eigene Karten von Hand an. Für Karten mit KI trägst du in den Einstellungen deinen KI-Schlüssel ein – dann erstellt die KI sie aus deinen Unterlagen.',
                     )
             }
           >
             <div className="learn-empty-actions">
-              {onStartMaterials && (learning.subjects.length > 0 || getAllExams(state).length > 0) ? (
+              {!hasCardSources &&
+              onStartMaterials &&
+              (learning.subjects.length > 0 || getAllExams(state).length > 0) ? (
                 <button
                   type="button"
                   className="btn btn--primary btn--sm"
@@ -956,17 +959,17 @@ export default function LearnCards({
               {learning.subjects.length === 0 && getAllExams(state).length === 0 ? (
                 <button
                   type="button"
-                  className="btn btn--soft btn--sm"
+                  className="btn btn--primary btn--sm"
                   onClick={() => onOpenTab('subjects')}
                 >
                   <Plus size={16} aria-hidden="true" />
                   Erstes Fach anlegen
                 </button>
               ) : null}
-              {aiReady ? (
+              {hasCardSources && aiReady ? (
                 <button
                   type="button"
-                  className="btn btn--soft btn--sm"
+                  className="btn btn--primary btn--sm"
                   onClick={() => setGenerateOpen(true)}
                 >
                   <Sparkles size={16} aria-hidden="true" />
@@ -975,11 +978,11 @@ export default function LearnCards({
               ) : null}
               <button
                 type="button"
-                className="btn btn--ghost btn--sm"
+                className={`btn btn--sm ${hasCardSources && aiReady ? 'btn--ghost' : 'btn--soft'}`}
                 onClick={() => setCardModal({ card: null })}
               >
                 <Plus size={16} aria-hidden="true" />
-                Erste Karte anlegen
+                Eigene Karte anlegen
               </button>
             </div>
           </EmptyState>

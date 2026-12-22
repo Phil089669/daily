@@ -32,6 +32,7 @@ import {
   nowIso,
 } from '../../lib/learning.js';
 import {
+  completePlanTasksForTrainer,
   formatPoints,
   mockTopicSummary,
   planEntryUnitLabel,
@@ -74,10 +75,10 @@ function aiUnavailableText(ai, online = true) {
   if (ai.offline) {
     return pickText(
       'Die KI-Einstellungen konnten in diesem Browser nicht geladen werden. Aufgaben erzeugen und bewerten geht gerade nicht; lade die Seite neu.',
-      'Der lokale Server ist nicht erreichbar. Aufgaben erzeugen und bewerten brauchen den lokalen Server; starte Tagesklar über start.cmd.',
+      'Die KI-Einstellungen konnten nicht geladen werden. Aufgaben erzeugen und bewerten gehen gerade nicht; starte Tagesklar am PC neu.',
     );
   }
-  if (!ai.hasKey) return 'Für Aufgaben und Bewertung fehlt ein API-Schlüssel.';
+  if (!ai.hasKey) return 'Für Aufgaben und Bewertung fehlt ein KI-Schlüssel.';
   if (ai.limitReached) return 'Das Monatslimit für KI ist erreicht.';
   return '';
 }
@@ -589,8 +590,7 @@ function TrainerSession({ session, onComplete, onClose, requestConfirm, onAiStat
     onClose();
   };
 
-  const sessionLabel =
-    session.mode === 'full' ? 'Probeklausur · Ganzer Durchlauf' : 'Probeklausur · Ein Thema';
+  const sessionLabel = session.mode === 'full' ? 'Probeklausur · Ganzer Durchlauf' : 'Aufgabe üben';
 
   if (phase === 'intro') {
     const totalPoints = session.tasks.reduce((sum, task) => sum + (Number(task.points) || 0), 0);
@@ -756,7 +756,9 @@ function TrainerSession({ session, onComplete, onClose, requestConfirm, onAiStat
             {percent} % · {formatClock(result.timeUsedSeconds)} von {result.durationMinutes} Min.
             genutzt
           </p>
-          <p className="learn-quiet">Bewertet und im Trainingsplan gespeichert.</p>
+          <p className="learn-quiet">
+            Bewertet und gespeichert. Die nächste Wiederholung ist eingeplant.
+          </p>
         </div>
 
         <section className="learn-mock-topics" aria-label="Themenauswertung">
@@ -776,7 +778,7 @@ function TrainerSession({ session, onComplete, onClose, requestConfirm, onAiStat
             )}
           </div>
           <div>
-            <h4 className="learn-mini-title">Das musst du noch üben</h4>
+            <h4 className="learn-mini-title">{weak.length ? 'Das musst du noch üben' : 'Alles sitzt'}</h4>
             {weak.length ? (
               <div className="learn-chip-group">
                 {weak.map((topic) => (
@@ -787,7 +789,10 @@ function TrainerSession({ session, onComplete, onClose, requestConfirm, onAiStat
                 ))}
               </div>
             ) : (
-              <p className="learn-quiet">Alle Themen sitzen über zwei Drittel der Punkte.</p>
+              <p className="learn-quiet">
+                Alle Themen liegen über zwei Drittel der Punkte. Wiederhole sie in ein paar Tagen
+                noch einmal.
+              </p>
             )}
           </div>
         </section>
@@ -1308,8 +1313,26 @@ export default function LearnTrainer({
   const handleCompleted = (attempt) => {
     if (!attempt) return;
     const completedAt = attempt.completedAt || nowIso();
+    const planMatch = completePlanTasksForTrainer({
+      tasks: state.tasks,
+      learning,
+      subjectId: attempt.subjectId,
+      topic: attempt.mode === 'full' ? '' : attempt.focusTopic || attempt.tasks?.[0]?.topic || '',
+      mode: attempt.mode === 'full' ? 'full' : 'single',
+      today,
+      now: completedAt,
+    });
     mutate((previous) => {
       const current = normalizeLearning(previous.learning);
+      const planDone = completePlanTasksForTrainer({
+        tasks: previous.tasks,
+        learning: current,
+        subjectId: attempt.subjectId,
+        topic: attempt.mode === 'full' ? '' : attempt.focusTopic || attempt.tasks?.[0]?.topic || '',
+        mode: attempt.mode === 'full' ? 'full' : 'single',
+        today,
+        now: completedAt,
+      });
       const records = (attempt.tasks || []).map((task) => ({
         id: learnId('trainer'),
         runId: attempt.runId || attempt.id,
@@ -1351,9 +1374,14 @@ export default function LearnTrainer({
             at: completedAt,
           }),
         },
+        tasks: planDone.tasks,
       };
     });
-    setFeedback('Aufgabe bewertet und gespeichert. Der Trainingsplan ist aktualisiert.');
+    setFeedback(
+      planMatch.completed > 0
+        ? 'Aufgabe bewertet und gespeichert. Dein Eintrag für heute ist abgehakt, die Wiederholung ist geplant.'
+        : 'Aufgabe bewertet und gespeichert. Die nächste Wiederholung ist eingeplant.',
+    );
   };
 
   const unavailable = aiUnavailableText(ai, online);
@@ -1395,7 +1423,7 @@ export default function LearnTrainer({
               </p>
             ) : !ai.hasKey ? (
               <p>
-                Ohne API-Schlüssel kannst du keine neuen Aufgaben erzeugen oder bewerten lassen.
+                Ohne KI-Schlüssel kannst du keine neuen Aufgaben erzeugen oder bewerten lassen.
                 Themen, gespeicherte Musterlösungen und Karteikarten bleiben nutzbar.{' '}
                 <button
                   type="button"
@@ -1602,8 +1630,8 @@ export default function LearnTrainer({
                   Themenpaket für {subject.name}
                 </h3>
                 <p className="learn-quiet">
-                  Fertige Themen für die 10. Klasse, offline in der App gespeichert. Kein Server
-                  nötig.
+                  Fertige Themen für die 10. Klasse, direkt in der App gespeichert. Sie
+                  funktionieren auch ohne Internet.
                 </p>
               </div>
               {topicPackage ? (
