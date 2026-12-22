@@ -1,16 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
-import {
-  Camera,
-  ImagePlus,
-  Info,
-  RefreshCw,
-  ShieldCheck,
-  TriangleAlert,
-} from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Info, TriangleAlert } from 'lucide-react';
 import '../../src/learn.css';
 import { aiApi } from '../../src/lib/aiApi.js';
-import { aiSummaryFromState, formatFileSize } from '../../src/lib/learning.js';
-import { PHOTO_ACCEPT, PHOTO_PRIVACY_NOTE, preparePhotoForPublic } from '../../src/lib/photoImport.js';
+import { aiSummaryFromState } from '../../src/lib/learning.js';
 
 /** AI access state for photo dialogs in the public app (key, limit, offline). */
 export function usePhotoAi() {
@@ -39,111 +31,6 @@ export function usePhotoAi() {
     if (next && typeof next === 'object') setAi(aiSummaryFromState(next));
   };
   return { ai, applyAiState };
-}
-
-/** One picked photo: shrunk and checked on the device before anything is sent. */
-export function usePhotoPicker() {
-  const [photo, setPhoto] = useState(null);
-  const [preparing, setPreparing] = useState(false);
-  const [error, setError] = useState('');
-  const pick = async (event) => {
-    const picked = event.target.files?.[0];
-    event.target.value = '';
-    if (!picked) return;
-    setError('');
-    setPreparing(true);
-    try {
-      const prepared = await preparePhotoForPublic(picked);
-      setPhoto({
-        ...prepared,
-        previewUrl: `data:${prepared.mime};base64,${prepared.dataBase64}`,
-      });
-    } catch (err) {
-      setPhoto(null);
-      setError(err?.message || 'Das Bild konnte nicht vorbereitet werden.');
-    } finally {
-      setPreparing(false);
-    }
-  };
-  return { photo, setPhoto, preparing, error, setError, pick };
-}
-
-export function PhotoPickField({ picker, disabled = false, hint, privacy = PHOTO_PRIVACY_NOTE }) {
-  const imageRef = useRef(null);
-  const cameraRef = useRef(null);
-  return (
-    <div className="photo-pick">
-      <p className="photo-pick__hint">
-        {hint ||
-          'Foto aus der Galerie wählen oder mit der Handykamera aufnehmen. Das Bild wird auf dem Gerät auf höchstens 1600 px verkleinert (JPEG).'}
-      </p>
-      <div className="photo-pick__buttons">
-        <button
-          type="button"
-          className="btn btn--soft btn--sm"
-          onClick={() => imageRef.current?.click()}
-          disabled={disabled || picker.preparing}
-        >
-          <ImagePlus size={16} aria-hidden="true" />
-          Bild auswählen
-        </button>
-        <button
-          type="button"
-          className="btn btn--soft btn--sm"
-          onClick={() => cameraRef.current?.click()}
-          disabled={disabled || picker.preparing}
-        >
-          <Camera size={16} aria-hidden="true" />
-          Foto aufnehmen
-        </button>
-      </div>
-      <input
-        ref={imageRef}
-        className="learn-hidden-input"
-        type="file"
-        accept={PHOTO_ACCEPT}
-        onChange={picker.pick}
-        tabIndex={-1}
-        aria-hidden="true"
-      />
-      <input
-        ref={cameraRef}
-        className="learn-hidden-input"
-        type="file"
-        accept={PHOTO_ACCEPT}
-        capture="environment"
-        onChange={picker.pick}
-        tabIndex={-1}
-        aria-hidden="true"
-      />
-      {picker.preparing ? (
-        <p className="learn-quiet" role="status">
-          <RefreshCw size={14} className="learn-spin" aria-hidden="true" /> Bild wird verkleinert …
-        </p>
-      ) : null}
-      {picker.photo ? (
-        <div className="learn-upload-preview photo-preview">
-          <img src={picker.photo.previewUrl} alt="Vorschau des gewählten Fotos" />
-          <div>
-            <strong>{picker.photo.name}</strong>
-            <small>
-              {picker.photo.width} × {picker.photo.height} px · {formatFileSize(picker.photo.size)}{' '}
-              (verkleinert)
-            </small>
-          </div>
-        </div>
-      ) : null}
-      {picker.error ? (
-        <p className="form-error" role="alert">
-          {picker.error}
-        </p>
-      ) : null}
-      <p className="photo-privacy">
-        <ShieldCheck size={15} aria-hidden="true" />
-        <span>{privacy}</span>
-      </p>
-    </div>
-  );
 }
 
 /** Plain German explanation when the AI shortcut is not available right now. */
@@ -179,7 +66,7 @@ export function PhotoAiNotice({
         <Info size={16} aria-hidden="true" />
         <div>
           <p>
-            Für die Foto-Erkennung fehlt ein KI-Schlüssel. {manualText} Den Schlüssel trägst du
+            Für die Erkennung per KI fehlt ein KI-Schlüssel. {manualText} Den Schlüssel trägst du
             in den Einstellungen ein.
           </p>
           {onOpenSettings ? (

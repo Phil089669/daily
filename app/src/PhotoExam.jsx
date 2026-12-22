@@ -19,14 +19,33 @@ import {
   examRowErrorText,
   examRowIssues,
 } from '../../src/lib/photoImport.js';
-import {
-  PhotoAiError,
-  PhotoAiNotice,
-  PhotoFieldLabel,
-  PhotoPickField,
-  usePhotoAi,
-  usePhotoPicker,
-} from './photoUi.jsx';
+import { batchCostLabel, combineExamPages, quotaShortageMessage } from '../../src/lib/fileIntake.js';
+import { PhotoAiError, PhotoAiNotice, PhotoFieldLabel, usePhotoAi } from './photoUi.jsx';
+import { PublicIntakePicker, usePublicIntake } from './PublicFilePicker.jsx';
+
+function gatherExams(files, outcomes) {
+  const exams = [];
+  const warnings = [];
+  const failed = [];
+  let pageCount = 0;
+  let fileCount = 0;
+  files.forEach((file) => {
+    const outcome = outcomes[file.id];
+    if (!outcome) return;
+    if (outcome.status === 'error') {
+      failed.push({ name: file.name, message: outcome.message });
+      return;
+    }
+    if (outcome.status !== 'done') return;
+    fileCount += 1;
+    pageCount += file.pages.length;
+    exams.push(...(outcome.exams || []));
+    (outcome.emptyPages || []).forEach((entry) => {
+      warnings.push(`Seite ${entry.page} von ${file.pages.length} in „${file.name}“: Kein Prüfungstermin erkannt.`);
+    });
+  });
+  return { exams, warnings, failed, pageCount, fileCount };
+}
 
 function ExamPhotoModal({
   quota,
@@ -41,36 +60,71 @@ function ExamPhotoModal({
   onClose,
 }) {
   const { ai, applyAiState } = usePhotoAi();
-  const picker = usePhotoPicker();
+  const intake = usePublicIntake();
   const [step, setStep] = useState('pick');
   const [reading, setReading] = useState(false);
+  const [readProgress, setReadProgress] = useState(null);
   const [aiError, setAiError] = useState(null);
+  const [outcomes, setOutcomes] = useState({});
+  const [reviewWarning, setReviewWarning] = useState('');
+  const [reviewMeta, setReviewMeta] = useState({ fileCount: 0, pageCount: 0 });
   const [exams, setExams] = useState([]);
   const [selectedId, setSelectedId] = useState('');
 
+  const readyFiles = intake.readyFiles;
+  const readyCount = readyFiles.length;
+  const pendingFiles = readyFiles.filter((file) => outcomes[file.id]?.status !== 'done');
+  const doneFiles = readyFiles.filter((file) => outcomes[file.id]?.status === 'done');
+  const pendingCount = pendingFiles.length;
   const quotaBlocked = Boolean(quota && quota.remaining <= 0);
-  const photoReady = Boolean(picker.photo);
+  const shortfall =
+    pendingCount > 0 &&
+    quota &&
+    Number.isFinite(quota.remaining) &&
+    quota.remaining > 0 &&
+    quota.remaining < pendingCount
+      ? quotaShortageMessage(pendingCount, quota.remaining)
+      : '';
+  const aiBlocked =
+    ai.loading || ai.offline || !ai.hasKey || ai.limitReached || quotaBlocked || Boolean(shortfall);
   const canRead =
-    photoReady &&
-    !picker.preparing &&
+    readyCount > 0 &&
+    !intake.preparing &&
     !reading &&
-    !ai.loading &&
-    !ai.offline &&
-    ai.hasKey &&
-    !ai.limitReached &&
-    !quotaBlocked;
+    ((pendingCount === 0 && doneFiles.length > 0) || !aiBlocked);
 
   const closeThen = (callback) => {
     onClose();
     callback?.();
   };
 
-  const readExam = async () => {
-    if (reading || !picker.photo) return;
+  const openReview = (gathered) => {
+    const warningParts = [
+      ...gathered.warnings,
+      ...gathered.failed.map(
+        (entry) => `„${entry.name}“ konnte nicht gelesen werden: ${entry.message} Die Aktion dafür wurde nicht berechnet.`,
+      ),
+    ];
+    setExams(gathered.exams);
+    setSelectedId(gathered.exams[0]?.id || '');
+    setReviewMeta({ fileCount: gathered.fileCount, pageCount: gathered.pageCount });
+    setReviewWarning(warningParts.join(' '));
+    setAiError(null);
+    setStep('review');
+  };
+
+  const readAll = async () => {
+    if (reading || !readyCount) return;
+    const pending = readyFiles.filter((file) => outcomes[file.id]?.status !== 'done');
+    if (!pending.length) {
+      const gathered = gatherExams(readyFiles, outcomes);
+      if (gathered.fileCount > 0) openReview(gathered);
+      return;
+    }
     if (!ai.hasKey) {
       setAiError({
         message:
-          'Für die Foto-Erkennung fehlt ein KI-Schlüssel. Trage ihn in den Einstellungen ein oder trage den Termin von Hand ein.',
+          'Für die Erkennung per KI fehlt ein KI-Schlüssel. Trage ihn in den Einstellungen ein oder trage den Termin von Hand ein.',
         code: 'missing_key',
       });
       return;
@@ -83,37 +137,130 @@ function ExamPhotoModal({
       });
       return;
     }
+    const needed = pending.length;
+    if (quota && Number.isFinite(quota.remaining) && quota.remaining < needed) {
+      setAiError({
+        message: quotaShortageMessage(needed, quota.remaining),
+        code: 'quota_exhausted',
+      });
+      return;
+    }
     setReading(true);
     setAiError(null);
-    const photo = picker.photo;
-    const task = () =>
-      aiApi.readExamPhoto({
-        mime: photo.mime,
-        base64: photo.dataBase64,
-        fileName: photo.name,
-      });
+    setReviewWarning('');
+    const nextOutcomes = { ...outcomes };
+    let fatal = null;
     try {
-      const data = await (onRunAiAction ? onRunAiAction('exam-photo', task) : task());
-      if (data?.state) applyAiState(data.state);
-      const list = Array.isArray(data?.result?.exams) ? data.result.exams : [];
-      if (!list.length) {
-        setAiError({ message: NO_EXAM_MESSAGE, code: 'empty_ai_result' });
-        return;
+      for (let fileIndex = 0; fileIndex < pending.length; fileIndex += 1) {
+        const file = pending[fileIndex];
+        setReadProgress({
+          fileName: file.name,
+          fileIndex: fileIndex + 1,
+          fileCount: pending.length,
+          page: 1,
+          pages: file.pages.length,
+          stage: 'start',
+        });
+        intake.setReading(file.id, 0);
+        const task = async () => {
+          const pageResults = [];
+          for (let pageIndex = 0; pageIndex < file.pages.length; pageIndex += 1) {
+            const page = file.pages[pageIndex];
+            intake.setReading(file.id, pageIndex);
+            setReadProgress({
+              fileName: file.name,
+              fileIndex: fileIndex + 1,
+              fileCount: pending.length,
+              page: pageIndex + 1,
+              pages: file.pages.length,
+              stage: 'reading',
+            });
+            const pageName =
+              file.pages.length > 1
+                ? `${file.name} – Seite ${pageIndex + 1} von ${file.pages.length}`
+                : file.name;
+            try {
+              const data = await aiApi.readExamPhoto({
+                mime: page.mime,
+                base64: page.dataBase64,
+                fileName: pageName,
+              });
+              if (data?.state) applyAiState(data.state);
+              pageResults.push({
+                page: pageIndex + 1,
+                total: file.pages.length,
+                exams: Array.isArray(data?.result?.exams) ? data.result.exams : [],
+              });
+            } catch (err) {
+              if (err?.data?.state) applyAiState(err.data.state);
+              if (err?.code === 'empty_ai_result') {
+                pageResults.push({
+                  page: pageIndex + 1,
+                  total: file.pages.length,
+                  exams: [],
+                });
+                continue;
+              }
+              throw err;
+            }
+          }
+          const combined = combineExamPages(pageResults, { key: file.id });
+          if (!combined.exams.length) {
+            const error = new Error(
+              file.pages.length > 1
+                ? 'Auf den Seiten dieses PDFs wurde kein Prüfungstermin erkannt. Bitte prüfe die Datei oder trage den Termin von Hand ein.'
+                : NO_EXAM_MESSAGE,
+            );
+            error.code = 'empty_ai_result';
+            throw error;
+          }
+          return combined;
+        };
+        try {
+          const outcome = await (onRunAiAction ? onRunAiAction('exam-photo', task) : task());
+          nextOutcomes[file.id] = { status: 'done', ...outcome };
+        } catch (err) {
+          if (err?.data?.state) applyAiState(err.data.state);
+          nextOutcomes[file.id] = {
+            status: 'error',
+            message:
+              err?.message ||
+              'Der Prüfungstermin konnte nicht gelesen werden. Bitte versuche es noch einmal oder trage den Termin von Hand ein.',
+            code: err?.code || 'error',
+          };
+          if (
+            ['missing_key', 'invalid_key', 'quota_exhausted', 'limit_reached', 'offline', 'network'].includes(
+              err?.code,
+            )
+          ) {
+            fatal = err;
+          }
+        } finally {
+          intake.setReading(file.id, null);
+        }
+        setOutcomes({ ...nextOutcomes });
+        if (fatal) break;
       }
-      setExams(list);
-      setSelectedId(list[0].id);
-      setStep('review');
-    } catch (err) {
-      if (err?.data?.state) applyAiState(err.data.state);
-      setAiError({
-        message:
-          err?.message ||
-          'Der Prüfungstermin konnte nicht gelesen werden. Bitte versuche es noch einmal oder trage den Termin von Hand ein.',
-        code: err?.code || 'error',
-      });
     } finally {
       setReading(false);
+      setReadProgress(null);
+      for (const file of pending) intake.setReading(file.id, null);
     }
+    setOutcomes({ ...nextOutcomes });
+    const gathered = gatherExams(readyFiles, nextOutcomes);
+    if (gathered.fileCount > 0) {
+      openReview(gathered);
+      return;
+    }
+    const failedFile = readyFiles.find((file) => nextOutcomes[file.id]?.status === 'error');
+    const failedOutcome = failedFile ? nextOutcomes[failedFile.id] : null;
+    setAiError({
+      message:
+        failedOutcome?.message ||
+        fatal?.message ||
+        'Der Prüfungstermin konnte nicht gelesen werden. Bitte versuche es noch einmal oder trage den Termin von Hand ein.',
+      code: failedOutcome?.code || fatal?.code || 'error',
+    });
   };
 
   const updateExam = (id, field, value) => {
@@ -164,16 +311,30 @@ function ExamPhotoModal({
   const subtitle =
     step === 'review'
       ? 'Erkannte Angaben prüfen und in das Formular übernehmen. Vorher wird nichts gespeichert.'
-      : 'Foto vom Elternbrief, Aushang oder einer Nachricht wählen. Die KI liest Fach und Termin; du prüfst alles vor dem Übernehmen.';
+      : 'Foto oder PDF vom Elternbrief, Aushang oder einer Nachricht wählen. Die KI liest Fach und Termin; du prüfst alles vor dem Übernehmen.';
+
+  const fileNotes = {};
+  readyFiles.forEach((file) => {
+    const outcome = outcomes[file.id];
+    if (!outcome) return;
+    if (outcome.status === 'done') {
+      fileNotes[file.id] = {
+        tone: 'ok',
+        text: `Gelesen: ${outcome.exams?.length || 0} ${outcome.exams?.length === 1 ? 'Termin' : 'Termine'}.`,
+      };
+    } else if (outcome.status === 'error') {
+      fileNotes[file.id] = { tone: 'error', text: outcome.message };
+    }
+  });
 
   return (
     <Modal title={title} subtitle={subtitle} onClose={onClose} size="lg">
       {step === 'pick' ? (
         <div className="photo-flow">
           <p className="photo-flow__lead">
-            Fotografiere den Elternbrief, den Aushang oder einen Screenshot der Nachricht. Die KI
-            liest Fach, Datum und Art heraus. Fehlende oder unklare Angaben bleiben leer und
-            werden markiert.
+            Fotografiere den Elternbrief, den Aushang oder einen Screenshot der Nachricht – oder
+            wähle ein PDF. Die KI liest Fach, Datum und Art heraus. Fehlende oder unklare Angaben
+            bleiben leer und werden markiert.
           </p>
           <PhotoAiNotice
             ai={ai}
@@ -182,12 +343,37 @@ function ExamPhotoModal({
             onOpenPlans={onOpenPlans ? () => closeThen(onOpenPlans) : undefined}
             manualText="Du kannst den Termin auch von Hand eintragen."
           />
-          <PhotoPickField
-            picker={picker}
+          <PublicIntakePicker
+            intake={intake}
             disabled={reading}
             privacy={PHOTO_PRIVACY_NOTE}
-            hint="Foto oder Screenshot wählen (JPG, PNG oder WebP, höchstens 25 MB). Das Bild wird auf dem Gerät auf höchstens 1600 px verkleinert."
+            fileNotes={fileNotes}
+            hint="Fotos (JPG, PNG, WebP, HEIC) oder PDFs (höchstens 10 Seiten pro PDF) wählen – mehrere auf einmal oder per Ziehen auf die Seite. Das Gerät wandelt HEIC-Fotos und PDF-Seiten in Bilder um und verkleinert sie auf höchstens 1600 px."
           />
+          {shortfall && ai.hasKey && !ai.limitReached ? (
+            <PhotoAiError
+              message={shortfall}
+              code="quota_exhausted"
+              onOpenSettings={onOpenSettings ? () => closeThen(onOpenSettings) : undefined}
+              onOpenPlans={onOpenPlans ? () => closeThen(onOpenPlans) : undefined}
+            />
+          ) : null}
+          {reading && readProgress ? (
+            <p className="photo-read-progress" role="status">
+              <RefreshCw size={14} className="learn-spin" aria-hidden="true" />
+              <span>
+                {readProgress.fileCount > 1
+                  ? `Datei ${readProgress.fileIndex} von ${readProgress.fileCount}: `
+                  : ''}
+                {readProgress.stage === 'reading'
+                  ? readProgress.pages > 1
+                    ? `Seite ${readProgress.page} von ${readProgress.pages} wird gelesen …`
+                    : 'Wird gelesen …'
+                  : 'Wird vorbereitet …'}{' '}
+                „{readProgress.fileName}“
+              </span>
+            </p>
+          ) : null}
           <PhotoAiError
             message={aiError?.message}
             code={aiError?.code}
@@ -198,11 +384,11 @@ function ExamPhotoModal({
             <button type="button" className="btn btn--ghost" onClick={onClose}>
               Abbrechen
             </button>
-            <span className="ai-action-stack ai-action-stack--toolbar">
+            <span className="ai-action-stack ai-action-stack--toolbar photo-action-stack">
               <button
                 type="button"
                 className="btn btn--primary"
-                onClick={readExam}
+                onClick={readAll}
                 disabled={!canRead}
               >
                 {reading ? (
@@ -210,9 +396,20 @@ function ExamPhotoModal({
                 ) : (
                   <Sparkles size={16} aria-hidden="true" />
                 )}
-                {reading ? 'Termin wird gelesen …' : 'Termin erkennen'}
+                {reading
+                  ? 'Wird gelesen …'
+                  : pendingCount === 0 && doneFiles.length > 0
+                    ? 'Ergebnisse ansehen'
+                    : pendingCount === 1
+                      ? 'Termin erkennen'
+                      : `${pendingCount} Dateien erkennen`}
               </button>
-              <AiCost quota={quota} />
+              {pendingCount > 0 ? (
+                <span className="photo-batch-cost" role="status">
+                  {batchCostLabel(pendingCount)}
+                </span>
+              ) : null}
+              {pendingCount > 0 ? <AiCost quota={quota} cost={pendingCount} /> : null}
             </span>
           </div>
         </div>
@@ -223,11 +420,13 @@ function ExamPhotoModal({
           <div className="photo-review__head">
             <h3>Erkannte Angaben prüfen</h3>
             <p>
-              {exams.length} {exams.length === 1 ? 'Termin' : 'Termine'} erkannt. Unklare Zellen
-              sind gelb markiert und mit „Unklar“ beschriftet. {applyHint}
+              {exams.length} {exams.length === 1 ? 'Termin' : 'Termine'} aus {reviewMeta.fileCount}{' '}
+              {reviewMeta.fileCount === 1 ? 'Datei' : 'Dateien'} ({reviewMeta.pageCount}{' '}
+              {reviewMeta.pageCount === 1 ? 'Seite' : 'Seiten'}) erkannt. Unklare Zellen sind gelb
+              markiert und mit „Unklar“ beschriftet. {applyHint}
             </p>
           </div>
-          {unclearCount > 0 || invalidExams.length > 0 ? (
+          {unclearCount > 0 || invalidExams.length > 0 || reviewWarning ? (
             <div className="photo-warn" role="status">
               <TriangleAlert size={16} aria-hidden="true" />
               <p>
@@ -235,10 +434,9 @@ function ExamPhotoModal({
                   ? `${unclearCount} ${unclearCount === 1 ? 'Zelle ist' : 'Zellen sind'} unklar markiert. Schreibe die Werte hinein oder bestätige leere Felder mit „Markierte Zellen bestätigen“. `
                   : ''}
                 {invalidExams.length > 0
-                  ? 'Bitte ergänze die fehlenden Pflichtfelder oder entferne den Termin.'
-                  : unclearCount > 0
-                    ? ''
-                    : 'Bitte prüfe die markierten Felder.'}
+                  ? 'Bitte ergänze die fehlenden Pflichtfelder oder entferne den Termin. '
+                  : ''}
+                {reviewWarning ? reviewWarning : unclearCount === 0 && invalidExams.length === 0 ? 'Bitte prüfe die markierten Felder.' : ''}
               </p>
             </div>
           ) : null}
@@ -405,7 +603,7 @@ function ExamPhotoModal({
           />
           <div className="modal__actions modal__actions--split">
             <button type="button" className="btn btn--ghost" onClick={() => setStep('pick')}>
-              Zurück zum Foto
+              Zurück zu den Dateien
             </button>
             <div className="modal__actions-right">
               <button type="button" className="btn btn--ghost" onClick={onClose}>
@@ -432,8 +630,8 @@ function ExamPhotoModal({
 }
 
 /**
- * Public-only button and dialog: read an exam date from a photo and hand the
- * confirmed fields to the form or the setup list.
+ * Public-only button and dialog: read exam dates from photos or PDFs and hand
+ * the confirmed fields to the form or the setup list.
  */
 export default function PhotoExamButton({
   quota,

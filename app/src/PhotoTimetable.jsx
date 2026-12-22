@@ -20,19 +20,44 @@ import {
   timetableRowIssues,
 } from '../../src/lib/photoImport.js';
 import {
-  PhotoAiError,
-  PhotoAiNotice,
-  PhotoFieldLabel,
-  PhotoPickField,
-  usePhotoAi,
-  usePhotoPicker,
-} from './photoUi.jsx';
+  batchCostLabel,
+  combineTimetablePages,
+  quotaShortageMessage,
+} from '../../src/lib/fileIntake.js';
+import { PhotoAiError, PhotoAiNotice, PhotoFieldLabel, usePhotoAi } from './photoUi.jsx';
+import { PublicIntakePicker, usePublicIntake } from './PublicFilePicker.jsx';
 
 function weekLabel(value) {
   if (value === 'every') return 'jede Woche';
   if (value === 'A') return 'A-Woche';
   if (value === 'B') return 'B-Woche';
   return `Woche ${value}`;
+}
+
+function gatherTimetable(files, outcomes) {
+  const lessons = [];
+  const notes = [];
+  const warnings = [];
+  const failed = [];
+  let pageCount = 0;
+  let fileCount = 0;
+  files.forEach((file) => {
+    const outcome = outcomes[file.id];
+    if (!outcome) return;
+    if (outcome.status === 'error') {
+      failed.push({ name: file.name, message: outcome.message });
+      return;
+    }
+    if (outcome.status !== 'done') return;
+    fileCount += 1;
+    pageCount += file.pages.length;
+    lessons.push(...(outcome.lessons || []));
+    if (outcome.notes && !notes.includes(outcome.notes)) notes.push(outcome.notes);
+    (outcome.emptyPages || []).forEach((entry) => {
+      warnings.push(`Seite ${entry.page} von ${file.pages.length} in „${file.name}“: Kein Stundenplan erkannt.`);
+    });
+  });
+  return { lessons, notes: notes.join(' · '), warnings, failed, pageCount, fileCount };
 }
 
 function TimetablePhotoModal({
@@ -46,38 +71,73 @@ function TimetablePhotoModal({
   onClose,
 }) {
   const { ai, applyAiState } = usePhotoAi();
-  const picker = usePhotoPicker();
+  const intake = usePublicIntake();
   const [step, setStep] = useState('pick');
   const [reading, setReading] = useState(false);
+  const [readProgress, setReadProgress] = useState(null);
   const [aiError, setAiError] = useState(null);
+  const [outcomes, setOutcomes] = useState({});
+  const [reviewWarning, setReviewWarning] = useState('');
+  const [reviewMeta, setReviewMeta] = useState({ fileCount: 0, pageCount: 0 });
   const [rows, setRows] = useState([]);
   const [notes, setNotes] = useState('');
   const [mode, setMode] = useState('add');
   const [result, setResult] = useState(null);
 
+  const readyFiles = intake.readyFiles;
+  const readyCount = readyFiles.length;
+  const pendingFiles = readyFiles.filter((file) => outcomes[file.id]?.status !== 'done');
+  const doneFiles = readyFiles.filter((file) => outcomes[file.id]?.status === 'done');
+  const pendingCount = pendingFiles.length;
   const quotaBlocked = Boolean(quota && quota.remaining <= 0);
-  const photoReady = Boolean(picker.photo);
+  const shortfall =
+    pendingCount > 0 &&
+    quota &&
+    Number.isFinite(quota.remaining) &&
+    quota.remaining > 0 &&
+    quota.remaining < pendingCount
+      ? quotaShortageMessage(pendingCount, quota.remaining)
+      : '';
+  const aiBlocked =
+    ai.loading || ai.offline || !ai.hasKey || ai.limitReached || quotaBlocked || Boolean(shortfall);
   const canRead =
-    photoReady &&
-    !picker.preparing &&
+    readyCount > 0 &&
+    !intake.preparing &&
     !reading &&
-    !ai.loading &&
-    !ai.offline &&
-    ai.hasKey &&
-    !ai.limitReached &&
-    !quotaBlocked;
+    ((pendingCount === 0 && doneFiles.length > 0) || !aiBlocked);
 
   const closeThen = (callback) => {
     onClose();
     callback?.();
   };
 
-  const readTable = async () => {
-    if (reading || !picker.photo) return;
+  const openReview = (gathered) => {
+    const warningParts = [
+      ...gathered.warnings,
+      ...gathered.failed.map(
+        (entry) => `„${entry.name}“ konnte nicht gelesen werden: ${entry.message} Die Aktion dafür wurde nicht berechnet.`,
+      ),
+    ];
+    setRows(gathered.lessons);
+    setNotes(gathered.notes);
+    setReviewMeta({ fileCount: gathered.fileCount, pageCount: gathered.pageCount });
+    setReviewWarning(warningParts.join(' '));
+    setAiError(null);
+    setStep('review');
+  };
+
+  const readAll = async () => {
+    if (reading || !readyCount) return;
+    const pending = readyFiles.filter((file) => outcomes[file.id]?.status !== 'done');
+    if (!pending.length) {
+      const gathered = gatherTimetable(readyFiles, outcomes);
+      if (gathered.fileCount > 0) openReview(gathered);
+      return;
+    }
     if (!ai.hasKey) {
       setAiError({
         message:
-          'Für die Foto-Erkennung fehlt ein KI-Schlüssel. Trage ihn in den Einstellungen ein oder trage die Stunden von Hand ein.',
+          'Für die Erkennung per KI fehlt ein KI-Schlüssel. Trage ihn in den Einstellungen ein oder trage die Stunden von Hand ein.',
         code: 'missing_key',
       });
       return;
@@ -90,37 +150,132 @@ function TimetablePhotoModal({
       });
       return;
     }
+    const needed = pending.length;
+    if (quota && Number.isFinite(quota.remaining) && quota.remaining < needed) {
+      setAiError({
+        message: quotaShortageMessage(needed, quota.remaining),
+        code: 'quota_exhausted',
+      });
+      return;
+    }
     setReading(true);
     setAiError(null);
-    const photo = picker.photo;
-    const task = () =>
-      aiApi.readTimetablePhoto({
-        mime: photo.mime,
-        base64: photo.dataBase64,
-        fileName: photo.name,
-      });
+    setReviewWarning('');
+    const nextOutcomes = { ...outcomes };
+    let fatal = null;
     try {
-      const data = await (onRunAiAction ? onRunAiAction('timetable', task) : task());
-      if (data?.state) applyAiState(data.state);
-      const lessons = Array.isArray(data?.result?.lessons) ? data.result.lessons : [];
-      if (!lessons.length) {
-        setAiError({ message: NO_TIMETABLE_MESSAGE, code: 'empty_ai_result' });
-        return;
+      for (let fileIndex = 0; fileIndex < pending.length; fileIndex += 1) {
+        const file = pending[fileIndex];
+        setReadProgress({
+          fileName: file.name,
+          fileIndex: fileIndex + 1,
+          fileCount: pending.length,
+          page: 1,
+          pages: file.pages.length,
+          stage: 'start',
+        });
+        intake.setReading(file.id, 0);
+        const task = async () => {
+          const pageResults = [];
+          for (let pageIndex = 0; pageIndex < file.pages.length; pageIndex += 1) {
+            const page = file.pages[pageIndex];
+            intake.setReading(file.id, pageIndex);
+            setReadProgress({
+              fileName: file.name,
+              fileIndex: fileIndex + 1,
+              fileCount: pending.length,
+              page: pageIndex + 1,
+              pages: file.pages.length,
+              stage: 'reading',
+            });
+            const pageName =
+              file.pages.length > 1
+                ? `${file.name} – Seite ${pageIndex + 1} von ${file.pages.length}`
+                : file.name;
+            try {
+              const data = await aiApi.readTimetablePhoto({
+                mime: page.mime,
+                base64: page.dataBase64,
+                fileName: pageName,
+              });
+              if (data?.state) applyAiState(data.state);
+              pageResults.push({
+                page: pageIndex + 1,
+                total: file.pages.length,
+                lessons: Array.isArray(data?.result?.lessons) ? data.result.lessons : [],
+                notes: data?.result?.notes || '',
+              });
+            } catch (err) {
+              if (err?.data?.state) applyAiState(err.data.state);
+              if (err?.code === 'empty_ai_result') {
+                pageResults.push({
+                  page: pageIndex + 1,
+                  total: file.pages.length,
+                  lessons: [],
+                  notes: '',
+                });
+                continue;
+              }
+              throw err;
+            }
+          }
+          const combined = combineTimetablePages(pageResults, { key: file.id });
+          if (!combined.lessons.length) {
+            const error = new Error(
+              file.pages.length > 1
+                ? 'Auf den Seiten dieses PDFs wurde kein Stundenplan erkannt. Bitte prüfe die Datei oder trage die Stunden von Hand ein.'
+                : NO_TIMETABLE_MESSAGE,
+            );
+            error.code = 'empty_ai_result';
+            throw error;
+          }
+          return combined;
+        };
+        try {
+          const outcome = await (onRunAiAction ? onRunAiAction('timetable', task) : task());
+          nextOutcomes[file.id] = { status: 'done', ...outcome };
+        } catch (err) {
+          if (err?.data?.state) applyAiState(err.data.state);
+          nextOutcomes[file.id] = {
+            status: 'error',
+            message:
+              err?.message ||
+              'Der Stundenplan konnte nicht gelesen werden. Bitte versuche es noch einmal oder trage die Stunden von Hand ein.',
+            code: err?.code || 'error',
+          };
+          if (
+            ['missing_key', 'invalid_key', 'quota_exhausted', 'limit_reached', 'offline', 'network'].includes(
+              err?.code,
+            )
+          ) {
+            fatal = err;
+          }
+        } finally {
+          intake.setReading(file.id, null);
+        }
+        setOutcomes({ ...nextOutcomes });
+        if (fatal) break;
       }
-      setRows(lessons);
-      setNotes(data?.result?.notes || '');
-      setStep('review');
-    } catch (err) {
-      if (err?.data?.state) applyAiState(err.data.state);
-      setAiError({
-        message:
-          err?.message ||
-          'Der Stundenplan konnte nicht gelesen werden. Bitte versuche es noch einmal oder trage die Stunden von Hand ein.',
-        code: err?.code || 'error',
-      });
     } finally {
       setReading(false);
+      setReadProgress(null);
+      for (const file of pending) intake.setReading(file.id, null);
     }
+    setOutcomes({ ...nextOutcomes });
+    const gathered = gatherTimetable(readyFiles, nextOutcomes);
+    if (gathered.fileCount > 0) {
+      openReview(gathered);
+      return;
+    }
+    const failedFile = readyFiles.find((file) => nextOutcomes[file.id]?.status === 'error');
+    const failedOutcome = failedFile ? nextOutcomes[failedFile.id] : null;
+    setAiError({
+      message:
+        failedOutcome?.message ||
+        fatal?.message ||
+        'Der Stundenplan konnte nicht gelesen werden. Bitte versuche es noch einmal oder trage die Stunden von Hand ein.',
+      code: failedOutcome?.code || fatal?.code || 'error',
+    });
   };
 
   const updateRow = (id, field, value) => {
@@ -194,16 +349,30 @@ function TimetablePhotoModal({
   const subtitle =
     step === 'review'
       ? 'Erkannte Tabelle prüfen und bestätigen. Vorher wird nichts gespeichert.'
-      : 'Foto oder Screenshot wählen. Die KI liest die Tabelle aus; du prüfst alles vor dem Speichern.';
+      : 'Fotos oder PDFs wählen. Die KI liest die Tabelle aus; du prüfst alles vor dem Speichern.';
+
+  const fileNotes = {};
+  readyFiles.forEach((file) => {
+    const outcome = outcomes[file.id];
+    if (!outcome) return;
+    if (outcome.status === 'done') {
+      fileNotes[file.id] = {
+        tone: 'ok',
+        text: `Gelesen: ${outcome.lessons?.length || 0} ${outcome.lessons?.length === 1 ? 'Stunde' : 'Stunden'}.`,
+      };
+    } else if (outcome.status === 'error') {
+      fileNotes[file.id] = { tone: 'error', text: outcome.message };
+    }
+  });
 
   return (
     <Modal title={title} subtitle={subtitle} onClose={onClose} size="lg">
       {step === 'pick' ? (
         <div className="photo-flow">
           <p className="photo-flow__lead">
-            Fotografiere deinen Stundenplan oder wähle einen Screenshot. Die KI liest Wochentage,
-            Stunden, Fächer und Räume aus – auch A/B-Wochen oder abweichende Wochen. Unklare
-            Stellen bleiben leer und werden markiert.
+            Fotografiere deinen Stundenplan oder wähle Fotos, Screenshots oder PDFs. Die KI liest
+            Wochentage, Stunden, Fächer und Räume aus – auch A/B-Wochen oder abweichende Wochen.
+            Unklare Stellen bleiben leer und werden markiert.
           </p>
           <PhotoAiNotice
             ai={ai}
@@ -212,17 +381,40 @@ function TimetablePhotoModal({
             onOpenPlans={onOpenPlans ? () => closeThen(onOpenPlans) : undefined}
             manualText="Du kannst deinen Stundenplan auch von Hand eintragen; der Bereich Stundenplan bleibt offen."
           />
-          <PhotoPickField
-            picker={picker}
+          <PublicIntakePicker
+            intake={intake}
             disabled={reading}
             privacy={PHOTO_PRIVACY_NOTE}
-            hint="Foto oder Screenshot wählen (JPG, PNG oder WebP, höchstens 25 MB). Das Bild wird auf dem Gerät auf höchstens 1600 px verkleinert."
+            fileNotes={fileNotes}
+            hint="Fotos (JPG, PNG, WebP, HEIC) oder PDFs (höchstens 10 Seiten pro PDF) wählen – mehrere auf einmal oder per Ziehen auf die Seite. Das Gerät wandelt HEIC-Fotos und PDF-Seiten in Bilder um und verkleinert sie auf höchstens 1600 px."
           />
-          {picker.photo && !canRead && !ai.loading && !aiError ? (
+          {shortfall && ai.hasKey && !ai.limitReached ? (
+            <PhotoAiError
+              message={shortfall}
+              code="quota_exhausted"
+              onOpenSettings={onOpenSettings ? () => closeThen(onOpenSettings) : undefined}
+              onOpenPlans={onOpenPlans ? () => closeThen(onOpenPlans) : undefined}
+            />
+          ) : null}
+          {readyCount > 0 && pendingCount > 0 && aiBlocked && !shortfall && !ai.loading && !aiError ? (
             <p className="learn-quiet">
-              {ai.offline || !ai.hasKey || ai.limitReached || quotaBlocked
-                ? 'Das Foto bleibt nur zur Ansicht hier. Die Erkennung braucht KI-Zugang.'
-                : ''}
+              Die Dateien bleiben nur zur Ansicht hier. Die Erkennung braucht KI-Zugang.
+            </p>
+          ) : null}
+          {reading && readProgress ? (
+            <p className="photo-read-progress" role="status">
+              <RefreshCw size={14} className="learn-spin" aria-hidden="true" />
+              <span>
+                {readProgress.fileCount > 1
+                  ? `Datei ${readProgress.fileIndex} von ${readProgress.fileCount}: `
+                  : ''}
+                {readProgress.stage === 'reading'
+                  ? readProgress.pages > 1
+                    ? `Seite ${readProgress.page} von ${readProgress.pages} wird gelesen …`
+                    : 'Wird gelesen …'
+                  : 'Wird vorbereitet …'}{' '}
+                „{readProgress.fileName}“
+              </span>
             </p>
           ) : null}
           <PhotoAiError
@@ -235,11 +427,11 @@ function TimetablePhotoModal({
             <button type="button" className="btn btn--ghost" onClick={onClose}>
               Abbrechen
             </button>
-            <span className="ai-action-stack ai-action-stack--toolbar">
+            <span className="ai-action-stack ai-action-stack--toolbar photo-action-stack">
               <button
                 type="button"
                 className="btn btn--primary"
-                onClick={readTable}
+                onClick={readAll}
                 disabled={!canRead}
               >
                 {reading ? (
@@ -247,9 +439,20 @@ function TimetablePhotoModal({
                 ) : (
                   <Sparkles size={16} aria-hidden="true" />
                 )}
-                {reading ? 'Tabelle wird gelesen …' : 'Tabelle lesen'}
+                {reading
+                  ? 'Wird gelesen …'
+                  : pendingCount === 0 && doneFiles.length > 0
+                    ? 'Ergebnisse ansehen'
+                    : pendingCount === 1
+                      ? 'Tabelle lesen'
+                      : `${pendingCount} Dateien lesen`}
               </button>
-              <AiCost quota={quota} />
+              {pendingCount > 0 ? (
+                <span className="photo-batch-cost" role="status">
+                  {batchCostLabel(pendingCount)}
+                </span>
+              ) : null}
+              {pendingCount > 0 ? <AiCost quota={quota} cost={pendingCount} /> : null}
             </span>
           </div>
         </div>
@@ -260,17 +463,18 @@ function TimetablePhotoModal({
           <div className="photo-review__head">
             <h3>Erkannte Tabelle prüfen</h3>
             <p>
-              {rows.length} {rows.length === 1 ? 'Stunde' : 'Stunden'} erkannt. Unklare Zellen sind
-              gelb markiert und mit „Unklar“ beschriftet. Erst „Stundenplan übernehmen“ speichert
-              etwas.
+              {rows.length} {rows.length === 1 ? 'Stunde' : 'Stunden'} aus {reviewMeta.fileCount}{' '}
+              {reviewMeta.fileCount === 1 ? 'Datei' : 'Dateien'} ({reviewMeta.pageCount}{' '}
+              {reviewMeta.pageCount === 1 ? 'Seite' : 'Seiten'}) erkannt. Unklare Zellen sind gelb
+              markiert und mit „Unklar“ beschriftet. Erst „Stundenplan übernehmen“ speichert etwas.
             </p>
           </div>
           {notes ? (
             <p className="learn-quiet">
-              <Info size={14} aria-hidden="true" /> Hinweis aus dem Foto: {notes}
+              <Info size={14} aria-hidden="true" /> Hinweis aus der Datei: {notes}
             </p>
           ) : null}
-          {unclearCount > 0 || issueCount > 0 ? (
+          {unclearCount > 0 || issueCount > 0 || reviewWarning ? (
             <div className="photo-warn" role="status">
               <TriangleAlert size={16} aria-hidden="true" />
               <p>
@@ -278,10 +482,9 @@ function TimetablePhotoModal({
                   ? `${unclearCount} ${unclearCount === 1 ? 'Zelle ist' : 'Zellen sind'} unklar markiert. Schreibe die Werte hinein oder bestätige leere Felder mit „Markierte Zellen bestätigen“. `
                   : ''}
                 {issueCount > 0
-                  ? `${issueCount} ${issueCount === 1 ? 'Zeile hat' : 'Zeilen haben'} noch fehlende oder ungültige Pflichtfelder. Bitte ergänze sie oder entferne die Zeile.`
-                  : unclearCount > 0
-                    ? ''
-                    : 'Bitte prüfe die markierten Felder.'}
+                  ? `${issueCount} ${issueCount === 1 ? 'Zeile hat' : 'Zeilen haben'} noch fehlende oder ungültige Pflichtfelder. Bitte ergänze sie oder entferne die Zeile. `
+                  : ''}
+                {reviewWarning ? reviewWarning : unclearCount === 0 && issueCount === 0 ? 'Bitte prüfe die markierten Felder.' : ''}
               </p>
             </div>
           ) : null}
@@ -474,7 +677,7 @@ function TimetablePhotoModal({
                 setStep('pick');
               }}
             >
-              Zurück zum Foto
+              Zurück zu den Dateien
             </button>
             <div className="modal__actions-right">
               <button type="button" className="btn btn--ghost" onClick={onClose}>
@@ -527,8 +730,8 @@ function TimetablePhotoModal({
 }
 
 /**
- * Public-only button and dialog: read a timetable photo, review the editable
- * table, then hand the confirmed rows to the parent for saving.
+ * Public-only button and dialog: read timetable photos or PDFs, review the
+ * editable table, then hand the confirmed rows to the parent for saving.
  */
 export default function PhotoTimetableButton({
   quota,

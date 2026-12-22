@@ -96,7 +96,7 @@ function credentialsLine(info) {
 function filesLine(info) {
   if (!info.filesIncluded) {
     return IS_PUBLIC_APP
-      ? 'Fotos: nicht in dieser Sicherung enthalten'
+      ? 'Fotos und PDFs: nicht in dieser Sicherung enthalten'
       : pickText(
           'Hochgeladene Lernmaterialien: nicht in dieser Sicherung enthalten',
           'Hochgeladene Lernmaterialien: nicht in dieser Sicherung enthalten (am PC nicht erreichbar)',
@@ -198,7 +198,7 @@ export default function BackupSection({
       onBackupStatusChange?.(nextStatus);
       setExportMessage(
         `Sicherung „${name}“ heruntergeladen (${formatFileSize(new Blob([text]).size)}).${
-          IS_PUBLIC_APP ? ' Fotos und KI-Schlüssel sind nicht enthalten.' : ` ${credentialsLine(info)}.`
+          IS_PUBLIC_APP ? ' Fotos, PDFs und KI-Schlüssel sind nicht enthalten.' : ` ${credentialsLine(info)}.`
         }`,
       );
     } catch (error) {

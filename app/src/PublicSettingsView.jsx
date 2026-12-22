@@ -574,7 +574,7 @@ export default function PublicSettingsView({
             <strong>Lernunterlagen</strong>
             <p>
               Materialien, Lernzettel und Karteikarten findest du unter Lernen. Die KI richtest du
-              oben mit deinem Schlüssel ein. Fotos und Texte bleiben in diesem Browser.
+              oben mit deinem Schlüssel ein. Fotos, PDFs und Texte bleiben in diesem Browser.
             </p>
           </div>
           <button
@@ -929,13 +929,15 @@ export default function PublicSettingsView({
             <Camera size={17} />
           </span>
           <div className="settings-row__text">
-            <strong>Fotos nur zur Auswertung</strong>
+            <strong>Fotos und PDFs nur zur Auswertung</strong>
             <p>
-              Fotos für Stundenplan, Prüfungstermine und Materialien werden auf diesem Gerät
-              verkleinert. Für die Erkennung geht das Foto einmal an Google (Gemini) und wird danach
-              nicht auf einem Server bei uns gespeichert – Dayclear hat keinen eigenen Server.
-              Materialfotos bleiben in diesem Browser, damit du sie später wieder ansehen kannst.
-              In die Sicherungsdatei kommen Fotos nicht hinein.
+              Fotos (auch HEIC vom iPhone) und PDFs für Stundenplan, Prüfungstermine und Materialien
+              werden auf diesem Gerät in Bilder umgewandelt und verkleinert. PDF-Seiten werden
+              höchstens 10 pro PDF gelesen. Für die Erkennung gehen nur diese Bilder einmal an
+              Google (Gemini) und werden danach nicht auf einem Server bei uns gespeichert –
+              Dayclear hat keinen eigenen Server. Materialbilder bleiben in diesem Browser, damit du
+              sie später wieder ansehen kannst. Gespeichert werden nur Bilder, keine PDFs. In die
+              Sicherungsdatei kommen Fotos und PDFs nicht hinein.
             </p>
           </div>
         </div>
@@ -946,8 +948,8 @@ export default function PublicSettingsView({
             <p>
               Deine Einträge bleiben in diesem Browser auf diesem Gerät. Es gibt kein Konto und
               keine Anmeldung. Für ein anderes Gerät lädst du in den Einstellungen eine
-              Sicherungsdatei herunter und liest sie dort wieder ein. Fotos werden nicht in der
-              Sicherung gespeichert.
+              Sicherungsdatei herunter und liest sie dort wieder ein. Fotos und PDFs werden nicht
+              in der Sicherung gespeichert.
             </p>
           </div>
         </div>

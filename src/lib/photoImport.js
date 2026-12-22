@@ -14,15 +14,21 @@ import { EXAM_TYPES } from './learning.js';
 import { prepareImageForUpload, preparePdfForUpload } from './media.js';
 
 export const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
-export const PHOTO_MIME_TYPES = Object.freeze(['image/jpeg', 'image/png', 'image/webp']);
-export const PHOTO_ACCEPT = 'image/jpeg,image/png,image/webp';
+export const PHOTO_MIME_TYPES = Object.freeze([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/heic',
+  'image/heif',
+]);
+export const PHOTO_ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif';
 
 export const PHOTO_PRIVACY_NOTE =
-  'Das Foto geht zur Auswertung einmal an Google (Gemini). Bei uns wird es nicht auf einem Server gespeichert.';
+  'Fotos und PDFs werden auf deinem Gerät vorbereitet: HEIC-Fotos und PDF-Seiten werden in Bilder umgewandelt und verkleinert. Nur diese Bilder gehen zur Auswertung einmal an Google (Gemini). Bei uns werden sie nicht auf einem Server gespeichert.';
 export const PHOTO_PRIVACY_NOTE_LOCAL =
-  'Das Foto wird auf diesem Gerät verkleinert und bleibt in diesem Browser. Für die Text-Erkennung geht es einmal an Google (Gemini). Bei uns wird es nicht auf einem Server gespeichert.';
+  'Das Foto oder PDF wird auf diesem Gerät in Bilder umgewandelt und verkleinert (auch HEIC). Die Bilder bleiben in diesem Browser als Material. Für die Text-Erkennung gehen sie einmal an Google (Gemini). Bei uns werden sie nicht auf einem Server gespeichert.';
 export const PHOTO_BACKUP_NOTE =
-  'Fotos werden nicht in die Sicherungsdatei geschrieben. Dort stehen nur deine Einträge und Einstellungen.';
+  'Fotos und PDFs werden nicht in die Sicherungsdatei geschrieben. Dort stehen nur deine Einträge und Einstellungen.';
 
 export const NO_TIMETABLE_MESSAGE =
   'Auf dem Foto wurde kein Stundenplan erkannt. Bitte prüfe das Foto oder trage die Stunden von Hand ein.';
@@ -137,13 +143,32 @@ export function validatePhotoFile(file) {
   const rawType = String(file.type || '')
     .trim()
     .toLowerCase();
-  const type = rawType === 'image/jpg' ? 'image/jpeg' : rawType;
+  const type =
+    rawType === 'image/jpg'
+      ? 'image/jpeg'
+      : rawType === 'image/heic-sequence'
+        ? 'image/heic'
+        : rawType === 'image/heif-sequence'
+          ? 'image/heif'
+          : rawType;
   const name = String(file.name || '');
   const ext = /\.([a-z0-9]{1,6})$/i.exec(name)?.[1]?.toLowerCase() || '';
-  const extMime = ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' : ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : '';
-  const mime = PHOTO_MIME_TYPES.includes(type) ? type : !type ? extMime : '';
+  const extMime =
+    ext === 'jpg' || ext === 'jpeg'
+      ? 'image/jpeg'
+      : ext === 'png'
+        ? 'image/png'
+        : ext === 'webp'
+          ? 'image/webp'
+          : ext === 'heic'
+            ? 'image/heic'
+            : ext === 'heif'
+              ? 'image/heif'
+              : '';
+  const generic = type === '' || type === 'application/octet-stream';
+  const mime = PHOTO_MIME_TYPES.includes(type) ? type : generic ? extMime : '';
   if (!mime) {
-    return { error: 'Dieser Dateityp wird nicht unterstützt. Erlaubt sind Fotos als JPG, PNG oder WebP.' };
+    return { error: 'Dieser Dateityp wird nicht unterstützt. Erlaubt sind Fotos als JPG, PNG oder WebP, und HEIC.' };
   }
   const size = Number(file.size);
   if (Number.isFinite(size) && size <= 0) {
@@ -153,34 +178,6 @@ export function validatePhotoFile(file) {
     return { error: 'Das Bild ist zu groß (maximal 25 MB). Bitte wähle ein kleineres Foto oder einen Screenshot.' };
   }
   return { ok: true, mime, size: Number.isFinite(size) ? size : 0 };
-}
-
-/**
- * Public photo path: strict type/size check, then the same on-device resize
- * (max. 1600 px, JPEG) that materials already use.
- */
-export async function preparePhotoForPublic(file) {
-  const check = validatePhotoFile(file);
-  if (check.error) throw new Error(check.error);
-  let source = file;
-  const rawType = String(file.type || '')
-    .trim()
-    .toLowerCase();
-  if (!rawType || rawType === 'image/jpg') {
-    const ext = check.mime === 'image/png' ? 'png' : check.mime === 'image/webp' ? 'webp' : 'jpg';
-    try {
-      source = new File([file], file.name || `foto.${ext}`, { type: check.mime });
-    } catch {
-      source = file;
-    }
-  }
-  try {
-    return await prepareImageForUpload(source);
-  } catch (error) {
-    throw new Error(
-      error?.message || 'Das Bild konnte nicht gelesen werden. Bitte wähle ein Foto als JPG, PNG oder WebP.',
-    );
-  }
 }
 
 export { preparePdfForUpload };

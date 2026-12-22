@@ -30,12 +30,36 @@ import {
   normalizeWeekValue,
   normalizeWeekday,
   parseExamDate,
-  preparePhotoForPublic,
   timetableRowErrorText,
   timetableRowIssues,
   validatePhotoFile,
 } from '../../src/lib/photoImport.js';
 import { MAX_IMAGE_DIMENSION, imageResizePlan, prepareImageForUpload } from '../../src/lib/media.js';
+import {
+  HEIC_BROKEN_MESSAGE,
+  INTAKE_PDF_MAX_BYTES,
+  INTAKE_PHOTO_MAX_BYTES,
+  MAX_PDF_PAGES,
+  MAX_PUBLIC_FILES,
+  PDF_BROKEN_MESSAGE,
+  PDF_LOAD_MESSAGE,
+  PDF_PASSWORD_MESSAGE,
+  PUBLIC_FILE_ACCEPT,
+  PUBLIC_PHOTO_ACCEPT,
+  baseNameFromFile,
+  batchCostLabel,
+  classifyIntakeFile,
+  combineExamPages,
+  combineTimetablePages,
+  materialPageTitle,
+  pdfErrorMessage,
+  pdfPageFailedMessage,
+  pdfPagePlan,
+  pdfTooManyPagesMessage,
+  quotaShortageMessage,
+  validateIntakeFiles,
+} from '../../src/lib/fileIntake.js';
+import { prepareIntakeFile, readPdfPages } from '../../src/lib/publicFileReader.js';
 import { buildPublicSetupChanges } from '../../app/src/publicSetup.js';
 import { createEmptyState } from '../../src/data/sampleData.js';
 
@@ -43,8 +67,18 @@ const root = process.cwd();
 const source = (file) => readFileSync(path.join(root, file), 'utf8');
 
 test('Foto-Dateien: Typ, Größe und leere Dateien werden vor dem Lesen geprüft', () => {
-  assert.deepEqual(PHOTO_MIME_TYPES, ['image/jpeg', 'image/png', 'image/webp']);
-  assert.equal(PHOTO_ACCEPT, 'image/jpeg,image/png,image/webp');
+  assert.deepEqual(PHOTO_MIME_TYPES, ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']);
+  assert.equal(PHOTO_ACCEPT, 'image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif');
+  assert.equal(PHOTO_ACCEPT, PUBLIC_PHOTO_ACCEPT);
+  assert.equal(
+    PUBLIC_FILE_ACCEPT,
+    'image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif,application/pdf,.pdf',
+  );
+  // iPhone photos: HEIC/HEIF by MIME type or by file extension.
+  assert.equal(validatePhotoFile({ type: 'image/heic', name: 'IMG_2042.HEIC', size: 1000 }).mime, 'image/heic');
+  assert.equal(validatePhotoFile({ type: 'image/heif', name: 'bild.heif', size: 1000 }).mime, 'image/heif');
+  assert.equal(validatePhotoFile({ type: '', name: 'IMG_2043.heic', size: 1000 }).mime, 'image/heic');
+  assert.equal(validatePhotoFile({ type: '', name: 'IMG_2044.HEIF', size: 1000 }).mime, 'image/heif');
   assert.match(validatePhotoFile(null).error, /zuerst ein Foto/);
   assert.match(validatePhotoFile({ type: 'application/pdf', name: 'brief.pdf', size: 1000 }).error, /Dateityp/);
   assert.match(
@@ -144,23 +178,14 @@ test('Bildverkleinerung: Plan und Geräte-Verkleinerung auf höchstens 1600 px J
       /Bitte wähle ein Foto oder Bild aus/,
     );
 
-    // Public photo path: strict type check then the same resize; no type + .jpg works.
-    const publicPhoto = await preparePhotoForPublic(
-      new File([new Uint8Array([1, 2, 3])], 'plan.jpg', { type: '' }),
+    // Public photo path: no MIME type + .jpg resolves by extension and is resized the same way.
+    const publicPhoto = await prepareImageForUpload(
+      new File([new Uint8Array([1, 2, 3])], 'plan.jpg', { type: 'image/jpeg' }),
     );
     assert.equal(publicPhoto.mime, 'image/jpeg');
     assert.equal(publicPhoto.name, 'plan.jpg');
     assert.equal(publicPhoto.width, 1600);
     assert.equal(publicPhoto.height, 1200);
-
-    await assert.rejects(
-      () => preparePhotoForPublic({ type: 'application/pdf', name: 'brief.pdf', size: 100 }),
-      /Dateityp/,
-    );
-    await assert.rejects(
-      () => preparePhotoForPublic({ type: 'image/jpeg', name: 'riesig.jpg', size: PHOTO_MAX_BYTES + 1 }),
-      /zu groß/,
-    );
   } finally {
     globalThis.createImageBitmap = saved.createImageBitmap;
     globalThis.document = saved.document;
@@ -695,9 +720,14 @@ test('Datenschutz: public Speicher behält Wochen, Sicherung enthält keine Foto
   assert.equal(result.containsSecrets, false);
 
   assert.match(PHOTO_PRIVACY_NOTE, /Google \(Gemini\)/);
+  assert.match(PHOTO_PRIVACY_NOTE, /HEIC/);
+  assert.match(PHOTO_PRIVACY_NOTE, /PDF/);
   assert.match(PHOTO_PRIVACY_NOTE, /nicht auf einem Server gespeichert/);
-  assert.match(PHOTO_PRIVACY_NOTE_LOCAL, /auf diesem Gerät verkleinert/);
+  assert.match(PHOTO_PRIVACY_NOTE_LOCAL, /auf diesem Gerät in Bilder umgewandelt und verkleinert/);
+  assert.match(PHOTO_PRIVACY_NOTE_LOCAL, /auch HEIC/);
+  assert.match(PHOTO_PRIVACY_NOTE_LOCAL, /PDF/);
   assert.match(PHOTO_PRIVACY_NOTE_LOCAL, /einmal an Google \(Gemini\)/);
+  assert.match(PHOTO_BACKUP_NOTE, /Fotos und PDFs/);
   assert.match(PHOTO_BACKUP_NOTE, /nicht in die Sicherungsdatei/);
 });
 
@@ -982,7 +1012,7 @@ test('Foto-Oberfläche: Datenschutz, Kosten, manueller Weg und ehrliche Hinweise
   assert.match(library, /Foto als Material hinzufügen/);
   assert.match(library, /onAddMaterial/);
   assert.match(materials, /Vorher wird nichts gespeichert|Erst speichern|onCreated\(\{/);
-  assert.match(materials, /preparePhotoForPublic/);
+  assert.match(materials, /renderPublicMaterialModal/);
   assert.match(materials, /PHOTO_PRIVACY_NOTE_LOCAL/);
   assert.match(materials, /PHOTO_ACCEPT/);
   assert.match(materials, /Text aus Foto erkennen/);
@@ -1014,10 +1044,471 @@ test('Foto-Oberfläche: Datenschutz, Kosten, manueller Weg und ehrliche Hinweise
   assert.match(wizard, /ohne KI|Ohne KI-Schlüssel/);
 
   // "Über Dayclear" explains photos honestly.
-  assert.match(settings, /Fotos nur zur Auswertung/);
+  assert.match(settings, /Fotos und PDFs nur zur Auswertung/);
+  assert.match(settings, /HEIC vom iPhone/);
+  assert.match(settings, /höchstens 10 pro PDF/);
+  assert.match(settings, /Sicherungsdatei kommen Fotos und PDFs nicht hinein/);
+  assert.match(settings, /Fotos und PDFs werden nicht/);
   assert.match(settings, /auf diesem Gerät/);
   assert.match(settings, /Google \(Gemini\)/);
   assert.match(settings, /nicht auf einem Server bei uns gespeichert/);
-  assert.match(settings, /Sicherungsdatei kommen Fotos nicht/);
-  assert.match(settings, /Materialfotos bleiben in diesem Browser/);
+  assert.match(settings, /Materialbilder bleiben in diesem Browser/);
+});
+
+test('Datei-Eingang: HEIC, PDF, Batches, Seitenplan und deutsche Fehlersätze', () => {
+  // Classification by MIME type or extension, including iPhone photos without a MIME type.
+  const heic = classifyIntakeFile({ name: 'IMG_2042.HEIC', type: '', size: 718114 });
+  assert.equal(heic.ok, true);
+  assert.equal(heic.kind, 'photo');
+  assert.equal(heic.mime, 'image/heic');
+  assert.equal(heic.heic, true);
+  assert.equal(heic.pdf, false);
+  const heif = classifyIntakeFile({ name: 'bild.heif', type: 'image/heif', size: 1000 });
+  assert.equal(heif.ok, true);
+  assert.equal(heif.mime, 'image/heif');
+  assert.equal(heif.heic, true);
+  const pdf = classifyIntakeFile({ name: 'arbeitsblatt.PDF', type: 'application/octet-stream', size: 76395 });
+  assert.equal(pdf.ok, true);
+  assert.equal(pdf.kind, 'pdf');
+  assert.equal(pdf.mime, 'application/pdf');
+  assert.equal(pdf.pdf, true);
+  const pdfByType = classifyIntakeFile({ name: 'ohne-endung', type: 'application/pdf', size: 100 });
+  assert.equal(pdfByType.mime, 'application/pdf');
+
+  const wrongType = classifyIntakeFile({ name: 'notizen.txt', type: 'text/plain', size: 10 });
+  assert.equal(wrongType.ok, false);
+  assert.match(wrongType.error, /„notizen\.txt“ hat einen Dateityp, der nicht geht/);
+  assert.match(wrongType.error, /HEIC/);
+  assert.match(wrongType.error, /PDF/);
+  const exe = classifyIntakeFile({ name: 'setup.exe', type: 'application/x-msdownload', size: 10 });
+  assert.equal(exe.ok, false);
+  assert.match(exe.error, /Dateityp/);
+  assert.match(classifyIntakeFile(null).error, /zuerst eine Datei/);
+  assert.match(classifyIntakeFile({ name: 'leer.pdf', type: 'application/pdf', size: 0 }).error, /PDF „leer\.pdf“ ist leer/);
+  assert.match(classifyIntakeFile({ name: 'leer.heic', type: 'image/heic', size: 0 }).error, /Foto „leer\.heic“ ist leer/);
+  assert.match(
+    classifyIntakeFile({ name: 'riesig.jpg', type: 'image/jpeg', size: INTAKE_PHOTO_MAX_BYTES + 1 }).error,
+    /zu groß \(höchstens 25 MB\)/,
+  );
+  assert.match(
+    classifyIntakeFile({ name: 'riesig.pdf', type: 'application/pdf', size: INTAKE_PDF_MAX_BYTES + 1 }).error,
+    /PDF „riesig\.pdf“ ist zu groß \(höchstens 25 MB\)/,
+  );
+
+  // Batches: at most MAX_PUBLIC_FILES, per-file errors stay on their file.
+  assert.equal(MAX_PUBLIC_FILES, 6);
+  assert.equal(MAX_PDF_PAGES, 10);
+  const six = Array.from({ length: MAX_PUBLIC_FILES }, (_, index) => ({
+    name: `foto-${index + 1}.heic`,
+    type: 'image/heic',
+    size: 1000,
+  }));
+  assert.equal(validateIntakeFiles(six).items.length, 6);
+  assert.equal(validateIntakeFiles(six).error, '');
+  assert.match(validateIntakeFiles([...six, six[0]]).error, /Zu viele Dateien auf einmal.*höchstens 6/);
+  assert.match(validateIntakeFiles([]).error, /zuerst eine Datei/);
+  const mixed = validateIntakeFiles([
+    { name: 'arbeitsblatt.pdf', type: 'application/pdf', size: 1000 },
+    { name: 'notizen.txt', type: 'text/plain', size: 10 },
+  ]);
+  assert.equal(mixed.error, '', 'ein falscher Typ blockiert die gute Datei nicht');
+  assert.equal(mixed.items[0].ok, true);
+  assert.equal(mixed.items[1].ok, false);
+  assert.match(mixed.items[1].error, /Dateityp/);
+
+  // Cost clarity before a batch starts.
+  assert.equal(batchCostLabel(1), '1 Datei, 1 Aktion');
+  assert.equal(batchCostLabel(3), '3 Dateien, 3 Aktionen');
+  assert.equal(batchCostLabel(0), '');
+  assert.equal(quotaShortageMessage(2, 2), '');
+  assert.match(quotaShortageMessage(2, 1), /Für diese 2 Dateien brauchst du 2 Aktionen, übrig ist 1 Aktion/);
+  assert.match(quotaShortageMessage(2, 1), /Dayclear Pro/);
+  assert.match(quotaShortageMessage(1, 0), /Für diese Datei brauchst du 1 Aktion/);
+  assert.match(quotaShortageMessage(1, 0), /übrig ist keine Aktion/);
+
+  // PDF page plan and German error mapping.
+  assert.deepEqual(pdfPagePlan(600, 800), { scale: 2, width: 1200, height: 1600 });
+  assert.deepEqual(pdfPagePlan(4000, 100), { scale: 0.4, width: 1600, height: 40 });
+  assert.equal(pdfPagePlan(0, 100), null);
+  assert.equal(pdfErrorMessage({ name: 'PasswordException', message: 'No password given' }), PDF_PASSWORD_MESSAGE);
+  assert.equal(pdfErrorMessage({ message: 'Failed to fetch dynamically imported module' }), PDF_LOAD_MESSAGE);
+  assert.equal(pdfErrorMessage({ name: 'InvalidPDFException', message: 'Invalid PDF' }), PDF_BROKEN_MESSAGE);
+  assert.match(PDF_PASSWORD_MESSAGE, /Passwort geschützt/);
+  assert.match(PDF_BROKEN_MESSAGE, /beschädigt oder kein gültiges PDF/);
+  assert.match(pdfTooManyPagesMessage(11), /zu viele Seiten \(11\).*höchstens 10 Seiten pro PDF/);
+  assert.match(pdfPageFailedMessage(2), /Seite 2 des PDFs konnte nicht als Bild gelesen werden/);
+  assert.match(HEIC_BROKEN_MESSAGE, /HEIC-Foto konnte nicht umgewandelt werden/);
+
+  // Material titles per page.
+  assert.equal(baseNameFromFile('mathe_heft.heic'), 'mathe heft');
+  assert.equal(materialPageTitle({ fileName: 'arbeitsblatt.pdf', pageIndex: 1, pageCount: 2 }), 'arbeitsblatt – Seite 2 von 2');
+  assert.equal(materialPageTitle({ fileName: 'foto.heic', pageIndex: 0, pageCount: 1 }), 'foto');
+  assert.equal(
+    materialPageTitle({ customTitle: 'Lineare Funktionen', fileName: 'arbeitsblatt.pdf', pageIndex: 0, pageCount: 2, fileCount: 2 }),
+    'Lineare Funktionen – arbeitsblatt – Seite 1 von 2',
+  );
+});
+
+test('Mehrere PDF-Seiten: Antworten werden kombiniert, Duplikate übersprungen, leere Seiten gemeldet', () => {
+  const lesson = (subject) => ({
+    day: 'mon',
+    start: '08:00',
+    end: '08:45',
+    subject,
+    room: 'R 204',
+    week: 'every',
+    unclear: [],
+  });
+  const unclearLesson = {
+    day: 'thu',
+    start: '',
+    end: '',
+    subject: '',
+    room: '',
+    week: 'A',
+    unclear: ['start', 'end', 'subject'],
+  };
+  const timetable = combineTimetablePages(
+    [
+      { page: 1, total: 2, lessons: [lesson('Mathematik'), unclearLesson], notes: 'A-Woche gilt ab 12.1.' },
+      { page: 2, total: 2, lessons: [lesson('Mathematik'), lesson('Physik')], notes: 'A-Woche gilt ab 12.1.' },
+    ],
+    { key: 'file-a' },
+  );
+  assert.equal(timetable.lessons.length, 3);
+  assert.equal(timetable.duplicatesSkipped, 1);
+  assert.deepEqual(timetable.emptyPages, []);
+  assert.deepEqual(
+    timetable.lessons.map((entry) => `${entry.id}:${entry.subject || entry.unclear.join('+')}`),
+    ['photo-lesson-file-a-1-1:Mathematik', 'photo-lesson-file-a-1-2:start+end+subject', 'photo-lesson-file-a-2-2:Physik'],
+  );
+  assert.equal(timetable.notes, 'A-Woche gilt ab 12.1.', 'gleiche Notiz nur einmal');
+  const withEmpty = combineTimetablePages([
+    { page: 1, total: 3, lessons: [lesson('Mathematik')] },
+    { page: 2, total: 3, lessons: [], notes: '' },
+    { page: 3, total: 3, lessons: [], notes: '' },
+  ]);
+  assert.deepEqual(withEmpty.emptyPages, [
+    { page: 2, total: 3 },
+    { page: 3, total: 3 },
+  ]);
+  assert.equal(withEmpty.lessons.length, 1);
+  assert.equal(withEmpty.lessons[0].id, 'photo-lesson-f1-1-1');
+
+  const exam = {
+    subject: 'Mathematik',
+    date: '2027-01-14',
+    type: 'klassenarbeit',
+    title: 'Klassenarbeit Analysis',
+    note: '',
+    unclear: [],
+  };
+  const exams = combineExamPages(
+    [
+      { page: 1, total: 2, exams: [exam] },
+      { page: 2, total: 2, exams: [exam, { ...exam, subject: 'Biologie', date: '2027-01-20', type: 'test' }] },
+    ],
+    { key: 'file-b' },
+  );
+  assert.equal(exams.exams.length, 2);
+  assert.equal(exams.duplicatesSkipped, 1);
+  assert.deepEqual(
+    exams.exams.map((entry) => entry.id),
+    ['photo-exam-file-b-1-1', 'photo-exam-file-b-2-2'],
+  );
+  assert.deepEqual(combineExamPages([{ page: 1, total: 2, exams: [] }]).emptyPages, [{ page: 1, total: 2 }]);
+});
+
+test('PDF- und HEIC-Umwandlung im Browser: Seitenfolge, Grenzen, Passwort und kaputte Dateien', async () => {
+  const saved = {
+    document: globalThis.document,
+    FileReader: globalThis.FileReader,
+    createImageBitmap: globalThis.createImageBitmap,
+  };
+  const created = [];
+  const rendered = [];
+  globalThis.document = {
+    createElement: (tag) => {
+      assert.equal(tag, 'canvas');
+      const canvas = {
+        width: 0,
+        height: 0,
+        getContext: () => ({
+          fillStyle: '',
+          fillRect() {},
+          drawImage() {},
+          createImageData: (width, height) => ({ data: new Uint8ClampedArray(width * height * 4) }),
+          putImageData() {},
+        }),
+        toBlob: (callback, type) => {
+          callback(new Blob([new Uint8Array([1, 2, 3])], { type }));
+        },
+      };
+      created.push(canvas);
+      return canvas;
+    },
+  };
+  globalThis.FileReader = class {
+    readAsDataURL(blob) {
+      this.result = `data:${blob.type};base64,AQID`;
+      queueMicrotask(() => this.onload?.());
+    }
+  };
+  globalThis.createImageBitmap = async () => {
+    throw new Error('kein natives HEIC-Dekodieren');
+  };
+  try {
+    const pdfFile = new File([new Uint8Array([37, 80, 68, 70, 45, 49])], 'arbeitsblatt.pdf', {
+      type: 'application/pdf',
+    });
+    let destroyCount = 0;
+    let seenOptions = null;
+    const makePdfjs = ({
+      numPages = 2,
+      failOpen = null,
+      failPage = 0,
+      failRender = false,
+    } = {}) => ({
+      getDocument(options) {
+        seenOptions = options;
+        if (failOpen) return { promise: Promise.reject(failOpen), destroy() {} };
+        const doc = {
+          numPages,
+          async getPage(number) {
+            if (failPage === number) throw new Error('page broken');
+            return {
+              getViewport: ({ scale }) => ({ width: 600 * scale, height: 800 * scale }),
+              render() {
+                rendered.push(number);
+                if (failRender && number === 1) {
+                  return { promise: Promise.reject(new Error('render broken')) };
+                }
+                return { promise: Promise.resolve() };
+              },
+              cleanup() {},
+            };
+          },
+          async destroy() {
+            destroyCount += 1;
+          },
+        };
+        return { promise: Promise.resolve(doc), destroy() {} };
+      },
+    });
+
+    const events = [];
+    const pages = await readPdfPages(pdfFile, {
+      onProgress: (event) => events.push(event),
+      loadPdfjs: async () => makePdfjs(),
+    });
+    assert.deepEqual(
+      events.map((event) => (event.phase === 'pdf-page' ? `${event.phase}:${event.page}/${event.total}` : event.phase)),
+      ['pdf-open', 'pdf-page:1/2', 'pdf-page:2/2'],
+    );
+    assert.equal(pages.length, 2);
+    assert.deepEqual(
+      pages.map((page) => ({ page: page.page, total: page.total, name: page.name, width: page.width, height: page.height, mime: page.mime })),
+      [
+        { page: 1, total: 2, name: 'arbeitsblatt-seite-1.jpg', width: 1200, height: 1600, mime: 'image/jpeg' },
+        { page: 2, total: 2, name: 'arbeitsblatt-seite-2.jpg', width: 1200, height: 1600, mime: 'image/jpeg' },
+      ],
+    );
+    assert.ok(pages.every((page) => page.previewUrl.startsWith('data:image/jpeg;base64,')));
+    assert.equal(seenOptions.isEvalSupported, false, 'kein eval in PDF.js');
+    assert.equal(seenOptions.useWasm, false);
+    assert.equal(destroyCount, 1, 'PDF-Dokument wird nach dem Lesen geschlossen');
+    assert.deepEqual(rendered, [1, 2], 'Seiten werden der Reihe nach gelesen');
+
+    // Too many pages: clear limit, nothing rendered.
+    rendered.length = 0;
+    await assert.rejects(
+      readPdfPages(pdfFile, { loadPdfjs: async () => makePdfjs({ numPages: MAX_PDF_PAGES + 1 }) }),
+      (error) => /zu viele Seiten \(11\).*höchstens 10 Seiten pro PDF/.test(error.message),
+    );
+    assert.deepEqual(rendered, []);
+
+    // Password-protected, broken, load failure, single broken page.
+    await assert.rejects(
+      readPdfPages(pdfFile, {
+        loadPdfjs: async () => makePdfjs({ failOpen: Object.assign(new Error('password'), { name: 'PasswordException' }) }),
+      }),
+      (error) => error.message === PDF_PASSWORD_MESSAGE,
+    );
+    await assert.rejects(
+      readPdfPages(pdfFile, { loadPdfjs: async () => makePdfjs({ failOpen: new Error('Invalid PDF') }) }),
+      (error) => error.message === PDF_BROKEN_MESSAGE,
+    );
+    await assert.rejects(
+      readPdfPages(pdfFile, { loadPdfjs: async () => Promise.reject(new Error('worker loading failed')) }),
+      (error) => error.message === PDF_LOAD_MESSAGE,
+    );
+    await assert.rejects(
+      readPdfPages(pdfFile, { loadPdfjs: async () => makePdfjs({ failPage: 2 }) }),
+      (error) => error.message === pdfPageFailedMessage(2),
+    );
+    await assert.rejects(
+      readPdfPages(pdfFile, { loadPdfjs: async () => makePdfjs({ failRender: true }) }),
+      (error) => error.message === pdfPageFailedMessage(1),
+    );
+    await assert.rejects(readPdfPages(new File([], 'leer.pdf', { type: 'application/pdf' })), /beschädigt/);
+
+    // HEIC fallback without native browser support uses libheif.
+    const libheif = {
+      HeifDecoder: class {
+        decode() {
+          return [
+            {
+              get_width: () => 2000,
+              get_height: () => 1000,
+              display(imageData, callback) {
+                callback({ data: imageData.data });
+              },
+              free() {},
+            },
+          ];
+        }
+      },
+    };
+    const heicProgress = [];
+    const prepared = await prepareIntakeFile(
+      new File([new Uint8Array([1, 2, 3, 4])], 'IMG_2042.HEIC', { type: '' }),
+      { onProgress: (event) => heicProgress.push(event.phase), loadLibheif: async () => libheif },
+    );
+    assert.equal(prepared.kind, 'photo');
+    assert.equal(prepared.heic, true);
+    assert.equal(prepared.pdf, false);
+    assert.equal(prepared.name, 'IMG_2042.HEIC');
+    assert.deepEqual(heicProgress, ['heic']);
+    assert.equal(prepared.pages.length, 1);
+    assert.equal(prepared.pages[0].width, 1600);
+    assert.equal(prepared.pages[0].height, 800);
+    assert.equal(prepared.pages[0].mime, 'image/jpeg');
+    assert.equal(prepared.pages[0].name, 'IMG_2042.jpg');
+
+    await assert.rejects(
+      prepareIntakeFile(new File([new Uint8Array([1, 2])], 'kaputt.heic', { type: 'image/heic' }), {
+        loadLibheif: async () => ({ HeifDecoder: class { decode() { return []; } } }),
+      }),
+      (error) => error.message === HEIC_BROKEN_MESSAGE,
+    );
+    await assert.rejects(
+      prepareIntakeFile(new File([new Uint8Array([1, 2])], 'notiz.txt', { type: 'text/plain' })),
+      /hat einen Dateityp, der nicht geht/,
+    );
+  } finally {
+    globalThis.document = saved.document;
+    globalThis.FileReader = saved.FileReader;
+    globalThis.createImageBitmap = saved.createImageBitmap;
+  }
+});
+
+test('HEIC/PDF/Batch-Oberfläche: Dateitypen, Seiten, Kosten, 44 px und Datenschutz im Quelltext', () => {
+  const picker = source('app/src/PublicFilePicker.jsx');
+  const reader = source('src/lib/publicFileReader.js');
+  const timetable = source('app/src/PhotoTimetable.jsx');
+  const exam = source('app/src/PhotoExam.jsx');
+  const materialModal = source('app/src/PublicMaterialAddModal.jsx');
+  const learnMaterials = source('src/components/learn/LearnMaterials.jsx');
+  const publicApp = source('app/src/App.jsx');
+  const learnView = source('src/views/LearnView.jsx');
+  const settings = source('app/src/PublicSettingsView.jsx');
+  const backup = source('src/components/BackupSection.jsx');
+  const css = source('app/src/public.css');
+  const vite = source('app/vite.config.js');
+
+  // Shared picker: HEIC + PDF, multiple files, drag and drop on the page, page pager, progress, notes.
+  assert.match(picker, /accept=\{PUBLIC_FILE_ACCEPT\}\s+multiple/);
+  assert.match(picker, /accept=\{PUBLIC_PHOTO_ACCEPT\}/);
+  assert.match(picker, /addEventListener\('dragenter'/);
+  assert.match(picker, /addEventListener\('dragover'/);
+  assert.match(picker, /addEventListener\('drop'/);
+  assert.match(picker, /dataTransfer/);
+  assert.match(picker, /fileNotes/);
+  assert.match(picker, /HEIC → JPG/);
+  assert.match(picker, /Seite \{pageIndex \+ 1\} von \{pageCount\}/);
+  assert.match(picker, /Seite \$\{pageIndex \+ 1\} von \$\{item\.pages\.length\} wird gelesen/);
+  assert.match(picker, /PDF: Seite \$\{event\.page\} von \$\{event\.total\} wird in ein Bild umgewandelt/);
+  assert.match(picker, /aria-label="Vorherige Seite"/);
+  assert.match(picker, /aria-label="Nächste Seite"/);
+  assert.match(picker, /formatFileSize/);
+  assert.match(picker, /PHOTO_PRIVACY_NOTE/);
+  assert.match(picker, /Datei auswählen/);
+  assert.match(picker, /Foto aufnehmen/);
+
+  // Device conversion: HEIC with libheif, PDF.js pages in order, no eval, no WASM, same-origin worker.
+  assert.match(reader, /import\('libheif-js'\)/);
+  assert.match(reader, /import\('pdfjs-dist'\)/);
+  assert.match(reader, /pdf\.worker\.min\.mjs\?url/);
+  assert.match(reader, /isEvalSupported: false/);
+  assert.match(reader, /useWasm: false/);
+  assert.match(reader, /workerSrc/);
+  assert.doesNotMatch(reader, /fetch\(/, 'keine Umwandlung über einen Server');
+  assert.match(reader, /HEIC_LIBRARY_UNAVAILABLE_MESSAGE/);
+  assert.match(reader, /20_000/);
+
+  // Timetable and exam dialogs: batch cost, page progress, privacy, review stays before saving.
+  for (const dialog of [timetable, exam]) {
+    assert.match(dialog, /<PublicIntakePicker/);
+    assert.match(dialog, /PHOTO_PRIVACY_NOTE/);
+    assert.match(dialog, /batchCostLabel\(pendingCount\)/);
+    assert.match(dialog, /quotaShortageMessage/);
+    assert.match(dialog, /combineTimetablePages|combineExamPages/);
+    assert.match(dialog, /Seite \$\{readProgress\.page\} von \$\{readProgress\.pages\} wird gelesen/);
+    assert.match(dialog, /fileNotes/);
+  }
+  assert.match(timetable, /combineTimetablePages/);
+  assert.match(exam, /combineExamPages/);
+
+  // Public material dialog: batch pages, text recognition per file, rollback of uploaded files, no half-saved batch.
+  assert.match(materialModal, /usePublicIntake/);
+  assert.match(materialModal, /PublicIntakePicker/);
+  assert.match(materialModal, /PHOTO_PRIVACY_NOTE_LOCAL/);
+  assert.match(materialModal, /batchCostLabel\(pendingCount\)/);
+  assert.match(materialModal, /quotaShortageMessage\(pendingCount, quota\.remaining\)/);
+  assert.match(materialModal, /aiApi\.extractPhotoText/);
+  assert.match(materialModal, /material-recognize__preview/);
+  assert.match(materialModal, /materialPageTitle\(/);
+  assert.match(materialModal, /learnApi\.uploadFile/);
+  assert.match(materialModal, /learnApi\.deleteFile\(fileId\)/);
+  assert.match(materialModal, /onCreatedMany\(records\)/);
+  assert.match(materialModal, /Text-Erkennung: 1 Aktion pro Datei\. Speichern kostet keine Aktion\./);
+  assert.match(materialModal, /auch HEIC/);
+  assert.match(materialModal, /nicht das PDF/);
+  assert.match(materialModal, /Seite \{index \+ 1\} von \{file\.pages\.length\}/);
+  assert.doesNotMatch(materialModal, /localStorage[^\n]*foto/i);
+
+  // The private material dialog stays in place; public switches to the new dialog only for the public app.
+  assert.match(publicApp, /import PublicMaterialAddModal from '\.\/PublicMaterialAddModal\.jsx'/);
+  assert.match(publicApp, /renderPublicMaterialModal=\{[\s\S]{0,160}<PublicMaterialAddModal/);
+  assert.match(learnView, /renderPublicMaterialModal/);
+  assert.match(learnMaterials, /renderPublicMaterialModal/);
+  assert.match(learnMaterials, /const addMaterials = /);
+  assert.match(learnMaterials, /IS_PUBLIC_APP && renderPublicMaterialModal \? \(/);
+  assert.match(learnMaterials, /<MaterialAddModal/);
+  assert.doesNotMatch(
+    learnMaterials,
+    /import PublicMaterialAddModal/,
+    'die private App zieht den öffentlichen Datei-Reader nicht ins Bundle',
+  );
+  assert.match(learnMaterials, /const addMaterial = \(input\)/);
+  assert.match(learnMaterials, /onCreated=\{addMaterial\}/);
+
+  // Privacy: About Dayclear, backup section and the new file types.
+  assert.match(settings, /<strong>Fotos und PDFs nur zur Auswertung<\/strong>/);
+  assert.match(settings, /HEIC vom iPhone/);
+  assert.match(settings, /höchstens 10 pro PDF/);
+  assert.match(settings, /Gespeichert werden nur Bilder, keine PDFs/);
+  assert.match(settings, /Sicherungsdatei kommen Fotos und PDFs nicht hinein/);
+  assert.match(backup, /Fotos und PDFs: nicht in dieser Sicherung enthalten/);
+  assert.match(backup, /Fotos, PDFs und KI-Schlüssel sind nicht enthalten/);
+
+  // Touch targets: remove and page buttons are at least 44 px.
+  assert.match(css, /\.photo-page-btn \{[\s\S]{0,300}min-height: 44px/);
+  assert.match(css, /\.photo-file__remove \{[\s\S]{0,300}min-height: 44px/);
+  assert.match(css, /\.photo-read-progress \{[\s\S]{0,300}overflow-wrap: anywhere/);
+  assert.match(css, /\.photo-pager__label \{[\s\S]{0,300}overflow-wrap: anywhere/);
+
+  // PWA precache: worker module and large PDF/HEIC chunks.
+  assert.match(vite, /globPatterns: \['\*\*\/\*\.\{js,mjs,css,html,svg,png,ico,webp,woff2\}'\]/);
+  assert.match(vite, /maximumFileSizeToCacheInBytes: 10 \* 1024 \* 1024/);
 });

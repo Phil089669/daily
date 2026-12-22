@@ -134,6 +134,7 @@ export default function LearnView({
   onRunAiAction,
   canOpenTrainer = true,
   renderPhotoExam,
+  renderPublicMaterialModal,
 }) {
   const publicScope = PUBLIC_SCOPES[moduleScope] ? moduleScope : '';
   const scope = publicScope ? PUBLIC_SCOPES[publicScope] : null;
@@ -712,6 +713,9 @@ export default function LearnView({
             onAddRequestHandled={() => setMaterialAddRequest(0)}
             quota={quota}
             onRunAiAction={onRunAiAction}
+            renderPublicMaterialModal={
+              IS_PUBLIC_APP ? renderPublicMaterialModal : undefined
+            }
           />
         ) : null}
 

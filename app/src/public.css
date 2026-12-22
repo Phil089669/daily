@@ -6136,3 +6136,342 @@ html[data-design='dayclear'] .modal .learn-choice {
     justify-content: center;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Public file intake: HEIC/PDF, multiple files, page pager, batch costs
+   -------------------------------------------------------------------------- */
+
+.photo-drop {
+  padding: 12px;
+  border: 1px dashed rgba(255, 255, 255, 0.16);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.018);
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease;
+}
+
+.photo-drop.is-dragging {
+  border-color: #9ec1ff;
+  background: rgba(158, 193, 255, 0.09);
+}
+
+.photo-drop-hint {
+  margin: 0;
+  color: var(--g-muted, #9aa3b2);
+  font-size: 11.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.photo-drop-hint.is-active {
+  color: #cfe0ff;
+  font-weight: 700;
+}
+
+.photo-pick__summary {
+  margin: 0;
+  color: var(--g-text-soft, #c7cdd8);
+  font-size: 11.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.photo-files {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.photo-file {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--g-line, rgba(255, 255, 255, 0.12));
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.photo-file.is-reading {
+  border-color: rgba(158, 193, 255, 0.45);
+  background: rgba(158, 193, 255, 0.07);
+}
+
+.photo-file--error {
+  border-color: rgba(255, 120, 110, 0.4);
+}
+
+.photo-file__top {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.photo-file__thumb {
+  flex: 0 0 64px;
+  width: 64px;
+  height: 64px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  background: #101215;
+  object-fit: cover;
+}
+
+.photo-file__thumb--busy,
+.photo-file__thumb--error {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.photo-file__thumb--busy {
+  color: #9ec1ff;
+}
+
+.photo-file__thumb--error {
+  color: #ff9a91;
+  background: rgba(255, 120, 110, 0.1);
+}
+
+.photo-file__meta {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.photo-file__name {
+  color: #eef1f5;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.photo-file__desc {
+  color: var(--g-text-soft, #c7cdd8);
+  font-size: 11.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.photo-file__reading {
+  color: #bcd3ff;
+  font-weight: 600;
+}
+
+.photo-file__status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+
+.photo-file__status svg {
+  flex: 0 0 auto;
+}
+
+.photo-file__error {
+  margin: 0;
+  font-size: 11.5px;
+}
+
+.photo-file__note {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.photo-file__note--ok {
+  color: #a9e2c1;
+}
+
+.photo-file__note--error {
+  color: #ffb0a8;
+}
+
+.photo-file__remove {
+  display: inline-flex;
+  flex: 0 0 44px;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #c7cdd8;
+  cursor: pointer;
+}
+
+.photo-file__remove:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.photo-pager {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.photo-page-btn {
+  display: inline-flex;
+  flex: 0 0 44px;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #e8edf6;
+  cursor: pointer;
+}
+
+.photo-page-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.photo-pager__label {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: #d7dbe3;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.photo-batch-cost {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 4px 9px;
+  border: 1px solid rgba(158, 193, 255, 0.34);
+  border-radius: 999px;
+  background: rgba(158, 193, 255, 0.1);
+  color: #dbe7ff;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.photo-read-progress {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0;
+  padding: 9px 11px;
+  border: 1px solid rgba(158, 193, 255, 0.35);
+  border-radius: 13px;
+  background: rgba(158, 193, 255, 0.09);
+  color: #dbe7ff;
+  font-size: 12.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.photo-read-progress > svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+.photo-action-stack {
+  max-width: 100%;
+}
+
+.photo-texts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+.photo-text-preview {
+  width: 100%;
+  min-width: 0;
+}
+
+.photo-text-preview > p {
+  margin: 0;
+}
+
+.photo-text-pages {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.photo-text-pages li {
+  min-width: 0;
+  padding-top: 7px;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.photo-text-pages b {
+  display: block;
+  margin-bottom: 2px;
+  color: #dbe7ff;
+  font-size: 11.5px;
+}
+
+.photo-text-pages p {
+  margin: 0;
+  color: var(--g-text-soft, #c7cdd8);
+  font-size: 12.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.learn-type-options--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.photo-notice .text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+@media (max-width: 720px) {
+  .photo-file__thumb {
+    flex-basis: 56px;
+    width: 56px;
+    height: 56px;
+  }
+  .photo-action-stack {
+    align-items: stretch;
+    width: 100%;
+  }
+  .photo-action-stack .photo-batch-cost {
+    justify-content: center;
+    align-self: stretch;
+  }
+}
+

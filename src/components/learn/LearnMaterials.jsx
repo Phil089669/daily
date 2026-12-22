@@ -40,11 +40,7 @@ import {
 } from '../../lib/learning.js';
 import { prepareImageForUpload, preparePdfForUpload } from '../../lib/media.js';
 import { aiApi } from '../../lib/aiApi.js';
-import {
-  PHOTO_ACCEPT,
-  PHOTO_PRIVACY_NOTE_LOCAL,
-  preparePhotoForPublic,
-} from '../../lib/photoImport.js';
+import { PHOTO_ACCEPT, PHOTO_PRIVACY_NOTE_LOCAL } from '../../lib/photoImport.js';
 
 const MAX_TEXT = 30000;
 
@@ -124,9 +120,7 @@ function MaterialAddModal({
     setRecognizeError(null);
     setPreparing(true);
     try {
-      const prepared = IS_PUBLIC_APP
-        ? await preparePhotoForPublic(picked)
-        : await prepareImageForUpload(picked);
+      const prepared = await prepareImageForUpload(picked);
       applyPicked(prepared, 'image');
       setText('');
       setTextOrigin('none');
@@ -1224,6 +1218,7 @@ export default function LearnMaterials({
   onAddRequestHandled,
   quota = null,
   onRunAiAction,
+  renderPublicMaterialModal,
 }) {
   const [addOpen, setAddOpen] = useState(false);
   const [detail, setDetail] = useState(null);
@@ -1302,6 +1297,26 @@ export default function LearnMaterials({
     });
     setAddOpen(false);
     setFeedback('Material hinzugefügt.');
+  };
+
+  const addMaterials = (inputs) => {
+    const list = Array.isArray(inputs) ? inputs.filter(Boolean) : [];
+    if (!list.length) return;
+    const now = nowIso();
+    mutate((previous) => {
+      const current = normalizeLearning(previous.learning);
+      const records = list.map((input) => ({
+        id: learnId('material'),
+        ...input,
+        createdAt: now,
+        updatedAt: now,
+        source: 'local',
+        externalId: null,
+      }));
+      return { learning: { ...current, materials: [...records, ...current.materials] } };
+    });
+    setAddOpen(false);
+    setFeedback(list.length === 1 ? 'Material hinzugefügt.' : `${list.length} Materialien hinzugefügt.`);
   };
 
   const removeMaterial = (material) => {
@@ -1542,20 +1557,35 @@ export default function LearnMaterials({
       )}
 
       {addOpen ? (
-        <MaterialAddModal
-          state={state}
-          learning={learning}
-          imageUnavailable={imageUnavailable}
-          pdfUnavailable={pdfUnavailable}
-          onCreated={addMaterial}
-          onOpenExisting={openExistingMaterial}
-          onClose={() => setAddOpen(false)}
-          ai={ai}
-          quota={quota}
-          onRunAiAction={onRunAiAction}
-          onAiState={onAiState}
-          onNavigate={onNavigate}
-        />
+        IS_PUBLIC_APP && renderPublicMaterialModal ? (
+          renderPublicMaterialModal({
+            state,
+            learning,
+            ai,
+            quota,
+            onRunAiAction,
+            onAiState,
+            onNavigate,
+            onCreatedMany: addMaterials,
+            onOpenExisting: openExistingMaterial,
+            onClose: () => setAddOpen(false),
+          })
+        ) : (
+          <MaterialAddModal
+            state={state}
+            learning={learning}
+            imageUnavailable={imageUnavailable}
+            pdfUnavailable={pdfUnavailable}
+            onCreated={addMaterial}
+            onOpenExisting={openExistingMaterial}
+            onClose={() => setAddOpen(false)}
+            ai={ai}
+            quota={quota}
+            onRunAiAction={onRunAiAction}
+            onAiState={onAiState}
+            onNavigate={onNavigate}
+          />
+        )
       ) : null}
 
       {detail && detailMaterial ? (

@@ -202,7 +202,10 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,svg,png,ico,webp,woff2}'],
+          globPatterns: ['**/*.{js,mjs,css,html,svg,png,ico,webp,woff2}'],
+          // The PDF and HEIC readers are larger lazy chunks; keep them
+          // available offline too. Nothing here is loaded until a file is picked.
+          maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
           globIgnores: [
             'icons/dayclear-icon-1024.png',
             'icons/dayclear-icon-512.png',

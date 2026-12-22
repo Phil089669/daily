@@ -45,6 +45,7 @@ import { buildNavItems, moduleTitle } from './moduleUi.jsx';
 import TodayView from '../../src/views/TodayView.jsx';
 import PhotoTimetableButton from './PhotoTimetable.jsx';
 import PhotoExamButton from './PhotoExam.jsx';
+import PublicMaterialAddModal from './PublicMaterialAddModal.jsx';
 import { applyTimetableRows } from '../../src/lib/photoImport.js';
 
 // Areas other than the home page load on first open, so the start stays small.
@@ -1075,6 +1076,11 @@ export default function App() {
                           onOpenSettings={() => navigate('settings')}
                         />
                       )
+                    : undefined
+                }
+                renderPublicMaterialModal={
+                  IS_PUBLIC_APP
+                    ? (options) => <PublicMaterialAddModal {...options} />
                     : undefined
                 }
               />
