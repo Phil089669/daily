@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import CardHead from './CardHead.jsx';
 import { aiApi } from '../lib/aiApi.js';
-import { pickText } from '../lib/runtime.js';
+import { pickText, STATIC_HOSTED } from '../lib/runtime.js';
 import { SourceApiError } from '../lib/sourcesApi.js';
 import { PRIORITY_LABELS, PRIORITY_OPTIONS } from '../lib/format.js';
 
@@ -262,7 +262,10 @@ export default function AiPanel({
       setFeedbackFor('config', {
         type: 'ok',
         text: data.state.settings.hasKey
-          ? 'Gespeichert. Der Schlüssel liegt nur auf diesem PC und geht nicht an den Browser.'
+          ? pickText(
+              'Gespeichert. Der Schlüssel bleibt nur in diesem Browser auf diesem Gerät und wird direkt an den Anbieter geschickt.',
+              'Gespeichert. Der Schlüssel liegt nur auf diesem PC und geht nicht an den Browser.',
+            )
           : 'Gespeichert. Es ist noch kein Schlüssel gespeichert – trage ihn ein und teste die Verbindung.',
       });
     } catch (error) {
@@ -292,7 +295,9 @@ export default function AiPanel({
         type: 'ok',
         text: `Verbindung steht. Antwort der KI: „${data.reply}“ (Schätzwert: ${formatUsd(
           data.estimate.costUsd,
-        )}; ${tokenNote}). Anbieter, Modell und Schlüssel wurden dabei auf diesem PC gespeichert.`,
+        )}; ${tokenNote}). Anbieter, Modell und Schlüssel wurden dabei ${
+          STATIC_HOSTED ? 'in diesem Browser auf diesem Gerät' : 'auf diesem PC'
+        } gespeichert.`,
       });
     } catch (error) {
       handleApiError('config', error, 'Die Verbindung konnte nicht geprüft werden.');
@@ -342,7 +347,10 @@ export default function AiPanel({
       setApplied(null);
       setFeedbackFor('config', {
         type: 'ok',
-        text: 'Schlüssel gelöscht. Er wurde von diesem PC entfernt. Ohne Schlüssel werden keine KI-Anfragen geschickt.',
+        text: pickText(
+          'Schlüssel gelöscht. Er wurde aus diesem Browser auf diesem Gerät entfernt. Ohne Schlüssel werden keine KI-Anfragen geschickt.',
+          'Schlüssel gelöscht. Er wurde von diesem PC entfernt. Ohne Schlüssel werden keine KI-Anfragen geschickt.',
+        ),
       });
     } catch (error) {
       handleApiError('config', error, 'Der Schlüssel konnte nicht gelöscht werden.');
@@ -546,7 +554,7 @@ export default function AiPanel({
   if (loadState === 'offline') {
     statusPill = (
       <span className="pill pill--muted">
-        {pickText('Online nicht verfügbar', 'Server nicht erreichbar')}
+        {pickText('Einstellungen nicht geladen', 'Server nicht erreichbar')}
       </span>
     );
   } else if (ai && loadState === 'ready') {
@@ -581,13 +589,13 @@ export default function AiPanel({
           <div>
             <strong>
               {pickText(
-                'Online ohne Server nicht verfügbar.',
+                'Die KI-Einstellungen konnten in diesem Browser nicht geladen werden.',
                 'Der lokale Server ist nicht erreichbar.',
               )}
             </strong>
             <p>
               {pickText(
-                'KI braucht den lokalen Tagesklar-Server am PC. Öffne Tagesklar dafür über start.cmd. Alles andere in Tagesklar funktioniert weiter.',
+                'Prüfe, ob dein Browser Speicher erlaubt, und lade die Seite neu. Alles andere in Tagesklar funktioniert weiter.',
                 'Starte Tagesklar bitte über start.cmd. Dann stehen die KI-Einstellungen und die KI-Funktionen zur Verfügung. Alles andere in Tagesklar funktioniert weiter.',
               )}
             </p>
@@ -602,11 +610,23 @@ export default function AiPanel({
       {ai && loadState === 'ready' ? (
         <>
           <p className="ai-lead">
-            Mit einem eigenen Schlüssel macht die KI aus einer Liste oder einem Text Aufgaben und
-            Projektvorschläge. Im Bereich Lernen liest sie Materialien aus und erstellt daraus
-            Lernzettel und Karteikarten. Du prüfst und bearbeitest jeden Vorschlag, bevor du ihn
-            übernimmst. Der Schlüssel bleibt auf diesem PC.
+            {pickText(
+              'Mit einem eigenen Schlüssel macht die KI aus einer Liste oder einem Text Aufgaben und Projektvorschläge. Im Bereich Lernen liest sie Materialien und Fotos aus und erstellt daraus Lernzettel, Karteikarten, Quizze und Probeklausuren. Du prüfst und bearbeitest jeden Vorschlag, bevor du ihn übernimmst. Der Schlüssel bleibt in diesem Browser auf diesem Gerät.',
+              'Mit einem eigenen Schlüssel macht die KI aus einer Liste oder einem Text Aufgaben und Projektvorschläge. Im Bereich Lernen liest sie Materialien aus und erstellt daraus Lernzettel und Karteikarten. Du prüfst und bearbeitest jeden Vorschlag, bevor du ihn übernimmst. Der Schlüssel bleibt auf diesem PC.',
+            )}
           </p>
+
+          {STATIC_HOSTED ? (
+            <div className="ai-key-safety" role="note">
+              <ShieldCheck size={18} aria-hidden="true" />
+              <span>
+                <strong>Dein Schlüssel bleibt nur in diesem Browser auf diesem Gerät</strong> –
+                nicht auf einem Server. Die App schickt ihn direkt an den Anbieter. Wer Zugriff auf
+                dieses Gerät und diesen Browser hat, kann ihn nutzen. Das Monatslimit wird hier auf
+                diesem Gerät gezählt.
+              </span>
+            </div>
+          ) : null}
 
           <div className="ai-block">
             <h3 className="ai-subtitle">
@@ -648,6 +668,18 @@ export default function AiPanel({
                 </div>
               </div>
 
+              {STATIC_HOSTED && form.provider === 'openai' ? (
+                <p className="ai-hint">
+                  <Info size={14} aria-hidden="true" />
+                  <span>
+                    Im Online-Betrieb ruft dein Browser die API-Adresse direkt auf. Sie muss
+                    Aufrufe aus dem Browser erlauben (CORS) und mit <code>https://</code> beginnen.
+                    Google Gemini funktioniert im Browser ohne diese Hürde. Wenn dein Anbieter
+                    Browser-Aufrufe blockiert, wähle Gemini oder arbeite am PC mit start.cmd.
+                  </span>
+                </p>
+              ) : null}
+
               {form.provider === 'gemini' ? (
                 <p className="ai-hint">
                   <Info size={14} aria-hidden="true" />
@@ -657,7 +689,10 @@ export default function AiPanel({
                       aistudio.google.com/apikey
                     </a>
                     ), melde dich mit deinem Google-Konto an und erstelle dort einen API-Schlüssel.
-                    Der Schlüssel ist gratis und hat ein Tageslimit.
+                    Der Schlüssel ist gratis und hat ein Tageslimit.{' '}
+                    {STATIC_HOSTED
+                      ? 'Er funktioniert direkt im Browser – ohne Server und ohne start.cmd.'
+                      : ''}
                   </span>
                 </p>
               ) : null}
@@ -679,8 +714,19 @@ export default function AiPanel({
                     spellCheck={false}
                   />
                   <p className="field__hint">
-                    Meist mit <code>/v1</code> am Ende, z. B. <code>https://api.openai.com/v1</code>.
-                    Für lokale Anbieter auch z. B. <code>http://127.0.0.1:1234/v1</code>.
+                    {STATIC_HOSTED ? (
+                      <>
+                        Meist mit <code>/v1</code> am Ende, z. B.{' '}
+                        <code>https://api.openai.com/v1</code>. Die Adresse muss mit{' '}
+                        <code>https://</code> beginnen und Aufrufe aus dem Browser erlauben (CORS).
+                      </>
+                    ) : (
+                      <>
+                        Meist mit <code>/v1</code> am Ende, z. B.{' '}
+                        <code>https://api.openai.com/v1</code>. Für lokale Anbieter auch z. B.{' '}
+                        <code>http://127.0.0.1:1234/v1</code>.
+                      </>
+                    )}
                   </p>
                 </div>
               ) : null}
@@ -732,8 +778,14 @@ export default function AiPanel({
                   />
                   <p className="field__hint">
                     {keyStored
-                      ? 'Ein Schlüssel für diesen Anbieter ist auf diesem PC gespeichert.'
-                      : 'Wird nur auf diesem PC in server/.data gespeichert und nie an den Browser zurückgegeben.'}
+                      ? pickText(
+                          'Ein Schlüssel für diesen Anbieter ist in diesem Browser auf diesem Gerät gespeichert.',
+                          'Ein Schlüssel für diesen Anbieter ist auf diesem PC gespeichert.',
+                        )
+                      : pickText(
+                          'Bleibt nur in diesem Browser auf diesem Gerät und wird direkt an den Anbieter geschickt – nicht an einen Tagesklar-Server.',
+                          'Wird nur auf diesem PC in server/.data gespeichert und nie an den Browser zurückgegeben.',
+                        )}
                   </p>
                 </div>
               </div>
@@ -795,6 +847,9 @@ export default function AiPanel({
               Alle Kosten hier sind <strong>Schätzungen</strong>: Die App nimmt die Tokens aus der
               Antwort des Anbieters (oder schätzt sie grob) und rechnet mit den Listenpreisen in
               der Tabelle unten. Die echte Abrechnung deines Anbieters kann abweichen.
+              {STATIC_HOSTED
+                ? ' Monatslimit und Verbrauch werden in diesem Browser auf diesem Gerät gezählt; auf einem anderen Gerät gilt ein eigenes Limit.'
+                : ''}
             </p>
 
             {limitReached ? (
@@ -916,9 +971,19 @@ export default function AiPanel({
             <p className="ai-privacy">
               <LockKeyhole size={13} aria-hidden="true" />
               <span>
-                Was du hier eingibst, geht an den gewählten Anbieter:{' '}
-                <strong>{savedProviderName}</strong>. Der Schlüssel bleibt auf diesem PC und geht
-                nicht an den Browser.
+                {STATIC_HOSTED ? (
+                  <>
+                    Was du hier eingibst, geht direkt aus deinem Browser an den gewählten Anbieter:{' '}
+                    <strong>{savedProviderName}</strong>. Der Schlüssel bleibt in diesem Browser auf
+                    diesem Gerät.
+                  </>
+                ) : (
+                  <>
+                    Was du hier eingibst, geht an den gewählten Anbieter:{' '}
+                    <strong>{savedProviderName}</strong>. Der Schlüssel bleibt auf diesem PC und geht
+                    nicht an den Browser.
+                  </>
+                )}
               </span>
             </p>
 
@@ -1180,10 +1245,23 @@ export default function AiPanel({
           <p className="settings-note ai-privacy-note">
             <ShieldCheck size={14} aria-hidden="true" />
             <span>
-              Datenschutz in einfachen Worten: Was du in die KI-Felder eingibst, schickt der lokale
-              Server an den gewählten Anbieter{savedProviderKnown ? ` (${savedProviderName})` : ''}.
-              Der API-Schlüssel bleibt auf diesem PC in <code>server/.data</code> und geht nicht an
-              den Browser. Der Anbieter verarbeitet den Text nach seinen eigenen Regeln.
+              {STATIC_HOSTED ? (
+                <>
+                  Datenschutz in einfachen Worten: Was du in die KI-Felder eingibst oder als Foto
+                  auswählst, schickt dein Browser direkt an den gewählten Anbieter
+                  {savedProviderKnown ? ` (${savedProviderName})` : ''}. Der API-Schlüssel bleibt in
+                  diesem Browser auf diesem Gerät gespeichert – nicht auf einem Server. Der Anbieter
+                  verarbeitet Text und Fotos nach seinen eigenen Regeln.
+                </>
+              ) : (
+                <>
+                  Datenschutz in einfachen Worten: Was du in die KI-Felder eingibst, schickt der
+                  lokale Server an den gewählten Anbieter
+                  {savedProviderKnown ? ` (${savedProviderName})` : ''}. Der API-Schlüssel bleibt auf
+                  diesem PC in <code>server/.data</code> und geht nicht an den Browser. Der Anbieter
+                  verarbeitet den Text nach seinen eigenen Regeln.
+                </>
+              )}
             </span>
           </p>
         </>

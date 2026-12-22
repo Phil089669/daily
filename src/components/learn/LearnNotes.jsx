@@ -964,7 +964,7 @@ export default function LearnNotes({
             {ai.offline ? (
               <p>
                 {pickText(
-                  'Online ohne Server nicht verfügbar. Lernzettel mit KI brauchen den lokalen Tagesklar-Server am PC (start.cmd); eigene Zettel kannst du trotzdem schreiben.',
+                  'Die KI-Einstellungen konnten in diesem Browser nicht geladen werden. Lernzettel mit KI sind gerade nicht erreichbar; eigene Zettel kannst du trotzdem schreiben. Lade die Seite neu und versuche es noch einmal.',
                   'Der lokale Server ist nicht erreichbar. Lernzettel mit KI brauchen den lokalen Server; eigene Zettel kannst du trotzdem schreiben.',
                 )}
               </p>

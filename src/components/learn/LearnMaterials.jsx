@@ -43,8 +43,15 @@ function baseFromName(name) {
   return base.slice(0, 80);
 }
 
-function MaterialAddModal({ state, learning, filesUnavailable, onCreated, onClose }) {
-  const [mode, setMode] = useState(filesUnavailable ? 'text' : 'image');
+function MaterialAddModal({
+  state,
+  learning,
+  imageUnavailable,
+  pdfUnavailable,
+  onCreated,
+  onClose,
+}) {
+  const [mode, setMode] = useState(imageUnavailable ? 'text' : 'image');
   const [title, setTitle] = useState('');
   const [titleTouched, setTitleTouched] = useState(false);
   const [subjectId, setSubjectId] = useState(learning.subjects[0]?.id || '');
@@ -186,20 +193,22 @@ function MaterialAddModal({ state, learning, filesUnavailable, onCreated, onClos
     }
   };
 
-  const fileNotice = filesUnavailable
-    ? pickText(
-        'Online kannst du Text einfügen. Fotos und PDFs hochladen sowie KI gehen am PC mit start.cmd.',
-        'Der lokale Server ist nicht erreichbar. Text einfügen geht; Fotos, PDFs und KI brauchen den Server – starte Tagesklar über start.cmd.',
-      )
-    : '';
+  const fileNotice =
+    imageUnavailable || pdfUnavailable
+      ? STATIC_HOSTED
+        ? 'Fotos und Texte bleiben in diesem Browser. Die KI liest Fotos direkt hier aus, wenn du in den Einstellungen einen Schlüssel eingetragen hast. PDFs gehen am PC mit start.cmd.'
+        : 'Der lokale Server ist nicht erreichbar. Text einfügen geht; Fotos, PDFs und KI brauchen den Server – starte Tagesklar über start.cmd.'
+      : '';
 
   return (
     <Modal
       title="Material hinzufügen"
       subtitle={
-        filesUnavailable
-          ? 'Text einfügen – bleibt in diesem Browser.'
-          : 'Foto, PDF oder Text – bleibt auf diesem PC.'
+        STATIC_HOSTED
+          ? 'Foto oder Text – bleibt in diesem Browser.'
+          : imageUnavailable || pdfUnavailable
+            ? 'Text einfügen – bleibt in diesem Browser.'
+            : 'Foto, PDF oder Text – bleibt auf diesem PC.'
       }
       onClose={onClose}
       size="lg"
@@ -221,8 +230,8 @@ function MaterialAddModal({ state, learning, filesUnavailable, onCreated, onClos
               className={`learn-choice${mode === 'image' ? ' is-active' : ''}`}
               aria-pressed={mode === 'image'}
               onClick={() => switchMode('image')}
-              disabled={filesUnavailable}
-              title={filesUnavailable ? 'Nur am PC mit start.cmd' : undefined}
+              disabled={imageUnavailable}
+              title={imageUnavailable ? 'Der lokale Server ist nicht erreichbar' : undefined}
             >
               <ImagePlus size={16} aria-hidden="true" />
               Foto
@@ -232,8 +241,8 @@ function MaterialAddModal({ state, learning, filesUnavailable, onCreated, onClos
               className={`learn-choice${mode === 'pdf' ? ' is-active' : ''}`}
               aria-pressed={mode === 'pdf'}
               onClick={() => switchMode('pdf')}
-              disabled={filesUnavailable}
-              title={filesUnavailable ? 'Nur am PC mit start.cmd' : undefined}
+              disabled={pdfUnavailable}
+              title={pdfUnavailable ? pickText('PDFs nur am PC mit start.cmd', 'Nur am PC mit start.cmd') : undefined}
             >
               <FileText size={16} aria-hidden="true" />
               PDF
@@ -253,8 +262,9 @@ function MaterialAddModal({ state, learning, filesUnavailable, onCreated, onClos
         {mode === 'image' ? (
           <div className="learn-upload">
             <p className="learn-upload__hint">
-              Foto aus der Galerie wählen oder direkt mit der Handykamera aufnehmen. Bilder werden
-              vor dem Speichern auf höchstens 1600 px verkleinert (JPEG).
+              {STATIC_HOSTED
+                ? 'Foto aus der Galerie wählen oder direkt mit der Handykamera aufnehmen. Das Bild wird auf höchstens 1600 px verkleinert (JPEG) und bleibt in diesem Browser.'
+                : 'Foto aus der Galerie wählen oder direkt mit der Handykamera aufnehmen. Bilder werden vor dem Speichern auf höchstens 1600 px verkleinert (JPEG).'}
             </p>
             <div className="learn-upload__buttons">
               <button
@@ -441,9 +451,11 @@ function MaterialAddModal({ state, learning, filesUnavailable, onCreated, onClos
         </div>
 
         <p className="learn-quiet">
-          {filesUnavailable
-            ? 'Texte bleiben in diesem Browser. Fotos, PDFs und KI gibt es am PC mit start.cmd.'
-            : 'Dateien werden nur auf diesem PC gespeichert. Texte kannst du danach mit KI auslesen oder von Hand einfügen.'}
+          {STATIC_HOSTED
+            ? 'Fotos und Texte bleiben in diesem Browser. Die KI arbeitet direkt hier, wenn ein Schlüssel eingetragen ist. Große PDFs gehen am PC mit start.cmd.'
+            : imageUnavailable || pdfUnavailable
+              ? 'Texte bleiben in diesem Browser. Fotos, PDFs und KI gibt es am PC mit start.cmd.'
+              : 'Dateien werden nur auf diesem PC gespeichert. Texte kannst du danach mit KI auslesen oder von Hand einfügen.'}
         </p>
 
         {error ? (
@@ -498,7 +510,7 @@ function MaterialDetailModal({
       exam.id === (material.examId || '') ||
       (exam.refId && exam.refId === (material.examId || '')),
   );
-  const canExtract = isFile && ai.hasKey && !ai.limitReached;
+  const canExtract = isFile && ai.hasKey && !ai.limitReached && !ai.offline;
 
   const startExtract = async () => {
     if (extracting) return;
@@ -720,9 +732,15 @@ function MaterialDetailModal({
               ) : (
                 <span className="learn-quiet">
                   {ai.offline
-                    ? 'Der lokale Server ist nicht erreichbar. Du kannst den Text später von Hand einfügen.'
+                    ? pickText(
+                        'Die KI-Einstellungen konnten in diesem Browser nicht geladen werden. Du kannst den Text unten von Hand einfügen.',
+                        'Der lokale Server ist nicht erreichbar. Du kannst den Text später von Hand einfügen.',
+                      )
                     : !ai.hasKey
-                      ? 'Ohne KI-Schlüssel: Füge den Text unten von Hand ein.'
+                      ? pickText(
+                          'Ohne KI-Schlüssel: Füge den Text unten von Hand ein. Den Schlüssel trägst du in den Einstellungen ein.',
+                          'Ohne KI-Schlüssel: Füge den Text unten von Hand ein.',
+                        )
                       : 'Das Monatslimit ist erreicht: Füge den Text von Hand ein oder erhöhe das Limit in den Einstellungen.'}
                 </span>
               )}
@@ -754,7 +772,10 @@ function MaterialDetailModal({
             }}
             placeholder={
               isFile
-                ? 'Hier erscheint der Text aus dem Foto oder PDF. Du kannst ihn auch von Hand einfügen oder korrigieren.'
+                ? pickText(
+                    'Hier erscheint der Text aus dem Foto. Du kannst ihn auch von Hand einfügen oder korrigieren.',
+                    'Hier erscheint der Text aus dem Foto oder PDF. Du kannst ihn auch von Hand einfügen oder korrigieren.',
+                  )
                 : 'Text oder Notizen zu diesem Material'
             }
             maxLength={MAX_TEXT}
@@ -908,7 +929,9 @@ export default function LearnMaterials({
   const [detail, setDetail] = useState(null);
   const [filter, setFilter] = useState('all');
   const [feedback, setFeedback] = useState('');
-  const filesUnavailable = STATIC_HOSTED || ai.offline;
+  // Online photos work without a server (stored in this browser); PDFs stay PC-only.
+  const imageUnavailable = !STATIC_HOSTED && ai.offline;
+  const pdfUnavailable = STATIC_HOSTED || ai.offline;
 
   useEffect(() => {
     if (!openAddRequest) return;
@@ -999,7 +1022,11 @@ export default function LearnMaterials({
     requestConfirm({
       title: 'Material löschen?',
       message: `„${material.title}“ wird gelöscht${
-        material.fileId ? ' und die Datei von diesem PC entfernt' : ''
+        material.fileId
+          ? STATIC_HOSTED
+            ? ' und das Foto aus diesem Browser entfernt'
+            : ' und die Datei von diesem PC entfernt'
+          : ''
       }. Lernzettel behalten ihre Quellenangaben als Text.`,
       confirmLabel: 'Material löschen',
       onConfirm: () => removeMaterial(material),
@@ -1053,14 +1080,16 @@ export default function LearnMaterials({
             {ai.offline ? (
               <p>
                 {pickText(
-                  'Online ohne Server nicht verfügbar. Dateien und KI-Texte brauchen den lokalen Tagesklar-Server am PC (start.cmd).',
-                  'Der lokale Server ist nicht erreichbar. Dateien und KI-Texte brauchen den lokalen Server; starte Tagesklar über start.cmd.',
+                  'Die KI-Einstellungen konnten in diesem Browser nicht geladen werden. Materialien und Texte funktionieren weiter. Lade die Seite neu, um die KI wieder zu verbinden.',
+                  'Der lokale Server ist nicht erreichbar. Dateien und KI-Texte brauchen den lokalen Server; starte Tagesklar über start.cmd. Texte kannst du von Hand einfügen.',
                 )}
               </p>
             ) : !ai.hasKey ? (
               <p>
-                Für „Text mit KI holen“ fehlt ein API-Schlüssel. Du kannst Materialien trotzdem
-                anlegen und den Text von Hand einfügen.{' '}
+                {pickText(
+                  'Für die KI fehlt ein API-Schlüssel. Du kannst Materialien anlegen und den Text von Hand einfügen. Mit Schlüssel in den Einstellungen liest die KI Fotos aus und baut Lernzettel und Karten.',
+                  'Für „Text mit KI holen“ fehlt ein API-Schlüssel. Du kannst Materialien trotzdem anlegen und den Text von Hand einfügen.',
+                )}{' '}
                 <button type="button" className="text-link" onClick={() => onNavigate('settings')}>
                   KI in den Einstellungen einrichten
                 </button>
@@ -1091,12 +1120,11 @@ export default function LearnMaterials({
             tone="blue"
             title="Noch keine Materialien"
             text={
-              filesUnavailable
-                ? pickText(
-                    'Füge den Text deiner Unterlagen ein – online geht das direkt. Fotos und PDFs lädst du am PC mit start.cmd hoch; dort kann die KI Lernzettel und Karten daraus bauen.',
-                    'Der lokale Server ist nicht erreichbar. Text einfügen geht; Fotos, PDFs und KI brauchen den Server – starte Tagesklar über start.cmd.',
-                  )
-                : 'Füge Fotos, PDFs oder Texte hinzu – pro Fach oder pro Arbeit. Bilder werden vor dem Speichern verkleinert und bleiben nur auf diesem PC.'
+              STATIC_HOSTED
+                ? 'Füge den Text deiner Unterlagen ein oder nimm ein Foto auf – beides bleibt in diesem Browser. Mit deinem KI-Schlüssel in den Einstellungen baut die KI daraus Lernzettel und Karten. Große PDFs gehen am PC mit start.cmd.'
+                : imageUnavailable || pdfUnavailable
+                  ? 'Der lokale Server ist nicht erreichbar. Text einfügen geht; Fotos, PDFs und KI brauchen den Server – starte Tagesklar über start.cmd.'
+                  : 'Füge Fotos, PDFs oder Texte hinzu – pro Fach oder pro Arbeit. Bilder werden vor dem Speichern verkleinert und bleiben nur auf diesem PC.'
             }
           >
             <button type="button" className="btn btn--soft btn--sm" onClick={() => setAddOpen(true)}>
@@ -1191,7 +1219,8 @@ export default function LearnMaterials({
         <MaterialAddModal
           state={state}
           learning={learning}
-          filesUnavailable={filesUnavailable}
+          imageUnavailable={imageUnavailable}
+          pdfUnavailable={pdfUnavailable}
           onCreated={addMaterial}
           onClose={() => setAddOpen(false)}
         />

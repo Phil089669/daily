@@ -1,10 +1,17 @@
 /**
- * Client for the KI part of the local Tagesklar server (/api/ai).
- * The browser sends form input and text to the local server only. Stored API
- * keys stay on the PC; the server answers with public state (no secrets).
+ * Client for the KI part of Tagesklar.
+ *
+ * Local build (start.cmd): talks to the local server (/api/ai). Stored API
+ * keys stay on the PC in server/.data and never reach the browser.
+ *
+ * Hosted build (GitHub Pages): calls Google Gemini or an OpenAI-compatible
+ * provider directly from this browser. The key is stored only in this browser
+ * on this device (see browserAi.js).
  */
 import { SourceApiError } from './sourcesApi.js';
 import { SERVER_OFFLINE_MESSAGE, STATIC_HOSTED } from './runtime.js';
+import { getBrowserAiService } from './browserAi.js';
+
 async function request(path, { method = 'GET', body } = {}) {
   if (STATIC_HOSTED) {
     throw new SourceApiError(SERVER_OFFLINE_MESSAGE, 'offline');
@@ -56,11 +63,47 @@ async function request(path, { method = 'GET', body } = {}) {
   return data;
 }
 
-export const aiApi = {
-  getState: () => request('/api/ai'),
-  saveSettings: (payload) => request('/api/ai/settings', { method: 'PUT', body: payload }),
-  removeKey: (payload = {}) => request('/api/ai/key', { method: 'DELETE', body: payload }),
-  testConnection: (payload) => request('/api/ai/test', { method: 'POST', body: payload }),
-  listModels: (payload) => request('/api/ai/models', { method: 'POST', body: payload }),
-  generate: (payload) => request('/api/ai/generate', { method: 'POST', body: payload }),
+/** Runs a browser AI call and maps errors to the shape the UI already handles. */
+async function browserCall(task) {
+  try {
+    const result = await task(getBrowserAiService());
+    return { ok: true, ...(result || {}) };
+  } catch (error) {
+    if (error instanceof SourceApiError) throw error;
+    const data = {
+      ok: false,
+      error: error?.message || 'Die KI-Anfrage ist fehlgeschlagen. Bitte versuche es noch einmal.',
+      code: error?.code || 'error',
+      ...(error?.extra && typeof error.extra === 'object' ? error.extra : {}),
+    };
+    throw new SourceApiError(data.error, data.code, data);
+  }
+}
+
+const browserAiApi = {
+  getState: () => browserCall((service) => service.getState()),
+  saveSettings: (payload) =>
+    browserCall(async (service) => {
+      const state = await service.updateSettings(payload);
+      return { state };
+    }),
+  removeKey: (payload = {}) =>
+    browserCall(async (service) => {
+      const state = await service.removeKey(payload);
+      return { state };
+    }),
+  testConnection: (payload) => browserCall((service) => service.testConnection(payload)),
+  listModels: (payload) => browserCall((service) => service.listModels(payload)),
+  generate: (payload) => browserCall((service) => service.generate(payload)),
 };
+
+export const aiApi = STATIC_HOSTED
+  ? browserAiApi
+  : {
+      getState: () => request('/api/ai'),
+      saveSettings: (payload) => request('/api/ai/settings', { method: 'PUT', body: payload }),
+      removeKey: (payload = {}) => request('/api/ai/key', { method: 'DELETE', body: payload }),
+      testConnection: (payload) => request('/api/ai/test', { method: 'POST', body: payload }),
+      listModels: (payload) => request('/api/ai/models', { method: 'POST', body: payload }),
+      generate: (payload) => request('/api/ai/generate', { method: 'POST', body: payload }),
+    };

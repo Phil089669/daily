@@ -870,7 +870,7 @@ export default function LearnCards({
               !aiReady
                 ? ai.hasKey
                   ? pickText(
-                      'Online nicht verfügbar.',
+                      'Die KI ist gerade nicht verfügbar (Limit erreicht oder Einstellungen nicht geladen).',
                       'Das Monatslimit ist erreicht oder der Server ist nicht erreichbar.',
                     )
                   : 'Dafür brauchst du einen API-Schlüssel in den Einstellungen.'
@@ -894,7 +894,7 @@ export default function LearnCards({
             {ai.offline ? (
               <p>
                 {pickText(
-                  'Online ohne Server nicht verfügbar. Karten mit KI brauchen den lokalen Tagesklar-Server am PC (start.cmd); eigene Karten kannst du trotzdem anlegen und üben.',
+                  'Die KI-Einstellungen konnten in diesem Browser nicht geladen werden. Karten mit KI sind gerade nicht erreichbar; eigene Karten kannst du trotzdem anlegen und üben. Lade die Seite neu und versuche es noch einmal.',
                   'Der lokale Server ist nicht erreichbar. Karten mit KI brauchen den lokalen Server; eigene Karten kannst du trotzdem anlegen und üben.',
                 )}
               </p>
@@ -934,7 +934,12 @@ export default function LearnCards({
             text={
               aiReady
                 ? 'Erstelle Karten mit KI aus deinen Materialien oder einem Lernzettel – oder lege eigene Karten an. Fällige Karten werden dir hier und in der Übersicht angezeigt.'
-                : 'Lege eigene Karten von Hand an. Für Karten mit KI brauchst du den PC mit start.cmd – dort erstellt die KI sie aus deinen Unterlagen.'
+                : ai.limitReached
+                  ? 'Das Monatslimit für KI ist erreicht. Lege eigene Karten von Hand an oder erhöhe das Limit in den Einstellungen.'
+                  : pickText(
+                      'Lege eigene Karten von Hand an. Für Karten mit KI trägst du in den Einstellungen deinen API-Schlüssel ein – dann erstellt die KI sie direkt in diesem Browser aus deinen Unterlagen.',
+                      'Lege eigene Karten von Hand an. Für Karten mit KI brauchst du den PC mit start.cmd – dort erstellt die KI sie aus deinen Unterlagen.',
+                    )
             }
           >
             <div className="learn-empty-actions">

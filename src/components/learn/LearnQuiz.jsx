@@ -688,7 +688,7 @@ export default function LearnQuiz({ state, learning, mutate, today, ai, onAiStat
             {ai.offline ? (
               <p>
                 {pickText(
-                  'Online ohne Server nicht verfügbar. Quiz und Bewertung brauchen den lokalen Tagesklar-Server am PC (start.cmd).',
+                  'Die KI-Einstellungen konnten in diesem Browser nicht geladen werden. Quiz und Bewertung sind gerade nicht erreichbar; lade die Seite neu und versuche es noch einmal.',
                   'Der lokale Server ist nicht erreichbar. Quiz und Bewertung brauchen den lokalen Server; starte Tagesklar über start.cmd.',
                 )}
               </p>

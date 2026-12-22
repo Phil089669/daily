@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { SubjectGlyph } from './learn/SubjectGlyph.jsx';
+import { pickText } from '../lib/runtime.js';
 import {
   GRADE10_SUBJECTS,
   isValidSetupDate,
@@ -290,7 +291,10 @@ export default function SetupWizard({
                       ? 'Fach und Datum, mehrere möglich. Daraus entsteht dein Countdown auf der Startseite.'
                       : step === 3
                         ? 'Ruhige Hinweise, kein Druck. Du entscheidest.'
-                        : 'Am PC mit start.cmd kommen Kalender, WebUntis und KI dazu.'}
+                        : pickText(
+                            'Am PC mit start.cmd kommen Kalender, WebUntis und große PDFs dazu. Die KI funktioniert auch online mit deinem Schlüssel.',
+                            'Am PC mit start.cmd kommen Kalender, WebUntis und KI dazu.',
+                          )}
                 </p>
               </div>
             </div>
@@ -537,8 +541,10 @@ export default function SetupWizard({
                     <div>
                       <strong>Am PC mit start.cmd</strong>
                       <p>
-                        Dort startet Tagesklar mit kleinem Server. Kalender, WebUntis und KI kommen
-                        dazu.
+                        {pickText(
+                          'Dort laufen Kalender, WebUntis und große PDFs. Die KI funktioniert auch ohne PC, wenn du deinen Schlüssel in den Einstellungen einträgst.',
+                          'Dort startet Tagesklar mit kleinem Server. Kalender, WebUntis und KI kommen dazu.',
+                        )}
                       </p>
                     </div>
                   </li>
@@ -549,8 +555,10 @@ export default function SetupWizard({
                     <div>
                       <strong>Unterlagen hinzufügen</strong>
                       <p>
-                        Am PC lädst du PDFs und Fotos hoch oder fügst Text ein. Die KI macht daraus
-                        Lernzettel und Karteikarten.
+                        {pickText(
+                          'Online fügst du Text ein oder nimmst ein Foto auf. Die KI macht daraus Lernzettel und Karteikarten. PDFs kommen am PC dazu.',
+                          'Am PC lädst du PDFs und Fotos hoch oder fügst Text ein. Die KI macht daraus Lernzettel und Karteikarten.',
+                        )}
                       </p>
                     </div>
                   </li>
@@ -561,8 +569,10 @@ export default function SetupWizard({
                     <div>
                       <strong>Online und am Handy</strong>
                       <p>
-                        Text einfügen und eigene Karten anlegen geht sofort. Alles bleibt in diesem
-                        Browser gespeichert.
+                        {pickText(
+                          'Text einfügen, Foto aufnehmen, Lernzettel und Karten mit KI: Dafür brauchst du nur deinen Schlüssel in den Einstellungen. Alles bleibt in diesem Browser gespeichert.',
+                          'Text einfügen und eigene Karten anlegen geht sofort. Alles bleibt in diesem Browser gespeichert.',
+                        )}
                       </p>
                     </div>
                   </li>

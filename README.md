@@ -4,7 +4,7 @@ Persönlicher Alltagshub für Schule, Aufgaben, Lernen und Trading. Installierba
 
 **Adressen**
 
-- **Online (Handy und PC):** <https://phil089669.github.io/daily/> – statische Version, ersetzt Daily. Sie läuft ohne lokalen Server; alles, was einen Server braucht, ist dort nicht verfügbar (siehe unten).
+- **Online (Handy und PC):** <https://phil089669.github.io/daily/> – statische Version, ersetzt Daily. Sie läuft ohne lokalen Server; KI und Lernen mit Text oder Fotos funktionieren direkt im Browser mit eigenem API-Schlüssel. Was einen Server braucht (Kalender, WebUntis, PDFs, Kraken, Server-Sicherung), ist dort nicht verfügbar (siehe unten).
 - **Lokal am PC:** <http://localhost:4173/> über `start.cmd` – mit Quellen, KI, Lernmaterialien, Kraken und Server-Sicherung.
 
 ## Am PC starten
@@ -35,6 +35,8 @@ Die gleichen Schritte zeigt auch die Karte **„Tagesklar als App auf dem Handy�
 
 **3. Erinnerungen erlauben:** In **Einstellungen → Erinnerungen** den Schalter aktivieren und optional **Browser-Benachrichtigungen erlauben** wählen. Der Browser fragt einmal nach; danach erscheinen Erinnerungen zusätzlich als System-Hinweis. Wichtig: Erinnerungen laufen **nur, solange Tagesklar geöffnet oder im Hintergrund offen ist** – auch als installierte App. Ist die App ganz geschlossen, kommt nichts; dafür bräuchte es einen Server mit Push-Nachrichten. Ruhige Zeiten (Standard 22:00–07:00) halten alles still.
 
+**KI am Handy einrichten:** In **Einstellungen → KI** den Anbieter **Google Gemini** wählen, deinen eigenen Schlüssel (z. B. von [Google AI Studio](https://aistudio.google.com/apikey)) einfügen und **Verbindung testen** oder **Speichern** antippen. Der Schlüssel bleibt nur in diesem Browser auf dem Handy; die App ruft den Anbieter direkt aus dem Browser auf. Danach lassen sich Text einfügen oder Fotos als Material anlegen, Lernzettel und Karteikarten erzeugen und Quizze starten.
+
 **Ohne Verbindung:** Ist das Handy oder der PC offline, zeigt Tagesklar oben einen klaren Hinweis und läuft mit den zuletzt gespeicherten Daten weiter. Die Online-Version ist nach dem ersten Laden komplett offline nutzbar (Service Worker).
 
 ### Was online geht und was lokal bleibt
@@ -42,19 +44,19 @@ Die gleichen Schritte zeigt auch die Karte **„Tagesklar als App auf dem Handy�
 **Online auf <https://phil089669.github.io/daily/> verfügbar** (Daten im Browser dieses Geräts):
 
 - Heute, Stundenplan, Aufgaben, Projekte, Termine und Prioritäten
-- Lernen mit Fächern, Arbeiten, eigenen Lernzetteln, eigenen Karteikarten, Lernplan, Lerntimer, Fortschritt und vorhandenen Quizzen
+- Lernen mit Fächern, Arbeiten, Materialien (Text und Fotos), Lernzetteln, Karteikarten, Quizzen, Probeklausur, Lernplan, Lerntimer und Fortschritt
+- KI direkt im Browser mit eigenem Schlüssel: Aufgaben und Projekte aus Text, Texterkennung aus Fotos, Lernzettel, Karteikarten, Quiz (auch Bewertung freier Antworten) und Probeklausur
 - Trading mit Handeinträgen, Übersicht, PnL-Kalender, Statistik und Journal
 - Design-Wechsel, Erinnerungen (solange die App offen ist) und Sicherung der Browser-Daten als JSON-Datei
 
 **Braucht den lokalen Server am PC (`start.cmd`):**
 
 - Kalender-Abgleich per ICS und WebUntis
-- KI-Funktionen (Aufgaben/Projekte aus Text, Lernzettel, Karteikarten, Quiz und Probeklausur mit KI, Texterkennung aus Materialien)
-- Hochladen und Auswerten von Lernmaterialien (Fotos, PDFs, Dateien)
+- PDFs hochladen und auswerten (online sind nur Text und Fotos als Material möglich)
 - Kraken-Abgleich (Spot und Futures)
-- Sicherung und Wiederherstellung von Zugängen, Schlüsseln und hochgeladenen Lernmaterialien
+- Sicherung und Wiederherstellung von Zugängen, Schlüsseln und am PC hochgeladenen Lernmaterialien
 
-Die Online-Version ist statisch auf GitHub Pages gehostet. Dort gibt es keine Serverfunktionen (keine Vercel-Funktionen, keine API). Die App zeigt für die Serverfunktionen einen klaren Hinweis, statt still zu scheitern. Jedes Gerät hat eigene Daten; für den Umzug hilft die Sicherung in **Einstellungen → Sicherung** (ohne Zugänge/Uploads online, mit allem lokal am PC).
+Die Online-Version ist statisch auf GitHub Pages gehostet. Dort gibt es keinen Tagesklar-Server; KI-Aufrufe rufen den gewählten Anbieter direkt aus dem Browser auf. Für die übrigen Serverfunktionen zeigt die App einen klaren Hinweis, statt still zu scheitern. Online angelegte Fotos liegen im Browser (IndexedDB) und sind nicht Teil der JSON-Sicherung. Jedes Gerät hat eigene Daten; für den Umzug hilft die Sicherung in **Einstellungen → Sicherung** (online Browser-Daten, am PC mit Zugängen).
 
 ### Online veröffentlichen (GitHub Pages)
 
@@ -92,14 +94,16 @@ Die Zugangsdaten liegen in `server/.data/sources.json` (nicht im Git, nur auf di
 
 ## KI-Assistent (eigener API-Schlüssel)
 
-In **Einstellungen → KI** lässt sich ein eigener API-Schlüssel eintragen. Der Schlüssel liegt nur auf diesem PC in `server/.data/ai.json` (nicht im Git); der Browser bekommt ihn nie zu sehen, und der lokale Server leitet die Anfragen an den gewählten Anbieter weiter. Ohne Schlüssel bleiben alle anderen Funktionen der App normal nutzbar, der KI-Bereich zeigt dann einen klaren Hinweis.
+In **Einstellungen → KI** lässt sich ein eigener API-Schlüssel eintragen. Ohne Schlüssel bleiben alle anderen Funktionen der App normal nutzbar, der KI-Bereich und die KI-Knöpfe in Lernen zeigen dann einen klaren Hinweis.
 
-- **Anbieter:** **Google Gemini** (Standard, `gemini-3.8-flash`; gratis Schlüssel mit Tageslimit über [Google AI Studio](https://aistudio.google.com/apikey)), **DeepSeek** (V4.1 Flash, `deepseek-flash`) und **OpenAI-kompatibel** (eigene API-Adresse wie `https://api.openai.com/v1` oder ein lokaler Anbieter, eigener Modellname und Schlüssel). Der Modellname ist ein Feld mit sinnvollem Standard; **Modelle laden** holt die Liste vom Anbieter, soweit er sie anbietet (sonst bleibt der Modellname von Hand eintragbar). **Verbindung testen** schickt einen kurzen Test und zeigt die Antwort direkt in der Oberfläche.
-- **Schlüssel:** **Speichern** legt Anbieter, Modell, Adresse und Schlüssel auf dem PC ab; **Schlüssel löschen** entfernt ihn wieder. Fehler werden auf Deutsch angezeigt; Meldungen des Anbieters und der Schlüssel selbst werden nie an den Browser durchgereicht.
-- **Kostenbremse:** Monatslimit standardmäßig **8 US-Dollar**, jederzeit änderbar (0 sperrt alle KI-Anfragen, sonst mindestens 0,01 US-Dollar). Die App rechnet die Kosten jeder Anfrage (auch des Verbindungstests) aus den Tokens der Anbieterantwort und den Listenpreisen je Modell aus und speichert sie pro Monat in `server/.data/ai.json`. Im KI-Bereich stehen Monatsverbrauch, Rest und der letzte Schätzwert; alle Beträge sind als **Schätzwerte** gekennzeichnet, ebenso die Preistabelle (Stand Dezember 2026, US-Dollar pro 1 Million Tokens). Ist das Limit erreicht, werden keine KI-Anfragen mehr geschickt und ein Hinweis erklärt, wie es weitergeht (Limit erhöhen oder bis zum nächsten Monat warten). Das Laden der Modellliste kostet nichts und bleibt möglich.
+- **Am PC (`start.cmd`):** Der Schlüssel liegt nur auf diesem PC in `server/.data/ai.json` (nicht im Git); der Browser bekommt ihn nie zu sehen, und der lokale Server leitet die Anfragen an den gewählten Anbieter weiter.
+- **Online auf <https://phil089669.github.io/daily/>:** Der Browser ruft den Anbieter direkt auf. Der Schlüssel liegt nur in diesem Browser auf diesem Gerät (in `tagesklar.ai.browser.v1`, localStorage) und wird an keinen Tagesklar-Server geschickt – es gibt keinen. **Dein Schlüssel bleibt nur in diesem Browser auf diesem Gerät – nicht auf einem Server.** Wer Zugriff auf dieses Gerät und diesen Browser hat, kann ihn nutzen. Das Monatslimit zählt online pro Browser/Gerät; auf einem anderen Gerät gilt ein eigenes Limit. **Schlüssel löschen** entfernt ihn wieder.
+- **Anbieter:** **Google Gemini** (Standard, `gemini-3.8-flash`; gratis Schlüssel mit Tageslimit über [Google AI Studio](https://aistudio.google.com/apikey)), **DeepSeek** (V4.1 Flash, `deepseek-flash`) und **OpenAI-kompatibel** (eigene API-Adresse wie `https://api.openai.com/v1` oder ein lokaler Anbieter, eigener Modellname und Schlüssel). Der Modellname ist ein Feld mit sinnvollem Standard; **Modelle laden** holt die Liste vom Anbieter, soweit er sie anbietet (sonst bleibt der Modellname von Hand eintragbar). **Verbindung testen** schickt einen kurzen Test und zeigt die Antwort direkt in der Oberfläche. Online funktioniert **Google Gemini** direkt im Browser (CORS erlaubt die nötigen Aufrufe und Header). **OpenAI-kompatible** Adressen (auch DeepSeek und eigene Anbieter) funktionieren online nur, wenn der Anbieter Aufrufe aus dem Browser erlaubt (CORS) und die Adresse mit `https://` beginnt. Beim offiziellen OpenAI-Endpunkt kommen erfolgreiche Aufrufe durch, Fehlerantworten wie 401 aber ohne CORS-Kopf; die App fragt dann `GET /models` ab, um falschen Schlüssel von CORS/Netz zu unterscheiden. Blockiert ein Anbieter Browseraufrufe, zeigt die App das klar und empfiehlt Google Gemini (am Handy) oder die PC-Version mit `start.cmd`.
+- **Schlüssel:** **Speichern** legt Anbieter, Modell, Adresse und Schlüssel ab – am PC in `server/.data/ai.json`, online nur im Browser. **Schlüssel löschen** entfernt ihn wieder. Fehler werden auf Deutsch angezeigt; der Schlüssel erscheint nie in Meldungen oder Logs.
+- **Kostenbremse:** Monatslimit standardmäßig **8 US-Dollar**, jederzeit änderbar (0 sperrt alle KI-Anfragen, sonst mindestens 0,01 US-Dollar). Die App rechnet die Kosten jeder Anfrage (auch des Verbindungstests) aus den Tokens der Anbieterantwort und den Listenpreisen je Modell aus und speichert sie pro Monat – am PC in `server/.data/ai.json`, online im Browser (`tagesklar.ai.browser.v1`). Online gilt das Limit je Browser/Gerät. Im KI-Bereich stehen Monatsverbrauch, Rest und der letzte Schätzwert; alle Beträge sind als **Schätzwerte** gekennzeichnet, ebenso die Preistabelle (Stand Dezember 2026, US-Dollar pro 1 Million Tokens). Ist das Limit erreicht, werden keine KI-Anfragen mehr geschickt und ein Hinweis erklärt, wie es weitergeht (Limit erhöhen oder bis zum nächsten Monat warten). Das Laden der Modellliste kostet nichts und bleibt möglich.
 - **Aufgaben & Projekte aus Text:** Liste oder Text einfügen und daraus **Aufgaben** machen (Titel, Datum, Priorität, Fach/Projekt, wenn im Text erkennbar) oder ein **Projekt** beschreiben und Titel, kurze Beschreibung sowie erste Schritte als Aufgaben erhalten. Alles erscheint zuerst als bearbeitbare Vorschau (Zeilen ändern, entfernen, hinzufügen; bei Projekten Titel und Beschreibung) und wird erst nach **Übernehmen** lokal gespeichert. Unklare Angaben wie Datum oder Fach bleiben leer statt erfunden zu werden; Aufgaben ohne Datum landen am gewählten Tag. Bei Projekten heißt der Status „Idee“, und die Schritte werden als Aufgaben mit dem Projekttitel verknüpft.
-- **Datenschutz:** Was in die KI-Felder eingegeben wird, schickt der lokale Server an den gewählten Anbieter; dort gelten dessen eigene Regeln. Der Schlüssel verlässt den PC nicht in Richtung Browser.
-- **Attrappe für Tests:** `npm test` prüft den KI-Bereich mit einer eingebauten Attrappe (kein echtes Netz, keine echten Schlüssel): Vorschau und Normalisierung, Limit greift vor dem Absenden, falscher Schlüssel, kein Netz, Zeitüberschreitung, Modelllisten, Kostenrechnung und Monatswechsel sowie dass weder Schlüssel noch Anbietermeldungen im Browser ankommen.
+- **Datenschutz:** Was in die KI-Felder eingegeben oder als Foto ausgewählt wird, schickt am PC der lokale Server und online dein Browser direkt an den gewählten Anbieter; dort gelten dessen eigene Regeln. Am PC verlässt der Schlüssel den Server nie in Richtung Browser; online bleibt er in diesem Browser auf diesem Gerät.
+- **Attrappe für Tests:** `npm test` prüft den KI-Bereich mit einer eingebauten Attrappe (kein echtes Netz, keine echten Schlüssel): Vorschau und Normalisierung, Limit greift vor dem Absenden, falscher Schlüssel, kein Netz, Zeitüberschreitung, Modelllisten, Kostenrechnung und Monatswechsel sowie dass weder Schlüssel noch Anbietermeldungen im Browser ankommen. Zusätzlich prüft `npm test` den Online-Browser-Dienst mit Attrappe (u. a. Monatslimit, Netzfehler, Zeitüberschreitung, OpenAI-CORS-Fall und Erhalt der Foto-Kennung; kein echtes Konto).
 
 ## Lernen
 
@@ -108,10 +112,10 @@ Der Bereich **Lernen** bündelt die Vorbereitung auf Arbeiten und Prüfungen. Al
 - **Fächer:** eigene Fächer anlegen, umbenennen und löschen, jeweils mit Farbe und Symbol. Beim Löschen bleiben Arbeiten, Materialien, Lernzettel und Karteikarten erhalten und sind danach keinem Fach mehr zugeordnet.
 - **Überblick:** oben auf der Seite stehen die nächsten Arbeiten mit Countdown in Tagen („heute“, „morgen“, „in X Tagen“), die nächste Arbeit und was gerade ansteht (fällige Karteikarten, fehlende Lernzettel, Materialien ohne Text). Mit **Jetzt üben** startet der Übungsmodus direkt für alle fälligen Karten.
 - **Arbeiten:** Titel, Fach, Datum, Art (Klassenarbeit, Test, mündlich, Präsentation) und Notiz; anlegen, bearbeiten, löschen. Prüfungen aus WebUntis erscheinen automatisch mit dem Hinweis „WebUntis“ und lassen sich einem Fach zuordnen. Eine automatische Zuordnung über den Fachnamen im Titel wird angeboten; eine eigene Zuordnung (auch „Ohne Fach“) hat Vorrang. WebUntis-Arbeiten selbst sind nicht bearbeitbar oder löschbar – sie kommen aus dem Abgleich.
-- **Materialien:** pro Fach oder pro Arbeit Fotos (Galerie oder Handykamera), PDFs oder Text hinzufügen. Dateien werden **nur lokal auf dem PC** unter `server/.data/learn/files/` gespeichert (Bilder max. 5 MB, PDFs max. 10 MB). Fotos verkleinert der Browser vor dem Hochladen auf höchstens 1600 px (JPEG). Mit gespeichertem KI-Schlüssel holt **Text mit KI holen** den Text aus Foto oder PDF; ohne Schlüssel gibt es ein Textfeld zum Einfügen. Der Text bleibt bearbeitbar und wird am Original geprüft.
+- **Materialien:** pro Fach oder pro Arbeit Fotos (Galerie oder Handykamera), PDFs oder Text hinzufügen. Fotos verkleinert der Browser vor dem Hochladen auf höchstens 1600 px (JPEG). Am PC werden Dateien in `server/.data/learn/files/` gespeichert (Bilder max. 5 MB, PDFs max. 10 MB); online liegen Fotos (JPG, PNG, WebP, bis 80 Stück) im Browser in IndexedDB (`tagesklar-learn-files`), PDFs sind online nicht verfügbar und gehen nur am PC mit `start.cmd`. Mit gespeichertem KI-Schlüssel holt **Text mit KI holen** den Text aus Foto (online und am PC) oder PDF (nur am PC); ohne Schlüssel gibt es ein Textfeld zum Einfügen und einen klaren Hinweis. Der Text bleibt bearbeitbar und wird am Original geprüft.
 - **Lernzettel:** Die KI fasst die Materialien einer Arbeit oder eines Faches zu Kernpunkten, Definitionen und typischen Prüfungsfragen zusammen. Jede Aussage trägt einen Quellenverweis (M1, M2 …) auf das Material, aus dem sie stammt; Angaben ohne Quelle sind als **Ergänzung** markiert oder werden weggelassen. Der Entwurf ist vor dem Speichern bearbeitbar (Text ändern, Quellen umschalten, Punkte, Definitionen und Fragen ergänzen oder entfernen). Eigene Lernzettel ohne Materialquellen sind ebenfalls möglich. Ein Hinweis nennt ehrlich, dass die KI Fehler machen kann.
 - **Karteikarten:** aus einem Lernzettel, aus Materialien mit Text oder als eigene Karte. Vorder- und Rückseite sind bearbeitbar, eigene Karten lassen sich ergänzen. Neue Karten starten in Box 1 und sind am selben Tag fällig. Der Übungsmodus bewertet mit **Nochmal**, **Schwer**, **Gut** und **Leicht** und plant die Wiederholung wie ein Karteikasten: Nochmal → Box 1 und heute erneut in derselben Runde; Schwer → gleiche Box und gleicher Abstand; Gut → eine Box weiter; Leicht → zwei Boxen weiter. Die Abstände der Boxen 1–5 sind 1, 3, 7, 16 und 35 Tage. Fällige Karten und der nächste Wiederholungstermin werden angezeigt.
-- **Kostenbremse:** KI-Anfragen für Lernen (Text auslesen, Lernzettel, Karteikarten, Quiz, Bewertung, Probeklausur) laufen über denselben Schlüssel, dasselbe Monatslimit und dieselbe Kostenschätzung wie in **Einstellungen → KI**. Ist das Limit erreicht oder fehlt der Schlüssel, erklärt die Oberfläche das und bietet die Handeingabe an.
+- **Kostenbremse:** KI-Anfragen für Lernen (Text auslesen, Lernzettel, Karteikarten, Quiz, Bewertung, Probeklausur) laufen über denselben Schlüssel, dasselbe Monatslimit und dieselbe Kostenschätzung wie in **Einstellungen → KI** (online im Browser, mit Limit je Browser/Gerät). Ist das Limit erreicht oder fehlt der Schlüssel, erklärt die Oberfläche das und bietet die Handeingabe an; es bleibt kein Ladekreis hängen.
 
 ### Prüfungsvorbereitung
 
@@ -154,7 +158,7 @@ In **Einstellungen → Sicherung** erstellt Tagesklar mit **Sicherung herunterla
 - Trading (Trades, Notizen, Kraken-Kontostand)
 - Einstellungen (Design, Erinnerungen) sowie Erinnerungsverlauf und laufender Lerntimer
 
-Online (ohne lokalen Server) enthält die Sicherung nur die Daten aus diesem Browser; Zugänge, Schlüssel und hochgeladene Lernmaterialien lassen sich nur am PC mit `start.cmd` mitsichern.
+Online (ohne lokalen Server) enthält die Sicherung nur die Daten aus dem Browser-Speicher; Zugänge, Schlüssel und am PC hochgeladene Lernmaterialien lassen sich nur am PC mit `start.cmd` mitsichern. Online in IndexedDB gespeicherte Fotos sind nicht Teil der JSON-Sicherung.
 
 Mit dem Häkchen **„Zugänge und Schlüssel einschließen“** enthält die Datei zusätzlich die ICS-Kalenderadresse, den WebUntis-Zugang, den KI-Schlüssel mit Kostenstand und die Kraken-Read-only-Schlüssel. Die Datei ist dann **nicht verschlüsselt** – Phil sollte sie sicher aufbewahren und nicht weitergeben. Ohne Häkchen bleiben alle Zugänge auf dem PC unverändert.
 
@@ -184,7 +188,7 @@ Die App-Daten liegen lokal in `localStorage` unter `tagesklar.store.v1`:
 
 Einstellungen und Erinnerungen liegen getrennt davon unter `tagesklar.settings.v1` (`design` und `reminders: { enabled, eventsEnabled, eventLeadMinutes, tasksEnabled, taskTime, learnEnabled, learnTime, quietEnabled, quietStart, quietEnd }`) sowie `tagesklar.reminders.v1` (bereits gemeldete Hinweise, maximal 200). Alte gespeicherte Einstellungen mit nur `enabled`/`leadMinutes` werden beim Laden automatisch übernommen.
 
-Die Quellen-Zugangsdaten liegen nur auf dem PC in `server/.data/sources.json` (siehe oben), der KI-Schlüssel und die geschätzten Kosten liegen in `server/.data/ai.json`, hochgeladene Lernmaterialien in `server/.data/learn/files/` und der optionale Kraken-Read-only-Schlüssel in `server/.data/kraken.json`. Es gibt keinen Cloud-Dienst, kein Konto und keine Weitergabe an Dritte; IServ und weitere Plattformen sind noch nicht angebunden. Für KI-Anfragen geht der eingegebene Text an den selbst gewählten KI-Anbieter.
+Am PC liegen die Quellen-Zugangsdaten in `server/.data/sources.json` (siehe oben), der KI-Schlüssel und die geschätzten Kosten in `server/.data/ai.json`, hochgeladene Lernmaterialien in `server/.data/learn/files/` und der optionale Kraken-Read-only-Schlüssel in `server/.data/kraken.json`. Online liegt der KI-Schlüssel mit Anbieter, Modell, Adresse, Limit und Kostenschätzung nur in diesem Browser unter `tagesklar.ai.browser.v1`; online angelegte Fotos liegen in IndexedDB (`tagesklar-learn-files`). Es gibt keinen Cloud-Dienst, kein Konto und keine Weitergabe an Dritte; IServ und weitere Plattformen sind noch nicht angebunden. Für KI-Anfragen gehen der eingegebene Text oder das Foto an den selbst gewählten KI-Anbieter.
 
 ## Befehle
 
@@ -198,7 +202,7 @@ Die Quellen-Zugangsdaten liegen nur auf dem PC in `server/.data/sources.json` (s
 | `npm run server` | Lokaler Server: App + Quellen auf `127.0.0.1:4173` (Port mit `--port=` änderbar, `--api-only` nur API) |
 | `npm run preview` | Build auf `127.0.0.1:4173` anzeigen (ohne Quellen-Server) |
 | `npm run app` | Build und lokaler Server nacheinander |
-| `npm test` | Tests für ICS-Parser, Zusammenführen, lokalen Server, KI-Bereich, Lernen, Trading/Kraken, Erinnerungen, Heute-Logik sowie Sicherung und Wiederherstellung (mit Testdaten und Attrappe) |
+| `npm test` | Tests für ICS-Parser, Zusammenführen, lokalen Server, KI-Bereich (Server und Browser), Lernen, Trading/Kraken, Erinnerungen, Heute-Logik sowie Sicherung und Wiederherstellung (mit Testdaten und Attrappe) |
 | `node scripts/make-icons.mjs` | PWA-Icons aus den SVGs neu erzeugen |
 
 ## Kraken-CLI & MCP (optional, für Entwickler)
@@ -210,4 +214,4 @@ Die Kraken-CLI ist in WSL (Ubuntu) installiert und als MCP-Server in Claude Code
 1. Weitere Quellen wie IServ anbinden.
 2. Anmeldung/Konten, Abgleich zwischen Handy und PC und gemeinsame Backups (die Online-Version speichert nur im jeweiligen Browser).
 3. Hintergrund-Push über einen Server, damit Erinnerungen auch bei ganz geschlossener App ankommen.
-4. Serverfunktionen (Quellen, KI, Lernen, Kraken, Server-Sicherung) auch online bereitstellen, falls gewünscht – dafür wäre ein Server-Hosting mit Functions nötig.
+4. Serverfunktionen (Quellen, PDF-Upload, Kraken, Server-Sicherung) auch online bereitstellen, falls gewünscht – dafür wäre ein Server-Hosting mit Functions nötig.

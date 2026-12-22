@@ -4,6 +4,7 @@ import EmptyState from '../EmptyState.jsx';
 import Modal from '../Modal.jsx';
 import { SubjectGlyph } from './SubjectGlyph.jsx';
 import { formatWeekdayDate } from '../../lib/dates.js';
+import { pickText } from '../../lib/runtime.js';
 import {
   examCountdown,
   examDisplayTitle,
@@ -227,7 +228,10 @@ export default function LearnSubjects({ state, learning, mutate, today, requestC
             icon={GraduationCap}
             tone="blue"
             title="Noch kein Fach"
-            text="Lege eins an, dann kann die KI Lernzettel und Karten daraus bauen. Am PC mit start.cmd ist die KI dabei; eigene Zettel und Karten gehen auch ohne."
+            text={pickText(
+              'Lege eins an, dann kann die KI Lernzettel und Karten daraus bauen. Für die KI trägst du in den Einstellungen deinen Schlüssel ein; eigene Zettel und Karten gehen auch ohne.',
+              'Lege eins an, dann kann die KI Lernzettel und Karten daraus bauen. Am PC mit start.cmd ist die KI dabei; eigene Zettel und Karten gehen auch ohne.',
+            )}
           >
             <button
               type="button"

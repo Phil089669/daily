@@ -1,0 +1,168 @@
+/**
+ * Local photo store for the hosted online version.
+ * Uploaded photos stay in this browser on this device (IndexedDB), so no
+ * server is needed. A small in-memory map keeps preview URLs synchronous.
+ */
+const DB_NAME = 'tagesklar-learn-files';
+const STORE_NAME = 'files';
+const MAX_FILES = 80;
+
+let dbPromise = null;
+const cache = new Map();
+
+function openDb() {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  if (!dbPromise) {
+    dbPromise = new Promise((resolve) => {
+      try {
+        const request = indexedDB.open(DB_NAME, 1);
+        request.onupgradeneeded = () => {
+          const db = request.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME, { keyPath: 'fileId' });
+          }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => resolve(null);
+        request.onblocked = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    });
+  }
+  return dbPromise;
+}
+
+function txDone(tx) {
+  return new Promise((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error('indexeddb_failed'));
+    tx.onabort = () => reject(tx.error || new Error('indexeddb_aborted'));
+  });
+}
+
+function requestResult(request) {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('indexeddb_failed'));
+  });
+}
+
+/** Loads stored photos into memory before the app renders. Never throws. */
+export async function initBrowserFiles() {
+  const db = await openDb();
+  if (!db) return;
+  try {
+    const tx = db.transaction(STORE_NAME, 'readonly');
+    const rows = await requestResult(tx.objectStore(STORE_NAME).getAll());
+    if (Array.isArray(rows)) {
+      for (const row of rows) {
+        if (row && typeof row.fileId === 'string' && typeof row.dataUrl === 'string') {
+          cache.set(row.fileId, row);
+        }
+      }
+    }
+  } catch {
+    // The app still works without preview images if the browser blocks IndexedDB.
+  }
+}
+
+function newFileId(mime) {
+  const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
+  // 24 lowercase hex characters match the learning file id pattern used by
+  // the normalizer (the same shape the local server uses).
+  let hex = '';
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const bytes = new Uint8Array(12);
+    crypto.getRandomValues(bytes);
+    hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  } else {
+    while (hex.length < 24) hex += Math.floor(Math.random() * 16).toString(16);
+  }
+  return `${hex.slice(0, 24)}.${ext}`;
+}
+
+function base64Bytes(base64) {
+  try {
+    return atob(base64).length;
+  } catch {
+    return Math.floor((base64.length * 3) / 4);
+  }
+}
+
+export async function saveBrowserFile({ name, mime, dataBase64 }) {
+  const cleanMime = String(mime || '').toLowerCase();
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(cleanMime)) {
+    throw new Error('Online erlaubt sind Fotos (JPG, PNG, WebP). PDFs lädst du am PC mit start.cmd hoch.');
+  }
+  const base64 = String(dataBase64 || '').replace(/\s+/g, '');
+  if (!base64) throw new Error('Die Datei konnte nicht gelesen werden.');
+  if (cache.size >= MAX_FILES) {
+    throw new Error(
+      `In diesem Browser sind schon ${MAX_FILES} Fotos gespeichert. Lösche nicht mehr benötigte Materialien, bevor du neue hinzufügst.`,
+    );
+  }
+  const fileId = newFileId(cleanMime);
+  const record = {
+    fileId,
+    name: String(name || 'Foto.jpg').slice(0, 120),
+    mime: cleanMime,
+    kind: 'image',
+    size: base64Bytes(base64),
+    dataUrl: `data:${cleanMime};base64,${base64}`,
+    createdAt: new Date().toISOString(),
+  };
+  cache.set(fileId, record);
+  const db = await openDb();
+  if (db) {
+    try {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).put(record);
+      await txDone(tx);
+    } catch {
+      // The photo still works during this session; saving again is not possible after reload.
+    }
+  }
+  return {
+    file: { fileId, mime: record.mime, kind: 'image', size: record.size, name: record.name },
+  };
+}
+
+export function browserFileUrl(fileId) {
+  const record = cache.get(String(fileId || ''));
+  return record?.dataUrl || '';
+}
+
+export function readBrowserFile(fileId) {
+  const record = cache.get(String(fileId || ''));
+  if (!record) return null;
+  return record;
+}
+
+export async function deleteBrowserFile(fileId) {
+  const id = String(fileId || '');
+  cache.delete(id);
+  const db = await openDb();
+  if (!db) return;
+  try {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    tx.objectStore(STORE_NAME).delete(id);
+    await txDone(tx);
+  } catch {
+    // Nothing else to clean up.
+  }
+}
+
+/** Test helper: clears the in-memory cache and closes the cached connection. */
+export async function resetBrowserFilesForTests() {
+  cache.clear();
+  if (dbPromise) {
+    try {
+      const db = await dbPromise;
+      db?.close?.();
+    } catch {
+      // ignore
+    }
+  }
+  dbPromise = null;
+}

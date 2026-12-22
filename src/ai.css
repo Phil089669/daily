@@ -539,3 +539,24 @@ html[data-family='glass'] .ai-stat strong {
     flex: 1 1 auto;
   }
 }
+
+/* Clear, prominent note for the hosted browser AI: the key stays on this device. */
+.ai-key-safety {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--violet-light);
+  border-radius: 14px;
+  background: var(--surface-soft);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.ai-key-safety svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--violet-light);
+}

@@ -773,7 +773,7 @@ export default function LearnMockExam({
             {ai.offline ? (
               <p>
                 {pickText(
-                  'Online ohne Server nicht verfügbar. Probeklausur und Auswertung brauchen den lokalen Tagesklar-Server am PC (start.cmd).',
+                  'Die KI-Einstellungen konnten in diesem Browser nicht geladen werden. Probeklausur und Auswertung sind gerade nicht erreichbar; lade die Seite neu und versuche es noch einmal.',
                   'Der lokale Server ist nicht erreichbar. Probeklausur und Auswertung brauchen den lokalen Server; starte Tagesklar über start.cmd.',
                 )}
               </p>

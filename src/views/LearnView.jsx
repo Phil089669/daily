@@ -288,20 +288,22 @@ export default function LearnView({
     firstEntryNote = 'KI-Zugang wird geprüft …';
   } else if (ai.offline) {
     firstEntryNote = pickText(
-      'Die KI ist in der Online-Version nicht verfügbar. Am PC mit start.cmd funktioniert sie: Dort lädst du PDFs oder Fotos hoch oder fügst Text ein. Eigene Karten kannst du trotzdem hier anlegen.',
+      'Die KI-Einstellungen konnten in diesem Browser nicht geladen werden. Lade die Seite neu; eigene Karten kannst du trotzdem hier anlegen.',
       'Der lokale Server ist nicht erreichbar. Die KI funktioniert, wenn du Tagesklar am PC mit start.cmd startest. Eigene Karten kannst du trotzdem anlegen.',
     );
   } else if (!ai.hasKey) {
     firstEntryNote = pickText(
-      'Die KI braucht am PC mit start.cmd einen API-Schlüssel. In den Einstellungen einrichten – eigene Karten gehen auch ohne.',
+      'Für die KI fehlt ein API-Schlüssel. Trage ihn in den Einstellungen ein – dann arbeitet die KI direkt in diesem Browser. Eigene Karten gehen auch ohne.',
       'Für die KI fehlt ein API-Schlüssel. In den Einstellungen einrichten – eigene Karten gehen auch ohne.',
     );
   } else if (ai.limitReached) {
     firstEntryNote =
       'Das Monatslimit für KI ist erreicht. Eigene Karten und Texte einfügen gehen weiter.';
   } else {
-    firstEntryNote =
-      'Die KI ist bereit. Am PC mit start.cmd lädst du PDFs oder Fotos hoch; online fügst du den Text deiner Unterlagen ein.';
+    firstEntryNote = pickText(
+      'Die KI ist bereit. Du kannst Text einfügen oder ein Foto aufnehmen; die KI liest es direkt im Browser aus. Große PDFs gehen am PC mit start.cmd.',
+      'Die KI ist bereit. Am PC mit start.cmd lädst du PDFs oder Fotos hoch; online fügst du den Text deiner Unterlagen ein.',
+    );
   }
 
   return (
@@ -415,8 +417,11 @@ export default function LearnView({
           </div>
           <ol className="learn-start__steps">
             <li>
-              <strong>Unterlagen hinzufügen:</strong> Am PC mit start.cmd lädst du PDFs oder Fotos
-              hoch. Online oder ohne Server fügst du den Text deiner Unterlagen ein.
+              <strong>Unterlagen hinzufügen:</strong>{' '}
+              {pickText(
+                'Füge den Text deiner Unterlagen ein oder nimm ein Foto auf. Große PDFs lädst du am PC mit start.cmd hoch.',
+                'Am PC mit start.cmd lädst du PDFs oder Fotos hoch. Online oder ohne Server fügst du den Text deiner Unterlagen ein.',
+              )}
             </li>
             <li>
               <strong>Karten erstellen:</strong> Die KI baut daraus Lernzettel und Karteikarten.
@@ -435,7 +440,10 @@ export default function LearnView({
               Erste Lernkarten aus meinen Unterlagen
             </button>
             <span className="learn-quiet">
-              Öffnet „Material hinzufügen“ – dort lädst du eine Datei hoch oder fügst Text ein.
+              {pickText(
+                'Öffnet „Material hinzufügen“ – dort fügst du Text ein oder wählst ein Foto.',
+                'Öffnet „Material hinzufügen“ – dort lädst du eine Datei hoch oder fügst Text ein.',
+              )}
             </span>
           </div>
         </section>

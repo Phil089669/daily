@@ -19,7 +19,11 @@ export default function Modal({ title, subtitle, onClose, children, size = 'md' 
     if (!dialog.open) dialog.showModal();
 
     const frame = window.requestAnimationFrame(() => {
-      const preferred = dialog.querySelector('[data-autofocus]') || dialog.querySelector('input, textarea, select');
+      const preferred =
+        dialog.querySelector('[data-autofocus]') ||
+        dialog.querySelector(
+          'input:not([aria-hidden="true"]):not(.learn-hidden-input), textarea, select',
+        );
       if (preferred) preferred.focus();
     });
 

@@ -255,8 +255,9 @@ export default function SettingsView({
           <div className="settings-row__text">
             <strong>Lernunterlagen</strong>
             <p>
-              Materialien, Lernzettel und Karteikarten findest du unter Lernen. Am PC mit start.cmd
-              kommen KI, Kalender und WebUntis dazu.
+              Materialien, Lernzettel und Karteikarten findest du unter Lernen. Die KI richtest du
+              oben mit deinem Schlüssel ein; am PC mit start.cmd kommen Kalender, WebUntis und
+              PDF-Upload dazu.
             </p>
           </div>
           <button
