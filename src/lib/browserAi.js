@@ -9,9 +9,11 @@
  * The public state never contains the key. All provider calls are serialized
  * so two parallel requests cannot both pass the monthly limit check.
  */
+import { IS_PUBLIC_APP, STORAGE_KEYS } from './appVariant.js';
+
 const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 const DEEPSEEK_BASE = 'https://api.deepseek.com';
-export const BROWSER_AI_STORAGE_KEY = 'tagesklar.ai.browser.v1';
+export const BROWSER_AI_STORAGE_KEY = STORAGE_KEYS.browserAi;
 const DEFAULT_LIMIT_USD = 8;
 const REQUEST_TIMEOUT_MS = 45000;
 const DIAGNOSTIC_TIMEOUT_MS = 6000;
@@ -421,10 +423,12 @@ const OFFLINE_MESSAGE =
   'Du bist offline. Sobald du wieder Internet hast, versuche es noch einmal. Es wurde keine KI-Anfrage verschickt.';
 const NETWORK_MESSAGE =
   'Der Anbieter ist nicht erreichbar. Prüfe die Internetverbindung und versuche es noch einmal. Es wurde keine KI-Anfrage verschickt.';
-const BROWSER_BLOCKED_MESSAGE =
-  'Der Anbieter ist nicht erreichbar oder erlaubt keine Aufrufe aus dem Browser. Prüfe die Internetverbindung. Alternativ: Google Gemini wählen oder die PC-App nutzen.';
-const OPENAI_REJECTED_MESSAGE =
-  'Der Anbieter hat die Anfrage nicht angenommen. Prüfe die Internetverbindung und den Schlüssel. Wenn dein Anbieter Aufrufe aus dem Browser blockiert, nutze Google Gemini oder die PC-App.';
+const BROWSER_BLOCKED_MESSAGE = IS_PUBLIC_APP
+  ? 'Der Anbieter ist nicht erreichbar oder erlaubt keine Aufrufe aus dem Browser. Prüfe die Internetverbindung. Alternativ: Google Gemini oder einen anderen Anbieter wählen.'
+  : 'Der Anbieter ist nicht erreichbar oder erlaubt keine Aufrufe aus dem Browser. Prüfe die Internetverbindung. Alternativ: Google Gemini wählen oder die PC-App nutzen.';
+const OPENAI_REJECTED_MESSAGE = IS_PUBLIC_APP
+  ? 'Der Anbieter hat die Anfrage nicht angenommen. Prüfe die Internetverbindung und den Schlüssel. Wenn dein Anbieter Aufrufe aus dem Browser blockiert, nutze Google Gemini oder einen anderen Anbieter.'
+  : 'Der Anbieter hat die Anfrage nicht angenommen. Prüfe die Internetverbindung und den Schlüssel. Wenn dein Anbieter Aufrufe aus dem Browser blockiert, nutze Google Gemini oder die PC-App.';
 
 async function readFailure(response) {
   let data = null;
@@ -924,17 +928,40 @@ Regeln:
 - repeat: in einfachen Worten, was der Lernende wiederholen soll (kurzer Satz oder Stichpunkt). Leer lassen, wenn die Aufgabe vollständig sitzt.
 - Gib für jede Aufgabe genau eine Zeile mit ihrer id zurück (T1, T2, ...). Keine Anrede, keine Floskeln.`;
 
-function trainerSystemPrompt(mode, hasSources) {
+function trainerLevelInfo(rawGrade) {
+  const grade = cleanLine(rawGrade, 8);
+  if (/^(5|6|7|8|9|10|11|12|13)$/.test(grade)) {
+    return {
+      level: `Niveau: Klasse ${grade}`,
+      style: `im Stil einer Klassenarbeit oder Prüfung für Klasse ${grade}`,
+      knowledge: `aus allgemeinem Lehrplanwissen der Klasse ${grade}`,
+    };
+  }
+  if (IS_PUBLIC_APP) {
+    return {
+      level: 'Niveau: passend zu Fach und Arbeit',
+      style: 'im Stil einer Klassenarbeit oder Prüfung',
+      knowledge: 'aus allgemeinem Lehrplanwissen',
+    };
+  }
+  return {
+    level: 'Niveau: deutsche Abschlussprüfung, 10. Klasse',
+    style: 'im Stil der deutschen Abschlussprüfung (10. Klasse)',
+    knowledge: 'aus allgemeinem Lehrplanwissen der 10. Klasse',
+  };
+}
+
+function trainerSystemPrompt(mode, hasSources, level = trainerLevelInfo('')) {
   const sourceRule = hasSources
     ? '- Nutze ausschließlich die oben genannten Quellen. Jede Aufgabe braucht sources (Kürzel der Quelle, z. B. "M1") und sourceQuote (wörtlicher, kurzer Beleg bis 200 Zeichen aus der Quelle, nur kopieren). Wenn kein wörtlicher Beleg möglich ist, sourceQuote leer lassen und sources leer lassen. Erfinde keine Inhalte und keine Quellen.'
-    : '- Es liegen keine Materialien vor. Erstelle die Aufgaben aus allgemeinem Lehrplanwissen der 10. Klasse. sources immer [], sourceQuote immer "". Erfinde keine Quellenangaben.';
+    : `- Es liegen keine Materialien vor. Erstelle die Aufgaben ${level.knowledge}. sources immer [], sourceQuote immer "". Erfinde keine Quellenangaben.`;
   if (mode === 'single') {
-    return `Du erstellst eine Probeklausur für die Prüfungsvorbereitung in der App Tagesklar: genau eine Aufgabe im Stil der deutschen Abschlussprüfung (10. Klasse).
+    return `Du erstellst eine Probeklausur für die Prüfungsvorbereitung in der App Tagesklar: genau eine Aufgabe ${level.style}.
 Antworte NUR mit gültigem JSON, ohne Erklärung und ohne Markdown.
 Format:
 {"title":"...","durationMinutes":20,"instructions":"...","tasks":[{"topic":"...","prompt":"...","points":8,"minutes":20,"answer":"...","explanation":"...","sources":["M1"],"sourceQuote":"..."}]}
 Regeln:
-- Erstelle genau eine Aufgabe zum vorgegebenen Thema im Stil der deutschen Abschlussprüfung (10. Klasse).
+- Erstelle genau eine Aufgabe zum vorgegebenen Thema ${level.style}.
 - prompt: vollständige Aufgabenstellung wie in der Prüfung, ggf. mit Teilaufgaben a), b), c); keine Nummerierung davor.
 - points: ganze Zahl oder halbe Punkte zwischen 6 und 15.
 - minutes: Zeitrichtwert für diese Aufgabe zwischen 10 und 30 Minuten. durationMinutes muss diesem Wert entsprechen.
@@ -944,12 +971,12 @@ Regeln:
 ${sourceRule}
 - Sprache: Deutsch, sachlich, erwachsen. Keine Floskeln, keine Werbung, keine Anrede.`;
   }
-  return `Du erstellst eine Probeklausur für die Prüfungsvorbereitung in der App Tagesklar: einen ganzen Durchlauf im Stil der deutschen Abschlussprüfung (10. Klasse).
+  return `Du erstellst eine Probeklausur für die Prüfungsvorbereitung in der App Tagesklar: einen ganzen Durchlauf ${level.style}.
 Antworte NUR mit gültigem JSON, ohne Erklärung und ohne Markdown.
 Format:
 {"title":"...","durationMinutes":75,"instructions":"...","tasks":[{"topic":"...","prompt":"...","points":8,"minutes":15,"answer":"...","explanation":"...","sources":["M1"],"sourceQuote":"..."}]}
 Regeln:
-- Erstelle 4 bis 6 Aufgaben, höchstens 8, als Querschnitt durch die Themen des Fachs im Stil der deutschen Abschlussprüfung (10. Klasse).
+- Erstelle 4 bis 6 Aufgaben, höchstens 8, als Querschnitt durch die Themen des Fachs ${level.style}.
 - prompt: vollständige Aufgabenstellungen wie in der Prüfung, ggf. mit Teilaufgaben a), b), c); keine Nummerierung davor.
 - points: ganze Zahl oder halbe Punkte zwischen 4 und 12 je Aufgabe. Summe der Punkte etwa 30 bis 60.
 - minutes: Zeitrichtwert je Aufgabe zwischen 5 und 45 Minuten. durationMinutes: realistische Gesamtzeit zwischen 60 und 120 Minuten.
@@ -1867,7 +1894,9 @@ export function createBrowserAiService({
       if (!['image/jpeg', 'image/png', 'image/webp'].includes(mime)) {
         throw new BrowserAiError(
           400,
-          'Online erlaubt sind Fotos (JPG, PNG, WebP). PDFs lädst du in der PC-App hoch.',
+          IS_PUBLIC_APP
+            ? 'Erlaubt sind Fotos (JPG, PNG, WebP).'
+            : 'Online erlaubt sind Fotos (JPG, PNG, WebP). PDFs lädst du in der PC-App hoch.',
           'validation',
         );
       }
@@ -2060,8 +2089,9 @@ export function createBrowserAiService({
         ? `Gewünschte Dauer: ${Math.min(180, Math.max(5, Math.round(requestedDuration)))} Minuten`
         : '',
     ];
+    const trainerLevel = trainerLevelInfo(input.grade);
     if (trainerMode) {
-      scopeParts.push('Niveau: deutsche Abschlussprüfung, 10. Klasse');
+      scopeParts.push(trainerLevel.level);
       if (focusTopic) scopeParts.push(`Thema: ${focusTopic}`);
       scopeParts.push(trainerMode === 'single' ? 'Umfang: genau eine Aufgabe' : 'Umfang: ganzer Durchlauf');
     }
@@ -2085,7 +2115,7 @@ export function createBrowserAiService({
           : '\nErstelle einen ganzen Durchlauf mit mehreren Aufgaben zu den Themen des Fachs.'
       }`;
     } else {
-      user = `Lernbereich: ${scope || 'Allgemein'}\n\nEs liegen keine Materialien vor. Erstelle die Aufgaben aus allgemeinem Lehrplanwissen der 10. Klasse. Erfinde keine Quellenangaben.${
+      user = `Lernbereich: ${scope || 'Allgemein'}\n\nEs liegen keine Materialien vor. Erstelle die Aufgaben ${trainerLevel.knowledge}. Erfinde keine Quellenangaben.${
         trainerMode === 'single'
           ? `\nKonzentriere dich auf das Thema „${focusTopic}“ und erstelle genau eine Aufgabe.`
           : '\nErstelle einen ganzen Durchlauf mit mehreren Aufgaben zu den Themen des Fachs.'
@@ -2094,7 +2124,7 @@ export function createBrowserAiService({
     const single = trainerMode === 'single';
     const run = await runJsonTask({
       kind: 'mock',
-      system: trainerMode ? trainerSystemPrompt(trainerMode, sources.length > 0) : MOCK_SYSTEM,
+      system: trainerMode ? trainerSystemPrompt(trainerMode, sources.length > 0, trainerLevel) : MOCK_SYSTEM,
       user,
       maxTokens: single ? 2600 : 6000,
       normalize: (parsed) =>

@@ -41,6 +41,7 @@ import {
   tradingGlance,
 } from '../lib/today.js';
 import { formatMoney, formatPercent, pnlTone } from '../lib/trading.js';
+import { IS_PUBLIC_APP } from '../lib/appVariant.js';
 import {
   buildTomorrowPreview,
   closureHasContent,
@@ -76,6 +77,7 @@ export default function TodayView({
   onDeleteEvent,
   onSaveDayClosure,
   onNavigate,
+  showTrading = true,
 }) {
   const [now, setNow] = useState(() => new Date());
   const name = String(state.meta.ownerName || '').trim();
@@ -203,7 +205,7 @@ export default function TodayView({
     ? learningSubjects.find((subject) => subject.id === nextExam.subjectId) || null
     : null;
   const nextExamTitle = nextExam ? examCountdownTitle(nextExam, nextExamSubject, today) : '';
-  const glance = tradingGlance(state, today);
+  const glance = showTrading && !IS_PUBLIC_APP ? tradingGlance(state, today) : null;
   const openCountForDay = openRelevant.length;
 
   const summaryParts = [];

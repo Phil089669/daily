@@ -9,7 +9,9 @@ import {
 } from '../../lib/learning.js';
 import { STUDY_RHYTHMS, formatStudyTime } from '../../lib/study.js';
 
-const TIMER_STORAGE_KEY = 'tagesklar.timer.v1';
+import { STORAGE_KEYS } from '../../lib/appVariant.js';
+
+const TIMER_STORAGE_KEY = STORAGE_KEYS.timer;
 
 function isValidStoredSession(value) {
   if (!value || typeof value !== 'object') return false;

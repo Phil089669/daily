@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="de" data-design="silber" data-family="glass">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#e8eaee" />
+    <meta
+      name="description"
+      content="Tagesklar – Aufgaben, Stundenplan, Lernen und Prüfungsvorbereitung für Schüler. Ohne Konto, Daten bleiben auf deinem Gerät."
+    />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Tagesklar" />
+    <link rel="icon" href="%BASE_URL%favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="%BASE_URL%favicon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="%BASE_URL%icons/tagesklar-apple-touch-180.png" />
+    <script>
+      // Mirror of the public settings key and designs. Keeps the chosen look
+      // before first paint without touching the private app's localStorage.
+      try {
+        var savedSettings = JSON.parse(localStorage.getItem('tagesklar.public.settings.v1') || '{}');
+        var designIds = ['silber', 'perle', 'graphit', 'liquid', 'midnight'];
+        var savedDesign = savedSettings && savedSettings.design;
+        if (savedDesign === 'liquid' && savedSettings.designVersion !== 2) savedDesign = 'silber';
+        var design = designIds.indexOf(savedDesign) !== -1 ? savedDesign : 'silber';
+        document.documentElement.dataset.design = design;
+        if (design === 'silber' || design === 'perle' || design === 'graphit') {
+          document.documentElement.dataset.family = 'glass';
+        } else {
+          delete document.documentElement.dataset.family;
+        }
+        var themeColors = {
+          silber: '#e8eaee',
+          perle: '#f0e9dd',
+          graphit: '#131417',
+          liquid: '#0a1638',
+          midnight: '#090c24',
+        };
+        var themeMeta = document.querySelector('meta[name="theme-color"]');
+        if (themeMeta) themeMeta.setAttribute('content', themeColors[design]);
+        var bootRoot = document.documentElement;
+        bootRoot.style.setProperty('--boot-bg', themeColors[design]);
+        bootRoot.style.setProperty(
+          '--boot-fg',
+          design === 'graphit' || design === 'liquid' || design === 'midnight'
+            ? '#e9ecf2'
+            : '#3a404c',
+        );
+      } catch (error) {
+        document.documentElement.dataset.design = 'silber';
+        document.documentElement.dataset.family = 'glass';
+      }
+    </script>
+    <title>Tagesklar – Schule einfach im Griff</title>
+    <style>
+      .boot-splash {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background: var(--boot-bg, #e8eaee);
+        color: var(--boot-fg, #3a404c);
+        font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+      }
+      .boot-splash__mark {
+        width: 48px;
+        height: 48px;
+        border-radius: 16px;
+        background: linear-gradient(140deg, #8b5cf6 0%, #4f8cff 56%, #2dd4bf 125%);
+        box-shadow: 0 14px 28px -12px rgba(99, 102, 241, 0.7);
+      }
+      .boot-splash__bar {
+        width: 110px;
+        height: 4px;
+        overflow: hidden;
+        border-radius: 999px;
+        background: rgba(120, 120, 140, 0.22);
+      }
+      .boot-splash__bar::after {
+        content: '';
+        display: block;
+        width: 45%;
+        height: 100%;
+        border-radius: inherit;
+        background: currentColor;
+        opacity: 0.55;
+        animation: boot-slide 1s ease-in-out infinite alternate;
+      }
+      @keyframes boot-slide {
+        from {
+          transform: translateX(-20%);
+        }
+        to {
+          transform: translateX(160%);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-splash__bar::after {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div class="boot-splash" role="status" aria-label="Tagesklar wird geladen">
+        <span class="boot-splash__mark" aria-hidden="true"></span>
+        <span aria-hidden="true">Tagesklar wird geladen …</span>
+        <span class="boot-splash__bar" aria-hidden="true"></span>
+      </div>
+    </div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

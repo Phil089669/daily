@@ -2,7 +2,9 @@
  * Local appearance & reminder settings. Kept separate from the synced content
  * store so the chosen design and reminder preferences stay on this device.
  */
-export const SETTINGS_KEY = 'tagesklar.settings.v1';
+import { STORAGE_KEYS } from '../lib/appVariant.js';
+
+export const SETTINGS_KEY = STORAGE_KEYS.settings;
 export const DEFAULT_DESIGN = 'silber';
 /** Steigt, wenn sich der Standard oder die Bedeutung gespeicherter Werte ändert. */
 export const SETTINGS_VERSION = 2;

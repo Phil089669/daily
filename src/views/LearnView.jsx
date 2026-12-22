@@ -41,6 +41,7 @@ import { SubjectBadge } from '../components/learn/SubjectGlyph.jsx';
 import { aiApi } from '../lib/aiApi.js';
 import { formatWeekdayDate, toDateKey } from '../lib/dates.js';
 import { pickText } from '../lib/runtime.js';
+import { IS_PUBLIC_APP } from '../lib/appVariant.js';
 import {
   aiSummaryFromState,
   dueCards,
@@ -315,10 +316,12 @@ export default function LearnView({
   if (ai.loading) {
     firstEntryNote = 'KI-Zugang wird geprüft …';
   } else if (ai.offline) {
-    firstEntryNote = pickText(
-      'Die KI-Einstellungen konnten in diesem Browser nicht geladen werden. Lade die Seite neu; eigene Karten kannst du trotzdem hier anlegen.',
-      'Die KI-Einstellungen konnten nicht geladen werden. Die KI funktioniert, wenn du Tagesklar am PC startest. Eigene Karten kannst du trotzdem anlegen.',
-    );
+    firstEntryNote = IS_PUBLIC_APP
+      ? 'Die KI-Einstellungen konnten in diesem Browser nicht geladen werden. Lade die Seite neu; eigene Karten kannst du trotzdem hier anlegen.'
+      : pickText(
+          'Die KI-Einstellungen konnten in diesem Browser nicht geladen werden. Lade die Seite neu; eigene Karten kannst du trotzdem hier anlegen.',
+          'Die KI-Einstellungen konnten nicht geladen werden. Die KI funktioniert, wenn du Tagesklar am PC startest. Eigene Karten kannst du trotzdem anlegen.',
+        );
   } else if (!ai.hasKey) {
     firstEntryNote = pickText(
       'Für die KI fehlt ein KI-Schlüssel. Trage ihn in den Einstellungen ein – dann arbeitet die KI direkt in diesem Browser. Eigene Karten gehen auch ohne.',
@@ -328,10 +331,12 @@ export default function LearnView({
     firstEntryNote =
       'Das Monatslimit für KI ist erreicht. Eigene Karten und Texte einfügen gehen weiter.';
   } else {
-    firstEntryNote = pickText(
-      'Die KI ist bereit. Du kannst Text einfügen oder ein Foto aufnehmen; die KI liest es direkt im Browser aus. Große PDFs gehen in der PC-App.',
-      'Die KI ist bereit. In der PC-App lädst du PDFs oder Fotos hoch; online fügst du den Text deiner Unterlagen ein.',
-    );
+    firstEntryNote = IS_PUBLIC_APP
+      ? 'Die KI ist bereit. Du kannst Text einfügen oder ein Foto aufnehmen; die KI liest es direkt im Browser aus.'
+      : pickText(
+          'Die KI ist bereit. Du kannst Text einfügen oder ein Foto aufnehmen; die KI liest es direkt im Browser aus. Große PDFs gehen in der PC-App.',
+          'Die KI ist bereit. In der PC-App lädst du PDFs oder Fotos hoch; online fügst du den Text deiner Unterlagen ein.',
+        );
   }
 
   return (
@@ -446,10 +451,12 @@ export default function LearnView({
           <ol className="learn-start__steps">
             <li>
               <strong>Unterlagen hinzufügen:</strong>{' '}
-              {pickText(
-                'Füge den Text deiner Unterlagen ein oder nimm ein Foto auf. Große PDFs lädst du in der PC-App hoch.',
-                'In der PC-App lädst du PDFs oder Fotos hoch. Sonst fügst du den Text deiner Unterlagen ein.',
-              )}
+              {IS_PUBLIC_APP
+                ? 'Füge den Text deiner Unterlagen ein oder nimm ein Foto auf.'
+                : pickText(
+                    'Füge den Text deiner Unterlagen ein oder nimm ein Foto auf. Große PDFs lädst du in der PC-App hoch.',
+                    'In der PC-App lädst du PDFs oder Fotos hoch. Sonst fügst du den Text deiner Unterlagen ein.',
+                  )}
             </li>
             <li>
               <strong>Karten erstellen:</strong> Die KI baut daraus Lernzettel und Karteikarten.

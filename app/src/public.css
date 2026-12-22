@@ -1,0 +1,41 @@
+/* Public app additions. Shared styles stay in src/*.css. */
+.public-profile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+
+.public-exam-row {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr) minmax(0, 0.95fr) auto;
+}
+
+.public-settings-profile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+  margin-top: 6px;
+}
+
+.public-settings-profile-grid .field {
+  margin: 0;
+}
+
+.settings-profile-form > .public-settings-profile-grid {
+  flex: 1 1 100%;
+  width: 100%;
+}
+
+@media (max-width: 720px) {
+  .public-profile-grid,
+  .public-settings-profile-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .public-exam-row {
+    grid-template-columns: 1fr;
+  }
+
+  .public-exam-row .setup-exam-row__remove {
+    justify-self: end;
+  }
+}

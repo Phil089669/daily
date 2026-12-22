@@ -1,7 +1,7 @@
 import { Sparkles, ShieldCheck, Download } from 'lucide-react';
 import { NAV_ITEMS } from '../navigation.js';
 
-export default function Rail({ view, onNavigate, canInstall, onInstall }) {
+export default function Rail({ view, onNavigate, canInstall, onInstall, items = NAV_ITEMS }) {
   return (
     <aside className="rail" aria-label="Seitenleiste">
       <button
@@ -17,7 +17,7 @@ export default function Rail({ view, onNavigate, canInstall, onInstall }) {
       </button>
 
       <nav className="rail__nav" aria-label="Hauptnavigation">
-        {NAV_ITEMS.map((item) => {
+        {items.map((item) => {
           const Icon = item.icon;
           const active = view === item.id;
           return (

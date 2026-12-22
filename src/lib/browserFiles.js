@@ -3,7 +3,9 @@
  * Uploaded photos stay in this browser on this device (IndexedDB), so no
  * server is needed. A small in-memory map keeps preview URLs synchronous.
  */
-const DB_NAME = 'tagesklar-learn-files';
+import { IS_PUBLIC_APP, STORAGE_KEYS } from './appVariant.js';
+
+const DB_NAME = STORAGE_KEYS.learnFilesDb;
 const STORE_NAME = 'files';
 const MAX_FILES = 80;
 
@@ -123,7 +125,11 @@ function base64Bytes(base64) {
 export async function saveBrowserFile({ name, mime, dataBase64 }) {
   const cleanMime = String(mime || '').toLowerCase();
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(cleanMime)) {
-    throw new Error('Online erlaubt sind Fotos (JPG, PNG, WebP). PDFs lädst du in der PC-App hoch.');
+    throw new Error(
+      IS_PUBLIC_APP
+        ? 'Erlaubt sind Fotos (JPG, PNG, WebP).'
+        : 'Online erlaubt sind Fotos (JPG, PNG, WebP). PDFs lädst du in der PC-App hoch.',
+    );
   }
   const base64 = String(dataBase64 || '').replace(/\s+/g, '');
   if (!base64) throw new Error('Die Datei konnte nicht gelesen werden.');

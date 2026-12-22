@@ -8,8 +8,9 @@ import {
 import { emptyLearning, normalizeLearning } from '../lib/learning.js';
 import { emptyTrading, normalizeTrading } from '../lib/trading.js';
 import { normalizeDayClosures } from '../lib/weekly.js';
+import { IS_PUBLIC_APP, STORAGE_KEYS } from '../lib/appVariant.js';
 
-export const STORAGE_KEY = 'tagesklar.store.v1';
+export const STORAGE_KEY = STORAGE_KEYS.store;
 
 function isUsableState(value) {
   return (
@@ -31,15 +32,16 @@ function isUsableState(value) {
 /** Adds fields that were introduced after the first schema version. */
 function normalizeState(state) {
   // Existing sample-data browsers get the sample learning content once.
+  // The public app starts empty and never seeds sample content from the private app.
   const learning = state.learning
     ? normalizeLearning(state.learning)
-    : state.meta?.sampleData
+    : !IS_PUBLIC_APP && state.meta?.sampleData
       ? createSampleLearning()
       : emptyLearning();
   // Existing sample-data browsers get the sample trades once as well.
   const trading = state.trading
     ? normalizeTrading(state.trading)
-    : state.meta?.sampleData
+    : !IS_PUBLIC_APP && state.meta?.sampleData
       ? createSampleTrading()
       : emptyTrading();
   return {

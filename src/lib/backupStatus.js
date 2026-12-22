@@ -3,8 +3,9 @@
  * app can show "Letzte Sicherung: vor X Tagen" without a server or account.
  */
 import { dayDiff, toDateKey } from './dates.js';
+import { STORAGE_KEYS } from './appVariant.js';
 
-export const BACKUP_STATUS_KEY = 'tagesklar.backup-status.v1';
+export const BACKUP_STATUS_KEY = STORAGE_KEYS.backupStatus;
 export const BACKUP_REMINDER_DAYS = 7;
 
 function isObject(value) {

@@ -35,6 +35,7 @@ import {
   todayPlanEntries,
 } from '../../lib/study.js';
 import { findTopicPackage } from '../../lib/topicPackages.js';
+import { IS_PUBLIC_APP } from '../../lib/appVariant.js';
 
 function isValidDateKey(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return false;
@@ -420,7 +421,9 @@ export default function LearnStudyPlan({
                   onClick={() => onOpenTab && onOpenTab('trainer')}
                 >
                   <GraduationCap size={14} aria-hidden="true" />
-                  Themenpaket im Prüfungstrainer öffnen ({subjectPackage.topics.length} Themen)
+                  {IS_PUBLIC_APP
+                    ? `Themenpaket (Vorschlag für Klasse 10) im Prüfungstrainer öffnen (${subjectPackage.topics.length} Themen)`
+                    : `Themenpaket im Prüfungstrainer öffnen (${subjectPackage.topics.length} Themen)`}
                 </button>
               </div>
             ) : null}

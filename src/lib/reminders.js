@@ -1,8 +1,9 @@
 import { addDays, currentMinutes, toDateKey, toMinutes } from './dates.js';
 import { normalizeReminders } from '../data/settings.js';
 import { summarizeLearningToday } from './today.js';
+import { STORAGE_KEYS } from './appVariant.js';
 
-export const REMINDER_LOG_KEY = 'tagesklar.reminders.v1';
+export const REMINDER_LOG_KEY = STORAGE_KEYS.reminderLog;
 export const DELIVERY_WINDOW_MINUTES = 120;
 
 /** Stable key so the same appointment is only announced once per start time. */
@@ -294,7 +295,7 @@ function notificationContent(item) {
     title: item?.notificationTitle || `Erinnerung: ${item?.title || 'Tagesklar'}`,
     options: {
       body: item?.notificationBody || item?.meta || '',
-      tag: `tagesklar-${String(item?.key || 'hinweis').replace(/[^a-zA-Z0-9_-]/g, '-')}`.slice(0, 120),
+      tag: `${STORAGE_KEYS.prefix}${String(item?.key || 'hinweis').replace(/[^a-zA-Z0-9_-]/g, '-')}`.slice(0, 120),
       icon: 'icons/tagesklar-icon-192.png',
       badge: 'icons/tagesklar-icon-192.png',
       lang: 'de',

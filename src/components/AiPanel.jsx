@@ -21,6 +21,7 @@ import CardHead from './CardHead.jsx';
 import { aiApi } from '../lib/aiApi.js';
 import '../ai.css';
 import { pickText, STATIC_HOSTED } from '../lib/runtime.js';
+import { IS_PUBLIC_APP } from '../lib/appVariant.js';
 import { SourceApiError } from '../lib/sourcesApi.js';
 import { PRIORITY_LABELS, PRIORITY_OPTIONS } from '../lib/format.js';
 
@@ -676,7 +677,7 @@ export default function AiPanel({
                     Im Online-Betrieb ruft dein Browser die Adresse direkt auf. Der Anbieter muss
                     Aufrufe aus dem Browser erlauben und die Adresse muss mit <code>https://</code>{' '}
                     beginnen. Google Gemini funktioniert ohne diese Hürde. Wenn dein Anbieter
-                    Browser-Aufrufe blockiert, wähle Gemini oder nutze die PC-App.
+                    Browser-Aufrufe blockiert, wähle Gemini{IS_PUBLIC_APP ? '.' : ' oder nutze die PC-App.'}
                   </span>
                 </p>
               ) : null}

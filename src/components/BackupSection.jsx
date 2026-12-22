@@ -25,6 +25,7 @@ import {
   markRestoreDone,
 } from '../lib/backupStatus.js';
 import { pickText } from '../lib/runtime.js';
+import { IS_PUBLIC_APP, STORAGE_KEYS } from '../lib/appVariant.js';
 
 function formatFileSize(bytes) {
   if (bytes < 1024) return `${bytes} Bytes`;
@@ -55,7 +56,7 @@ function contentsLine(info) {
     `${c.projects} ${c.projects === 1 ? 'Projekt' : 'Projekte'}`,
     `${c.dayClosures} ${c.dayClosures === 1 ? 'Tagesabschluss' : 'Tagesabschlüsse'}`,
     `Lernen (${c.subjects} ${c.subjects === 1 ? 'Fach' : 'Fächer'}, ${c.cards} ${c.cards === 1 ? 'Karte' : 'Karten'}, ${c.exams} ${c.exams === 1 ? 'Arbeit' : 'Arbeiten'})`,
-    `${c.trades} ${c.trades === 1 ? 'Trade' : 'Trades'}`,
+    ...(IS_PUBLIC_APP ? [] : [`${c.trades} ${c.trades === 1 ? 'Trade' : 'Trades'}`]),
     `Design ${c.design}`,
     'Erinnerungen & Lerntimer',
   ];
@@ -77,10 +78,12 @@ function credentialsLine(info) {
 
 function filesLine(info) {
   if (!info.filesIncluded) {
-    return pickText(
-      'Hochgeladene Lernmaterialien: nicht in dieser Sicherung enthalten',
-      'Hochgeladene Lernmaterialien: nicht in dieser Sicherung enthalten (am PC nicht erreichbar)',
-    );
+    return IS_PUBLIC_APP
+      ? 'Fotos: nicht in dieser Sicherung enthalten'
+      : pickText(
+          'Hochgeladene Lernmaterialien: nicht in dieser Sicherung enthalten',
+          'Hochgeladene Lernmaterialien: nicht in dieser Sicherung enthalten (am PC nicht erreichbar)',
+        );
   }
   const count = info.counts.learnFiles;
   return `Hochgeladene Lernmaterialien: ${count} ${count === 1 ? 'Datei' : 'Dateien'}`;
@@ -92,7 +95,7 @@ function BackupContents({ info }) {
       <li>Stand: {info.exportedLabel}</li>
       <li>Inhalt: {contentsLine(info)}</li>
       <li>{filesLine(info)}</li>
-      <li>{credentialsLine(info)}</li>
+      {IS_PUBLIC_APP ? null : <li>{credentialsLine(info)}</li>}
     </ul>
   );
 }
@@ -123,34 +126,37 @@ export default function BackupSection({ requestConfirm, backupStatus, onBackupSt
     setExportMessage('');
     let serverBundle = null;
     let serverWarning = '';
-    try {
-      serverBundle = await backupApi.exportServer(includeAccess);
-    } catch (error) {
-      if (includeAccess) {
-        setExportError(
-          error?.code === 'offline'
-            ? pickText(
-                'Zugänge und Schlüssel lassen sich nur am PC sichern. Wähle die Sicherung ohne Zugänge.',
-                'Die Zugänge lassen sich gerade nicht lesen. Wähle die Sicherung ohne Zugänge oder starte Tagesklar am PC neu.',
-              )
-            : error?.message || 'Die Zugänge konnten nicht gelesen werden.',
+    // The public app has no server: the backup is built purely from this browser.
+    if (!IS_PUBLIC_APP) {
+      try {
+        serverBundle = await backupApi.exportServer(includeAccess);
+      } catch (error) {
+        if (includeAccess) {
+          setExportError(
+            error?.code === 'offline'
+              ? pickText(
+                  'Zugänge und Schlüssel lassen sich nur am PC sichern. Wähle die Sicherung ohne Zugänge.',
+                  'Die Zugänge lassen sich gerade nicht lesen. Wähle die Sicherung ohne Zugänge oder starte Tagesklar am PC neu.',
+                )
+              : error?.message || 'Die Zugänge konnten nicht gelesen werden.',
+          );
+          setExporting(false);
+          return;
+        }
+        if (error?.code !== 'offline') {
+          setExportError(
+            error?.message ||
+              'Die Sicherung konnte nicht erstellt werden, weil die Lernmaterialien am PC nicht gelesen werden konnten.',
+          );
+          setExporting(false);
+          return;
+        }
+        serverWarning = pickText(
+          'Online sind Zugänge und hochgeladene Lernmaterialien nicht in dieser Sicherung enthalten; die übrigen Daten sind vollständig.',
+          'Tagesklar am PC war nicht erreichbar. Hochgeladene Lernmaterialien fehlen in dieser Sicherung; die übrigen Daten sind vollständig.',
         );
-        setExporting(false);
-        return;
+        setExportWarning(serverWarning);
       }
-      if (error?.code !== 'offline') {
-        setExportError(
-          error?.message ||
-            'Die Sicherung konnte nicht erstellt werden, weil die Lernmaterialien am PC nicht gelesen werden konnten.',
-        );
-        setExporting(false);
-        return;
-      }
-      serverWarning = pickText(
-        'Online sind Zugänge und hochgeladene Lernmaterialien nicht in dieser Sicherung enthalten; die übrigen Daten sind vollständig.',
-        'Tagesklar am PC war nicht erreichbar. Hochgeladene Lernmaterialien fehlen in dieser Sicherung; die übrigen Daten sind vollständig.',
-      );
-      setExportWarning(serverWarning);
     }
     try {
       const now = new Date();
@@ -168,7 +174,9 @@ export default function BackupSection({ requestConfirm, backupStatus, onBackupSt
       const nextStatus = markBackupDone(now, window.localStorage);
       onBackupStatusChange?.(nextStatus);
       setExportMessage(
-        `Sicherung „${name}“ heruntergeladen (${formatFileSize(new Blob([text]).size)}). ${credentialsLine(info)}.`,
+        `Sicherung „${name}“ heruntergeladen (${formatFileSize(new Blob([text]).size)}).${
+          IS_PUBLIC_APP ? ' Fotos sind nicht enthalten.' : ` ${credentialsLine(info)}.`
+        }`,
       );
     } catch (error) {
       setExportError(error?.message || 'Die Sicherung konnte nicht erstellt werden.');
@@ -202,7 +210,7 @@ export default function BackupSection({ requestConfirm, backupStatus, onBackupSt
     try {
       const server = backup.server;
       const restoreFiles = server.filesIncluded;
-      if (server.accessIncluded || restoreFiles) {
+      if (!IS_PUBLIC_APP && (server.accessIncluded || restoreFiles)) {
         await backupApi.restoreServer({
           ...(server.accessIncluded ? { access: server.access } : {}),
           ...(restoreFiles ? { learnFiles: server.learnFiles } : {}),
@@ -215,7 +223,7 @@ export default function BackupSection({ requestConfirm, backupStatus, onBackupSt
       );
       onBackupStatusChange?.(nextStatus);
       try {
-        sessionStorage.setItem('tagesklar.backup.restored', '1');
+        sessionStorage.setItem(STORAGE_KEYS.backupRestored, '1');
       } catch {
         // Session storage may be blocked; the reload still restores everything.
       }
@@ -235,16 +243,20 @@ export default function BackupSection({ requestConfirm, backupStatus, onBackupSt
   const requestRestore = () => {
     if (!pending || !requestConfirm) return;
     const { backup, info } = pending;
-    const filesText = info.filesIncluded
-      ? backup.server.learnFiles.length
-        ? `Hochgeladene Lernmaterialien werden durch die ${backup.server.learnFiles.length} ${backup.server.learnFiles.length === 1 ? 'Datei' : 'Dateien'} aus der Sicherung ersetzt.`
-        : 'Hochgeladene Lernmaterialien auf diesem PC werden entfernt, weil die Sicherung keine enthält.'
-      : 'Hochgeladene Lernmaterialien auf diesem PC bleiben unverändert.';
-    const accessText = !info.accessIncluded
-      ? 'Die Zugänge auf diesem PC (Kalender, WebUntis, KI, Kraken) bleiben unverändert.'
-      : info.credentialKinds.length
-        ? `Die Zugänge auf diesem PC werden ersetzt: ${info.credentialKinds.join(', ')}.`
-        : 'Die Sicherung enthält keine Zugänge; vorhandene Zugänge auf diesem PC werden entfernt.';
+    const filesText = IS_PUBLIC_APP
+      ? 'Fotos in diesem Browser bleiben unverändert.'
+      : info.filesIncluded
+        ? backup.server.learnFiles.length
+          ? `Hochgeladene Lernmaterialien werden durch die ${backup.server.learnFiles.length} ${backup.server.learnFiles.length === 1 ? 'Datei' : 'Dateien'} aus der Sicherung ersetzt.`
+          : 'Hochgeladene Lernmaterialien auf diesem PC werden entfernt, weil die Sicherung keine enthält.'
+        : 'Hochgeladene Lernmaterialien auf diesem PC bleiben unverändert.';
+    const accessText = IS_PUBLIC_APP
+      ? ''
+      : !info.accessIncluded
+        ? 'Die Zugänge auf diesem PC (Kalender, WebUntis, KI, Kraken) bleiben unverändert.'
+        : info.credentialKinds.length
+          ? `Die Zugänge auf diesem PC werden ersetzt: ${info.credentialKinds.join(', ')}.`
+          : 'Die Sicherung enthält keine Zugänge; vorhandene Zugänge auf diesem PC werden entfernt.';
     requestConfirm({
       title: 'Sicherung wiederherstellen?',
       message: `Alle aktuellen Daten in Tagesklar werden durch die Sicherung vom ${info.exportedLabel} ersetzt: ${contentsLine(info)}. ${filesText} ${accessText} Danach lädt Tagesklar neu.`,
@@ -283,29 +295,30 @@ export default function BackupSection({ requestConfirm, backupStatus, onBackupSt
       </div>
 
       <p className="settings-backup-text">
-        Eine Sicherung enthält Aufgaben, Termine, Projekte, Tagesabschlüsse, Lernen (Fächer,
-        Arbeiten, Materialien, Lernzettel, Karteikarten, Quiz, Lernpläne), Trading, Erinnerungen
-        sowie Design und Einstellungen. Hochgeladene Fotos und PDFs fürs Lernen liegen ebenfalls
-        darin. Alles bleibt bei dir, ohne Konto.
+        {IS_PUBLIC_APP
+          ? 'Eine Sicherung enthält Aufgaben, Termine, Projekte, Tagesabschlüsse, Lernen (Fächer, Arbeiten, Materialien, Lernzettel, Karteikarten, Quiz, Lernpläne), Erinnerungen sowie Design und Einstellungen. Fotos werden nicht in der Sicherung gespeichert. Alles bleibt bei dir, ohne Konto.'
+          : 'Eine Sicherung enthält Aufgaben, Termine, Projekte, Tagesabschlüsse, Lernen (Fächer, Arbeiten, Materialien, Lernzettel, Karteikarten, Quiz, Lernpläne), Trading, Erinnerungen sowie Design und Einstellungen. Hochgeladene Fotos und PDFs fürs Lernen liegen ebenfalls darin. Alles bleibt bei dir, ohne Konto.'}
       </p>
 
-      <label className={`backup-toggle${includeAccess ? ' is-on' : ''}`}>
-        <input
-          type="checkbox"
-          checked={includeAccess}
-          onChange={(event) => setIncludeAccess(event.target.checked)}
-          disabled={exporting || restoring}
-        />
-        <span className="backup-toggle__text">
-          <strong>Zugänge und Schlüssel einschließen</strong>
-          <span>
-            Zusätzlich in der Datei: ICS-Kalenderadresse, WebUntis-Zugang, KI-Schlüssel mit
-            Kostenstand und Kraken-Read-only-Schlüssel. Die Datei ist dann{' '}
-            <strong>nicht verschlüsselt</strong> – bewahre sie sicher auf und teile sie nicht.
-            Ohne Häkchen bleiben Zugänge auf diesem PC unverändert.
+      {IS_PUBLIC_APP ? null : (
+        <label className={`backup-toggle${includeAccess ? ' is-on' : ''}`}>
+          <input
+            type="checkbox"
+            checked={includeAccess}
+            onChange={(event) => setIncludeAccess(event.target.checked)}
+            disabled={exporting || restoring}
+          />
+          <span className="backup-toggle__text">
+            <strong>Zugänge und Schlüssel einschließen</strong>
+            <span>
+              Zusätzlich in der Datei: ICS-Kalenderadresse, WebUntis-Zugang, KI-Schlüssel mit
+              Kostenstand und Kraken-Read-only-Schlüssel. Die Datei ist dann{' '}
+              <strong>nicht verschlüsselt</strong> – bewahre sie sicher auf und teile sie nicht.
+              Ohne Häkchen bleiben Zugänge auf diesem PC unverändert.
+            </span>
           </span>
-        </span>
-      </label>
+        </label>
+      )}
 
       <div className="backup-actions">
         <button
@@ -374,13 +387,13 @@ export default function BackupSection({ requestConfirm, backupStatus, onBackupSt
             </div>
           </div>
           <BackupContents info={pending.info} />
-          {pending.info.includesCredentials ? (
+          {!IS_PUBLIC_APP && pending.info.includesCredentials ? (
             <p className="backup-preview__warning">
               <ShieldAlert size={15} aria-hidden="true" />
               Diese Sicherung enthält Zugänge. Beim Wiederherstellen werden die Zugänge auf diesem
               PC ersetzt.
             </p>
-          ) : pending.info.accessIncluded ? (
+          ) : !IS_PUBLIC_APP && pending.info.accessIncluded ? (
             <p className="backup-preview__warning">
               <ShieldAlert size={15} aria-hidden="true" />
               Zugänge sind eingeschlossen, aber in dieser Sicherung ist keiner hinterlegt. Beim
@@ -395,10 +408,12 @@ export default function BackupSection({ requestConfirm, backupStatus, onBackupSt
           ) : (
             <p className="backup-preview__note">
               <KeyRound size={14} aria-hidden="true" />
-              {pickText(
-                'Hochgeladene Lernmaterialien sind nicht in dieser Sicherung enthalten.',
-                'Hochgeladene Lernmaterialien sind nicht in dieser Sicherung enthalten und bleiben auf diesem PC unverändert.',
-              )}
+              {IS_PUBLIC_APP
+                ? 'Fotos sind nicht in dieser Sicherung enthalten und bleiben in diesem Browser unverändert.'
+                : pickText(
+                    'Hochgeladene Lernmaterialien sind nicht in dieser Sicherung enthalten.',
+                    'Hochgeladene Lernmaterialien sind nicht in dieser Sicherung enthalten und bleiben auf diesem PC unverändert.',
+                  )}
             </p>
           )}
           {restoreError ? (
@@ -433,9 +448,9 @@ export default function BackupSection({ requestConfirm, backupStatus, onBackupSt
 
       <p className="settings-note">
         <ShieldAlert size={14} aria-hidden="true" />
-        Bewahre die Sicherungsdatei an einem sicheren Ort auf. Ohne Zugänge enthält sie nur deine
-        Inhalte und Einstellungen; mit Zugängen auch Schlüssel im Klartext. Es wird nichts ins
-        Internet hochgeladen oder veröffentlicht.
+        {IS_PUBLIC_APP
+          ? 'Bewahre die Sicherungsdatei an einem sicheren Ort auf. Sie enthält deine Inhalte und Einstellungen, aber keine Fotos. Es wird nichts ins Internet hochgeladen oder veröffentlicht.'
+          : 'Bewahre die Sicherungsdatei an einem sicheren Ort auf. Ohne Zugänge enthält sie nur deine Inhalte und Einstellungen; mit Zugängen auch Schlüssel im Klartext. Es wird nichts ins Internet hochgeladen oder veröffentlicht.'}
       </p>
     </section>
   );

@@ -414,6 +414,26 @@ test('Browser-KI: Prüfungstrainer – Einzelaufgabe, Durchlauf, allgemeines Wis
   assert.match(generalCall.contents[0].parts[0].text, /keine Materialien vor/);
   assert.match(generalCall.contents[0].parts[0].text, /Konzentriere dich auf das Thema/);
 
+  const gradeSeven = await service.createMockExam({
+    trainerMode: 'single',
+    focusTopic: 'Terme und Gleichungen',
+    subjectName: 'Mathematik',
+    examTitle: 'Abschlussprüfung (Klasse 7)',
+    examType: 'Abschlussprüfung',
+    allowGeneralKnowledge: true,
+    sources: [],
+    grade: '7',
+  });
+  assert.equal(gradeSeven.result.tasks.length, 1);
+  const gradeSevenCall = mock.calls.at(-1).body;
+  const gradeSevenSystem = gradeSevenCall.systemInstruction.parts[0].text;
+  const gradeSevenUser = gradeSevenCall.contents[0].parts[0].text;
+  assert.match(gradeSevenSystem, /Klasse 7/);
+  assert.doesNotMatch(gradeSevenSystem, /10\. Klasse/);
+  assert.match(gradeSevenUser, /Niveau: Klasse 7/);
+  assert.match(gradeSevenUser, /Lehrplanwissen der Klasse 7/);
+  assert.doesNotMatch(gradeSevenUser, /10\. Klasse/);
+
   await assert.rejects(
     () =>
       service.createMockExam({

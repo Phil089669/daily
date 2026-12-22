@@ -87,7 +87,8 @@ export default defineConfig(({ mode }) => {
             'assets/liquid-painting-*.webp',
           ],
           navigateFallback: 'index.html',
-          navigateFallbackDenylist: [/^\/api\//],
+          // The public app lives under /app/ and has its own service worker.
+          navigateFallbackDenylist: [/^\/api\//, /\/app(\/|$)/],
           cleanupOutdatedCaches: true,
           importScripts: ['sw-notifications.js'],
         },

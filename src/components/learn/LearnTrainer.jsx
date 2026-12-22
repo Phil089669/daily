@@ -40,6 +40,7 @@ import {
   todayPlanEntries,
 } from '../../lib/study.js';
 import { findTopicPackage, mergePackageTopics } from '../../lib/topicPackages.js';
+import { IS_PUBLIC_APP } from '../../lib/appVariant.js';
 import {
   buildTrainerReport,
   buildTrainerSources,
@@ -105,6 +106,7 @@ function TrainerGenerateModal({
   initial,
   ai,
   online = true,
+  publicGrade = '',
   onAiState,
   onGenerated,
   onClose,
@@ -152,8 +154,11 @@ function TrainerGenerateModal({
         trainerMode: mode,
         focusTopic: mode === 'single' ? topic : '',
         subjectName: subject.name,
-        examTitle: 'Abschlussprüfung (10. Klasse)',
+        examTitle: IS_PUBLIC_APP
+          ? `Abschlussprüfung${publicGrade ? ` (Klasse ${publicGrade})` : ''}`
+          : 'Abschlussprüfung (10. Klasse)',
         examType: 'Abschlussprüfung',
+        ...(IS_PUBLIC_APP ? { grade: publicGrade } : {}),
         allowGeneralKnowledge: true,
         sources: preview.sources,
       });
@@ -178,7 +183,9 @@ function TrainerGenerateModal({
             (mode === 'single' ? topic : `Abschlussprüfung · ${subject.name}`),
           subjectId: subject.id,
           subjectName: subject.name,
-          examTitle: `Abschlussprüfung (10. Klasse) · ${subject.name}`,
+          examTitle: IS_PUBLIC_APP
+            ? `Abschlussprüfung${publicGrade ? ` (Klasse ${publicGrade})` : ''} · ${subject.name}`
+            : `Abschlussprüfung (10. Klasse) · ${subject.name}`,
           mode,
           focusTopic: mode === 'single' ? topic : '',
           durationMinutes:
@@ -203,7 +210,11 @@ function TrainerGenerateModal({
   return (
     <Modal
       title="Aufgabe erzeugen"
-      subtitle={`${subject.name} · im Stil der deutschen Abschlussprüfung (10. Klasse)`}
+      subtitle={
+        IS_PUBLIC_APP
+          ? `${subject.name} · Prüfungsaufgaben passend zu deinem Profil${publicGrade ? ` (Klasse ${publicGrade})` : ''}`
+          : `${subject.name} · im Stil der deutschen Abschlussprüfung (10. Klasse)`
+      }
       onClose={onClose}
       size="lg"
     >
@@ -274,8 +285,12 @@ function TrainerGenerateModal({
           <div className="learn-disclaimer" role="note">
             <TriangleAlert size={17} aria-hidden="true" />
             <p>
-              <strong>Keine Materialien mit Text gefunden.</strong> Die KI erstellt die Aufgabe
-              aus allgemeinem Lehrplanwissen der 10. Klasse und nennt keine erfundenen Quellen.
+              <strong>Keine Materialien mit Text gefunden.</strong>{' '}
+              {IS_PUBLIC_APP
+                ? `Die KI erstellt die Aufgabe aus allgemeinem Lehrplanwissen${
+                    publicGrade ? ` für Klasse ${publicGrade}` : ''
+                  } und nennt keine erfundenen Quellen.`
+                : 'Die KI erstellt die Aufgabe aus allgemeinem Lehrplanwissen der 10. Klasse und nennt keine erfundenen Quellen.'}
             </p>
           </div>
         )}
@@ -956,6 +971,7 @@ export default function LearnTrainer({
   const [topicError, setTopicError] = useState('');
   const lastRequestRef = useRef('');
 
+  const publicGrade = IS_PUBLIC_APP ? String(state?.meta?.grade || '') : '';
   const subjects = learning.subjects;
   const exams = useMemo(() => getAllExams(state), [state]);
   const nearestSubjectId = useMemo(() => {
@@ -1472,7 +1488,11 @@ export default function LearnTrainer({
                 <h2 id="trainer-hero-title" className="learn-section-title">
                   Prüfungstrainer {subject.name}
                 </h2>
-                <p className="learn-quiet">Von der Übung bis zur Abschlussprüfung (10. Klasse).</p>
+                <p className="learn-quiet">
+                  {IS_PUBLIC_APP
+                    ? 'Von der Übung bis zur Prüfung – dein eigener Fortschritt zählt.'
+                    : 'Von der Übung bis zur Abschlussprüfung (10. Klasse).'}
+                </p>
               </div>
               {report.exam ? (
                 <div
@@ -1630,12 +1650,19 @@ export default function LearnTrainer({
                   Themenpaket für {subject.name}
                 </h3>
                 <p className="learn-quiet">
-                  Fertige Themen für die 10. Klasse, direkt in der App gespeichert. Sie
-                  funktionieren auch ohne Internet.
+                  {IS_PUBLIC_APP
+                    ? `Vorschlag für Klasse 10: fertige Themen, direkt in der App gespeichert. Sie funktionieren auch ohne Internet.${
+                        publicGrade && publicGrade !== '10'
+                          ? ` Dein Profil steht auf Klasse ${publicGrade} – prüfe, ob die Themen zu deinem Unterricht passen.`
+                          : ''
+                      }`
+                    : 'Fertige Themen für die 10. Klasse, direkt in der App gespeichert. Sie funktionieren auch ohne Internet.'}
                 </p>
               </div>
               {topicPackage ? (
-                <span className="learn-pill">10. Klasse</span>
+                <span className="learn-pill">
+                  {IS_PUBLIC_APP ? 'Vorschlag · Klasse 10' : '10. Klasse'}
+                </span>
               ) : null}
             </div>
             {topicPackage ? (
@@ -2133,6 +2160,7 @@ export default function LearnTrainer({
           initial={generate}
           ai={ai}
           online={online}
+          publicGrade={publicGrade}
           onAiState={onAiState}
           onGenerated={(nextSession) => {
             setGenerate(null);

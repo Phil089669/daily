@@ -22,6 +22,7 @@ import {
   sortExamsByDate,
 } from '../../lib/learning.js';
 import { rebuildPlanData } from '../../lib/study.js';
+import { IS_PUBLIC_APP } from '../../lib/appVariant.js';
 
 function ExamModal({ exam, subjects, today, onSave, onClose }) {
   const [title, setTitle] = useState(exam?.title || '');
@@ -391,7 +392,11 @@ export default function LearnExams({ state, learning, mutate, today, requestConf
             icon={CalendarDays}
             tone="blue"
             title="Noch keine Arbeiten"
-            text="Trage Klassenarbeiten, Tests, mündliche Prüfungen und Präsentationen mit Datum ein. Prüfungen aus WebUntis erscheinen automatisch, sobald du WebUntis verbunden hast."
+            text={
+              IS_PUBLIC_APP
+                ? 'Trage Klassenarbeiten, Tests, mündliche Prüfungen und Präsentationen mit Datum ein. Du kannst beliebig viele Termine anlegen.'
+                : 'Trage Klassenarbeiten, Tests, mündliche Prüfungen und Präsentationen mit Datum ein. Prüfungen aus WebUntis erscheinen automatisch, sobald du WebUntis verbunden hast.'
+            }
           >
             <div className="learn-empty-actions">
               <button
@@ -402,7 +407,7 @@ export default function LearnExams({ state, learning, mutate, today, requestConf
                 <Plus size={16} aria-hidden="true" />
                 Erste Arbeit anlegen
               </button>
-              {onNavigate ? (
+              {onNavigate && !IS_PUBLIC_APP ? (
                 <button
                   type="button"
                   className="btn btn--ghost btn--sm"

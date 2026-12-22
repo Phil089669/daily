@@ -12,12 +12,13 @@ import {
 } from '../data/settings.js';
 import { STORAGE_KEY, prepareImportedState } from '../data/store.js';
 import { REMINDER_LOG_KEY } from './reminders.js';
+import { IS_PUBLIC_APP, STORAGE_KEYS } from './appVariant.js';
 
-export const BACKUP_APP = 'tagesklar';
+export const BACKUP_APP = STORAGE_KEYS.backupApp;
 export const BACKUP_KIND = 'backup';
 export const BACKUP_VERSION = 1;
 /** Study timer session (see components/learn/StudyTimer.jsx). */
-export const TIMER_STORAGE_KEY = 'tagesklar.timer.v1';
+export const TIMER_STORAGE_KEY = STORAGE_KEYS.timer;
 
 const FILE_ID_PATTERN = /^[a-f0-9]{24}\.(jpg|png|webp|pdf)$/;
 
@@ -225,6 +226,8 @@ export function applyBackupLocal(rawBackup, storage = globalThis.localStorage) {
 }
 
 export function backupCredentialKinds(access) {
+  // The public app has no server-side access data; never bundle or describe it.
+  if (IS_PUBLIC_APP) return [];
   if (!isObject(access)) return [];
   const kinds = [];
   if (access.sources?.calendar?.url) kinds.push('ICS-Kalenderadresse');
@@ -284,5 +287,6 @@ export function backupFileName({ includeCredentials = false, now = new Date() } 
   const pad = (value) => String(value).padStart(2, '0');
   const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
   const time = `${pad(now.getHours())}${pad(now.getMinutes())}`;
+  if (IS_PUBLIC_APP) return `tagesklar-sicherung-${date}-${time}.json`;
   return `tagesklar-sicherung-${date}-${time}-${includeCredentials ? 'mit-zugaengen' : 'ohne-zugaenge'}.json`;
 }

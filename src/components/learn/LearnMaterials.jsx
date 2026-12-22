@@ -19,6 +19,7 @@ import { SubjectBadge } from './SubjectGlyph.jsx';
 import { formatWeekdayDate } from '../../lib/dates.js';
 import { learnApi, learnFileUrl } from '../../lib/learnApi.js';
 import { pickText, STATIC_HOSTED } from '../../lib/runtime.js';
+import { IS_PUBLIC_APP } from '../../lib/appVariant.js';
 import {
   costLine,
   examDisplayTitle,
@@ -195,9 +196,11 @@ function MaterialAddModal({
 
   const fileNotice =
     imageUnavailable || pdfUnavailable
-      ? STATIC_HOSTED
-        ? 'Fotos und Texte bleiben in diesem Browser. Die KI liest Fotos direkt hier aus, wenn du in den Einstellungen einen Schlüssel eingetragen hast. PDFs gehen in der PC-App.'
-        : 'Die KI ist gerade nicht erreichbar. Text einfügen geht trotzdem. Fotos, PDFs und KI brauchst du am PC.'
+      ? IS_PUBLIC_APP
+        ? 'Fotos und Texte bleiben in diesem Browser. Die KI liest Fotos direkt hier aus, wenn du in den Einstellungen einen Schlüssel eingetragen hast.'
+        : STATIC_HOSTED
+          ? 'Fotos und Texte bleiben in diesem Browser. Die KI liest Fotos direkt hier aus, wenn du in den Einstellungen einen Schlüssel eingetragen hast. PDFs gehen in der PC-App.'
+          : 'Die KI ist gerade nicht erreichbar. Text einfügen geht trotzdem. Fotos, PDFs und KI brauchst du am PC.'
       : '';
 
   return (
@@ -242,7 +245,13 @@ function MaterialAddModal({
               aria-pressed={mode === 'pdf'}
               onClick={() => switchMode('pdf')}
               disabled={pdfUnavailable}
-              title={pdfUnavailable ? pickText('PDFs nur in der PC-App', 'PDFs nur in der PC-App') : undefined}
+              title={
+                pdfUnavailable
+                  ? IS_PUBLIC_APP
+                    ? 'PDFs sind in dieser Version nicht verfügbar'
+                    : pickText('PDFs nur in der PC-App', 'PDFs nur in der PC-App')
+                  : undefined
+              }
             >
               <FileText size={16} aria-hidden="true" />
               PDF
@@ -451,11 +460,13 @@ function MaterialAddModal({
         </div>
 
         <p className="learn-quiet">
-          {STATIC_HOSTED
-            ? 'Fotos und Texte bleiben in diesem Browser. Die KI arbeitet direkt hier, wenn ein Schlüssel eingetragen ist. Große PDFs gehen in der PC-App.'
-            : imageUnavailable || pdfUnavailable
-              ? 'Texte bleiben in diesem Browser. Fotos, PDFs und KI gibt es in der PC-App.'
-              : 'Dateien werden nur auf diesem PC gespeichert. Texte kannst du danach mit KI auslesen oder von Hand einfügen.'}
+          {IS_PUBLIC_APP
+            ? 'Fotos und Texte bleiben in diesem Browser. Die KI arbeitet direkt hier, wenn ein Schlüssel eingetragen ist.'
+            : STATIC_HOSTED
+              ? 'Fotos und Texte bleiben in diesem Browser. Die KI arbeitet direkt hier, wenn ein Schlüssel eingetragen ist. Große PDFs gehen in der PC-App.'
+              : imageUnavailable || pdfUnavailable
+                ? 'Texte bleiben in diesem Browser. Fotos, PDFs und KI gibt es in der PC-App.'
+                : 'Dateien werden nur auf diesem PC gespeichert. Texte kannst du danach mit KI auslesen oder von Hand einfügen.'}
         </p>
 
         {error ? (
@@ -1120,11 +1131,13 @@ export default function LearnMaterials({
             tone="blue"
             title="Noch keine Materialien"
             text={
-              STATIC_HOSTED
-                ? 'Füge den Text deiner Unterlagen ein oder nimm ein Foto auf – beides bleibt in diesem Browser. Mit deinem KI-Schlüssel in den Einstellungen baut die KI daraus Lernzettel und Karten. Große PDFs gehen in der PC-App.'
-                : imageUnavailable || pdfUnavailable
-                  ? 'Die KI ist gerade nicht erreichbar. Text einfügen geht trotzdem. Fotos, PDFs und KI brauchst du am PC.'
-                  : 'Füge Fotos, PDFs oder Texte hinzu – pro Fach oder pro Arbeit. Bilder werden vor dem Speichern verkleinert und bleiben nur auf diesem PC.'
+              IS_PUBLIC_APP
+                ? 'Füge den Text deiner Unterlagen ein oder nimm ein Foto auf – beides bleibt in diesem Browser. Mit deinem KI-Schlüssel in den Einstellungen baut die KI daraus Lernzettel und Karten.'
+                : STATIC_HOSTED
+                  ? 'Füge den Text deiner Unterlagen ein oder nimm ein Foto auf – beides bleibt in diesem Browser. Mit deinem KI-Schlüssel in den Einstellungen baut die KI daraus Lernzettel und Karten. Große PDFs gehen in der PC-App.'
+                  : imageUnavailable || pdfUnavailable
+                    ? 'Die KI ist gerade nicht erreichbar. Text einfügen geht trotzdem. Fotos, PDFs und KI brauchst du am PC.'
+                    : 'Füge Fotos, PDFs oder Texte hinzu – pro Fach oder pro Arbeit. Bilder werden vor dem Speichern verkleinert und bleiben nur auf diesem PC.'
             }
           >
             <button type="button" className="btn btn--soft btn--sm" onClick={() => setAddOpen(true)}>

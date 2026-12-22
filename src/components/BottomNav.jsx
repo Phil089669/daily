@@ -1,9 +1,9 @@
 import { NAV_ITEMS } from '../navigation.js';
 
-export default function BottomNav({ view, onNavigate }) {
+export default function BottomNav({ view, onNavigate, items = NAV_ITEMS }) {
   return (
     <nav className="bottom-nav" aria-label="Hauptnavigation">
-      {NAV_ITEMS.map((item) => {
+      {items.map((item) => {
         const Icon = item.icon;
         const active = view === item.id;
         return (

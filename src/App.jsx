@@ -49,6 +49,8 @@ const THEME_COLORS = {
   midnight: '#090c24',
 };
 
+import { STORAGE_KEYS } from './lib/appVariant.js';
+
 const nowIso = () => new Date().toISOString();
 const newId = (prefix) =>
   `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -80,8 +82,8 @@ export default function App() {
   const [storageOk, setStorageOk] = useState(true);
   const [restoreNotice, setRestoreNotice] = useState(() => {
     try {
-      if (sessionStorage.getItem('tagesklar.backup.restored') === '1') {
-        sessionStorage.removeItem('tagesklar.backup.restored');
+      if (sessionStorage.getItem(STORAGE_KEYS.backupRestored) === '1') {
+        sessionStorage.removeItem(STORAGE_KEYS.backupRestored);
         return true;
       }
     } catch {
