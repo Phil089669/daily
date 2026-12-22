@@ -18,7 +18,7 @@ import Modal from '../Modal.jsx';
 import { SubjectBadge } from './SubjectGlyph.jsx';
 import { formatWeekdayDate } from '../../lib/dates.js';
 import { learnApi, learnFileUrl } from '../../lib/learnApi.js';
-import { pickText } from '../../lib/runtime.js';
+import { pickText, STATIC_HOSTED } from '../../lib/runtime.js';
 import {
   costLine,
   examDisplayTitle,
@@ -43,8 +43,8 @@ function baseFromName(name) {
   return base.slice(0, 80);
 }
 
-function MaterialAddModal({ state, learning, onCreated, onClose }) {
-  const [mode, setMode] = useState('image');
+function MaterialAddModal({ state, learning, filesUnavailable, onCreated, onClose }) {
+  const [mode, setMode] = useState(filesUnavailable ? 'text' : 'image');
   const [title, setTitle] = useState('');
   const [titleTouched, setTitleTouched] = useState(false);
   const [subjectId, setSubjectId] = useState(learning.subjects[0]?.id || '');
@@ -186,14 +186,33 @@ function MaterialAddModal({ state, learning, onCreated, onClose }) {
     }
   };
 
+  const fileNotice = filesUnavailable
+    ? pickText(
+        'Online kannst du Text einfügen. Fotos und PDFs hochladen sowie KI gehen am PC mit start.cmd.',
+        'Der lokale Server ist nicht erreichbar. Text einfügen geht; Fotos, PDFs und KI brauchen den Server – starte Tagesklar über start.cmd.',
+      )
+    : '';
+
   return (
     <Modal
       title="Material hinzufügen"
-      subtitle="Foto, PDF oder Text – bleibt nur auf diesem PC."
+      subtitle={
+        filesUnavailable
+          ? 'Text einfügen – bleibt in diesem Browser.'
+          : 'Foto, PDF oder Text – bleibt auf diesem PC.'
+      }
       onClose={onClose}
       size="lg"
     >
       <form className="form-stack" onSubmit={handleSubmit}>
+        {fileNotice ? (
+          <div className="learn-hint" role="note">
+            <Info size={17} aria-hidden="true" />
+            <div>
+              <p>{fileNotice}</p>
+            </div>
+          </div>
+        ) : null}
         <fieldset className="learn-picker">
           <legend>Art des Materials</legend>
           <div className="learn-type-options learn-type-options--3">
@@ -202,6 +221,8 @@ function MaterialAddModal({ state, learning, onCreated, onClose }) {
               className={`learn-choice${mode === 'image' ? ' is-active' : ''}`}
               aria-pressed={mode === 'image'}
               onClick={() => switchMode('image')}
+              disabled={filesUnavailable}
+              title={filesUnavailable ? 'Nur am PC mit start.cmd' : undefined}
             >
               <ImagePlus size={16} aria-hidden="true" />
               Foto
@@ -211,6 +232,8 @@ function MaterialAddModal({ state, learning, onCreated, onClose }) {
               className={`learn-choice${mode === 'pdf' ? ' is-active' : ''}`}
               aria-pressed={mode === 'pdf'}
               onClick={() => switchMode('pdf')}
+              disabled={filesUnavailable}
+              title={filesUnavailable ? 'Nur am PC mit start.cmd' : undefined}
             >
               <FileText size={16} aria-hidden="true" />
               PDF
@@ -418,8 +441,9 @@ function MaterialAddModal({ state, learning, onCreated, onClose }) {
         </div>
 
         <p className="learn-quiet">
-          Dateien werden nur auf diesem PC gespeichert. Texte kannst du danach mit KI auslesen oder
-          von Hand einfügen.
+          {filesUnavailable
+            ? 'Texte bleiben in diesem Browser. Fotos, PDFs und KI gibt es am PC mit start.cmd.'
+            : 'Dateien werden nur auf diesem PC gespeichert. Texte kannst du danach mit KI auslesen oder von Hand einfügen.'}
         </p>
 
         {error ? (
@@ -877,11 +901,22 @@ export default function LearnMaterials({
   onAiState,
   onNavigate,
   onOpenTab,
+  openAddRequest = 0,
+  onAddRequestHandled,
 }) {
   const [addOpen, setAddOpen] = useState(false);
   const [detail, setDetail] = useState(null);
   const [filter, setFilter] = useState('all');
   const [feedback, setFeedback] = useState('');
+  const filesUnavailable = STATIC_HOSTED || ai.offline;
+
+  useEffect(() => {
+    if (!openAddRequest) return;
+    setAddOpen(true);
+    if (onAddRequestHandled) onAddRequestHandled();
+    // A new request from the learn overview opens the add dialog once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openAddRequest]);
 
   const exams = getAllExams(state);
   const examLookup = new Map();
@@ -1055,7 +1090,14 @@ export default function LearnMaterials({
             icon={FolderOpen}
             tone="blue"
             title="Noch keine Materialien"
-            text="Füge Fotos, PDFs oder Texte hinzu – pro Fach oder pro Arbeit. Bilder werden vor dem Speichern verkleinert und bleiben nur auf diesem PC."
+            text={
+              filesUnavailable
+                ? pickText(
+                    'Füge den Text deiner Unterlagen ein – online geht das direkt. Fotos und PDFs lädst du am PC mit start.cmd hoch; dort kann die KI Lernzettel und Karten daraus bauen.',
+                    'Der lokale Server ist nicht erreichbar. Text einfügen geht; Fotos, PDFs und KI brauchen den Server – starte Tagesklar über start.cmd.',
+                  )
+                : 'Füge Fotos, PDFs oder Texte hinzu – pro Fach oder pro Arbeit. Bilder werden vor dem Speichern verkleinert und bleiben nur auf diesem PC.'
+            }
           >
             <button type="button" className="btn btn--soft btn--sm" onClick={() => setAddOpen(true)}>
               <Plus size={16} aria-hidden="true" />
@@ -1149,6 +1191,7 @@ export default function LearnMaterials({
         <MaterialAddModal
           state={state}
           learning={learning}
+          filesUnavailable={filesUnavailable}
           onCreated={addMaterial}
           onClose={() => setAddOpen(false)}
         />

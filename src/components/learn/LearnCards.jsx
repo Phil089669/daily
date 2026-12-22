@@ -704,6 +704,7 @@ export default function LearnCards({
   onAiState,
   onNavigate,
   onOpenTab,
+  onStartMaterials,
 }) {
   const [filterSubject, setFilterSubject] = useState('all');
   const [cardModal, setCardModal] = useState(null);
@@ -930,9 +931,33 @@ export default function LearnCards({
             icon={Layers}
             tone="blue"
             title="Noch keine Karteikarten"
-            text="Erstelle Karten mit KI aus deinen Materialien oder einem Lernzettel – oder lege eigene Karten an. Fällige Karten werden dir hier und in der Übersicht angezeigt."
+            text={
+              aiReady
+                ? 'Erstelle Karten mit KI aus deinen Materialien oder einem Lernzettel – oder lege eigene Karten an. Fällige Karten werden dir hier und in der Übersicht angezeigt.'
+                : 'Lege eigene Karten von Hand an. Für Karten mit KI brauchst du den PC mit start.cmd – dort erstellt die KI sie aus deinen Unterlagen.'
+            }
           >
             <div className="learn-empty-actions">
+              {onStartMaterials && (learning.subjects.length > 0 || getAllExams(state).length > 0) ? (
+                <button
+                  type="button"
+                  className="btn btn--primary btn--sm"
+                  onClick={onStartMaterials}
+                >
+                  <FolderOpen size={16} aria-hidden="true" />
+                  Erste Lernkarten aus meinen Unterlagen
+                </button>
+              ) : null}
+              {learning.subjects.length === 0 && getAllExams(state).length === 0 ? (
+                <button
+                  type="button"
+                  className="btn btn--soft btn--sm"
+                  onClick={() => onOpenTab('subjects')}
+                >
+                  <Plus size={16} aria-hidden="true" />
+                  Erstes Fach anlegen
+                </button>
+              ) : null}
               {aiReady ? (
                 <button
                   type="button"

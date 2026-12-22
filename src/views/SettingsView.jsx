@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import {
   Bell,
   BellRing,
+  BookOpen,
   CalendarClock,
   Check,
   CloudCog,
   Database,
+  FolderOpen,
   GraduationCap,
   KeyRound,
   ListTodo,
@@ -14,6 +16,7 @@ import {
   ShieldCheck,
   Sparkles,
   Trash2,
+  User,
 } from 'lucide-react';
 import AiPanel from '../components/AiPanel.jsx';
 import BackupSection from '../components/BackupSection.jsx';
@@ -24,6 +27,7 @@ import {
   notificationPermission,
   requestNotificationPermission,
 } from '../lib/reminders.js';
+import { normalizeFirstName } from '../lib/setup.js';
 import { pickText } from '../lib/runtime.js';
 
 /** Small pure-CSS mockup that shows the character of each design. */
@@ -83,6 +87,7 @@ export default function SettingsView({
   sampleActive,
   onRequestClearSample,
   onNavigate,
+  onChangeName,
   state,
   onImportTasks,
   onImportProject,
@@ -94,6 +99,12 @@ export default function SettingsView({
   const [permission, setPermission] = useState(() => notificationPermission());
   const [asking, setAsking] = useState(false);
   const [permissionNote, setPermissionNote] = useState('');
+  const [nameDraft, setNameDraft] = useState(() => state?.meta?.ownerName || '');
+  const [nameSaved, setNameSaved] = useState(false);
+
+  useEffect(() => {
+    setNameDraft(state?.meta?.ownerName || '');
+  }, [state?.meta?.ownerName]);
 
   useEffect(() => {
     const refresh = () => setPermission(notificationPermission());
@@ -133,6 +144,19 @@ export default function SettingsView({
   };
   const quietSameTime =
     reminders.quietEnabled && reminders.quietStart === reminders.quietEnd;
+  const subjectsCount = Array.isArray(state?.learning?.subjects)
+    ? state.learning.subjects.length
+    : 0;
+  const examsCount = Array.isArray(state?.learning?.exams) ? state.learning.exams.length : 0;
+  const savedName = state?.meta?.ownerName || '';
+  const nameDirty = normalizeFirstName(nameDraft) !== savedName;
+
+  const handleNameSubmit = (event) => {
+    event.preventDefault();
+    if (!onChangeName) return;
+    onChangeName(nameDraft);
+    setNameSaved(true);
+  };
 
   return (
     <div className="view settings-view">
@@ -144,13 +168,111 @@ export default function SettingsView({
           </span>
           <h2 id="settings-hero-title">Dein Look. Deine Daten.</h2>
           <p>
-            Wähle das Design für Tagesklar, richte deinen KI-Zugang ein, stelle Erinnerungen ein
-            und installiere Tagesklar aufs Handy. Alles bleibt lokal auf diesem Gerät gespeichert.
+            Passe Name, Fächer und Prüfungen an, wähle das Design für Tagesklar, richte deinen
+            KI-Zugang ein, stelle Erinnerungen ein und installiere Tagesklar aufs Handy. Alles
+            bleibt lokal auf diesem Gerät gespeichert.
           </p>
         </div>
         <span className="icon-tile tone-violet settings-hero__icon" aria-hidden="true">
           <Palette size={22} />
         </span>
+      </section>
+
+      <section className="card glass settings-section" aria-labelledby="profile-title">
+        <CardHead
+          icon={User}
+          tone="blue"
+          titleId="profile-title"
+          title="Profil & Einrichtung"
+          subtitle="Name, Fächer und Prüfungen – jederzeit änderbar."
+        />
+
+        <form className="settings-profile-form" onSubmit={handleNameSubmit}>
+          <div className="field">
+            <label htmlFor="settings-owner-name">Vorname</label>
+            <input
+              id="settings-owner-name"
+              type="text"
+              value={nameDraft}
+              onChange={(event) => {
+                setNameDraft(event.target.value);
+                setNameSaved(false);
+              }}
+              placeholder="Dein Vorname"
+              maxLength={40}
+              autoComplete="given-name"
+            />
+          </div>
+          <button
+            type="submit"
+            className="btn btn--soft btn--sm"
+            disabled={!nameDirty || !onChangeName}
+          >
+            <Check size={15} aria-hidden="true" />
+            Name speichern
+          </button>
+        </form>
+        {nameSaved ? (
+          <p className="settings-permission-note" role="status">
+            Name gespeichert.
+          </p>
+        ) : null}
+
+        <div className="settings-row">
+          <span className="icon-tile icon-tile--sm tone-violet" aria-hidden="true">
+            <BookOpen size={17} />
+          </span>
+          <div className="settings-row__text">
+            <strong>Fächer &amp; Prüfungen</strong>
+            <p>
+              {subjectsCount} {subjectsCount === 1 ? 'Fach' : 'Fächer'} · {examsCount}{' '}
+              {examsCount === 1 ? 'Prüfung' : 'Prüfungen'} eingetragen. Fächer und Prüfungen
+              legst du unter Lernen an oder änderst sie dort.
+            </p>
+          </div>
+          <div className="settings-profile-actions">
+            <button
+              type="button"
+              className="btn btn--soft btn--sm"
+              onClick={() => onNavigate('learn', 'subjects')}
+            >
+              Fächer
+            </button>
+            <button
+              type="button"
+              className="btn btn--soft btn--sm"
+              onClick={() => onNavigate('learn', 'exams')}
+            >
+              Prüfungen
+            </button>
+          </div>
+        </div>
+
+        <div className="settings-row">
+          <span className="icon-tile icon-tile--sm tone-teal" aria-hidden="true">
+            <FolderOpen size={17} />
+          </span>
+          <div className="settings-row__text">
+            <strong>Lernunterlagen</strong>
+            <p>
+              Materialien, Lernzettel und Karteikarten findest du unter Lernen. Am PC mit start.cmd
+              kommen KI, Kalender und WebUntis dazu.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="btn btn--soft btn--sm settings-row__btn"
+            onClick={() => onNavigate('learn', 'materials')}
+          >
+            Materialien
+          </button>
+        </div>
+
+        <p className="settings-note">
+          <ShieldCheck size={14} aria-hidden="true" />
+          Erinnerungen stellst du weiter unten ein. Name und Einrichtung bleiben auf diesem Gerät
+          gespeichert.
+        </p>
       </section>
 
       <section className="card glass settings-section" aria-labelledby="design-title">

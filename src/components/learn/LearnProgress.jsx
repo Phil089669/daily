@@ -36,10 +36,15 @@ function MasteryBar({ stats }) {
   );
 }
 
-export default function LearnProgress({ state, learning, today }) {
+export default function LearnProgress({ state, learning, today, onOpenTab }) {
   const exams = getAllExams(state);
   const report = buildProgressReport({ learning, exams, today, days: 14 });
   const { totals, subjects, withoutSubject, history } = report;
+  const hasActivity =
+    totals.cards.total > 0 ||
+    totals.quiz.count > 0 ||
+    totals.mockCount > 0 ||
+    totals.studySeconds > 0;
   const activeDays = history.filter(
     (day) => day.focusSeconds > 0 || day.quizzes > 0 || day.reviews > 0 || day.mocks > 0,
   );
@@ -163,14 +168,24 @@ export default function LearnProgress({ state, learning, today }) {
         </p>
       </section>
 
-      {totals.cards.total === 0 && totals.quiz.count === 0 && totals.studySeconds === 0 && subjects.length === 0 ? (
+      {!hasActivity ? (
         <div className="glass panel-pad">
           <EmptyState
             icon={BarChart3}
             tone="blue"
             title="Noch keine Fortschrittsdaten"
             text="Sobald du Karteikarten bewertest, Quizze schreibst, eine Probeklausur auswertest oder eine Lern-Sitzung beendest, erscheinen hier Werte pro Fach und Arbeit."
-          />
+          >
+            {onOpenTab ? (
+              <button
+                type="button"
+                className="btn btn--soft btn--sm"
+                onClick={() => onOpenTab('cards')}
+              >
+                Erste Karten anlegen
+              </button>
+            ) : null}
+          </EmptyState>
         </div>
       ) : null}
 

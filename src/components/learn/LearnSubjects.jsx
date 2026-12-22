@@ -226,8 +226,8 @@ export default function LearnSubjects({ state, learning, mutate, today, requestC
           <EmptyState
             icon={GraduationCap}
             tone="blue"
-            title="Noch keine Fächer"
-            text="Lege deine Prüfungsfächer an. Jedes Fach bekommt eine Farbe und ein Symbol, damit Arbeiten, Materialien und Karten übersichtlich bleiben."
+            title="Noch kein Fach"
+            text="Lege eins an, dann kann die KI Lernzettel und Karten daraus bauen. Am PC mit start.cmd ist die KI dabei; eigene Zettel und Karten gehen auch ohne."
           >
             <button
               type="button"

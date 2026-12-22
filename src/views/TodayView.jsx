@@ -28,6 +28,8 @@ import {
   relativeDayLabel,
 } from '../lib/dates.js';
 import { PRIORITY_ORDER } from '../lib/format.js';
+import { examDisplayTitle, normalizeLearning } from '../lib/learning.js';
+import { examCountdownTitle } from '../lib/setup.js';
 import {
   appointmentDisplayDate,
   appointmentSourceLabel,
@@ -65,7 +67,7 @@ export default function TodayView({
   onNavigate,
 }) {
   const [now, setNow] = useState(() => new Date());
-  const name = state.meta.ownerName || 'Phil';
+  const name = String(state.meta.ownerName || '').trim();
   const dayKey = relativeDayLabel(selectedDate, today) || formatWeekdayDate(selectedDate);
 
   const [eventFormOpen, setEventFormOpen] = useState(false);
@@ -157,6 +159,12 @@ export default function TodayView({
       : `${upcomingEvent.start || '00:00'}${upcomingEvent.end ? `–${upcomingEvent.end}` : ''}`
     : '';
   const learningToday = summarizeLearningToday(state, today);
+  const learningSubjects = normalizeLearning(state.learning).subjects;
+  const nextExam = learningToday.nextExam;
+  const nextExamSubject = nextExam
+    ? learningSubjects.find((subject) => subject.id === nextExam.subjectId) || null
+    : null;
+  const nextExamTitle = nextExam ? examCountdownTitle(nextExam, nextExamSubject, today) : '';
   const glance = tradingGlance(state, today);
   const openCountForDay = openRelevant.length;
 
@@ -220,7 +228,7 @@ export default function TodayView({
             ) : null}
           </p>
           <h2 id="hero-title">
-            {greetingForHour(now.getHours())}, {name}.
+            {name ? `${greetingForHour(now.getHours())}, ${name}.` : `${greetingForHour(now.getHours())}.`}
           </h2>
           <p className="hero__sub">{summary}</p>
         </div>
@@ -278,7 +286,56 @@ export default function TodayView({
         </div>
       </section>
 
+      {!nextExam ? (
+        <p className="today-exam-hint">
+          <GraduationCap size={16} aria-hidden="true" />
+          <span>
+            Noch keine Prüfung eingetragen. Trage Fach und Datum ein, dann läuft hier dein
+            Countdown.
+          </span>
+          <button
+            type="button"
+            className="text-link"
+            onClick={() => onNavigate('learn', 'exams')}
+          >
+            Prüfung eintragen
+          </button>
+        </p>
+      ) : null}
+
       <section className="today-tiles" aria-label="Überblick für heute">
+        {nextExam ? (
+          <article
+            className="today-tile today-tile--wide today-tile--exam glass tone-violet"
+            aria-labelledby="today-tile-exam-title"
+          >
+            <header className="today-tile__head">
+              <span className="today-tile__icon" aria-hidden="true">
+                <GraduationCap size={18} />
+              </span>
+              <h3 id="today-tile-exam-title" className="today-tile__label">
+                Nächste Prüfung
+              </h3>
+            </header>
+            <strong className="today-tile__title today-tile__title--exam">
+              {nextExamTitle}
+            </strong>
+            <p className="today-tile__meta">
+              {formatWeekdayDate(nextExam.date)} · {examDisplayTitle(nextExam)}
+            </p>
+            <div className="today-tile__foot">
+              <button
+                type="button"
+                className="btn btn--soft btn--sm"
+                onClick={() => onNavigate('learn', 'plan')}
+              >
+                Zum Lernplan
+                <ArrowRight size={15} aria-hidden="true" />
+              </button>
+            </div>
+          </article>
+        ) : null}
+
         <article className="today-tile glass tone-blue" aria-labelledby="today-tile-now-title">
           <header className="today-tile__head">
             <span className="today-tile__icon" aria-hidden="true">

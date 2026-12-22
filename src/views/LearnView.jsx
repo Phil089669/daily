@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  ArrowRight,
   BarChart3,
   BookOpen,
   BookOpenCheck,
@@ -8,11 +9,14 @@ import {
   Clock,
   FolderOpen,
   GraduationCap,
+  Info,
   Layers,
   Lightbulb,
   ListChecks,
   NotebookPen,
+  Plus,
   RotateCcw,
+  Sparkles,
 } from 'lucide-react';
 import CardHead from '../components/CardHead.jsx';
 import LearnCards from '../components/learn/LearnCards.jsx';
@@ -30,6 +34,7 @@ import StudyTimer from '../components/learn/StudyTimer.jsx';
 import { SubjectBadge } from '../components/learn/SubjectGlyph.jsx';
 import { aiApi } from '../lib/aiApi.js';
 import { formatWeekdayDate, toDateKey } from '../lib/dates.js';
+import { pickText } from '../lib/runtime.js';
 import {
   aiSummaryFromState,
   dueCards,
@@ -63,8 +68,17 @@ const EXAM_TABS = [
 
 const ALL_TABS = [...TABS, ...EXAM_TABS];
 
-export default function LearnView({ state, today, mutate, requestConfirm, onNavigate }) {
-  const [activeTab, setActiveTab] = useState('subjects');
+export default function LearnView({
+  state,
+  today,
+  mutate,
+  requestConfirm,
+  onNavigate,
+  tab,
+  onTabChange,
+}) {
+  const activeTab = ALL_TABS.some((entry) => entry.id === tab) ? tab : 'subjects';
+  const [materialAddRequest, setMaterialAddRequest] = useState(0);
   const [practice, setPractice] = useState(null);
   const [ai, setAi] = useState(EMPTY_AI_SUMMARY);
 
@@ -109,9 +123,18 @@ export default function LearnView({ state, today, mutate, requestConfirm, onNavi
   const subjectFor = (exam) =>
     learning.subjects.find((subject) => subject.id === exam.subjectId) || null;
 
-  const switchTab = (tab) => {
-    setActiveTab(tab);
+  const switchTab = (nextTab) => {
+    if (onTabChange) onTabChange(nextTab);
     window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  const openMaterialAdd = () => {
+    if (learning.subjects.length === 0 && exams.length === 0) {
+      switchTab('subjects');
+      return;
+    }
+    setMaterialAddRequest((value) => value + 1);
+    switchTab('materials');
   };
 
   const rateCard = (updatedCard, rating) => {
@@ -149,9 +172,9 @@ export default function LearnView({ state, today, mutate, requestConfirm, onNavi
       key: 'subjects',
       tone: 'blue',
       icon: BookOpen,
-      title: 'Fächer anlegen',
-      text: 'Lege deine Prüfungsfächer an, damit du Arbeiten, Materialien und Karten sortieren kannst.',
-      actionLabel: 'Zu den Fächern',
+      title: 'Noch kein Fach',
+      text: 'Lege eins an, dann kann die KI Lernzettel und Karten daraus bauen.',
+      actionLabel: 'Erstes Fach anlegen',
       onAction: () => switchTab('subjects'),
     });
   } else {
@@ -257,6 +280,30 @@ export default function LearnView({ state, today, mutate, requestConfirm, onNavi
     ? `Nächste Arbeit: ${examDisplayTitle(nearest)} · ${formatWeekdayDate(nearest.date)} (${nearestCountdown.long})`
     : 'Noch keine kommende Arbeit eingetragen.';
 
+  const canStartMaterials = learning.subjects.length > 0 || exams.length > 0;
+  const showStart =
+    activeTab === 'subjects' && learning.cards.length === 0 && canStartMaterials;
+  let firstEntryNote = '';
+  if (ai.loading) {
+    firstEntryNote = 'KI-Zugang wird geprüft …';
+  } else if (ai.offline) {
+    firstEntryNote = pickText(
+      'Die KI ist in der Online-Version nicht verfügbar. Am PC mit start.cmd funktioniert sie: Dort lädst du PDFs oder Fotos hoch oder fügst Text ein. Eigene Karten kannst du trotzdem hier anlegen.',
+      'Der lokale Server ist nicht erreichbar. Die KI funktioniert, wenn du Tagesklar am PC mit start.cmd startest. Eigene Karten kannst du trotzdem anlegen.',
+    );
+  } else if (!ai.hasKey) {
+    firstEntryNote = pickText(
+      'Die KI braucht am PC mit start.cmd einen API-Schlüssel. In den Einstellungen einrichten – eigene Karten gehen auch ohne.',
+      'Für die KI fehlt ein API-Schlüssel. In den Einstellungen einrichten – eigene Karten gehen auch ohne.',
+    );
+  } else if (ai.limitReached) {
+    firstEntryNote =
+      'Das Monatslimit für KI ist erreicht. Eigene Karten und Texte einfügen gehen weiter.';
+  } else {
+    firstEntryNote =
+      'Die KI ist bereit. Am PC mit start.cmd lädst du PDFs oder Fotos hoch; online fügst du den Text deiner Unterlagen ein.';
+  }
+
   return (
     <div className="view learn-view">
       <section className="learn-overview glass" aria-labelledby="learn-overview-title">
@@ -304,7 +351,19 @@ export default function LearnView({ state, today, mutate, requestConfirm, onNavi
                 })}
               </div>
             ) : (
-              <p className="learn-quiet">Noch keine Arbeiten eingetragen.</p>
+              <div className="learn-empty-hint">
+                <p className="learn-quiet">
+                  Noch keine kommende Arbeit. Trage Fach und Datum ein, dann läuft dein Countdown.
+                </p>
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--sm"
+                  onClick={() => switchTab('exams')}
+                >
+                  <Plus size={15} aria-hidden="true" />
+                  Arbeit eintragen
+                </button>
+              </div>
             )}
           </div>
 
@@ -338,6 +397,49 @@ export default function LearnView({ state, today, mutate, requestConfirm, onNavi
           </div>
         </div>
       </section>
+
+      {showStart ? (
+        <section className="learn-start glass" aria-labelledby="learn-start-title">
+          <div className="learn-start__head">
+            <span className="icon-tile tone-teal" aria-hidden="true">
+              <Sparkles size={19} />
+            </span>
+            <div>
+              <h2 id="learn-start-title" className="learn-start__title">
+                Erster Lerneinstieg
+              </h2>
+              <p className="learn-quiet">
+                In zwei Schritten zu deinen ersten Lernkarten aus den eigenen Unterlagen.
+              </p>
+            </div>
+          </div>
+          <ol className="learn-start__steps">
+            <li>
+              <strong>Unterlagen hinzufügen:</strong> Am PC mit start.cmd lädst du PDFs oder Fotos
+              hoch. Online oder ohne Server fügst du den Text deiner Unterlagen ein.
+            </li>
+            <li>
+              <strong>Karten erstellen:</strong> Die KI baut daraus Lernzettel und Karteikarten.
+              Eigene Karten kannst du auch von Hand anlegen.
+            </li>
+          </ol>
+          <div className="learn-hint" role="note">
+            <Info size={17} aria-hidden="true" />
+            <div>
+              <p>{firstEntryNote}</p>
+            </div>
+          </div>
+          <div className="learn-start__foot">
+            <button type="button" className="btn btn--primary" onClick={openMaterialAdd}>
+              <Sparkles size={17} aria-hidden="true" />
+              Erste Lernkarten aus meinen Unterlagen
+            </button>
+            <span className="learn-quiet">
+              Öffnet „Material hinzufügen“ – dort lädst du eine Datei hoch oder fügst Text ein.
+            </span>
+          </div>
+        </section>
+      ) : null}
 
       <nav className="learn-tabs" aria-label="Bereiche im Lernen">
         {TABS.map((tab) => {
@@ -415,6 +517,8 @@ export default function LearnView({ state, today, mutate, requestConfirm, onNavi
             onAiState={applyAiState}
             onNavigate={onNavigate}
             onOpenTab={switchTab}
+            openAddRequest={materialAddRequest}
+            onAddRequestHandled={() => setMaterialAddRequest(0)}
           />
         ) : null}
 
@@ -442,6 +546,7 @@ export default function LearnView({ state, today, mutate, requestConfirm, onNavi
             onAiState={applyAiState}
             onNavigate={onNavigate}
             onOpenTab={switchTab}
+            onStartMaterials={openMaterialAdd}
           />
         ) : null}
 
@@ -487,7 +592,12 @@ export default function LearnView({ state, today, mutate, requestConfirm, onNavi
         ) : null}
 
         {activeTab === 'progress' ? (
-          <LearnProgress state={state} learning={learning} today={today} />
+          <LearnProgress
+            state={state}
+            learning={learning}
+            today={today}
+            onOpenTab={switchTab}
+          />
         ) : null}
       </div>
 

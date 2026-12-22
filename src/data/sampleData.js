@@ -17,8 +17,9 @@ function baseState(now) {
   return {
     schemaVersion: SCHEMA_VERSION,
     meta: {
-      ownerName: 'Phil',
+      ownerName: '',
       sampleData: false,
+      onboardingDone: true,
       createdAt: iso,
       updatedAt: iso,
     },
@@ -56,6 +57,18 @@ export function createEmptyState(now = new Date()) {
   return baseState(now);
 }
 
+/** First start: empty content, no sample data, setup not yet done. */
+export function createFirstRunState(now = new Date()) {
+  const state = baseState(now);
+  state.meta = {
+    ...state.meta,
+    ownerName: '',
+    sampleData: false,
+    onboardingDone: false,
+  };
+  return state;
+}
+
 /** Removes all content, but keeps profile, schema and sync metadata. */
 export function clearAllContent(state, now = new Date()) {
   const empty = baseState(now);
@@ -63,7 +76,8 @@ export function clearAllContent(state, now = new Date()) {
     ...empty,
     meta: {
       ...empty.meta,
-      ownerName: state.meta?.ownerName || 'Phil',
+      ownerName: state.meta?.ownerName || '',
+      onboardingDone: state.meta?.onboardingDone !== false,
       sampleData: false,
       createdAt: state.meta?.createdAt || empty.meta.createdAt,
       updatedAt: now.toISOString(),

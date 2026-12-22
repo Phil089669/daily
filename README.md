@@ -75,7 +75,7 @@ Die bisherige Daily-Adresse gehört zum öffentlichen Repo `Phil089669/daily`. G
 - **Quellen** – echte Verbindungen: Kalender per ICS-Link und WebUntis. Jede Quelle hat eine Karte mit Status (Verbunden / Nicht verbunden / Fehler), letztem Abgleich, Zugangsdaten-Feldern, **Verbindung testen**, **Jetzt aktualisieren** und **Trennen**. Ohne Verbindung bleiben Beispieltermine aktiv und ein Hinweis erklärt, was fehlt.
 - **Einstellungen** – Design-Auswahl mit Vorschaukarten, der Abschnitt **KI** (Anbieter, Schlüssel, Kostenbremse, Aufgaben/Projekte aus Text), Erinnerungen (an/aus, Zeiten je Art, ruhige Zeiten, Browser-Benachrichtigung), Installationskarte fürs Handy, Beispieldaten löschen und der Abschnitt **Konten** mit Link zu den Quellen.
 
-Der Datumswechsel oben funktioniert über die Pfeile, den Datumsknopf (Gestern/Heute/Morgen + freies Datum) und am PC über die drei Schnellknöpfe. Beim ersten Start sind Beispielinhalte aktiv; in **Einstellungen** lassen sie sich nach einer Rückfrage komplett löschen. Die Design-Auswahl gilt sofort und wird in `localStorage` unter `tagesklar.settings.v1` gespeichert.
+Der Datumswechsel oben funktioniert über die Pfeile, den Datumsknopf (Gestern/Heute/Morgen + freies Datum) und am PC über die drei Schnellknöpfe. Beim ersten Start führt eine kurze Einrichtung in fünf freiwilligen Schritten durch Name, Fächer (Vorschlag für Klasse 10), Abschlussprüfungen, Erinnerungen und den Hinweis zu den Unterlagen. Daraus entsteht auf der Startseite der Prüfungs-Countdown; die Einrichtung lässt sich überspringen und alles später in **Einstellungen** ändern. Beispielinhalte aus älteren Ständen lassen sich dort nach einer Rückfrage komplett löschen. Die Design-Auswahl gilt sofort und wird in `localStorage` unter `tagesklar.settings.v1` gespeichert.
 
 ## Quellen: Kalender & WebUntis
 
@@ -86,7 +86,7 @@ Tagesklar holt echte Termine über einen kleinen lokalen Server (`server/index.m
 - **Keine doppelten Einträge:** Jeder Eintrag hat eine feste Kennung (`webuntis:lesson:…`, `webuntis:exam:…`, `webuntis:hw:…`, `webuntis:absence:…`). Ein erneuter Abgleich ersetzt nur die importierten Einträge der Quelle; eigene Termine, Aufgaben und Projekte bleiben unberührt. Bei Hausaufgaben bleibt der lokale Haken „erledigt“ erhalten.
 - **Trennen:** löscht die Zugangsdaten von diesem PC und entfernt die importierten Einträge der Quelle. Eigene Einträge bleiben.
 - **Fehler auf Deutsch:** falsches Passwort, unbekannte Schule, gesperrtes Konto, nicht erreichbarer Server oder Kalender, ungültiger ICS-Inhalt und ein fehlender lokaler Server werden verständlich angezeigt.
-- **Beispieldaten:** Ohne Zugang bleibt die App voll nutzbar; Beispieltermine und -aufgaben sind aktiv, und die Quellen-Seite sagt klar, was für echte Termine fehlt.
+- **Beispieldaten:** Ohne Zugang bleibt die App voll nutzbar; eigene Termine und Aufgaben trägst du selbst ein, und die Quellen-Seite sagt klar, was für echte Termine fehlt.
 
 Die Zugangsdaten liegen in `server/.data/sources.json` (nicht im Git, nur auf diesem PC). Das WebUntis-Passwort und der volle ICS-Link verlassen den Server nie zurück an den Browser; die Quellen-Seite zeigt nur eine gekürzte Adresse. Mit **Trennen** oder durch Löschen der Datei sind die Daten entfernt.
 

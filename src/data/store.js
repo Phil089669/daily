@@ -1,7 +1,7 @@
 import {
   createEmptyState,
+  createFirstRunState,
   createSampleLearning,
-  createSampleState,
   createSampleTrading,
   SCHEMA_VERSION,
 } from './sampleData.js';
@@ -43,6 +43,12 @@ function normalizeState(state) {
       : emptyTrading();
   return {
     ...state,
+    meta: {
+      ...state.meta,
+      ownerName: typeof state.meta?.ownerName === 'string' ? state.meta.ownerName : '',
+      // Older saved states were already in use before the setup wizard existed.
+      onboardingDone: state.meta?.onboardingDone !== false,
+    },
     schoolLessons: Array.isArray(state.schoolLessons) ? state.schoolLessons : [],
     absences: Array.isArray(state.absences) ? state.absences : [],
     learning,
@@ -59,11 +65,11 @@ export function prepareImportedState(value) {
 export function loadState() {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return createSampleState();
+    if (!raw) return createFirstRunState();
     const parsed = JSON.parse(raw);
-    return isUsableState(parsed) ? normalizeState(parsed) : createSampleState();
+    return isUsableState(parsed) ? normalizeState(parsed) : createFirstRunState();
   } catch {
-    return createSampleState();
+    return createFirstRunState();
   }
 }
 
@@ -76,4 +82,4 @@ export function saveState(state) {
   }
 }
 
-export { createEmptyState };
+export { createEmptyState, createFirstRunState };

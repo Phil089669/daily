@@ -994,11 +994,30 @@ export default function LearnNotes({
           <Info size={17} aria-hidden="true" />
           <div>
             <p>
-              Für einen Lernzettel mit KI brauchst du mindestens ein Fach und ein Material mit
-              Text.{' '}
-              <button type="button" className="text-link" onClick={() => onOpenTab('materials')}>
-                Zu den Materialien
-              </button>
+              {learning.subjects.length === 0 ? (
+                <>
+                  Noch kein Fach. Lege eins an, dann kann die KI Lernzettel und Karten daraus
+                  bauen.{' '}
+                  <button
+                    type="button"
+                    className="text-link"
+                    onClick={() => onOpenTab('subjects')}
+                  >
+                    Erstes Fach anlegen
+                  </button>
+                </>
+              ) : (
+                <>
+                  Für einen Lernzettel mit KI brauchst du mindestens ein Material mit Text.{' '}
+                  <button
+                    type="button"
+                    className="text-link"
+                    onClick={() => onOpenTab('materials')}
+                  >
+                    Zu den Materialien
+                  </button>
+                </>
+              )}
             </p>
           </div>
         </div>

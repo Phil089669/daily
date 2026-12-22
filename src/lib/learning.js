@@ -34,6 +34,7 @@ export const EXAM_TYPES = [
   { id: 'test', label: 'Test' },
   { id: 'muendlich', label: 'Mündlich' },
   { id: 'praesentation', label: 'Präsentation' },
+  { id: 'abschlusspruefung', label: 'Abschlussprüfung' },
 ];
 
 export const DEFAULT_SUBJECT_COLOR = 'blue';
@@ -634,6 +635,7 @@ export function webuntisExamRef(event) {
 
 export function inferExamType(text) {
   const value = String(text || '').toLowerCase();
+  if (/(abschlussprüfung|abschlusspruefung)/.test(value)) return 'abschlusspruefung';
   if (/(klassenarbeit|klausur|schularbeit|schriftlich)/.test(value)) return 'klassenarbeit';
   if (/(mündlich|muendlich|oral|abfrage)/.test(value)) return 'muendlich';
   if (/(präsentation|praesentation|referat|vortrag)/.test(value)) return 'praesentation';

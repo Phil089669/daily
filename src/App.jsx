@@ -5,6 +5,7 @@ import ConfirmDialog from './components/ConfirmDialog.jsx';
 import LiquidBackdrop from './components/LiquidBackdrop.jsx';
 import Rail from './components/Rail.jsx';
 import ReminderToast from './components/ReminderToast.jsx';
+import SetupWizard from './components/SetupWizard.jsx';
 import Topbar from './components/Topbar.jsx';
 import { clearAllContent } from './data/sampleData.js';
 import { isGlassDesign, loadDesign, saveDesign } from './data/settings.js';
@@ -16,6 +17,7 @@ import { normalizeRepeat } from './lib/format.js';
 import { learnApi } from './lib/learnApi.js';
 import { initLiquidGlass } from './lib/liquidGlass.js';
 import { pickText } from './lib/runtime.js';
+import { buildSetupChanges, normalizeFirstName } from './lib/setup.js';
 import { toggleTaskOccurrence } from './lib/tasks.js';
 import { NAV_ITEMS, VIEW_HINTS } from './navigation.js';
 import LearnView from './views/LearnView.jsx';
@@ -48,6 +50,7 @@ export default function App() {
     learning: state.learning,
   });
   const [view, setView] = useState('today');
+  const [learnTab, setLearnTab] = useState('subjects');
   const [selectedDate, setSelectedDate] = useState(() => todayKey());
   const [confirm, setConfirm] = useState(null);
   const [installPrompt, setInstallPrompt] = useState(null);
@@ -127,11 +130,12 @@ export default function App() {
   /** Applies a partial change and bumps the local revision for a later sync. */
   const mutate = (updater) => {
     setState((previous) => {
-      const changes = typeof updater === 'function' ? updater(previous) : updater;
+      const changes = (typeof updater === 'function' ? updater(previous) : updater) || {};
+      const { meta: metaChanges, ...rest } = changes;
       return {
         ...previous,
-        ...changes,
-        meta: { ...previous.meta, updatedAt: nowIso() },
+        ...rest,
+        meta: { ...previous.meta, ...(metaChanges || {}), updatedAt: nowIso() },
         sync: { ...previous.sync, revision: (previous.sync?.revision || 0) + 1 },
       };
     });
@@ -140,9 +144,26 @@ export default function App() {
   // Local server: source status, manual actions and the automatic sync at start.
   const sources = useSources(mutate);
 
-  const navigate = (nextView) => {
+  const navigate = (nextView, tab) => {
+    if (nextView === 'learn') setLearnTab(tab || 'subjects');
     setView(nextView);
     window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  const finishSetup = (setup) => {
+    mutate((previous) => buildSetupChanges(previous, setup));
+    if (typeof setup?.remindersEnabled === 'boolean') {
+      setReminders((previous) => ({ ...previous, enabled: setup.remindersEnabled }));
+    }
+    setLearnTab('subjects');
+    setView('today');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  const changeOwnerName = (name) => {
+    mutate((previous) => ({
+      meta: { ...previous.meta, ownerName: normalizeFirstName(name) },
+    }));
   };
 
   // ---------- Priorities & tasks ----------
@@ -487,6 +508,20 @@ export default function App() {
 
   // ---------- Derived progress for the header ----------
 
+  if (!state.meta.onboardingDone) {
+    return (
+      <>
+        <LiquidBackdrop design={design} />
+        <SetupWizard
+          initialName={state.meta.ownerName || ''}
+          remindersEnabled={reminders.enabled}
+          today={today}
+          onFinish={finishSetup}
+        />
+      </>
+    );
+  }
+
   const dayTasks = state.tasks.filter((task) => task.dueDate === selectedDate);
   const dayDone = dayTasks.filter((task) => task.done).length;
   const progress = {
@@ -641,6 +676,8 @@ export default function App() {
                 mutate={mutate}
                 requestConfirm={setConfirm}
                 onNavigate={navigate}
+                tab={learnTab}
+                onTabChange={setLearnTab}
               />
             ) : null}
 
@@ -673,6 +710,7 @@ export default function App() {
                 sampleActive={state.meta.sampleData}
                 onRequestClearSample={requestClearSample}
                 onNavigate={navigate}
+                onChangeName={changeOwnerName}
                 state={state}
                 onImportTasks={addAiTasks}
                 onImportProject={addAiProject}
