@@ -8,6 +8,7 @@ import {
   legalHref,
   legalRedirectTarget,
 } from '../../app/src/legal.js';
+import './payment.test.mjs';
 
 const root = process.cwd();
 const legalDir = path.join(root, 'app/public/rechtliches');
