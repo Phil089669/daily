@@ -1,11 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { addDays } from '../../src/lib/dates.js';
 import { normalizeLearning } from '../../src/lib/learning.js';
 import { buildGenerationInput, defaultMaterialSelection, eligibleMaterials, notesWithContent } from '../../src/lib/learnSources.js';
 import {
   LEARNING_METHODS,
+  PLAN_UNIT_MINUTES,
   addToMissedPool,
   buildPlanEntries,
+  buildPlanTopicProgress,
   buildProgressReport,
   dueMissedQuestions,
   formatPoints,
@@ -14,6 +17,8 @@ import {
   missedDueLabel,
   mockTopicSummary,
   normalizePlanTopics,
+  planEntryUnitLabel,
+  planShortfall,
   planTaskTitle,
   questionSourceText,
   rebuildPlanData,
@@ -21,6 +26,7 @@ import {
   resolveMissedQuestions,
   sourceLabelFor,
   suggestTopicsForExam,
+  todayPlanEntries,
 } from '../../src/lib/study.js';
 
 const TODAY = '2026-12-22';
@@ -321,43 +327,77 @@ test('Lernen Schritt 2: Themenauswertung trennt sichere und unsichere Themen', (
 // Lernplan
 // ---------------------------------------------------------------------------
 
-test('Lernen Schritt 2: Lernplan verteilt Themen, Wiederholungen und Pausen', () => {
+test('Lernen Schritt 2: Lernplan verteilt Themen ruhig, mit kleinen Einheiten und Wiederholungen', () => {
   const topics = ['Ableitungen', 'Kettenregel', 'Extremstellen', 'Integrale', 'Stochastik'];
   const build = (examDate, extra = {}) =>
     buildPlanEntries({ planId: 'p1', examDate, today: TODAY, topics, ...extra });
 
-  const plan = build('2027-01-01');
-  assert.deepEqual(plan.pauseDates, ['2026-12-31']);
+  // Plenty of time (21 days): every topic, every review after 1, 3 and 7 days fits.
+  const plan = build('2027-01-12');
+  assert.deepEqual(plan.pauseDates, ['2027-01-11']);
   const entries = plan.entries;
   assert.equal(entries.filter((entry) => entry.kind === 'learn').length, 5);
-  assert.equal(entries.some((entry) => entry.date === '2026-12-31'), false);
-  assert.equal(entries.some((entry) => entry.date === '2027-01-01'), false);
-  assert.equal(entries.some((entry) => entry.planId === 'p1'), true);
+  assert.equal(entries.some((entry) => entry.date === '2027-01-11'), false);
+  assert.equal(entries.some((entry) => entry.date === '2027-01-12'), false);
+  assert.equal(entries.every((entry) => entry.planId === 'p1'), true);
 
-  // First pass starts today; topics 1 and 2 both start today.
-  const firstDate = (topic) =>
-    entries.find((entry) => entry.kind === 'learn' && entry.topic === topic)?.date;
-  assert.equal(firstDate('Ableitungen'), '2026-12-22');
-  assert.equal(firstDate('Kettenregel'), '2026-12-22');
-  assert.equal(firstDate('Extremstellen'), '2026-12-23');
-  assert.equal(firstDate('Integrale'), '2026-12-24');
-  assert.equal(firstDate('Stochastik'), '2026-12-25');
+  // Calm: at most one new topic per day, at most two small units per day.
+  const firstDates = entries
+    .filter((entry) => entry.kind === 'learn')
+    .map((entry) => entry.date);
+  assert.deepEqual(firstDates, [
+    '2026-12-22',
+    '2026-12-23',
+    '2026-12-24',
+    '2026-12-26',
+    '2026-12-28',
+  ]);
+  const perDay = new Map();
+  for (const entry of entries) perDay.set(entry.date, (perDay.get(entry.date) || 0) + 1);
+  assert.ok([...perDay.values()].every((count) => count <= 2));
 
-  // Spaced reviews after 1, 3 and 7 days (only on learning days, never on the pause day).
+  // Every unit is a small 15 to 25 minute session.
+  for (const entry of entries) {
+    assert.ok(entry.minutes >= 15 && entry.minutes <= 25, `minutes ${entry.minutes}`);
+  }
+  assert.equal(entries.find((entry) => entry.kind === 'learn').minutes, PLAN_UNIT_MINUTES.learn);
+  assert.equal(entries.find((entry) => entry.kind === 'review').minutes, PLAN_UNIT_MINUTES.review);
+
+  // Spaced reviews after 1, 3 and 7 days for every topic; steps are numbered 1 to 3.
   const reviewsOf = (topic) =>
     entries
       .filter((entry) => entry.kind === 'review' && entry.topic === topic)
-      .map((entry) => entry.date)
-      .sort();
-  assert.deepEqual(reviewsOf('Ableitungen'), ['2026-12-23', '2026-12-25', '2026-12-29']);
-  assert.deepEqual(reviewsOf('Integrale'), ['2026-12-25', '2026-12-27']);
-  assert.deepEqual(reviewsOf('Stochastik'), ['2026-12-26', '2026-12-28']);
+      .sort((a, b) => a.date.localeCompare(b.date));
+  for (const topic of topics) {
+    const own = reviewsOf(topic);
+    assert.equal(own.length, 3, `${topic} has 3 reviews`);
+    const intro = entries.find((entry) => entry.kind === 'learn' && entry.topic === topic).date;
+    // Reviews come after 1, 3 and 7 days; a full day pushes one to the next day.
+    assert.ok(own[0].date >= addDays(intro, 1) && own[0].date <= addDays(intro, 2));
+    assert.ok(own[1].date >= addDays(intro, 3));
+    assert.ok(own[2].date >= addDays(intro, 7));
+    assert.deepEqual(own.map((entry) => entry.step), [1, 2, 3]);
+  }
   const finals = entries.filter((entry) => entry.kind === 'final');
   assert.equal(finals.length, 1);
-  assert.equal(finals[0].date, '2026-12-30');
-  assert.equal(planTaskTitle({ kind: 'learn', topic: 'Ableitungen' }, 'Mathematik'), 'Lernen: Ableitungen');
-  assert.equal(planTaskTitle({ kind: 'review', topic: 'Ableitungen' }, 'Mathematik'), 'Wiederholen: Ableitungen');
-  assert.equal(planTaskTitle({ kind: 'final', topic: 'Alle Themen' }, 'Mathematik'), 'Alles wiederholen: Mathematik');
+  assert.equal(finals[0].date, '2027-01-10');
+  assert.equal(finals[0].minutes, PLAN_UNIT_MINUTES.final);
+  assert.deepEqual(planShortfall({ topics, entries }), {
+    unscheduled: [],
+    missingReviews: [],
+    complete: true,
+  });
+
+  // Little time (10 days): all topics fit, but the app says openly which reviews are tight.
+  const short = build('2027-01-01');
+  assert.deepEqual(short.pauseDates, ['2026-12-31']);
+  assert.equal(short.entries.filter((entry) => entry.kind === 'learn').length, 5);
+  const shortfall = planShortfall({ topics, entries: short.entries });
+  assert.deepEqual(shortfall.unscheduled, []);
+  assert.ok(shortfall.missingReviews.length > 0);
+  assert.equal(shortfall.complete, false);
+  assert.ok(shortfall.missingReviews.some((item) => item.topic === 'Stochastik'));
+  assert.ok(shortfall.missingReviews.every((item) => item.reviews < 3 && item.missing >= 1));
 
   // A skipped day moves all its topics to the remaining days.
   const skipped = build('2027-01-01', { skipDates: [TODAY] });
@@ -377,11 +417,23 @@ test('Lernen Schritt 2: Lernplan verteilt Themen, Wiederholungen und Pausen', ()
   assert.equal(later.entries.some((entry) => entry.date === '2027-01-07'), false);
   assert.equal(later.entries.find((entry) => entry.kind === 'final').date, '2027-01-06');
 
-  // Exam tomorrow: no pause, all topics today, no reviews.
+  // Exam tomorrow: no pause, only one calm unit today; the rest is openly unscheduled.
   const tomorrow = build('2026-12-23');
   assert.deepEqual(tomorrow.pauseDates, []);
-  assert.equal(tomorrow.entries.length, 5);
-  assert.equal(tomorrow.entries.every((entry) => entry.date === TODAY && entry.kind === 'learn'), true);
+  assert.equal(tomorrow.entries.length, 1);
+  assert.equal(tomorrow.entries[0].date, TODAY);
+  assert.equal(tomorrow.entries[0].kind, 'learn');
+  assert.equal(tomorrow.entries[0].topic, 'Ableitungen');
+  const tomorrowShortfall = planShortfall({ topics, entries: tomorrow.entries });
+  assert.deepEqual(tomorrowShortfall.unscheduled, [
+    'Kettenregel',
+    'Extremstellen',
+    'Integrale',
+    'Stochastik',
+  ]);
+  assert.deepEqual(tomorrowShortfall.missingReviews, [
+    { topic: 'Ableitungen', reviews: 0, missing: 3 },
+  ]);
 
   // Exam today or in the past: nothing to plan.
   assert.deepEqual(build(TODAY), { entries: [], pauseDates: [] });
@@ -389,6 +441,12 @@ test('Lernen Schritt 2: Lernplan verteilt Themen, Wiederholungen und Pausen', ()
   assert.deepEqual(build('2026-12-23', { skipDates: [TODAY] }), { entries: [], pauseDates: [] });
 
   assert.deepEqual(normalizePlanTopics('Mathe\n\nMathe\nLernen :  mit  Abstand\n'), ['Mathe', 'Lernen : mit Abstand']);
+  assert.equal(planTaskTitle({ kind: 'learn', topic: 'Ableitungen' }, 'Mathematik'), 'Lernen: Ableitungen');
+  assert.equal(planTaskTitle({ kind: 'review', topic: 'Ableitungen' }, 'Mathematik'), 'Wiederholen: Ableitungen');
+  assert.equal(planTaskTitle({ kind: 'final', topic: 'Alle Themen' }, 'Mathematik'), 'Alles wiederholen: Mathematik');
+  assert.equal(planEntryUnitLabel({ kind: 'learn' }), 'Neues Thema');
+  assert.equal(planEntryUnitLabel({ kind: 'review', step: 2 }), 'Wiederholung 2 von 3');
+  assert.equal(planEntryUnitLabel({ kind: 'final' }), 'Alles wiederholen');
 });
 
 test('Lernen Schritt 2: Plan erzeugt Aufgaben im Tagesplan und passt sich an Ausfälle und Termine an', () => {
@@ -517,12 +575,13 @@ test('Lernen Schritt 2: erledigte Plan-Einträge werden nicht doppelt neu angele
     skipDates: [],
   };
   let result = rebuildPlanData({ learning, tasks: [], plan, today: TODAY });
-  // Topic 3 starts tomorrow. Complete it today, then skip the day after tomorrow.
+  // The second topic starts tomorrow. Complete it today, then skip the day after tomorrow.
   const tomorrow = '2026-12-23';
   const doneTask = result.tasks.find(
-    (task) => task.planKind === 'learn' && task.topic === 'Extremstellen' && task.dueDate === tomorrow,
+    (task) => task.planKind === 'learn' && task.topic === 'Kettenregel' && task.dueDate === tomorrow,
   );
   assert.ok(doneTask);
+  assert.equal(doneTask.minutes, 20);
   const completed = { ...doneTask, done: true, completedAt: '2026-12-22T18:00:00.000Z' };
   result = rebuildPlanData({
     learning: result.learning,
@@ -531,17 +590,168 @@ test('Lernen Schritt 2: erledigte Plan-Einträge werden nicht doppelt neu angele
     today: TODAY,
   });
   const slotEntries = result.plan.entries.filter(
-    (entry) => entry.date === tomorrow && entry.kind === 'learn' && entry.topic === 'Extremstellen',
+    (entry) => entry.date === tomorrow && entry.kind === 'learn' && entry.topic === 'Kettenregel',
   );
   assert.equal(slotEntries.length, 1);
   assert.equal(slotEntries[0].id, doneTask.planEntryId);
   const slotTasks = result.tasks.filter(
-    (task) => task.planId === 'plan-done' && task.dueDate === tomorrow && task.topic === 'Extremstellen',
+    (task) => task.planId === 'plan-done' && task.dueDate === tomorrow && task.topic === 'Kettenregel',
   );
   assert.equal(slotTasks.length, 1);
   assert.equal(slotTasks[0].done, true);
   assert.equal(result.tasks.some((task) => task.id === doneTask.id && task.done === true), true);
   assert.equal(result.plan.skipDates.includes('2026-12-24'), true);
+});
+
+test('Lernen Schritt 2: offene Einträge aus der Vergangenheit behalten ihre Aufgabe beim Neuplanen', () => {
+  const learning = normalizeLearning({ subjects: [{ id: 's1', name: 'Mathematik' }] });
+  const plan = {
+    id: 'plan-past',
+    examId: null,
+    subjectId: 's1',
+    examDate: '2027-01-12',
+    topics: ['Ableitungen', 'Kettenregel'],
+    skipDates: [],
+  };
+  let result = rebuildPlanData({ learning, tasks: [], plan, today: TODAY });
+  const pastEntry = result.plan.entries.find((entry) => entry.date === TODAY);
+  assert.ok(pastEntry);
+  assert.ok(result.tasks.some((task) => task.planEntryId === pastEntry.id && !task.done));
+
+  // Next day the plan is rebuilt: the open entry from yesterday stays linked to its task.
+  const tomorrow = '2026-12-23';
+  result = rebuildPlanData({
+    learning: result.learning,
+    tasks: result.tasks,
+    plan: result.plan,
+    today: tomorrow,
+  });
+  const keptEntry = result.plan.entries.find((entry) => entry.id === pastEntry.id);
+  assert.ok(keptEntry);
+  const keptTask = result.tasks.find((task) => task.planEntryId === pastEntry.id);
+  assert.ok(keptTask, 'offener Eintrag aus der Vergangenheit hat weiter eine Aufgabe');
+  assert.equal(keptTask.done, false);
+  const planTasks = result.tasks.filter((task) => task.planId === 'plan-past');
+  assert.equal(planTasks.length, result.plan.entries.length);
+  for (const entry of result.plan.entries) {
+    assert.ok(planTasks.some((task) => task.planEntryId === entry.id), `Aufgabe für ${entry.date}`);
+  }
+
+  const before = buildPlanTopicProgress(result.plan, result.tasks).find(
+    (item) => item.topic === 'Ableitungen',
+  );
+  assert.ok(before.total >= 1);
+  assert.equal(before.done, 0);
+  const doneTasks = result.tasks.map((task) =>
+    task.planEntryId === pastEntry.id ? { ...task, done: true } : task,
+  );
+  const after = buildPlanTopicProgress(result.plan, doneTasks).find(
+    (item) => item.topic === 'Ableitungen',
+  );
+  assert.equal(after.done, 1);
+});
+
+test('Lernen Schritt 2: Fortschritt pro Thema in Zahlen und heutige Einheiten', () => {
+  const learning = normalizeLearning({
+    subjects: [
+      { id: 's1', name: 'Mathematik' },
+      { id: 's2', name: 'Deutsch' },
+    ],
+    plans: [
+      {
+        id: 'plan-1',
+        examId: 'e1',
+        subjectId: 's1',
+        examDate: '2027-01-12',
+        topics: ['Ableitungen', 'Kettenregel', 'Extremstellen'],
+        entries: [],
+        skipDates: [],
+      },
+      {
+        id: 'plan-2',
+        examId: 'e2',
+        subjectId: 's2',
+        examDate: '2027-02-01',
+        topics: ['Erörterung'],
+        entries: [],
+        skipDates: [],
+      },
+    ],
+  });
+  let result = rebuildPlanData({
+    learning,
+    tasks: [],
+    plan: {
+      id: 'plan-1',
+      examId: 'e1',
+      subjectId: 's1',
+      examDate: '2027-01-12',
+      topics: ['Ableitungen', 'Kettenregel', 'Extremstellen'],
+      skipDates: [],
+    },
+    today: TODAY,
+  });
+  result = rebuildPlanData({
+    learning: result.learning,
+    tasks: result.tasks,
+    plan: {
+      id: 'plan-2',
+      examId: 'e2',
+      subjectId: 's2',
+      examDate: '2027-02-01',
+      topics: ['Erörterung'],
+      skipDates: [],
+    },
+    today: TODAY,
+  });
+
+  const todayAll = todayPlanEntries({
+    learning: result.learning,
+    tasks: result.tasks,
+    today: TODAY,
+  });
+  assert.deepEqual(
+    todayAll.map((entry) => [entry.subjectName, entry.topic, entry.minutes, entry.done]),
+    [
+      ['Deutsch', 'Erörterung', 20, false],
+      ['Mathematik', 'Ableitungen', 20, false],
+    ],
+  );
+  const todayMath = todayPlanEntries({
+    learning: result.learning,
+    tasks: result.tasks,
+    today: TODAY,
+    subjectId: 's1',
+  });
+  assert.deepEqual(todayMath.map((entry) => entry.topic), ['Ableitungen']);
+  assert.equal(todayPlanEntries({ learning: result.learning, tasks: result.tasks, today: '2026-12-21' }).length, 0);
+
+  // Mark today's maths task as done: progress counts per topic in plain numbers.
+  const firstTask = result.tasks.find(
+    (task) => task.planId === 'plan-1' && task.planEntryId === todayMath[0].id,
+  );
+  assert.ok(firstTask);
+  const doneTasks = result.tasks.map((task) =>
+    task.id === firstTask.id ? { ...task, done: true } : task,
+  );
+  const doneToday = todayPlanEntries({
+    learning: result.learning,
+    tasks: doneTasks,
+    today: TODAY,
+    subjectId: 's1',
+  });
+  assert.equal(doneToday[0].done, true);
+  const plan = result.learning.plans.find((entry) => entry.id === 'plan-1');
+  const progress = buildPlanTopicProgress(plan, doneTasks.filter((task) => task.planId === 'plan-1'));
+  const ableitungen = progress.find((item) => item.topic === 'Ableitungen');
+  assert.equal(ableitungen.done, 1);
+  assert.ok(ableitungen.total >= 2);
+  assert.equal(ableitungen.reviews, 3);
+  assert.equal(ableitungen.reviewsDone, 0);
+  const kettenregel = progress.find((item) => item.topic === 'Kettenregel');
+  assert.equal(kettenregel.done, 0);
+  assert.ok(kettenregel.total >= 2);
+  assert.equal(progress.length, 3);
 });
 
 // ---------------------------------------------------------------------------

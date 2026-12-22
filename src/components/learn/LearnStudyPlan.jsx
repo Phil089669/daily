@@ -2,11 +2,16 @@ import { useEffect, useState } from 'react';
 import {
   CalendarDays,
   CheckCircle2,
+  Clock,
   Flag,
+  GraduationCap,
   Info,
   Pause,
+  Play,
+  Plus,
   RefreshCw,
   RotateCcw,
+  TriangleAlert,
 } from 'lucide-react';
 import EmptyState from '../EmptyState.jsx';
 import { SubjectBadge } from './SubjectGlyph.jsx';
@@ -20,23 +25,22 @@ import {
   sortExamsByDate,
 } from '../../lib/learning.js';
 import {
+  buildPlanTopicProgress,
   normalizePlanTopics,
+  planEntryUnitLabel,
+  planShortfall,
   planTaskTitle,
   rebuildPlanData,
   suggestTopicsForExam,
+  todayPlanEntries,
 } from '../../lib/study.js';
+import { findTopicPackage } from '../../lib/topicPackages.js';
 
 function isValidDateKey(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return false;
   const date = new Date(`${value}T12:00:00`);
   return !Number.isNaN(date.getTime()) && toDateKey(date) === value;
 }
-
-const KIND_LABELS = {
-  learn: 'Lernen',
-  review: 'Wiederholung',
-  final: 'Alles wiederholen',
-};
 
 export default function LearnStudyPlan({
   state,
@@ -45,6 +49,7 @@ export default function LearnStudyPlan({
   today,
   onOpenTab,
   onNavigate,
+  onOpenTrainerTopic,
 }) {
   const exams = getAllExams(state);
   const upcoming = sortExamsByDate(exams.filter((exam) => exam.date >= today));
@@ -58,6 +63,11 @@ export default function LearnStudyPlan({
   const plan = selectedExam
     ? learning.plans.find((entry) => entry.examId === selectedExam.id) || null
     : null;
+  const trainerTitles = selectedExam?.subjectId
+    ? learning.trainerTopics
+        .filter((topic) => topic.subjectId === selectedExam.subjectId)
+        .map((topic) => topic.title)
+    : [];
 
   useEffect(() => {
     if (!selectedExam) {
@@ -67,9 +77,15 @@ export default function LearnStudyPlan({
     }
     const existing = learning.plans.find((entry) => entry.examId === selectedExam.id);
     setDateDraft(existing?.examDate || selectedExam.date);
-    setTopicsText(
-      (existing?.topics || suggestTopicsForExam(learning, selectedExam)).join('\n'),
-    );
+    const topicsFromTrainer = learning.trainerTopics
+      .filter((topic) => topic.subjectId === selectedExam.subjectId)
+      .map((topic) => topic.title);
+    const topics = existing?.topics?.length
+      ? existing.topics
+      : topicsFromTrainer.length
+        ? topicsFromTrainer
+        : suggestTopicsForExam(learning, selectedExam);
+    setTopicsText(topics.join('\n'));
     setError('');
     setFeedback('');
     // Only reload the form when the chosen exam changes; edits stay while typing.
@@ -101,6 +117,9 @@ export default function LearnStudyPlan({
 
   const subject = learning.subjects.find((entry) => entry.id === selectedExam.subjectId) || null;
   const subjectName = subject?.name || '';
+  const subjectPackage = findTopicPackage(subjectName);
+  const todayEntries = todayPlanEntries({ learning, tasks: state.tasks, today });
+  const hasPlans = learning.plans.length > 0;
   const countdown = examCountdown(selectedExam.date, today);
   const planCountdown = plan ? examCountdown(plan.examDate, today) : null;
   const planTasks = plan
@@ -116,6 +135,12 @@ export default function LearnStudyPlan({
     Boolean(plan) &&
     selectedExam.date >= today &&
     plan.examDate !== selectedExam.date;
+  const shortfall = plan ? planShortfall(plan) : null;
+  const topicProgress = plan ? buildPlanTopicProgress(plan, planTasks) : [];
+  const startedTopics = topicProgress.filter((item) => item.done > 0).length;
+  const finishedTopics = topicProgress.filter(
+    (item) => item.total > 0 && item.done === item.total,
+  ).length;
 
   const handleSavePlan = (event) => {
     event.preventDefault();
@@ -221,9 +246,80 @@ export default function LearnStudyPlan({
     }
     if (cursor <= plan.examDate) tooLong = true;
   }
+  const availableLearningDays = plan
+    ? days.filter(
+        (date) =>
+          date < plan.examDate &&
+          !plan.pauseDates.includes(date) &&
+          !plan.skipDates.includes(date),
+      ).length
+    : 0;
 
   return (
     <div className="learn-panel">
+      {hasPlans ? (
+        <section className="glass panel-pad learn-today" aria-labelledby="learn-today-title">
+          <div className="learn-section-head">
+            <div>
+              <h2 id="learn-today-title" className="learn-section-title">
+                Heute dran
+              </h2>
+              <p className="learn-quiet">
+                {todayEntries.length > 0
+                  ? 'Deine kleinen Einheiten für heute. Ein Klick öffnet die passende Aufgabe im Prüfungstrainer.'
+                  : 'Für heute steht nichts im Lernplan. Genieße den freien Tag oder wiederhole locker.'}
+              </p>
+            </div>
+            {todayEntries.length > 0 ? (
+              <span className="learn-pill">
+                {todayEntries.filter((entry) => !entry.done).length} offen
+              </span>
+            ) : null}
+          </div>
+          {todayEntries.length > 0 ? (
+            <ul className="learn-today-list">
+              {todayEntries.map((entry) => (
+                <li
+                  key={entry.id}
+                  className={`learn-today-item${entry.done ? ' is-done' : ''}`}
+                >
+                  <span className="learn-today-item__icon" aria-hidden="true">
+                    {entry.done ? <CheckCircle2 size={16} /> : <Clock size={16} />}
+                  </span>
+                  <div className="learn-today-item__body">
+                    <strong>
+                      {entry.kind === 'final'
+                        ? `Alles wiederholen${entry.subjectName ? `: ${entry.subjectName}` : ''}`
+                        : entry.topic}
+                    </strong>
+                    <small>
+                      {entry.subjectName ? `${entry.subjectName} · ` : ''}
+                      {planEntryUnitLabel(entry)} · {entry.minutes} Min.
+                      {entry.done ? ' · erledigt' : ''}
+                    </small>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn--primary btn--sm"
+                    onClick={() =>
+                      onOpenTrainerTopic &&
+                      onOpenTrainerTopic(
+                        entry.kind === 'final' ? 'Alle Themen' : entry.topic,
+                        entry.kind === 'final' ? 'full' : 'single',
+                        entry.subjectId,
+                      )
+                    }
+                  >
+                    <Play size={14} aria-hidden="true" />
+                    Jetzt üben
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </section>
+      ) : null}
+
       <section className="glass panel-pad learn-plan-builder" aria-labelledby="learn-plan-builder-title">
         <div className="learn-section-head">
           <div>
@@ -231,9 +327,11 @@ export default function LearnStudyPlan({
               Lernplan erstellen
             </h3>
             <p className="learn-quiet">
-              Die App verteilt die Themen auf die Tage bis zur Arbeit, plant Wiederholungen nach
-              1, 3 und 7 Tagen ein und lässt den Tag vor dem Termin als Pause frei. Die Einträge
-              landen als Aufgaben im Tagesplan.
+              Die App verteilt die Themen ruhig auf die Tage bis zur Arbeit: höchstens ein neues
+              Thema pro Tag, kleine Einheiten von 15 bis 25 Minuten, Wiederholungen nach 1, 3 und
+              7 Tagen und ein Pausentag vor dem Termin. Reicht die Zeit nicht für alle Themen,
+              sagt der Plan offen, welche knapp werden. Die Einträge landen als Aufgaben im
+              Tagesplan.
             </p>
           </div>
         </div>
@@ -288,9 +386,39 @@ export default function LearnStudyPlan({
               maxLength={2000}
             />
             <p className="learn-quiet">
-              Ein Thema pro Zeile. Vorschläge kommen aus den Lernzetteln und Materialien der
-              Arbeit; du kannst sie ändern oder ergänzen.
+              Ein Thema pro Zeile. Vorschläge kommen aus dem Prüfungstrainer (übernommene
+              Themen), sonst aus Lernzetteln und Materialien; du kannst sie ändern oder ergänzen.
             </p>
+            {trainerTitles.length ? (
+              <div className="learn-plan-builder__topics-actions">
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--sm"
+                  onClick={() =>
+                    setTopicsText(
+                      normalizePlanTopics([
+                        ...String(topicsText || '').split(/\r?\n/),
+                        ...trainerTitles,
+                      ]).join('\n'),
+                    )
+                  }
+                >
+                  <Plus size={14} aria-hidden="true" />
+                  Themen aus Prüfungstrainer ergänzen ({trainerTitles.length})
+                </button>
+              </div>
+            ) : subjectPackage ? (
+              <div className="learn-plan-builder__topics-actions">
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--sm"
+                  onClick={() => onOpenTab && onOpenTab('trainer')}
+                >
+                  <GraduationCap size={14} aria-hidden="true" />
+                  Themenpaket im Prüfungstrainer öffnen ({subjectPackage.topics.length} Themen)
+                </button>
+              </div>
+            ) : null}
           </div>
 
           {error ? (
@@ -372,12 +500,84 @@ export default function LearnStudyPlan({
             </div>
           ) : null}
 
+          {shortfall && shortfall.unscheduled.length > 0 ? (
+            <div className="learn-hint learn-plan-tight" role="note">
+              <TriangleAlert size={17} aria-hidden="true" />
+              <div>
+                <p>
+                  <strong>Die Zeit wird knapp.</strong> Es bleiben {availableLearningDays}{' '}
+                  {availableLearningDays === 1 ? 'Lerntag' : 'Lerntage'} bis zur Arbeit. Bei einem
+                  neuen Thema pro Tag passen nicht alle Themen in den Plan. Nicht geplant:{' '}
+                  {shortfall.unscheduled.join(', ')}.
+                </p>
+                <p className="learn-quiet">
+                  Tipp: Kürze die Themenliste oder trage einen früheren Beginn ein. Fällt ein Tag
+                  aus, verschiebt sich der Rest.
+                </p>
+              </div>
+            </div>
+          ) : shortfall && shortfall.missingReviews.length > 0 ? (
+            <div className="learn-hint learn-plan-tight" role="note">
+              <TriangleAlert size={17} aria-hidden="true" />
+              <div>
+                <p>
+                  <strong>Alle Themen kommen dran, die Wiederholungen werden knapp.</strong> Nicht
+                  alle Wiederholungen nach 1, 3 und 7 Tagen passen vor die Arbeit:{' '}
+                  {shortfall.missingReviews
+                    .map((item) => `${item.topic} (${item.reviews} von 3)`)
+                    .join(', ')}
+                  .
+                </p>
+              </div>
+            </div>
+          ) : shortfall ? (
+            <div className="learn-hint" role="note">
+              <CheckCircle2 size={17} aria-hidden="true" />
+              <div>
+                <p>
+                  <strong>Der Plan passt.</strong> Alle {plan.topics.length} Themen kommen dran,
+                  mit Wiederholungen nach 1, 3 und 7 Tagen und Pause vor der Arbeit.
+                </p>
+              </div>
+            </div>
+          ) : null}
+
           {plan.pauseDates.length ? (
             <p className="learn-quiet">
               <strong>Pausen vor dem Termin:</strong>{' '}
               {plan.pauseDates.map((date) => formatWeekdayDate(date)).join(', ')} – kein neuer Stoff,
               nur ausruhen oder locker wiederholen.
             </p>
+          ) : null}
+
+          {topicProgress.length ? (
+            <div className="learn-plan-progress">
+              <div className="learn-plan-progress__head">
+                <h3 className="learn-mini-title">Fortschritt pro Thema</h3>
+                <span className="learn-pill">
+                  {startedTopics} von {topicProgress.length} angefangen · {finishedTopics} fertig
+                </span>
+              </div>
+              <ul className="learn-plan-progress__list">
+                {topicProgress.map((item) => (
+                  <li
+                    key={item.topic}
+                    className={
+                      item.total > 0 && item.done === item.total ? 'is-done' : undefined
+                    }
+                  >
+                    <span>{item.topic}</span>
+                    <strong>
+                      {item.total === 0
+                        ? 'nicht im Plan'
+                        : `${item.done} von ${item.total} ${
+                            item.total === 1 ? 'Einheit' : 'Einheiten'
+                          } erledigt`}
+                    </strong>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ) : null}
 
           {tooLong ? (
@@ -485,7 +685,8 @@ export default function LearnStudyPlan({
                             <div className="learn-plan-entry__body">
                               <strong>{planTaskTitle(entry, subjectName)}</strong>
                               <small>
-                                {KIND_LABELS[entry.kind] || 'Lernen'}
+                                {planEntryUnitLabel(entry)}
+                                {entry.minutes ? ` · ${entry.minutes} Min.` : ''}
                                 {done ? ' · erledigt' : late ? ' · überfällig' : ' · offen im Tagesplan'}
                               </small>
                             </div>

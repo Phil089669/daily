@@ -8,6 +8,7 @@ import {
   GraduationCap,
   Info,
   Layers,
+  Play,
   Plus,
   RotateCcw,
   Sparkles,
@@ -33,8 +34,11 @@ import {
 import {
   formatPoints,
   mockTopicSummary,
+  planEntryUnitLabel,
   sourceLabelFor,
+  todayPlanEntries,
 } from '../../lib/study.js';
+import { findTopicPackage, mergePackageTopics } from '../../lib/topicPackages.js';
 import {
   buildTrainerReport,
   buildTrainerSources,
@@ -106,11 +110,20 @@ function TrainerGenerateModal({
   onNavigate,
 }) {
   const subject = report.subject;
-  const topics = report.topics.map((topic) => topic.title);
+  const topics = useMemo(() => {
+    const list = report.topics.map((topic) => topic.title);
+    const wanted = String(initial.topic || '').replace(/\s+/g, ' ').trim().slice(0, 90);
+    if (!wanted) return list;
+    if (list.some((title) => title.toLowerCase() === wanted.toLowerCase())) return list;
+    // A plan topic can be entered freely. Keep it selectable even when it is not
+    // yet in the trainer topic list, so "Jetzt üben" opens the right topic.
+    return [wanted, ...list];
+  }, [report.topics, initial.topic]);
   const [mode, setMode] = useState(initial.mode === 'full' ? 'full' : 'single');
   const [topic, setTopic] = useState(() => {
-    if (topics.includes(initial.topic)) return initial.topic;
-    return topics[0] || '';
+    const wanted = String(initial.topic || '').replace(/\s+/g, ' ').trim().slice(0, 90);
+    if (!wanted) return topics[0] || '';
+    return topics.find((title) => title.toLowerCase() === wanted.toLowerCase()) || wanted;
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -333,7 +346,7 @@ function TrainerGenerateModal({
 function TrainerSuggestModal({ subject, suggestions, onAdd, onClose }) {
   return (
     <Modal
-      title="Themen übernehmen"
+      title="Themen aus Materialien"
       subtitle={`Aus Lernzetteln und Materialien von ${subject.name}`}
       onClose={onClose}
       size="lg"
@@ -925,14 +938,18 @@ export default function LearnTrainer({
   onOpenTab,
   onStartCards,
   online = true,
+  trainerRequest = null,
+  onTrainerRequestHandled,
 }) {
   const [selectedId, setSelectedId] = useState('');
   const [generate, setGenerate] = useState(null);
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [session, setSession] = useState(null);
   const [feedback, setFeedback] = useState('');
+  const [packageFeedback, setPackageFeedback] = useState('');
   const [topicDraft, setTopicDraft] = useState('');
   const [topicError, setTopicError] = useState('');
+  const lastRequestRef = useRef('');
 
   const subjects = learning.subjects;
   const exams = useMemo(() => getAllExams(state), [state]);
@@ -957,6 +974,47 @@ export default function LearnTrainer({
     () => (report ? suggestTrainerTopics(learning, report.subject.id) : []),
     [learning, report],
   );
+
+  const topicPackage = useMemo(
+    () => (report ? findTopicPackage(report.subject.name) : null),
+    [report],
+  );
+  const packageExistingKeys = useMemo(
+    () =>
+      new Set(
+        report
+          ? report.topics
+              .filter((topic) => topic.source !== 'attempt')
+              .map((topic) => topic.key)
+          : [],
+      ),
+    [report],
+  );
+  const packageNewCount = topicPackage
+    ? topicPackage.topics.filter(
+        (topic) => !packageExistingKeys.has(topic.title.toLowerCase()),
+      ).length
+    : 0;
+  const todayEntries = useMemo(
+    () =>
+      report
+        ? todayPlanEntries({
+            learning,
+            tasks: state.tasks,
+            today,
+            subjectId: report.subject.id,
+          })
+        : [],
+    [learning, state.tasks, today, report],
+  );
+  const subjectHasPlan = useMemo(
+    () => (report ? learning.plans.some((plan) => plan.subjectId === report.subject.id) : false),
+    [learning.plans, report],
+  );
+
+  useEffect(() => {
+    setPackageFeedback('');
+  }, [activeId]);
 
   const subjectCards = useMemo(
     () =>
@@ -1024,29 +1082,6 @@ export default function LearnTrainer({
       .slice(0, 10);
   }, [learning, report]);
 
-  if (subjects.length === 0) {
-    return (
-      <div className="learn-panel learn-trainer">
-        <div className="glass panel-pad">
-          <EmptyState
-            icon={GraduationCap}
-            tone="blue"
-            title="Noch kein Fach"
-            text="Der Prüfungstrainer arbeitet je Fach. Lege zuerst deine Fächer an, dann kannst du Themen, Aufgaben und deinen Fortschritt pro Fach führen."
-          >
-            <button
-              type="button"
-              className="btn btn--primary btn--sm"
-              onClick={() => onOpenTab && onOpenTab('subjects')}
-            >
-              Zu den Fächern
-            </button>
-          </EmptyState>
-        </div>
-      </div>
-    );
-  }
-
   const subject = report?.subject || null;
 
   const addTopics = (picks) => {
@@ -1069,7 +1104,14 @@ export default function LearnTrainer({
           id: learnId('trainer-topic'),
           subjectId: subject.id,
           title,
-          source: pick.source === 'note' ? 'note' : pick.source === 'material' ? 'material' : 'manual',
+          source:
+            pick.source === 'note'
+              ? 'note'
+              : pick.source === 'material'
+                ? 'material'
+                : pick.source === 'package'
+                  ? 'package'
+                  : 'manual',
           createdAt: now,
           updatedAt: now,
         });
@@ -1185,6 +1227,83 @@ export default function LearnTrainer({
     }
     openGenerate('single', step.topic);
   };
+
+  const handleImportPackage = () => {
+    if (!report || !topicPackage) return;
+    const subjectId = report.subject.id;
+    const now = nowIso();
+    const preview = mergePackageTopics(learning.trainerTopics, subjectId, topicPackage, { now });
+    mutate((previous) => {
+      const current = normalizeLearning(previous.learning);
+      const result = mergePackageTopics(current.trainerTopics, subjectId, topicPackage, { now });
+      if (!result.addedCount) return {};
+      return { learning: { ...current, trainerTopics: result.topics } };
+    });
+    if (preview.addedCount > 0) {
+      const already =
+        preview.skippedCount > 0
+          ? ` ${preview.skippedCount} ${preview.skippedCount === 1 ? 'war' : 'waren'} schon in deiner Liste.`
+          : '';
+      setPackageFeedback(
+        `Themenpaket übernommen: ${preview.addedCount} ${
+          preview.addedCount === 1 ? 'neues Thema' : 'neue Themen'
+        }.${already}`,
+      );
+    } else {
+      setPackageFeedback(
+        'Alle Themen des Pakets sind schon in deiner Liste. Es wurde nichts doppelt hinzugefügt.',
+      );
+    }
+  };
+
+  useEffect(() => {
+    if (!trainerRequest) return;
+    if (!report) {
+      if (onTrainerRequestHandled) onTrainerRequestHandled();
+      return;
+    }
+    const nonce = String(trainerRequest.nonce || '');
+    if (lastRequestRef.current === nonce) return;
+    if (trainerRequest.subjectId && trainerRequest.subjectId !== report.subject.id) {
+      lastRequestRef.current = '';
+      setSelectedId(trainerRequest.subjectId);
+      return;
+    }
+    lastRequestRef.current = nonce;
+    const mode = trainerRequest.mode === 'full' ? 'full' : 'single';
+    if (aiReady) {
+      openGenerate(mode, mode === 'single' ? trainerRequest.topic : '');
+    } else {
+      const label = mode === 'full' ? '„Alle Themen“' : `„${trainerRequest.topic}“`;
+      setFeedback(`Heute dran: ${label}. ${aiUnavailableText(ai, online)}`);
+    }
+    if (onTrainerRequestHandled) onTrainerRequestHandled();
+    // Only react to a new request from the study plan.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trainerRequest, report, aiReady]);
+
+  if (subjects.length === 0) {
+    return (
+      <div className="learn-panel learn-trainer">
+        <div className="glass panel-pad">
+          <EmptyState
+            icon={GraduationCap}
+            tone="blue"
+            title="Noch kein Fach"
+            text="Der Prüfungstrainer arbeitet je Fach. Lege zuerst deine Fächer an, dann kannst du Themen, Aufgaben und deinen Fortschritt pro Fach führen."
+          >
+            <button
+              type="button"
+              className="btn btn--primary btn--sm"
+              onClick={() => onOpenTab && onOpenTab('subjects')}
+            >
+              Zu den Fächern
+            </button>
+          </EmptyState>
+        </div>
+      </div>
+    );
+  }
 
   const handleCompleted = (attempt) => {
     if (!attempt) return;
@@ -1408,6 +1527,137 @@ export default function LearnTrainer({
             </div>
           </section>
 
+          {todayEntries.length > 0 || subjectHasPlan ? (
+            <section className="glass panel-pad learn-today" aria-labelledby="trainer-today-title">
+              <div className="learn-section-head">
+                <div>
+                  <h3 id="trainer-today-title" className="learn-section-title">
+                    Heute dran
+                  </h3>
+                  <p className="learn-quiet">
+                    {todayEntries.length > 0
+                      ? `Aus deinem Lernplan für ${subject.name}. Eine kleine Einheit, fertig.`
+                      : `Für heute steht im Lernplan ${subject.name} nichts an.`}
+                  </p>
+                </div>
+                {todayEntries.length > 0 ? (
+                  <span className="learn-pill">
+                    {todayEntries.filter((entry) => !entry.done).length} offen
+                  </span>
+                ) : null}
+              </div>
+              {todayEntries.length > 0 ? (
+                <ul className="learn-today-list">
+                  {todayEntries.map((entry) => (
+                    <li
+                      key={entry.id}
+                      className={`learn-today-item${entry.done ? ' is-done' : ''}`}
+                    >
+                      <span className="learn-today-item__icon" aria-hidden="true">
+                        {entry.done ? <CheckCircle2 size={16} /> : <Clock size={16} />}
+                      </span>
+                      <div className="learn-today-item__body">
+                        <strong>
+                          {entry.kind === 'final'
+                            ? `Alles wiederholen: ${subject.name}`
+                            : entry.topic}
+                        </strong>
+                        <small>
+                          {planEntryUnitLabel(entry)} · {entry.minutes} Min.
+                          {entry.done ? ' · erledigt' : ''}
+                        </small>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn--primary btn--sm"
+                        disabled={needsAiDisabled}
+                        title={needsAiDisabled ? unavailable : undefined}
+                        onClick={() =>
+                          entry.kind === 'final'
+                            ? openGenerate('full')
+                            : openGenerate('single', entry.topic)
+                        }
+                      >
+                        <Play size={14} aria-hidden="true" />
+                        Jetzt üben
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              <button
+                type="button"
+                className="text-link learn-today__link"
+                onClick={() => onOpenTab && onOpenTab('plan')}
+              >
+                Zum Lernplan
+              </button>
+            </section>
+          ) : null}
+
+          <section className="glass panel-pad learn-package" aria-labelledby="trainer-package-title">
+            <div className="learn-section-head">
+              <div>
+                <h3 id="trainer-package-title" className="learn-section-title">
+                  Themenpaket für {subject.name}
+                </h3>
+                <p className="learn-quiet">
+                  Fertige Themen für die 10. Klasse, offline in der App gespeichert. Kein Server
+                  nötig.
+                </p>
+              </div>
+              {topicPackage ? (
+                <span className="learn-pill">10. Klasse</span>
+              ) : null}
+            </div>
+            {topicPackage ? (
+              <>
+                <p className="learn-quiet learn-package__lead">
+                  {topicPackage.topics.length} prüfungsrelevante Themen mit kurzer Erklärung. Du
+                  musst dir nicht selbst überlegen, was du lernen sollst.
+                </p>
+                <details className="learn-package__details">
+                  <summary>{topicPackage.topics.length} Themen ansehen</summary>
+                  <ul className="learn-package__list">
+                    {topicPackage.topics.map((topic) => (
+                      <li key={topic.id}>
+                        <strong>{topic.title}</strong>
+                        <p>{topic.description}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+                <div className="learn-package__actions">
+                  <button
+                    type="button"
+                    className="btn btn--primary"
+                    onClick={handleImportPackage}
+                  >
+                    <ClipboardCheck size={16} aria-hidden="true" />
+                    Themen übernehmen
+                  </button>
+                  <span className="learn-quiet">
+                    {packageNewCount === 0
+                      ? 'Alle Themen sind schon in deiner Liste.'
+                      : `${packageNewCount} ${
+                          packageNewCount === 1 ? 'neues Thema kommt' : 'neue Themen kommen'
+                        } dazu. Eigene Themen bleiben erhalten.`}
+                  </span>
+                </div>
+                {packageFeedback ? (
+                  <p className="learn-feedback" role="status">
+                    {packageFeedback}
+                  </p>
+                ) : null}
+              </>
+            ) : (
+              <p className="learn-quiet">
+                Für {subject.name} gibt es noch kein fertiges Themenpaket. Lege Themen von Hand an
+                oder übernimm Überschriften aus deinen Lernzetteln und Materialien.
+              </p>
+            )}
+          </section>
+
           <div className="learn-trainer-grid">
             <section
               className="glass panel-pad"
@@ -1593,8 +1843,8 @@ export default function LearnTrainer({
                   Themen für {subject.name}
                 </h3>
                 <p className="learn-quiet">
-                  Lege Themen selbst an oder übernimm Überschriften und Titel aus deinen
-                  Lernzetteln und Materialien.
+                  Lege Themen selbst an, übernimm das Themenpaket oben oder übernimm Überschriften
+                  und Titel aus deinen Lernzetteln und Materialien.
                 </p>
               </div>
               <button
@@ -1659,6 +1909,12 @@ export default function LearnTrainer({
                         ) : (
                           <span className="learn-pill">Noch nicht geübt</span>
                         )}
+                        <span className="learn-quiet learn-trainer-topic-list__count">
+                          {topic.count} {topic.count === 1 ? 'Aufgabe' : 'Aufgaben'} ·{' '}
+                          {topic.review
+                            ? `Wiederholung ${topic.review.step} von 3`
+                            : '0 von 3 Wiederholungen'}
+                        </span>
                       </span>
                     </div>
                     <div className="learn-trainer-topic-list__actions">

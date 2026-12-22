@@ -16,6 +16,11 @@ import {
 } from './learning.js';
 
 export const PLAN_INTERVALS = [1, 3, 7];
+/** Small daily units: a new topic takes 20 minutes, a review 15, the final 25. */
+export const PLAN_UNIT_MINUTES = { learn: 20, review: 15, final: 25 };
+/** Calm plan: at most two small units per day, at most one new topic per day. */
+export const PLAN_MAX_UNITS_PER_DAY = 2;
+export const PLAN_MAX_TOPICS = 30;
 
 export const STUDY_RHYTHMS = [
   { id: 'off', label: 'Ohne feste Pausen', focusMinutes: 0, breakMinutes: 0 },
@@ -265,7 +270,7 @@ export function normalizePlanTopics(rawTopics) {
       .slice(0, 90);
     if (!text || topics.some((entry) => entry.toLowerCase() === text.toLowerCase())) continue;
     topics.push(text);
-    if (topics.length >= 20) break;
+    if (topics.length >= PLAN_MAX_TOPICS) break;
   }
   return topics;
 }
@@ -276,16 +281,28 @@ export function planTaskTitle(entry, subjectName = '') {
   return `Lernen: ${entry.topic}`;
 }
 
+export function planEntryUnitLabel(entry) {
+  if (entry.kind === 'final') return 'Alles wiederholen';
+  if (entry.kind === 'review') {
+    return entry.step ? `Wiederholung ${entry.step} von 3` : 'Wiederholung';
+  }
+  return 'Neues Thema';
+}
+
 /**
- * Distributes topics from today to the day before the exam:
- * first pass across the first half of the learning days, spaced reviews
- * after 1, 3 and 7 days, a final review, and a pause day before the exam.
+ * Calm daily plan from today to the day before the exam:
+ * at most one new topic per day and at most two small units per day
+ * (15 to 25 minutes each). Reviews follow after 1, 3 and 7 days when
+ * there is room on that day. Topics that no longer fit stay unscheduled
+ * so the app can say openly which topics are tight.
  */
 export function buildPlanEntries({ planId = 'plan', examDate, today, topics: rawTopics, skipDates = [] }) {
   const topics = normalizePlanTopics(rawTopics);
   const result = { entries: [], pauseDates: [] };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(examDate || '') || examDate <= today || !topics.length) return result;
-  const skipped = new Set((Array.isArray(skipDates) ? skipDates : []).filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(date || '')));
+  const skipped = new Set(
+    (Array.isArray(skipDates) ? skipDates : []).filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(date || '')),
+  );
 
   const activeDays = [];
   let cursor = today;
@@ -305,39 +322,61 @@ export function buildPlanEntries({ planId = 'plan', examDate, today, topics: raw
   if (!learningDays.length) return result;
 
   const entries = [];
-  const addEntry = (date, kind, topic) => {
-    entries.push({ id: learnId('entry'), date, kind, topic });
+  const unitsPerDay = new Map();
+  const unitsOn = (date) => unitsPerDay.get(date) || 0;
+  const addUnit = (date, kind, topic, extra = {}) => {
+    if (unitsOn(date) >= PLAN_MAX_UNITS_PER_DAY) return false;
+    entries.push({
+      id: learnId('entry'),
+      date,
+      kind,
+      topic,
+      minutes: PLAN_UNIT_MINUTES[kind] || PLAN_UNIT_MINUTES.learn,
+      ...extra,
+    });
+    unitsPerDay.set(date, unitsOn(date) + 1);
+    return true;
   };
 
-  const introCount = Math.min(learningDays.length, Math.max(1, Math.floor(learningDays.length / 2)), topics.length);
-  const base = Math.floor(topics.length / introCount);
-  const extra = topics.length % introCount;
   const firstDates = new Map();
+  const queued = new Set();
+  const pending = [];
   let topicIndex = 0;
-  for (let dayIndex = 0; dayIndex < introCount; dayIndex += 1) {
-    const count = base + (dayIndex < extra ? 1 : 0);
-    const date = learningDays[dayIndex];
-    for (let n = 0; n < count && topicIndex < topics.length; n += 1) {
+  for (const date of learningDays) {
+    // Reviews after 1, 3 and 7 days; if a day is full, the review waits for the next day.
+    for (const [topic, first] of firstDates) {
+      for (let index = 0; index < PLAN_INTERVALS.length; index += 1) {
+        const key = `${topic}|${index + 1}`;
+        if (queued.has(key)) continue;
+        const dueDate = addDays(first, PLAN_INTERVALS[index]);
+        if (dueDate <= date) {
+          queued.add(key);
+          pending.push({ topic, step: index + 1, dueDate });
+        }
+      }
+    }
+    pending.sort(
+      (a, b) =>
+        b.step - a.step ||
+        a.dueDate.localeCompare(b.dueDate) ||
+        a.topic.localeCompare(b.topic, 'de'),
+    );
+    while (pending.length && unitsOn(date) < PLAN_MAX_UNITS_PER_DAY) {
+      const review = pending.shift();
+      addUnit(date, 'review', review.topic, { step: review.step });
+    }
+    // One new topic per day, and only if a small unit still fits.
+    if (topicIndex < topics.length && unitsOn(date) < PLAN_MAX_UNITS_PER_DAY) {
       const topic = topics[topicIndex];
-      firstDates.set(topic, date);
-      addEntry(date, 'learn', topic);
       topicIndex += 1;
+      firstDates.set(topic, date);
+      addUnit(date, 'learn', topic);
     }
   }
 
-  const learningSet = new Set(learningDays);
-  for (const topic of topics) {
-    const first = firstDates.get(topic);
-    if (!first) continue;
-    for (const gap of PLAN_INTERVALS) {
-      const reviewDate = addDays(first, gap);
-      if (reviewDate >= examDate) break;
-      if (learningSet.has(reviewDate)) addEntry(reviewDate, 'review', topic);
-    }
-  }
-
-  if (learningDays.length >= 2) {
-    addEntry(learningDays[learningDays.length - 1], 'final', 'Alle Themen');
+  const lastDay = learningDays[learningDays.length - 1];
+  if (learningDays.length >= 2 && unitsOn(lastDay) < PLAN_MAX_UNITS_PER_DAY) {
+    addUnit(lastDay, 'final', 'Alle Themen');
   }
 
   const kindOrder = { learn: 0, review: 1, final: 2 };
@@ -350,6 +389,84 @@ export function buildPlanEntries({ planId = 'plan', examDate, today, topics: raw
   // Keep the plan id in the data so entries can be traced back in tests and exports.
   result.entries = entries.map((entry) => ({ ...entry, planId }));
   return result;
+}
+
+/**
+ * Says openly what does not fit: topics without a learning unit and topics
+ * that get fewer than the three reviews after 1, 3 and 7 days.
+ */
+export function planShortfall(plan) {
+  const topics = normalizePlanTopics(plan?.topics || []);
+  const entries = Array.isArray(plan?.entries) ? plan.entries : [];
+  const unscheduled = [];
+  const missingReviews = [];
+  for (const topic of topics) {
+    const own = entries.filter((entry) => entry.topic === topic);
+    const hasLearn = own.some((entry) => entry.kind === 'learn');
+    if (!hasLearn) {
+      unscheduled.push(topic);
+      continue;
+    }
+    const reviews = own.filter((entry) => entry.kind === 'review').length;
+    if (reviews < PLAN_INTERVALS.length) {
+      missingReviews.push({ topic, reviews, missing: PLAN_INTERVALS.length - reviews });
+    }
+  }
+  return {
+    unscheduled,
+    missingReviews,
+    complete: unscheduled.length === 0 && missingReviews.length === 0,
+  };
+}
+
+/** Simple numbers per topic: how many plan units exist and how many are done. */
+export function buildPlanTopicProgress(plan, tasks) {
+  const topics = normalizePlanTopics(plan?.topics || []);
+  const entries = Array.isArray(plan?.entries) ? plan.entries : [];
+  const taskByEntry = new Map(
+    (Array.isArray(tasks) ? tasks : []).map((task) => [task.planEntryId, task]),
+  );
+  return topics.map((topic) => {
+    const own = entries.filter((entry) => entry.topic === topic && entry.kind !== 'final');
+    const done = own.filter((entry) => taskByEntry.get(entry.id)?.done === true).length;
+    const reviews = own.filter((entry) => entry.kind === 'review');
+    const reviewsDone = reviews.filter((entry) => taskByEntry.get(entry.id)?.done === true).length;
+    return { topic, total: own.length, done, reviews: reviews.length, reviewsDone };
+  });
+}
+
+/** Today's plan units (optionally for one subject), joined with their task state. */
+export function todayPlanEntries({ learning, tasks, today, subjectId = '' }) {
+  const data = normalizeLearning(learning);
+  const taskList = Array.isArray(tasks) ? tasks : [];
+  const list = [];
+  for (const plan of data.plans) {
+    if (subjectId && plan.subjectId !== subjectId) continue;
+    const subject = data.subjects.find((entry) => entry.id === plan.subjectId) || null;
+    for (const entry of plan.entries || []) {
+      if (entry.date !== today) continue;
+      const task =
+        taskList.find((item) => item.planId === plan.id && item.planEntryId === entry.id) || null;
+      list.push({
+        ...entry,
+        minutes: Number(entry.minutes) || PLAN_UNIT_MINUTES[entry.kind] || PLAN_UNIT_MINUTES.learn,
+        planId: plan.id,
+        examId: plan.examId || null,
+        examDate: plan.examDate,
+        subjectId: plan.subjectId || '',
+        subjectName: subject?.name || '',
+        done: task?.done === true,
+        taskId: task?.id || null,
+      });
+    }
+  }
+  const kindOrder = { learn: 0, review: 1, final: 2 };
+  return list.sort(
+    (a, b) =>
+      kindOrder[a.kind] - kindOrder[b.kind] ||
+      a.subjectName.localeCompare(b.subjectName, 'de') ||
+      a.topic.localeCompare(b.topic, 'de'),
+  );
 }
 
 function planTaskFromEntry(plan, entry, subjectName, now, taskId) {
@@ -371,6 +488,7 @@ function planTaskFromEntry(plan, entry, subjectName, now, taskId) {
     planEntryId: entry.id,
     topic: entry.topic || '',
     planKind: entry.kind,
+    minutes: Number(entry.minutes) || 0,
   };
 }
 
@@ -413,7 +531,13 @@ export function rebuildPlanData({ learning, tasks, plan, today }) {
   const newTasks = futureEntries.map((entry) =>
     planTaskFromEntry(nextPlanInput, entry, subjectName, now, learnId('task')),
   );
-  const keptTasks = previousTasks.filter((task) => !(task.planId === planId && !task.done));
+  // Past open entries stay, so their open tasks must stay too (otherwise they
+  // count in the progress forever but can never be completed).
+  const keptEntryIds = new Set(keptEntries.map((entry) => entry.id));
+  const keptTasks = previousTasks.filter(
+    (task) =>
+      task.planId !== planId || task.done || keptEntryIds.has(task.planEntryId),
+  );
   const updatedPlan = {
     id: planId,
     examId: plan.examId || null,

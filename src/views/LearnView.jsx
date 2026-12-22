@@ -88,6 +88,7 @@ export default function LearnView({
   const activeTab = ALL_TABS.some((entry) => entry.id === tab) ? tab : 'subjects';
   const [materialAddRequest, setMaterialAddRequest] = useState(0);
   const [practice, setPractice] = useState(null);
+  const [trainerRequest, setTrainerRequest] = useState(null);
   const [ai, setAi] = useState(EMPTY_AI_SUMMARY);
   const [filesReady, setFilesReady] = useState(() => browserFilesReady());
 
@@ -140,6 +141,12 @@ export default function LearnView({
   const switchTab = (nextTab) => {
     if (onTabChange) onTabChange(nextTab);
     window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  // One click from the study plan to the matching task in the exam trainer.
+  const openTrainerTopic = (topic, mode = 'single', subjectId = '') => {
+    setTrainerRequest({ topic, mode, subjectId, nonce: Date.now() });
+    switchTab('trainer');
   };
 
   const openMaterialAdd = () => {
@@ -593,6 +600,8 @@ export default function LearnView({
             onOpenTab={switchTab}
             onStartCards={(cards) => setPractice(cards)}
             online={online}
+            trainerRequest={trainerRequest}
+            onTrainerRequestHandled={() => setTrainerRequest(null)}
           />
         ) : null}
 
@@ -630,6 +639,7 @@ export default function LearnView({
             today={today}
             onOpenTab={switchTab}
             onNavigate={onNavigate}
+            onOpenTrainerTopic={openTrainerTopic}
           />
         ) : null}
 

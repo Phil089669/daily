@@ -520,7 +520,7 @@ export function normalizeLearning(raw) {
       const text = cleanLine(topic, 90);
       if (!text || topics.some((entry) => entry.toLowerCase() === text.toLowerCase())) continue;
       topics.push(text);
-      if (topics.length >= 20) break;
+      if (topics.length >= 30) break;
     }
     if (!topics.length) continue;
     const entries = [];
@@ -529,7 +529,11 @@ export function normalizeLearning(raw) {
       const kind = ['learn', 'review', 'final'].includes(entry.kind) ? entry.kind : 'learn';
       const topic = cleanLine(entry.topic, 90) || 'Alle Themen';
       const entryId = cleanLine(entry.id, 80) || `entry-${entries.length + 1}`;
-      entries.push({ id: entryId, date: entry.date, kind, topic });
+      const rawMinutes = Math.round(Number(entry.minutes) || 0);
+      const minutes = rawMinutes >= 10 && rawMinutes <= 60 ? rawMinutes : 0;
+      const rawStep = Math.round(Number(entry.step) || 0);
+      const step = kind === 'review' && rawStep >= 1 && rawStep <= 3 ? rawStep : 0;
+      entries.push({ id: entryId, date: entry.date, kind, topic, minutes, step });
       if (entries.length >= 600) break;
     }
     const cleanDates = (list) =>
@@ -572,7 +576,7 @@ export function normalizeLearning(raw) {
 
   const trainerTopics = [];
   const trainerTopicKeys = new Set();
-  for (const item of (Array.isArray(raw.trainerTopics) ? raw.trainerTopics : []).slice(0, 120)) {
+  for (const item of (Array.isArray(raw.trainerTopics) ? raw.trainerTopics : []).slice(0, 600)) {
     if (!isObject(item)) continue;
     const id = cleanLine(item.id, 80);
     const title = cleanLine(item.title, 90);
@@ -585,11 +589,13 @@ export function normalizeLearning(raw) {
       id,
       subjectId: owner,
       title,
-      source: ['manual', 'note', 'material'].includes(item.source) ? item.source : 'manual',
+      source: ['manual', 'note', 'material', 'package'].includes(item.source)
+        ? item.source
+        : 'manual',
       createdAt: item.createdAt || '',
       updatedAt: item.updatedAt || '',
     });
-    if (trainerTopics.length >= 80) break;
+    if (trainerTopics.length >= 400) break;
   }
 
   const trainerAttempts = [];

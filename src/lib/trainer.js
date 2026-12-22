@@ -21,6 +21,7 @@ const REVIEW_SOURCE_LABELS = {
   manual: 'Selbst angelegt',
   note: 'Aus Lernzettel',
   material: 'Aus Material',
+  package: 'Themenpaket',
   attempt: 'Aus Aufgabe',
 };
 
