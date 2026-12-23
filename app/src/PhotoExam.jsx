@@ -132,7 +132,7 @@ function ExamPhotoModal({
     if (quotaBlocked) {
       setAiError({
         message:
-          'Alle KI-Aktionen für diesen Monat sind aufgebraucht. Du kannst den Termin von Hand eintragen oder Dayclear Pro ansehen.',
+          'Alle KI-Aktionen für diesen Monat sind aufgebraucht. Du kannst den Termin von Hand eintragen.',
         code: 'quota_exhausted',
       });
       return;

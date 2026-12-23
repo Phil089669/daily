@@ -16,12 +16,15 @@ import { aiSummaryFromState, EMPTY_AI_SUMMARY } from '../../src/lib/learning.js'
 import { formatPointNumber } from '../../src/lib/grades.js';
 import { planEntryLabel } from './studyPlan.js';
 import { READINESS_NO_AI } from './readiness.js';
+import TaskOrigin from './TaskOrigin.jsx';
 import {
   PRACTICE_ROUND_TASKS,
+  buildLocalPracticeRound,
   buildPracticeRound,
   cancelPracticeSession,
   createPracticeSession,
   evaluatePracticeRound,
+  localPracticeNote,
   markPracticeError,
   markPracticeGrading,
   markPracticeResult,
@@ -32,11 +35,12 @@ import {
 
 /**
  * "Jetzt üben" as a real round: three short tasks on one topic, light to
- * medium. One AI call grades all answers at the end and creates a real grade
- * with feedback per task; the result is saved like other trainer attempts.
- * Without an AI key the round is not possible, but the rest of the app stays
- * usable and the modal leads to the settings. Cancelling mid-round uses no
- * action because the single AI call only starts on submit.
+ * medium. With AI access one call grades all answers at the end and creates a
+ * real grade with feedback per task; the result is saved like other trainer
+ * attempts. Without a key, quota, network or with the cost brake, the round
+ * runs locally with stored tasks and topic templates; a clear sentence says
+ * so. Cancelling mid-round uses no action because the single AI call only
+ * starts on submit.
  */
 export default function StudyPlanPractice({
   entry,
@@ -50,14 +54,34 @@ export default function StudyPlanPractice({
   onPracticeNext,
   onCards,
   onOpenSettings,
-  onOpenPlans,
 }) {
   const [ai, setAi] = useState(EMPTY_AI_SUMMARY);
   const [session, setSession] = useState(null);
   const [cancelConfirm, setCancelConfirm] = useState(false);
+  const aiReady = !ai.loading && !ai.offline && ai.hasKey && !ai.limitReached;
+  const aiMissing = !ai.loading && !ai.offline && !ai.hasKey;
+  const aiLimitReached = !ai.loading && !ai.offline && ai.hasKey && ai.limitReached;
+  const quotaBlocked = Boolean(quota && quota.remaining <= 0);
+  const localReason = ai.loading
+    ? ''
+    : aiMissing
+      ? 'missing-key'
+      : quotaBlocked
+        ? 'quota'
+        : ai.offline
+          ? 'offline'
+          : aiLimitReached
+            ? 'limit'
+            : '';
+  const localMode = Boolean(localReason);
   const round = useMemo(
-    () => (entry ? buildPracticeRound(state, entry, { today }) : null),
-    [state, entry, today],
+    () =>
+      entry
+        ? localReason
+          ? buildLocalPracticeRound(state, entry, { today })
+          : buildPracticeRound(state, entry, { today })
+        : null,
+    [state, entry, today, localReason],
   );
 
   useEffect(() => {
@@ -81,12 +105,8 @@ export default function StudyPlanPractice({
   const title = isFinal ? 'Alles wiederholen' : `Jetzt üben: ${entry.topic}`;
   const subtitle = `${entry.subjectName || 'Fach'} · ${entry.minutes || 15} Min. · ${planEntryLabel(entry)}`;
   const phase = session?.phase || 'intro';
-  const aiReady = !ai.loading && !ai.offline && ai.hasKey && !ai.limitReached;
-  const aiMissing = !ai.loading && !ai.offline && !ai.hasKey;
-  const aiLimitReached = !ai.loading && !ai.offline && ai.hasKey && ai.limitReached;
-  const quotaBlocked = Boolean(quota && quota.remaining <= 0);
   const hasTasks = round.tasks.length === PRACTICE_ROUND_TASKS;
-  const canStart = aiReady && !quotaBlocked && hasTasks;
+  const canStart = ((aiReady && !quotaBlocked) || localMode) && hasTasks;
   const canCompletePlan = Boolean(entry.planId && entry.planEntryId);
   const tasks = round.tasks;
   const currentIndex = session ? Math.min(session.step, tasks.length - 1) : 0;
@@ -126,8 +146,9 @@ export default function StudyPlanPractice({
         answers: snapshot.answers,
         entry,
         subjectName: entry.subjectName || '',
-        learnApi,
-        runAiAction: onRunAiAction,
+        learnApi: localMode ? null : learnApi,
+        runAiAction: localMode ? null : onRunAiAction,
+        local: localMode,
         today,
         now: new Date().toISOString(),
       });
@@ -174,11 +195,6 @@ export default function StudyPlanPractice({
     onOpenSettings?.();
   };
 
-  const openPlans = () => {
-    onClose?.();
-    onOpenPlans?.();
-  };
-
   const finishWithoutRound = () => {
     if (canCompletePlan) onComplete?.(entry);
     else onClose?.();
@@ -213,9 +229,9 @@ export default function StudyPlanPractice({
   const renderIntro = () => (
     <>
       <p className="learn-quiet">
-        Drei kurze Aufgaben zum selben Thema, leicht bis mittel. Du antwortest aus dem Kopf. Am
-        Ende bewertet die KI alle drei Antworten in einem Aufruf; daraus entsteht eine echte Note
-        mit Rückmeldung. Die Runde zählt zur Prüfungsreife und zum Notenverlauf.
+        {localMode
+          ? 'Drei kurze Aufgaben zum selben Thema, leicht bis mittel. Du antwortest aus dem Kopf. Ohne KI werden deine Antworten lokal mit der Musterlösung verglichen; daraus entsteht eine echte Note mit Rückmeldung. Die Runde kostet keine KI-Aktion und zählt zur Prüfungsreife und zum Notenverlauf.'
+          : 'Drei kurze Aufgaben zum selben Thema, leicht bis mittel. Du antwortest aus dem Kopf. Am Ende bewertet die KI alle drei Antworten in einem Aufruf; daraus entsteht eine echte Note mit Rückmeldung. Die Runde zählt zur Prüfungsreife und zum Notenverlauf.'}
       </p>
 
       <ol className="dc-practice__plan" aria-label="Aufgaben der Runde">
@@ -225,6 +241,13 @@ export default function StudyPlanPractice({
             <div>
               <strong>{task.difficultyLabel}</strong>
               <span>{task.focusLabel}</span>
+              <TaskOrigin
+                compact
+                subject={entry.subjectName || round.subjectName}
+                grade={state?.meta?.grade}
+                topic={task.topic}
+                origin={task.origin || (localMode ? 'stored' : 'local')}
+              />
             </div>
           </li>
         ))}
@@ -232,37 +255,53 @@ export default function StudyPlanPractice({
 
       {round.fallbackReference ? (
         <p className="dc-practice__ai" data-practice-fallback>
-          Für dieses Thema liegt kein Materialtext in der App. Die KI bewertet deine Antworten nach
-          allgemeinem Erwartungshorizont zum Thema.
+          {localMode
+            ? 'Für dieses Thema liegt kein Materialtext in der App. Deine Antworten werden lokal mit der Musterlösung verglichen, soweit eine gespeicherte Aufgabe eine hat.'
+            : 'Für dieses Thema liegt kein Materialtext in der App. Die KI bewertet deine Antworten nach allgemeinem Erwartungshorizont zum Thema.'}
         </p>
       ) : null}
 
       {aiMissing ? (
-        <p className="dc-practice__ai" role="status" data-practice-ai="none">
-          <strong>{READINESS_NO_AI}</strong> Die Runde ist ohne KI-Schlüssel nicht möglich, weil
-          die KI am Ende die drei Antworten bewertet. Alles andere in der App bleibt nutzbar.
+        <p
+          className="dc-practice__ai dc-practice__local"
+          role="status"
+          data-practice-ai="none"
+          data-practice-local-note="missing-key"
+        >
+          <strong>{READINESS_NO_AI}</strong> {localPracticeNote('missing-key', { prefix: false })}
         </p>
       ) : ai.offline ? (
-        <p className="dc-practice__ai" role="status" data-practice-ai="offline">
-          Der KI-Status ist gerade nicht erreichbar. Die Runde geht erst wieder mit Verbindung;
-          eine Aktion wird nicht verbraucht.
+        <p
+          className="dc-practice__ai dc-practice__local"
+          role="status"
+          data-practice-ai="offline"
+          data-practice-local-note="offline"
+        >
+          <strong>KI gerade offline.</strong> {localPracticeNote('offline', { prefix: false })}
         </p>
       ) : ai.loading ? (
         <p className="dc-practice__ai">KI-Zugang wird geprüft …</p>
       ) : quotaBlocked ? (
-        <p className="dc-practice__ai" role="status" data-practice-quota="empty">
-          Alle KI-Aktionen für diesen Monat sind aufgebraucht. Die Runde braucht 1 Aktion; öffne
-          „Dayclear Pro“ für die Pläne.
+        <p
+          className="dc-practice__ai dc-practice__local"
+          role="status"
+          data-practice-quota="empty"
+          data-practice-local-note="quota"
+        >
+          <strong>Keine KI-Aktion mehr frei.</strong> {localPracticeNote('quota', { prefix: false })}
         </p>
       ) : aiLimitReached ? (
-        <p className="dc-practice__ai" role="status">
-          Die KI-Kostenbremse ist erreicht. Erhöhe das Limit in den Einstellungen, um die Runde zu
-          schreiben.
+        <p
+          className="dc-practice__ai dc-practice__local"
+          role="status"
+          data-practice-local-note="limit"
+        >
+          <strong>KI-Kostenbremse erreicht.</strong> {localPracticeNote('limit', { prefix: false })}
         </p>
       ) : null}
 
       <div className="dc-practice__actions">
-        {quota ? (
+        {quota && !localMode ? (
           <span className="dc-practice__cost" data-practice-cost>
             <AiCost quota={quota} />
           </span>
@@ -273,15 +312,16 @@ export default function StudyPlanPractice({
             className="btn btn--primary"
             onClick={startRound}
             data-practice-start
+            data-practice-mode={localMode ? 'local' : 'ai'}
           >
             <BookOpen size={17} aria-hidden="true" />
-            Runde starten
+            {localMode ? 'Runde ohne KI starten' : 'Runde starten'}
           </button>
         ) : null}
         {aiMissing && onOpenSettings ? (
           <button
             type="button"
-            className="btn btn--primary"
+            className="btn btn--soft"
             onClick={openSettings}
             data-practice-open-settings
           >
@@ -289,20 +329,10 @@ export default function StudyPlanPractice({
             KI-Schlüssel einrichten
           </button>
         ) : null}
-        {!aiMissing && quotaBlocked && onOpenPlans ? (
+        {!aiMissing && localMode && onOpenSettings ? (
           <button
             type="button"
-            className="btn btn--primary"
-            onClick={openPlans}
-            data-practice-open-plans
-          >
-            Dayclear Pro ansehen
-          </button>
-        ) : null}
-        {!aiMissing && aiLimitReached && onOpenSettings ? (
-          <button
-            type="button"
-            className="btn btn--primary"
+            className="btn btn--soft"
             onClick={openSettings}
             data-practice-open-settings
           >
@@ -326,7 +356,12 @@ export default function StudyPlanPractice({
         </button>
       </div>
 
-      {canStart ? (
+      {canStart && localMode ? (
+        <p className="learn-quiet dc-practice__hint" data-practice-local-hint>
+          Diese Runde kostet keine KI-Aktion und funktioniert auch ohne Internet. Gespeicherte
+          Aufgaben werden wiederverwendet, der Rest kommt aus dem Thema.
+        </p>
+      ) : canStart ? (
         <p className="learn-quiet dc-practice__hint">
           Die ganze Runde kostet 1 Aktion. Abbrechen vor der Abgabe kostet keine Aktion.
         </p>
@@ -362,6 +397,12 @@ export default function StudyPlanPractice({
             <span className="learn-pill">{currentTask.difficultyLabel}</span>
             <span>{currentTask.focusLabel}</span>
           </div>
+          <TaskOrigin
+            subject={entry.subjectName || round.subjectName}
+            grade={state?.meta?.grade}
+            topic={currentTask.topic}
+            origin={currentTask.origin || (localMode ? 'stored' : 'local')}
+          />
           <p className="dc-practice__prompt">{currentTask.prompt}</p>
           <div className="field">
             <label htmlFor="dc-study-practice-answer">
@@ -392,7 +433,9 @@ export default function StudyPlanPractice({
 
       {isGrading ? (
         <p className="dc-practice__ai" role="status" data-practice-grading>
-          Deine Antworten werden zusammen bewertet. Das dauert einen Moment und kostet 1 Aktion.
+          {localMode
+            ? 'Deine Antworten werden lokal mit der Musterlösung verglichen. Es wird keine KI-Aktion verbraucht.'
+            : 'Deine Antworten werden zusammen bewertet. Das dauert einen Moment und kostet 1 Aktion.'}
         </p>
       ) : null}
 
@@ -461,7 +504,7 @@ export default function StudyPlanPractice({
             ) : isLastStep ? (
               <>
                 <Sparkles size={17} aria-hidden="true" />
-                Runde abgeben und bewerten
+                {localMode ? 'Runde abgeben' : 'Runde abgeben und bewerten'}
               </>
             ) : (
               <>
@@ -475,8 +518,9 @@ export default function StudyPlanPractice({
 
       {!cancelConfirm && isLastStep && !isGrading ? (
         <p className="learn-quiet dc-practice__hint">
-          {answeredCount} von {tasks.length} Aufgaben beantwortet. Die Abgabe kostet 1 Aktion und
-          bewertet alle Antworten zusammen.
+          {localMode
+            ? `${answeredCount} von ${tasks.length} Aufgaben beantwortet. Die Abgabe ist kostenlos und vergleicht lokal mit der Musterlösung.`
+            : `${answeredCount} von ${tasks.length} Aufgaben beantwortet. Die Abgabe kostet 1 Aktion und bewertet alle Antworten zusammen.`}
         </p>
       ) : null}
     </>
@@ -502,6 +546,13 @@ export default function StudyPlanPractice({
             ? 'Zählt jetzt zur Prüfungsreife und zum Notenverlauf.'
             : 'Ohne Antwort keine Wertung: Die Runde wird ohne Note gespeichert.'}
         </p>
+        {view?.mode === 'local' ? (
+          <p className="dc-practice__local-result" data-practice-local-result>
+            <CheckCircle2 size={15} aria-hidden="true" />
+            Diese Runde lief ohne KI: Deine Antworten wurden lokal mit der Musterlösung
+            verglichen. Es wurde keine KI-Aktion verbraucht.
+          </p>
+        ) : null}
       </div>
 
       <ol className="dc-practice__round-results" aria-label="Ergebnis je Aufgabe">
@@ -515,6 +566,13 @@ export default function StudyPlanPractice({
                 {formatPointNumber(task.earnedPoints)} von {formatPointNumber(task.points)} Punkten
               </strong>
             </div>
+            <TaskOrigin
+              compact
+              subject={entry.subjectName || round.subjectName}
+              grade={state?.meta?.grade}
+              topic={task.topic}
+              origin={task.origin || (localMode ? 'stored' : 'local')}
+            />
             <p className="dc-practice__task-prompt">{task.prompt}</p>
             <p className="dc-practice__task-feedback">
               {task.empty ? 'Keine Antwort abgegeben.' : task.feedback}

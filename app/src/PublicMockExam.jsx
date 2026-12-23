@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { GradeRing } from '../../src/components/learn/GradeUi.jsx';
+import TaskOrigin from './TaskOrigin.jsx';
 import { learnApi } from '../../src/lib/learnApi.js';
 import { applyMockAttempt } from '../../src/lib/library.js';
 import { evaluateAttemptSummary } from '../../src/lib/grades.js';
@@ -188,7 +189,12 @@ export default function PublicMockExam({
   }, [session?.id, session?.phase, grading]);
 
   async function generateAiQuestions(subject, chosenTopics) {
-    const request = buildMockExamAiRequest(learning, subject, chosenTopics);
+    const request = buildMockExamAiRequest(
+      learning,
+      subject,
+      chosenTopics,
+      String(state?.meta?.grade || ''),
+    );
     if (request.error) throw new Error(request.error);
     const run = () =>
       request.kind === 'quiz'
@@ -273,6 +279,7 @@ export default function PublicMockExam({
         startedAtMs: Date.now(),
         createdAt: nowIso(),
         sourceNote: note,
+        grade: String(state?.meta?.grade || ''),
       });
       clearPendingMockProposal();
       saveActiveMockSession(nextSession);
@@ -685,6 +692,12 @@ export default function PublicMockExam({
                   {currentTask.type === 'mc' ? 'Eine Antwort wählen' : 'Freitext'}
                 </span>
               </div>
+              <TaskOrigin
+                subject={session.subjectName}
+                grade={session.grade}
+                topic={currentTask.topic}
+                origin={currentTask.origin || 'stored'}
+              />
               <p className="dc-exam-question__prompt">{currentTask.prompt}</p>
 
               {currentTask.type === 'mc' && (currentTask.options || []).length ? (
@@ -959,6 +972,13 @@ export default function PublicMockExam({
                     <span className="learn-pill">
                       {task.type === 'mc' ? 'Multiple Choice' : 'Freitext'}
                     </span>
+                    <TaskOrigin
+                      compact
+                      subject={result.subjectName}
+                      grade={result.grade}
+                      topic={task.topic}
+                      origin={task.origin || 'stored'}
+                    />
                     <strong>
                       {task.empty
                         ? `0 von ${formatPoints(task.points)} Punkten · keine Note`

@@ -145,7 +145,7 @@ function TimetablePhotoModal({
     if (quotaBlocked) {
       setAiError({
         message:
-          'Alle KI-Aktionen für diesen Monat sind aufgebraucht. Du kannst den Stundenplan von Hand eintragen oder Dayclear Pro ansehen.',
+          'Alle KI-Aktionen für diesen Monat sind aufgebraucht. Du kannst den Stundenplan von Hand eintragen.',
         code: 'quota_exhausted',
       });
       return;

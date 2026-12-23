@@ -1127,3 +1127,209 @@ test('Sicherung: eigene Notizen und Noten gelten als sicherungswürdige Daten', 
   assert.equal(hasBackupWorthyData({ notes: [], grades: [] }), false);
   assert.equal(backupStatusInfo(null, new Date(2026, 11, 22)).due, true);
 });
+
+// ---------------------------------------------------------------------------
+// Zweiter Detail-Durchgang: Heute, Einstellungen, Promos, Dock, Jetzt üben, Quellen
+// ---------------------------------------------------------------------------
+
+const secondRoundSource = (file) => readFileSync(path.join(process.cwd(), file), 'utf8');
+
+test('Zweiter Durchgang: Heute hält drei Karten oben, klappt den Rest zu und lässt auch den Prüfungstag nicht herausfallen', () => {
+  const today = secondRoundSource('app/src/TodayPage.jsx');
+  assert.match(today, /data-today-top/);
+  assert.match(today, /data-today-essentials="exam"/);
+  assert.match(today, /data-today-essentials="tasks"/);
+  assert.match(today, /data-today-essentials="learning"/);
+  assert.match(today, /<details[^>]*data-today-details="learning"/);
+  assert.match(today, /<details[^>]*data-today-details="overview"/);
+  assert.doesNotMatch(today, /<details[^>]*data-today-details="(?:learning|overview)"[^>]*\bopen\b/);
+  const learningIndex = today.indexOf('data-today-details="learning"');
+  const examDayIndex = today.indexOf('{examDaySlot}');
+  const overviewIndex = today.indexOf('data-today-details="overview"');
+  assert.equal((today.match(/\{examDaySlot\}/g) || []).length, 1, 'Prüfungstag darf nur einmal gerendert werden');
+  assert.ok(learningIndex > 0 && examDayIndex > learningIndex && examDayIndex < overviewIndex, 'Prüfungstag muss im zugeklappten Bereich liegen');
+  for (const key of ['subjects', 'exams', 'materials', 'notes', 'cards', 'quizzes', 'library', 'trainerAttempts', 'plans', 'sessions']) {
+    assert.ok(today.includes(`'${key}'`), `Lernstoff-Prüfung muss ${key} berücksichtigen`);
+  }
+  assert.match(today, /Prüfungstag, Morgen- und Abendblick/);
+});
+
+test('Zweiter Durchgang: Einstellungen sind Kacheln mit Unterbereichen und kurzen KI-Tabs', () => {
+  const view = secondRoundSource('app/src/PublicSettingsView.jsx');
+  assert.match(view, /data-settings-overview/);
+  assert.match(view, /data-settings-tile=\{tile.id\}/);
+  assert.match(view, /data-settings-back/);
+  assert.match(view, /data-settings-section=\{section\}/);
+  assert.match(view, /data-ai-tab=\{section === 'ai' \? aiTab : undefined\}/);
+  assert.match(view, /data-ai-tab-button=\{tab.id\}/);
+  for (const id of ['profile', 'areas', 'modules', 'order', 'reminders', 'ai', 'backup', 'appearance', 'install', 'legal']) {
+    assert.ok(view.includes(`id: '${id}'`), `Kachel ${id} fehlt`);
+  }
+  for (const id of ['plan', 'key', 'usage', 'tools']) {
+    assert.ok(view.includes(`id: '${id}'`), `KI-Tab ${id} fehlt`);
+  }
+  assert.equal(view.includes('onOpenPro'), false, 'KI-Plan in den Einstellungen darf keinen Pro-Link haben');
+  assert.ok(view.includes('<PlanStatusCard quota={quota} />'));
+  const css = secondRoundSource('app/src/public.css');
+  assert.match(css, /\.dc-settings-tabs \{/);
+  assert.match(css, /\.dc-settings-subview \.settings-section \{\s*gap: 10px;\s*padding: 12px 14px;/);
+  assert.match(css, /\.dc-settings-subview\[data-ai-tab='plan'\] \.ai-section \{\s*display: none;/);
+  for (const marker of ["[data-ai-tab='key']", "[data-ai-tab='usage']", "[data-ai-tab='tools']", ".ai-block[data-ai-block='usage']", ".ai-block[data-ai-block='tools']"]) {
+    assert.ok(css.includes(marker), `KI-Tab-Regel ${marker} fehlt`);
+  }
+});
+
+test('Zweiter Durchgang: Pro-Werbung ist aus Lernflows, Einstellungen und Fotoimport entfernt', async () => {
+  const { PUBLIC_VIEW_PATCHES } = await import('../../app/publicViewPatch.js');
+  const proPattern = /Dayclear Pro|Pläne ansehen|größeren Plan|Pro mehr Aktionen/;
+  for (const name of ['AiPanel.jsx', 'AiPlanUi.jsx', 'aiPlans.js', 'fileIntake.js', 'LearnView.jsx', 'LearnTrainer.jsx', 'LearnCards.jsx', 'LearnQuiz.jsx', 'LearnNotes.jsx', 'LearnMockExam.jsx', 'LearnMaterials.jsx']) {
+    const entry = PUBLIC_VIEW_PATCHES.find((item) => item.name === name);
+    assert.ok(entry, `Patch ${name} fehlt`);
+    const shared = secondRoundSource(entry.file);
+    const patched = entry.patch(shared);
+    assert.notEqual(patched, shared, `${name}: Patch hat nichts geändert`);
+    assert.equal(proPattern.test(patched), false, `${name}: Pro-Text bleibt übrig`);
+    assert.equal(entry.patch(patched), patched, `${name}: Patch ist nicht wiederholbar`);
+  }
+  const aiPlan = PUBLIC_VIEW_PATCHES.find((item) => item.name === 'AiPlanUi.jsx');
+  assert.equal(aiPlan.applied(aiPlan.patch(secondRoundSource(aiPlan.file))), true);
+  const aiPlans = PUBLIC_VIEW_PATCHES.find((item) => item.name === 'aiPlans.js');
+  assert.equal(aiPlans.applied(aiPlans.patch(secondRoundSource(aiPlans.file))), true);
+  const intake = PUBLIC_VIEW_PATCHES.find((item) => item.name === 'fileIntake.js');
+  assert.equal(intake.applied(intake.patch(secondRoundSource(intake.file))), true);
+  const today = secondRoundSource('app/src/TodayPage.jsx');
+  assert.match(today, /data-today-promo-plans/);
+  assert.match(today, /!hasLearningContent \?/);
+  const app = secondRoundSource('app/src/App.jsx');
+  assert.equal(app.includes('<ExamModeEntry'), false);
+});
+
+test('Zweiter Durchgang: Dock reserviert unten Platz und blendet das Label auf dem Handy aus', () => {
+  const css = secondRoundSource('app/src/public.css');
+  assert.match(css, /scroll-padding-bottom: 150px;/);
+  assert.match(css, /\.main \{\s*padding-bottom: calc\(164px \+ env\(safe-area-inset-bottom, 0px\)\);/);
+  assert.match(css, /@media \(max-width: 860px\) \{[\s\S]*?\.main \{\s*padding-bottom: calc\(164px \+ env\(safe-area-inset-bottom, 0px\)\);\s*\}[\s\S]*?\.dc-dock__label \{\s*display: none;/);
+  const nav = secondRoundSource('app/src/BottomNav.jsx');
+  assert.ok(nav.includes('dc-dock__label'));
+  assert.ok(nav.includes('dc-dock-wrap'));
+});
+
+test('Zweiter Durchgang: Jetzt üben nutzt ohne KI gespeicherte Aufgaben und bewertet lokal', async () => {
+  globalThis.__TAGESKLAR_VARIANT__ = 'public';
+  const root = process.cwd();
+  const practice = await import(pathToFileURL(path.join(root, 'app/src/practiceRound.js')).href);
+  const learningLib = await import(pathToFileURL(path.join(root, 'src/lib/learning.js')).href);
+  const entry = { subjectId: 's-math', subjectName: 'Mathematik', topic: 'Statistik', kind: 'learn', minutes: 15 };
+  const today = '2026-12-23';
+  const now = '2026-12-23T15:00:00.000Z';
+  const state = {
+    learning: learningLib.normalizeLearning({
+      subjects: [{ id: 's-math', name: 'Mathematik' }],
+      library: [
+        {
+          id: 'lib-stat',
+          kind: 'mock',
+          title: 'Probeprüfung Statistik',
+          subjectId: 's-math',
+          topic: 'Statistik',
+          tasks: [
+            {
+              id: 'T1',
+              topic: 'Statistik',
+              prompt: 'Was ist der Median?',
+              points: 6,
+              answer: 'Der Median ist der mittlere Wert einer sortierten Liste.',
+              explanation: 'Sortiere zuerst und nimm die mittlere Position.',
+            },
+          ],
+          durationMinutes: 30,
+        },
+      ],
+      trainerAttempts: [
+        {
+          id: 'ta-stat',
+          runId: 'run-stat',
+          subjectId: 's-math',
+          topic: 'Statistik',
+          prompt: 'Nenne den Mittelwert von 2, 4 und 6.',
+          answer: '4',
+          explanation: '(2 + 4 + 6) / 3 = 4.',
+          points: 6,
+          earnedPoints: 4,
+        },
+      ],
+    }),
+  };
+  const round = practice.buildLocalPracticeRound(state, entry, { today });
+  assert.equal(round.mode, 'local');
+  assert.equal(round.storedCount, 2);
+  assert.equal(round.templateCount, 1);
+  assert.equal(round.tasks.length, 3);
+  assert.deepEqual(round.tasks.map((task) => task.origin), ['stored', 'stored', 'local']);
+  assert.equal(round.tasks[0].prompt, 'Was ist der Median?');
+  assert.equal(round.tasks[1].prompt, 'Nenne den Mittelwert von 2, 4 und 6.');
+  assert.ok(round.tasks[2].prompt.includes('Statistik'));
+  assert.equal(round.note, practice.PRACTICE_LOCAL_NOTE);
+  assert.match(practice.localPracticeNote('missing-key'), /^Keine KI verbunden\./);
+  assert.match(practice.localPracticeNote('missing-key'), /gespeicherte Aufgaben/);
+  assert.equal(practice.localPracticeNote('missing-key', { prefix: false }), practice.PRACTICE_LOCAL_NOTE);
+
+  const answers = Object.fromEntries(round.tasks.map((task) => [task.id, task.answer]));
+  const outcome = await practice.evaluatePracticeRound({
+    round,
+    answers,
+    entry,
+    subjectName: 'Mathematik',
+    local: true,
+    today,
+    now,
+  });
+  assert.equal(outcome.usedAi, false);
+  assert.equal(outcome.actionUsed, 0);
+  assert.equal(outcome.requestTaskCount, 0);
+  assert.equal(outcome.view.mode, 'local');
+  assert.equal(outcome.attempt.gradingMode, 'local');
+  assert.ok(outcome.view.earnedPoints > 0);
+  assert.ok(outcome.tasks.every((task) => task.origin === 'stored' || task.origin === 'local'));
+
+  const view = secondRoundSource('app/src/StudyPlanPractice.jsx');
+  assert.match(view, /data-practice-mode=\{localMode \? 'local' : 'ai'\}/);
+  assert.match(view, /data-practice-local-note="missing-key"/);
+  assert.match(view, /localPracticeNote\('missing-key', \{ prefix: false \}\)/);
+  assert.match(view, /\{quota && !localMode \? \(/);
+  assert.match(view, /Runde ohne KI starten/);
+  assert.match(view, /data-practice-local-result/);
+
+  const learningPatch = (await import('../../app/publicViewPatch.js')).PUBLIC_VIEW_PATCHES.find((item) => item.name === 'learning.js');
+  const learningPatched = learningPatch.patch(secondRoundSource('src/lib/learning.js'));
+  assert.ok(learningPatched.includes("['ai', 'stored', 'local'].includes(item.origin) ? { origin: item.origin } : {}"));
+  assert.ok(learningPatched.includes("item.gradingMode === 'local' || item.gradingMode === 'ai' ? { gradingMode: item.gradingMode } : {}"));
+});
+
+test('Zweiter Durchgang: TaskOrigin zeigt Fach, Klassenstufe, Thema und Herkunft an allen generierten Aufgaben', async () => {
+  const origin = secondRoundSource('app/src/TaskOrigin.jsx');
+  assert.ok(origin.includes("if (origin === 'ai') return 'von KI erstellt';"));
+  assert.ok(origin.includes("if (origin === 'stored') return 'gespeicherte Aufgabe';"));
+  assert.ok(origin.includes("return 'ohne KI erstellt';"));
+  assert.match(origin, /Fach: \{parts\.subject\}/);
+  assert.match(origin, /Klassenstufe: \{parts\.grade\}/);
+  assert.match(origin, /Thema: \{parts\.topic\}/);
+  assert.match(origin, /\{parts\.label\}/);
+  assert.ok(origin.includes("|| 'nicht angegeben'"));
+  assert.match(origin, /data-task-origin-kind=\{parts\.origin\}/);
+  const minimumOrigins = {
+    'app/src/ExamMode.jsx': 5,
+    'app/src/PublicMockExam.jsx': 2,
+    'app/src/StudyPlanPractice.jsx': 3,
+  };
+  for (const [file, minimum] of Object.entries(minimumOrigins)) {
+    const source = secondRoundSource(file);
+    assert.ok((source.match(/<TaskOrigin/g) || []).length >= minimum, `${file}: TaskOrigin fehlt an einem Zustand`);
+  }
+  const { PUBLIC_VIEW_PATCHES } = await import('../../app/publicViewPatch.js');
+  const trainer = PUBLIC_VIEW_PATCHES.find((item) => item.name === 'LearnTrainer.jsx');
+  assert.ok(trainer);
+  const patchedTrainer = trainer.patch(secondRoundSource('src/components/learn/LearnTrainer.jsx'));
+  assert.ok(patchedTrainer.includes("import TaskOrigin from '../../../app/src/TaskOrigin.jsx';"));
+  assert.ok((patchedTrainer.match(/<TaskOrigin/g) || []).length >= 3);
+});

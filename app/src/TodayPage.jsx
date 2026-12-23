@@ -1,16 +1,61 @@
 import { useMemo } from 'react';
+import {
+  ArrowRight,
+  BookOpen,
+  CalendarDays,
+  ChevronDown,
+  GraduationCap,
+  ListTodo,
+  Sparkles,
+} from 'lucide-react';
 import TodayView from '../../src/views/TodayView.jsx';
+import TaskRow from '../../src/components/TaskRow.jsx';
 import DayGlance from './DayGlance.jsx';
 import ExamDay from './ExamDay.jsx';
 import StudyReadiness from './StudyReadiness.jsx';
 import WeekAhead from './WeekAhead.jsx';
 import { buildReadinessReport } from './readiness.js';
+import { buildWeekAhead } from './weekAhead.js';
+import { todayStudyTasks } from './studyPlan.js';
+import {
+  examDisplayTitle,
+  examTypeLabel,
+  getAllExams,
+  sortExamsByDate,
+} from '../../src/lib/learning.js';
+import { dayDiff, formatShortDate, formatWeekdayDate, relativeDayLabel } from '../../src/lib/dates.js';
+import { PRIORITY_ORDER } from '../../src/lib/format.js';
+
+function examWhen(exam, today) {
+  if (!exam?.date) return '';
+  const relative = relativeDayLabel(exam.date, today);
+  if (exam.date === today) return `Heute · ${formatShortDate(exam.date)}`;
+  if (relative) return `${relative} · ${formatShortDate(exam.date)}`;
+  return formatWeekdayDate(exam.date);
+}
+
+function planSuggestion(task, kind = 'practice') {
+  if (!task) return null;
+  const final = kind === 'exam' || task.kind === 'final' || task.planKind === 'final';
+  return {
+    kind: final ? 'exam' : 'practice',
+    subjectName: task.subjectName || 'Fach',
+    topic: final ? 'Alles wiederholen' : task.topic || 'Allgemein',
+    reason: 'Heute im Lernplan',
+    task: {
+      ...task,
+      planEntryId: task.planEntryId || task.entryId || '',
+      minutes: task.minutes || 20,
+    },
+    label: final ? 'Prüfung starten' : 'Jetzt üben',
+  };
+}
 
 /**
- * Public start page composition: today first, then the week overview with all
- * exams, topics, tasks and plan actions in one place, then the rest (readiness
- * ring, Top 3, events, projects). The old duplicate start-page tiles are
- * switched off so every entry appears exactly once.
+ * Public start page: the three things that matter today are open at the top
+ * (next exam, tasks due today, one learning suggestion from the study plan or
+ * readiness). Everything else lives in closed <details> sections so the page
+ * stays short on a 390 px phone.
  */
 export default function TodayPage({
   state,
@@ -42,34 +87,150 @@ export default function TodayPage({
   onOpenCards,
   onOpenMock,
 }) {
+  const dayKey = selectedDate || today;
   const readiness = useMemo(
     () => (showLearning ? buildReadinessReport(state, today) : null),
     [state, today, showLearning],
   );
+  const week = useMemo(
+    () =>
+      showLearning || showTasks
+        ? buildWeekAhead(state, today, {
+            showLearning,
+            showTasks,
+            recommendations: readiness?.recommendations || [],
+          })
+        : null,
+    [state, today, showLearning, showTasks, readiness],
+  );
+  const planToday = useMemo(
+    () => (showLearning ? todayStudyTasks(state, today) : null),
+    [state, today, showLearning],
+  );
 
-  const weekAheadSlot =
-    showLearning || showTasks ? (
-      <WeekAhead
-        state={state}
-        today={today}
-        showLearning={showLearning}
-        showTasks={showTasks}
-        recommendations={readiness?.recommendations || []}
-        onOpenExams={showLearning ? () => onNavigate?.('learn', 'exams') : undefined}
-        onOpenTopics={showLearning ? () => onNavigate?.('learn', 'subjects') : undefined}
-        onOpenTasks={showTasks ? () => onNavigate?.('tasks') : undefined}
-        onOpenPlan={showLearning ? onOpenPlan : undefined}
-        onSkipToday={showLearning ? onSkipToday : undefined}
-        onPracticeTask={onPractice}
-        onOpenExam={onOpenExam}
-        onToggleTask={showTasks ? onToggleTask : undefined}
-        onPracticeReadiness={onPracticeReadiness}
-        onOpenCards={hasCards ? onOpenCards : undefined}
-        onOpenMock={hasTrainer ? onOpenMock : undefined}
-      />
-    ) : null;
+  const learning = state?.learning && typeof state.learning === 'object' ? state.learning : {};
+  const subjects = Array.isArray(learning.subjects) ? learning.subjects : [];
+  const hasLearningContent = [
+    'subjects',
+    'exams',
+    'materials',
+    'notes',
+    'cards',
+    'quizzes',
+    'library',
+    'trainerTopics',
+    'trainerAttempts',
+    'trainerReviews',
+    'plans',
+    'sessions',
+    'mockAttempts',
+    'gradeHistory',
+  ].some((key) => Array.isArray(learning[key]) && learning[key].length > 0);
 
-  const afterWeekSlot = showLearning ? (
+  const upcomingExams = useMemo(() => {
+    if (!showLearning) return [];
+    const all = getAllExams(state) || [];
+    return sortExamsByDate(all.filter((exam) => exam?.date && exam.date >= today));
+  }, [state, today, showLearning]);
+  const nextExam = upcomingExams[0] || null;
+  const nextExamSubject = nextExam
+    ? subjects.find((subject) => subject.id === nextExam.subjectId) || null
+    : null;
+  const nextExamDays = nextExam ? dayDiff(nextExam.date, today) : null;
+
+  const rawState = sharedState || state || {};
+  const tasks = Array.isArray(rawState.tasks) ? rawState.tasks : [];
+  const projects = Array.isArray(rawState.projects) ? rawState.projects : [];
+  const projectById = useMemo(
+    () => new Map(projects.map((project) => [project.id, project])),
+    [projects],
+  );
+  const dueToday = useMemo(
+    () =>
+      tasks
+        .filter((task) => task && !task.done && task.dueDate && task.dueDate <= dayKey)
+        .slice()
+        .sort((a, b) => {
+          const dateDiffValue = String(a.dueDate).localeCompare(String(b.dueDate));
+          if (dateDiffValue) return dateDiffValue;
+          return (PRIORITY_ORDER?.[a.priority] ?? 9) - (PRIORITY_ORDER?.[b.priority] ?? 9);
+        }),
+    [tasks, dayKey],
+  );
+
+  const openPlanTask = planToday?.tasks?.find((task) => !task.done) || null;
+  const suggestedTopic = week?.topics?.[0] || null;
+  let suggestion = null;
+  if (showLearning) {
+    if (openPlanTask) {
+      suggestion = planSuggestion(openPlanTask);
+    } else if (suggestedTopic) {
+      const planTask =
+        suggestedTopic.planTask ||
+        (Array.isArray(suggestedTopic.planTasks) ? suggestedTopic.planTasks[0] : null);
+      if (planTask) {
+        suggestion = planSuggestion(planTask);
+      } else if (suggestedTopic.recommendation) {
+        suggestion = {
+          kind: 'recommendation',
+          subjectName: suggestedTopic.subjectName || 'Fach',
+          topic: suggestedTopic.title || 'Thema',
+          reason:
+            suggestedTopic.recommendation.reason ||
+            suggestedTopic.statusLabel ||
+            'Empfohlen für heute',
+          recommendation: suggestedTopic.recommendation,
+          label: 'Jetzt üben',
+        };
+      } else {
+        suggestion = {
+          kind: 'topic',
+          subjectName: suggestedTopic.subjectName || 'Fach',
+          topic: suggestedTopic.title || 'Thema',
+          reason: suggestedTopic.statusLabel || 'Offenes Thema',
+          label: 'Zum Lernen',
+        };
+      }
+    }
+  }
+
+  const startSuggestion = () => {
+    if (!suggestion) {
+      onNavigate?.('learn');
+      return;
+    }
+    if (suggestion.kind === 'exam') {
+      onOpenExam?.(suggestion.task);
+      return;
+    }
+    if (suggestion.kind === 'practice') {
+      onPractice?.(suggestion.task);
+      return;
+    }
+    if (suggestion.kind === 'recommendation' && onPracticeReadiness) {
+      onPracticeReadiness(suggestion.recommendation);
+      return;
+    }
+    onNavigate?.('learn', 'subjects');
+  };
+
+  const examDaySlot = showLearning ? (
+    <ExamDay
+      state={state}
+      today={today}
+      mutate={mutate}
+      hideCountdown
+      onStartExam={(exam) =>
+        onOpenExam?.({
+          subjectId: exam?.subjectId || '',
+          examId: exam?.examId || exam?.id || '',
+        })
+      }
+      onOpenPlan={onOpenPlan}
+    />
+  ) : null;
+
+  const studyReadinessSlot = showLearning ? (
     <StudyReadiness
       state={state}
       today={today}
@@ -83,51 +244,305 @@ export default function TodayPage({
 
   return (
     <>
-      <DayGlance
-        state={state}
-        today={today}
-        showLearning={showLearning}
-        showTasks={showTasks}
-        showTimetable={showTimetable}
-      />
-      {showLearning ? (
-        <ExamDay
-          state={state}
-          today={today}
-          mutate={mutate}
-          hideCountdown
-          onStartExam={(exam) =>
-            onOpenExam?.({
-              subjectId: exam?.subjectId || '',
-              examId: exam?.examId || exam?.id || '',
-            })
-          }
-          onOpenPlan={onOpenPlan}
-        />
+      <section className="dc-today-top" aria-labelledby="dc-today-top-title" data-today-top>
+        <header className="dc-today-top__head">
+          <span className="pill pill--accent">
+            <Sparkles size={13} aria-hidden="true" />
+            Heute wichtig
+          </span>
+          <h2 id="dc-today-top-title">Dein Tag auf einen Blick</h2>
+          <p>{dayKey === today ? formatWeekdayDate(today) : formatWeekdayDate(dayKey)}</p>
+        </header>
+
+        <div className="dc-today-top__grid">
+          <article
+            className="dc-today-essential glass tone-violet"
+            aria-labelledby="dc-today-exam-title"
+            data-today-essentials="exam"
+          >
+            <header className="dc-today-essential__head">
+              <span className="dc-today-essential__icon" aria-hidden="true">
+                <GraduationCap size={18} />
+              </span>
+              <h3 id="dc-today-exam-title">Nächste Prüfung</h3>
+            </header>
+            {nextExam ? (
+              <>
+                <strong className="dc-today-essential__title">
+                  {examDisplayTitle(nextExam, nextExamSubject?.name || '')}
+                </strong>
+                <p className="dc-today-essential__meta">
+                  {[nextExamSubject?.name, examTypeLabel(nextExam.type), examWhen(nextExam, today)]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </p>
+                <p className="dc-today-essential__sub">
+                  {nextExamDays === 0
+                    ? 'Heute steht die Prüfung an.'
+                    : nextExamDays === 1
+                      ? 'Morgen ist es so weit.'
+                      : `Noch ${nextExamDays} Tage bis zur Prüfung.`}
+                </p>
+                <div className="dc-today-essential__actions">
+                  <button
+                    type="button"
+                    className="btn btn--soft btn--sm"
+                    onClick={() => onNavigate?.('learn', showTrainerPlan ? 'plan' : 'exams')}
+                  >
+                    {showTrainerPlan ? 'Zum Lernplan' : 'Zu den Arbeiten'}
+                    <ArrowRight size={15} aria-hidden="true" />
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <strong className="dc-today-essential__title is-soft">
+                  {showLearning ? 'Keine Prüfung eingetragen.' : 'Lernbereich ist aus.'}
+                </strong>
+                {showLearning ? (
+                  <>
+                    <p className="dc-today-essential__meta">
+                      Trage Fach und Datum ein, dann läuft hier dein Countdown.
+                    </p>
+                    <div className="dc-today-essential__actions">
+                      <button
+                        type="button"
+                        className="btn btn--soft btn--sm"
+                        onClick={() => onNavigate?.('learn', 'exams')}
+                      >
+                        Prüfung eintragen
+                        <ArrowRight size={15} aria-hidden="true" />
+                      </button>
+                    </div>
+                  </>
+                ) : null}
+              </>
+            )}
+          </article>
+
+          <article
+            className="dc-today-essential glass tone-amber"
+            aria-labelledby="dc-today-tasks-title"
+            data-today-essentials="tasks"
+          >
+            <header className="dc-today-essential__head">
+              <span className="dc-today-essential__icon" aria-hidden="true">
+                <ListTodo size={18} />
+              </span>
+              <h3 id="dc-today-tasks-title">
+                {dayKey === today ? 'Heute fällige Aufgaben' : 'Fällige Aufgaben'}
+              </h3>
+              {showTasks && dueToday.length > 0 ? (
+                <span className="pill pill--muted">{dueToday.length} offen</span>
+              ) : null}
+            </header>
+            {!showTasks ? (
+              <p className="dc-today-essential__meta">Aufgaben sind nicht aktiviert.</p>
+            ) : dueToday.length > 0 ? (
+              <>
+                <ul className="task-list dc-today-essential__tasks">
+                  {dueToday.slice(0, 3).map((task) => (
+                    <TaskRow
+                      key={task.id}
+                      task={task}
+                      today={today}
+                      project={task.projectId ? projectById.get(task.projectId) : null}
+                      onToggle={onToggleTask}
+                      onDelete={onDeleteTask}
+                    />
+                  ))}
+                </ul>
+                {dueToday.length > 3 ? (
+                  <p className="dc-today-essential__sub">
+                    und {dueToday.length - 3} weitere offene{' '}
+                    {dueToday.length - 3 === 1 ? 'Aufgabe' : 'Aufgaben'}
+                  </p>
+                ) : null}
+              </>
+            ) : (
+              <p className="dc-today-essential__meta">
+                {tasks.length === 0
+                  ? 'Noch keine Aufgaben. Trag in „Aufgaben“ deine erste Aufgabe ein.'
+                  : 'Für heute ist keine Aufgabe offen.'}
+              </p>
+            )}
+            {showTasks ? (
+              <div className="dc-today-essential__actions">
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--sm"
+                  onClick={() => onNavigate?.('tasks')}
+                >
+                  Alle Aufgaben
+                  <ArrowRight size={15} aria-hidden="true" />
+                </button>
+              </div>
+            ) : null}
+          </article>
+
+          <article
+            className="dc-today-essential glass tone-blue"
+            aria-labelledby="dc-today-learning-title"
+            data-today-essentials="learning"
+          >
+            <header className="dc-today-essential__head">
+              <span className="dc-today-essential__icon" aria-hidden="true">
+                <BookOpen size={18} />
+              </span>
+              <h3 id="dc-today-learning-title">Lernvorschlag</h3>
+            </header>
+            {!showLearning ? (
+              <p className="dc-today-essential__meta">Der Lernbereich ist aus.</p>
+            ) : suggestion ? (
+              <>
+                <strong className="dc-today-essential__title">{suggestion.topic}</strong>
+                <p className="dc-today-essential__meta">
+                  {suggestion.subjectName} · {suggestion.reason}
+                </p>
+                <div className="dc-today-essential__actions">
+                  <button
+                    type="button"
+                    className="btn btn--primary btn--sm"
+                    onClick={startSuggestion}
+                    data-today-learning-action={suggestion.kind}
+                  >
+                    {suggestion.label}
+                    <ArrowRight size={15} aria-hidden="true" />
+                  </button>
+                </div>
+              </>
+            ) : !hasLearningContent ? (
+              <div data-today-learning-empty>
+                <strong className="dc-today-essential__title is-soft">Noch kein Lernstoff</strong>
+                <p className="dc-today-essential__meta">
+                  Lege ein Fach an oder starte mit Karten und Probeprüfung. Die KI ist freiwillig
+                  und braucht einen eigenen Schlüssel.
+                </p>
+                <div className="dc-today-essential__actions">
+                  <button
+                    type="button"
+                    className="btn btn--primary btn--sm"
+                    onClick={() => onNavigate?.('learn', 'subjects')}
+                  >
+                    Fach anlegen
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    onClick={() => onNavigate?.('plans')}
+                    data-today-promo-plans
+                  >
+                    KI &amp; Pläne
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <strong className="dc-today-essential__title is-soft">
+                  Heute nichts Offenes.
+                </strong>
+                <p className="dc-today-essential__meta">
+                  Wiederhole Karten oder schau in deinen Fächern nach dem nächsten Thema.
+                </p>
+                <div className="dc-today-essential__actions">
+                  <button
+                    type="button"
+                    className="btn btn--soft btn--sm"
+                    onClick={() => onNavigate?.('learn')}
+                  >
+                    Zum Lernen
+                    <ArrowRight size={15} aria-hidden="true" />
+                  </button>
+                </div>
+              </>
+            )}
+          </article>
+        </div>
+      </section>
+
+      {showLearning || showTasks ? (
+        <details className="dc-today-more glass" data-today-details="learning">
+          <summary>
+            <span className="dc-today-more__title">
+              <CalendarDays size={18} aria-hidden="true" />
+              <strong>Lernstand, Woche &amp; Rückblick</strong>
+            </span>
+            <span className="dc-today-more__meta">
+              Prüfungsreife, offene Themen, Lernplan, Prüfungstag, Morgen- und Abendblick
+            </span>
+            <ChevronDown className="dc-today-more__chevron" size={18} aria-hidden="true" />
+          </summary>
+          <div className="dc-today-more__body">
+            {examDaySlot}
+            {week ? (
+              <WeekAhead
+                state={state}
+                today={today}
+                showLearning={showLearning}
+                showTasks={showTasks}
+                recommendations={readiness?.recommendations || []}
+                onOpenExams={showLearning ? () => onNavigate?.('learn', 'exams') : undefined}
+                onOpenTopics={showLearning ? () => onNavigate?.('learn', 'subjects') : undefined}
+                onOpenTasks={showTasks ? () => onNavigate?.('tasks') : undefined}
+                onOpenPlan={showLearning ? onOpenPlan : undefined}
+                onSkipToday={showLearning ? onSkipToday : undefined}
+                onPracticeTask={onPractice}
+                onOpenExam={onOpenExam}
+                onToggleTask={showTasks ? onToggleTask : undefined}
+                onPracticeReadiness={onPracticeReadiness}
+                onOpenCards={hasCards ? onOpenCards : undefined}
+                onOpenMock={hasTrainer ? onOpenMock : undefined}
+              />
+            ) : null}
+            {studyReadinessSlot}
+          </div>
+        </details>
       ) : null}
-      <TodayView
-        state={sharedState}
-        selectedDate={selectedDate}
-        today={today}
-        onSetPriority={onSetPriority}
-        onToggleTask={onToggleTask}
-        onDeleteTask={onDeleteTask}
-        onAddEvent={onAddEvent}
-        onDeleteEvent={onDeleteEvent}
-        onSaveDayClosure={onSaveDayClosure}
-        onNavigate={onNavigate}
-        showTrading={false}
-        showLearning={showLearning}
-        showTimetable={showTimetable}
-        showClosureCard={showClosureCard}
-        showWeeklyLink={showWeeklyLink}
-        showTasks={showTasks}
-        showProjects={showProjects}
-        showTrainerPlan={showTrainerPlan}
-        hideWeekAheadOverlaps
-        weekAheadSlot={weekAheadSlot}
-        afterWeekSlot={afterWeekSlot}
-      />
+
+      <details className="dc-today-more glass" data-today-details="overview">
+        <summary>
+          <span className="dc-today-more__title">
+            <ListTodo size={18} aria-hidden="true" />
+            <strong>Tagesübersicht, Termine &amp; Projekte</strong>
+          </span>
+          <span className="dc-today-more__meta">
+            Tagesziel, Top 3, Termine, Tagesabschluss, Serie und Projekte
+          </span>
+          <ChevronDown className="dc-today-more__chevron" size={18} aria-hidden="true" />
+        </summary>
+        <div className="dc-today-more__body">
+          <DayGlance
+            state={state}
+            today={today}
+            showLearning={showLearning}
+            showTasks={showTasks}
+            showTimetable={showTimetable}
+          />
+          <TodayView
+            state={sharedState}
+            selectedDate={selectedDate}
+            today={today}
+            onSetPriority={onSetPriority}
+            onToggleTask={onToggleTask}
+            onDeleteTask={onDeleteTask}
+            onAddEvent={onAddEvent}
+            onDeleteEvent={onDeleteEvent}
+            onSaveDayClosure={onSaveDayClosure}
+            onNavigate={onNavigate}
+            showTrading={false}
+            showLearning={showLearning}
+            showTimetable={showTimetable}
+            showClosureCard={showClosureCard}
+            showWeeklyLink={showWeeklyLink}
+            showTasks={showTasks}
+            showProjects={showProjects}
+            showTrainerPlan={showTrainerPlan}
+            hideWeekAheadOverlaps
+            weekAheadSlot={null}
+            afterWeekSlot={null}
+          />
+        </div>
+      </details>
     </>
   );
 }

@@ -336,7 +336,7 @@ export function buildLocalMockQuestions(
  * existing exam-trainer generator otherwise. Both return the same exam tasks
  * after normalisation; no new prompt or endpoint is introduced.
  */
-export function buildMockExamAiRequest(learning, subject, selectedTopics) {
+export function buildMockExamAiRequest(learning, subject, selectedTopics, grade = '') {
   const subjectId = cleanLine(subject?.id, 80);
   const subjectName = cleanLine(subject?.name, 80);
   const titles = (Array.isArray(selectedTopics) ? selectedTopics : [])
@@ -346,8 +346,12 @@ export function buildMockExamAiRequest(learning, subject, selectedTopics) {
   if (!titles.length) return { error: 'Bitte wähle mindestens ein Thema aus.' };
   const topic = titles.join(' · ').slice(0, 300);
   const sources = buildTrainerSources(learning, subjectId, titles.join(' ')).sources;
+  const gradeValue = cleanLine(grade, 20);
   if (sources.length) {
-    return { kind: 'quiz', payload: { topic, subjectName, sources } };
+    return {
+      kind: 'quiz',
+      payload: { topic, subjectName, sources, grade: gradeValue },
+    };
   }
   return {
     kind: 'trainer',
@@ -357,6 +361,7 @@ export function buildMockExamAiRequest(learning, subject, selectedTopics) {
       subjectName,
       examTitle: 'Probeprüfung',
       examType: 'Probeprüfung',
+      grade: gradeValue,
       allowGeneralKnowledge: true,
       sources: [],
     },
@@ -514,6 +519,7 @@ export function createMockSession({
   startedAtMs = Date.now(),
   createdAt = nowIso(),
   sourceNote = '',
+  grade = '',
 } = {}) {
   const minutes = normalizeMockExamDuration(durationMinutes) || MOCK_EXAM_DEFAULT_DURATION;
   const start = Number.isFinite(Number(startedAtMs)) ? Number(startedAtMs) : Date.now();
@@ -530,6 +536,7 @@ export function createMockSession({
       explanation: cleanBlock(question?.explanation, 600),
       points: question?.type === 'mc' ? MOCK_EXAM_MC_POINTS : MOCK_EXAM_OPEN_POINTS,
       source: cleanLine(question?.source, 20),
+      origin: question?.source === 'ai' ? 'ai' : 'stored',
     };
     return { ...base, criteria: ensureTaskRubric(base) };
   });
@@ -539,6 +546,7 @@ export function createMockSession({
     title: `Probeprüfung: ${cleanLine(subject?.name, 80) || 'Fach'}`,
     subjectId: cleanLine(subject?.id, 80),
     subjectName: cleanLine(subject?.name, 80),
+    grade: cleanLine(grade, 20),
     topics: (Array.isArray(topics) ? topics : []).map((topic) => ({
       id: String(topic?.id || ''),
       title: cleanTopicTitle(topic?.title),
@@ -666,6 +674,7 @@ export function normalizeActiveMockSession(raw) {
       explanation: cleanBlock(entry.explanation, 600),
       points: type === 'mc' ? MOCK_EXAM_MC_POINTS : MOCK_EXAM_OPEN_POINTS,
       source: cleanLine(entry.source, 20),
+      origin: entry.origin === 'ai' || entry.source === 'ai' ? 'ai' : 'stored',
     };
     tasks.push({ ...base, criteria: ensureTaskRubric(base) });
   }
@@ -688,6 +697,7 @@ export function normalizeActiveMockSession(raw) {
     title: cleanLine(raw.title, 100) || 'Probeprüfung',
     subjectId: cleanLine(raw.subjectId, 80),
     subjectName: cleanLine(raw.subjectName, 80),
+    grade: cleanLine(raw.grade, 20),
     topics: Array.isArray(raw.topics)
       ? raw.topics.slice(0, 40).map((topic) => ({
           id: cleanLine(topic?.id, 80),
@@ -988,6 +998,7 @@ function taskResultFromGrade(task, userAnswer, graded, extra = {}) {
     correctIndex: Number.isInteger(Number(task?.correctIndex)) ? Number(task.correctIndex) : -1,
     answer: cleanBlock(task?.answer, 2500),
     explanation: cleanBlock(task?.explanation, 600),
+    origin: task?.origin === 'stored' || task?.origin === 'local' || task?.origin === 'ai' ? task.origin : task?.source === 'ai' ? 'ai' : 'stored',
     userAnswer: empty ? '' : userText,
     earnedPoints: earned,
     points: maxPoints,
@@ -1033,6 +1044,7 @@ export function buildMockExamAttemptFromTasks({
     title: cleanLine(session.title, 100) || 'Probeprüfung',
     subjectId: cleanLine(session.subjectId, 80),
     subjectName: cleanLine(session.subjectName, 80),
+    grade: cleanLine(session.grade, 20),
     examId: null,
     sources: [],
     tasks: list,

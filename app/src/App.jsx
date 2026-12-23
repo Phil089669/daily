@@ -54,7 +54,6 @@ import TodayPage from './TodayPage.jsx';
 import PhotoTimetableButton from './PhotoTimetable.jsx';
 import PhotoExamButton from './PhotoExam.jsx';
 import PublicMaterialAddModal from './PublicMaterialAddModal.jsx';
-import ExamModeEntry from './ExamModeEntry.jsx';
 import StudyPlanPractice from './StudyPlanPractice.jsx';
 import {
   completeStudyPlanEntry,
@@ -424,7 +423,7 @@ export default function App() {
     } catch (error) {
       if (error?.code === 'quota_exhausted' && error.decision) {
         throw new SourceApiError(
-          `Für diesen Monat sind keine KI-Aktionen mehr übrig. Neue Aktionen gibt es ab ${error.decision.summary.resetLabel} oder mit einem größeren Plan unter „Dayclear Pro“.`,
+          `Für diesen Monat sind keine KI-Aktionen mehr übrig. Neue Aktionen gibt es ab ${error.decision.summary.resetLabel}.`,
           'quota_exhausted',
           { quota: error.decision.summary },
         );
@@ -452,7 +451,7 @@ export default function App() {
     } catch (error) {
       if (error?.code === 'quota_exhausted' && error.decision) {
         throw new SourceApiError(
-          `Für diesen Monat sind keine KI-Aktionen mehr übrig. Neue Aktionen gibt es ab ${error.decision.summary.resetLabel} oder mit einem größeren Plan unter „Dayclear Pro“.`,
+          `Für diesen Monat sind keine KI-Aktionen mehr übrig. Neue Aktionen gibt es ab ${error.decision.summary.resetLabel}.`,
           'quota_exhausted',
           { quota: error.decision.summary },
         );
@@ -533,6 +532,14 @@ export default function App() {
     setPlanPractice(null);
     navigate(targetView);
     setExamInitialSubjectId(task?.subjectId || '');
+    setExamOpen(true);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  const openExamMode = () => {
+    setStudyPlanOpen(false);
+    setPlanPractice(null);
+    setExamInitialSubjectId('');
     setExamOpen(true);
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
@@ -1527,16 +1534,6 @@ export default function App() {
                 />
               ) : (
                 <>
-                  {IS_PUBLIC_APP && (view === 'learn' || view === 'trainer') ? (
-                    <ExamModeEntry
-                      onOpen={() => {
-                        setStudyPlanOpen(false);
-                        setExamInitialSubjectId('');
-                        setExamOpen(true);
-                        window.scrollTo({ top: 0, behavior: 'auto' });
-                      }}
-                    />
-                  ) : null}
                   {IS_PUBLIC_APP && readinessHandoff ? (
                     <div className="glass dc-readiness-handoff" role="note" data-readiness-handoff>
                       <div>
@@ -1581,6 +1578,7 @@ export default function App() {
                     showWeeklyLink={weeklyEnabled}
                     quota={IS_PUBLIC_APP ? quota : null}
                     onRunAiAction={runAiAction}
+                    onOpenExam={openExamMode}
                     canOpenTrainer={trainerEnabled}
                     renderPhotoExam={
                       IS_PUBLIC_APP

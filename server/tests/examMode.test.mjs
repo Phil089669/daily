@@ -564,7 +564,10 @@ test('Prüfungsmodus: Oberfläche, Datenschutz-Hinweis und Einstieg im Lernberei
   assert.match(entry, /Prüfung schreiben/);
   assert.match(entry, /Prüfung fortsetzen/);
   assert.match(entry, /dc-exam-entry/);
-  assert.match(app, /<ExamModeEntry/);
+  assert.doesNotMatch(app, /<ExamModeEntry/);
+  assert.match(app, /const openExamMode = \(\) => \{/);
+  assert.match(app, /onOpenExam=\{openExamMode\}/);
+  assert.match(source('app/publicViewPatch.js'), /data-open-exam/);
   assert.match(app, /const ExamMode = lazy/);
   assert.match(app, /examOpen \? \(/);
 

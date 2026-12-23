@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { GradeRing, TaskGradeCard } from '../../src/components/learn/GradeUi.jsx';
+import TaskOrigin from './TaskOrigin.jsx';
 import { aiApi } from '../../src/lib/aiApi.js';
 import { learnApi } from '../../src/lib/learnApi.js';
 import { applyMockAttempt } from '../../src/lib/library.js';
@@ -143,6 +144,13 @@ function ExamPreview({ active, quota, busy, error, onStart, onDiscard }) {
               <span className="learn-pill">
                 {formatPoints(task.points)} {Number(task.points) === 1 ? 'Punkt' : 'Punkte'}
               </span>
+              <TaskOrigin
+                compact
+                subject={active.subjectName}
+                grade={active.grade}
+                topic={task.topic}
+                origin={task.origin || 'ai'}
+              />
             </li>
           ))}
         </ol>
@@ -344,6 +352,12 @@ function ExamRunning({
               {marked ? 'Markiert' : 'Frage markieren'}
             </button>
           </div>
+          <TaskOrigin
+            subject={active.subjectName}
+            grade={active.grade}
+            topic={task.topic}
+            origin={task.origin || 'ai'}
+          />
           <h2 id="dc-exam-question-title" className="dc-exam-question__prompt">
             {task.prompt}
           </h2>
@@ -537,11 +551,15 @@ function ExamResult({
         {hasDetail ? (
           <div className="grade-task-list">
             {result.tasks.map((task, index) => (
-              <TaskGradeCard
-                key={task.id || index}
-                task={task}
-                number={index + 1}
-              />
+              <div key={task.id || index} className="grade-task-wrap">
+                <TaskOrigin
+                  subject={result.subjectName || subjectName}
+                  grade={result.grade}
+                  topic={task.topic}
+                  origin={task.origin || 'ai'}
+                />
+                <TaskGradeCard task={task} number={index + 1} />
+              </div>
             ))}
           </div>
         ) : (
@@ -564,6 +582,13 @@ function ExamResult({
                   <div className="dc-exam-result__compact-head">
                     <span className="learn-pill">Aufgabe {indexNumber}</span>
                     <span className="learn-pill">{task.topic}</span>
+                    <TaskOrigin
+                      compact
+                      subject={result.subjectName || subjectName}
+                      grade={result.grade}
+                      topic={task.topic}
+                      origin={task.origin || 'ai'}
+                    />
                     <strong>
                       {task.empty
                         ? `0 von ${formatPoints(task.points)} Punkten · keine Note`
@@ -636,6 +661,12 @@ function ExamRepeat({ repeat, onBack }) {
           </span>
           {item.empty ? <span className="learn-pill">Keine Antwort</span> : null}
         </div>
+        <TaskOrigin
+          subject={item.subjectName || repeat.subjectName}
+          grade={item.grade || repeat.grade}
+          topic={item.topic}
+          origin={item.origin || 'ai'}
+        />
         <p className="dc-exam-repeat__prompt">{item.prompt}</p>
         {!revealed ? (
           <p className="learn-quiet">
@@ -929,6 +960,7 @@ export default function ExamMode({
           subjectName: input.subjectName,
           examTitle: input.examTitle,
           examType: '',
+          grade: state?.meta?.grade || '',
           sources: input.sources,
           durationMinutes: minutes,
         });
@@ -942,6 +974,7 @@ export default function ExamMode({
         subject,
         input,
         durationMinutes: minutes,
+        grade: state?.meta?.grade || '',
       });
       if (!draft) {
         throw new Error('Die erstellten Aufgaben sind unvollständig. Bitte versuche es noch einmal.');
@@ -1562,13 +1595,6 @@ function ExamSetupWrapper({
 
             {disabledReason && !busy ? <StatusLine text={disabledReason} tone="warn" /> : null}
 
-            {!quotaCheck.ok && onOpenPlans ? (
-              <div>
-                <button type="button" className="text-link" onClick={onOpenPlans}>
-                  Dayclear Pro ansehen
-                </button>
-              </div>
-            ) : null}
             {!ai.loading && (!ai.hasKey || ai.limitReached) && onOpenSettings ? (
               <div>
                 <button type="button" className="text-link" onClick={onOpenSettings}>

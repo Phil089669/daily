@@ -793,3 +793,146 @@ test('Jetzt üben Oberfläche: Kostenanzeige vor dem Start, ehrlicher Hinweis oh
   assert.match(css, /\.dc-practice__round-results/);
   assert.match(css, /\.dc-practice__task-hint/);
 });
+
+// ---------------------------------------------------------------------------
+// 8. Jetzt üben ohne KI: gespeicherte Aufgaben und lokale Bewertung
+// ---------------------------------------------------------------------------
+
+test('Jetzt üben ohne KI: gespeicherte Aufgaben werden wiederverwendet, Rest aus dem Thema, lokal bewertet', async () => {
+  const learning = learningLib.normalizeLearning({
+    subjects: [SUBJECT],
+    library: [
+      {
+        id: 'lib-stat',
+        kind: 'mock',
+        title: 'Probeprüfung Statistik',
+        subjectId: 's-math',
+        subjectName: 'Mathematik',
+        topic: 'Statistik',
+        tasks: [
+          {
+            id: 'T1',
+            topic: 'Statistik',
+            prompt: 'Was ist der Median?',
+            points: 6,
+            answer: 'Der Median ist der mittlere Wert einer sortierten Liste.',
+            explanation: 'Sortiere zuerst und nimm die mittlere Position.',
+          },
+        ],
+        durationMinutes: 30,
+      },
+    ],
+    trainerAttempts: [
+      {
+        id: 'ta-stat',
+        runId: 'run-stat',
+        subjectId: 's-math',
+        topic: 'Statistik',
+        prompt: 'Nenne den Mittelwert von 2, 4 und 6.',
+        answer: '4',
+        explanation: '(2 + 4 + 6) / 3 = 4.',
+        points: 6,
+        earnedPoints: 4,
+      },
+      {
+        id: 'ta-algebra',
+        runId: 'run-algebra',
+        subjectId: 's-math',
+        topic: 'Algebra',
+        prompt: 'Löse x + 1 = 2.',
+        answer: 'x = 1',
+        explanation: 'Auf beiden Seiten 1 abziehen.',
+        points: 6,
+      },
+    ],
+  });
+  const local = practice.buildLocalPracticeRound({ learning }, ENTRY, { today: TODAY });
+  assert.equal(local.mode, 'local');
+  assert.equal(local.local, true);
+  assert.equal(local.tasks.length, 3);
+  assert.equal(local.storedCount, 3, 'Thema zuerst, danach gleiches Fach');
+  assert.equal(local.templateCount, 0);
+  assert.deepEqual(local.tasks.map((task) => task.origin), ['stored', 'stored', 'stored']);
+  assert.equal(local.tasks[0].prompt, 'Was ist der Median?');
+  assert.equal(local.tasks[1].prompt, 'Nenne den Mittelwert von 2, 4 und 6.');
+  assert.ok(local.tasks[2].prompt.includes('x + 1 = 2'), 'bei zu wenigen Themaufgaben füllt dasselbe Fach auf');
+  assert.equal(local.note, practice.PRACTICE_LOCAL_NOTE);
+
+  const oneStored = practice.buildLocalPracticeRound(
+    {
+      learning: learningLib.normalizeLearning({
+        subjects: [SUBJECT],
+        library: [
+          {
+            id: 'lib-stat',
+            kind: 'mock',
+            title: 'Probeprüfung Statistik',
+            subjectId: 's-math',
+            topic: 'Statistik',
+            tasks: [
+              {
+                id: 'T1',
+                topic: 'Statistik',
+                prompt: 'Was ist der Median?',
+                points: 6,
+                answer: 'Der Median ist der mittlere Wert einer sortierten Liste.',
+              },
+            ],
+            durationMinutes: 30,
+          },
+        ],
+      }),
+    },
+    ENTRY,
+    { today: TODAY },
+  );
+  assert.equal(oneStored.storedCount, 1);
+  assert.equal(oneStored.templateCount, 2);
+  assert.deepEqual(oneStored.tasks.map((task) => task.origin), ['stored', 'local', 'local']);
+  assert.ok(oneStored.tasks[1].prompt.includes('Statistik'));
+  assert.ok(oneStored.tasks[2].prompt.includes('Statistik'));
+
+  const answers = Object.fromEntries(local.tasks.map((task) => [task.id, task.answer]));
+  const outcome = await practice.evaluatePracticeRound({
+    round: local,
+    answers,
+    entry: ENTRY,
+    subjectName: 'Mathematik',
+    local: true,
+    today: TODAY,
+    now: NOW,
+  });
+  assert.equal(outcome.usedAi, false);
+  assert.equal(outcome.actionUsed, 0);
+  assert.equal(outcome.requestTaskCount, 0);
+  assert.equal(outcome.view.mode, 'local');
+  assert.equal(outcome.attempt.usedAi, false);
+  assert.equal(outcome.attempt.gradingMode, 'local');
+  assert.ok(outcome.view.earnedPoints > 0, 'lokale Bewertung muss Punkte vergeben');
+  assert.ok(outcome.view.grade >= 1 && outcome.view.grade <= 6);
+  assert.ok(outcome.tasks.every((task) => task.origin === 'stored' || task.origin === 'local'));
+
+  const emptyStored = practice.buildLocalPracticeRound(makeState(), ENTRY, { today: TODAY });
+  assert.equal(emptyStored.mode, 'local');
+  assert.equal(emptyStored.storedCount, 0);
+  assert.equal(emptyStored.templateCount, 3);
+  assert.ok(emptyStored.tasks.every((task) => task.origin === 'local'));
+});
+
+test('Jetzt üben Oberfläche: klarer Satz ohne KI, kein Aktionspreis im lokalen Modus', () => {
+  const view = source('app/src/StudyPlanPractice.jsx');
+  assert.match(view, /data-practice-mode=\{localMode \? 'local' : 'ai'\}/);
+  assert.match(view, /data-practice-local-note="missing-key"/);
+  assert.match(view, /localPracticeNote\('missing-key', \{ prefix: false \}\)/);
+  assert.match(view, /localPracticeNote\('quota', \{ prefix: false \}\)/);
+  assert.match(view, /\{quota && !localMode \? \(/);
+  assert.match(view, /Runde ohne KI starten/);
+  assert.match(view, /Diese Runde kostet keine KI-Aktion und funktioniert auch ohne Internet/);
+  assert.match(view, /data-practice-local-result/);
+
+  assert.equal(practice.localPracticeNote('missing-key', { prefix: false }), practice.PRACTICE_LOCAL_NOTE);
+  assert.match(practice.localPracticeNote('missing-key'), /^Keine KI verbunden\./);
+  assert.match(practice.localPracticeNote('quota'), /^Alle KI-Aktionen sind aufgebraucht\./);
+  assert.match(practice.localPracticeNote('missing-key'), /gespeicherte Aufgaben/);
+  assert.match(practice.localPracticeNote('missing-key'), /keine KI-Aktion verbraucht/);
+});

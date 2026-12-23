@@ -186,6 +186,7 @@ export function createExamDraft({
   input = {},
   durationMinutes = EXAM_DEFAULT_DURATION,
   createdAt = nowIso(),
+  grade = '',
 } = {}) {
   const rawTasks = Array.isArray(result.tasks) ? result.tasks : [];
   const tasks = rawTasks.map((task, index) => {
@@ -198,6 +199,7 @@ export function createExamDraft({
       explanation: cleanBlock(task.explanation, 600),
       sourceIds: Array.isArray(task.sourceIds) ? task.sourceIds.map((id) => cleanText(id, 80)).filter(Boolean) : [],
       sourceQuote: cleanBlock(task.sourceQuote, 300),
+      origin: 'ai',
     };
     return {
       ...base,
@@ -213,6 +215,7 @@ export function createExamDraft({
     title: cleanText(result.title, 100) || `Prüfung: ${subjectName || 'Fach'}`,
     subjectId,
     subjectName,
+    grade: cleanText(grade, 20),
     sourceLabel: cleanText(input.sourceLabel || input.topic, 120),
     sources: Array.isArray(input.sources) ? input.sources.map((source) => ({
       id: cleanText(source.id, 80),
@@ -256,6 +259,7 @@ export function normalizeActiveExam(raw) {
       criteria: Array.isArray(entry.criteria) ? entry.criteria : [],
       sourceIds: Array.isArray(entry.sourceIds) ? entry.sourceIds.map((value) => cleanText(value, 80)).filter(Boolean) : [],
       sourceQuote: cleanBlock(entry.sourceQuote, 300),
+      origin: entry.origin === 'stored' || entry.origin === 'local' ? entry.origin : 'ai',
     });
   }
   if (!tasks.length) return null;
@@ -295,6 +299,7 @@ export function normalizeActiveExam(raw) {
     title: cleanText(raw.title, 100) || 'Prüfung',
     subjectId: cleanText(raw.subjectId, 80),
     subjectName: cleanText(raw.subjectName, 80),
+    grade: cleanText(raw.grade, 20),
     sourceLabel: cleanText(raw.sourceLabel, 120),
     sources: Array.isArray(raw.sources)
       ? raw.sources.slice(0, 8).map((source) => ({
@@ -398,6 +403,7 @@ export function buildExamGradePayload(active) {
     criteria: ensureTaskRubric(task),
     sourceIds: Array.isArray(task.sourceIds) ? task.sourceIds : [],
     sourceQuote: cleanBlock(task.sourceQuote, 300),
+    origin: task.origin === 'stored' || task.origin === 'local' ? task.origin : 'ai',
   }));
   const answers = {};
   (Array.isArray(active?.tasks) ? active.tasks : []).forEach((task, index) => {
@@ -434,6 +440,7 @@ function taskResultFromGrade(task, userAnswer, graded) {
     explanation: cleanBlock(task.explanation, 600),
     sourceIds: Array.isArray(task.sourceIds) ? task.sourceIds : [],
     sourceQuote: cleanBlock(task.sourceQuote, 300),
+    origin: task.origin === 'stored' || task.origin === 'local' ? task.origin : 'ai',
     userAnswer: empty ? '' : cleanBlock(userAnswer, 2500),
     earnedPoints: earned,
     feedback: cleanText(evaluation.feedback, 320),
@@ -504,6 +511,7 @@ export function buildExamResult({
     title: active?.title || 'Prüfung',
     subjectId: active?.subjectId || '',
     subjectName: active?.subjectName || '',
+    grade: active?.grade || '',
     examId: null,
     sources: [],
     tasks: list,
@@ -535,6 +543,7 @@ export function buildCompactExamAttempt(result) {
       explanation: '',
       sourceIds: [],
       sourceQuote: '',
+      origin: task?.origin === 'stored' || task?.origin === 'local' ? task.origin : 'ai',
       userAnswer: empty ? '' : 'Beantwortet',
       earnedPoints: empty ? 0 : task?.earnedPoints ?? 0,
       feedback: cleanText(task?.feedback, 320),
@@ -562,6 +571,8 @@ export function buildCompactExamAttempt(result) {
     libraryId: EXAM_LIBRARY_ID,
     title: cleanText(result?.title, 100) || 'Prüfung',
     subjectId: cleanText(result?.subjectId, 80),
+    subjectName: cleanText(result?.subjectName, 80),
+    grade: cleanText(result?.grade, 20),
     examId: null,
     sources: [],
     tasks,
@@ -697,6 +708,9 @@ export function examRepeatItems(result) {
   return wrong.map((task, index) => ({
     id: task.id || `W${index + 1}`,
     number: (Array.isArray(result?.tasks) ? result.tasks.findIndex((entry) => entry === task) : index) + 1,
+    subjectName: result?.subjectName || '',
+    grade: result?.grade || '',
+    origin: task.origin === 'stored' || task.origin === 'local' ? task.origin : 'ai',
     topic: task.topic || 'Allgemein',
     prompt: task.prompt || `Aufgabe ${index + 1}`,
     points: Number(task.points) || 0,

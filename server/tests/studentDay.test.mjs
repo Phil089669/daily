@@ -181,19 +181,23 @@ test('Detail-Durchgang: Aufgaben-Hinweis richtet sich nach der Wiederholung', as
 test('Detail-Durchgang: Karten und Quiz starten ohne Prüfungsmodus- und Plan-Werbung', async () => {
   const { PUBLIC_VIEW_PATCHES } = await import(url('app/publicViewPatch.js'));
   const app = source('app/src/App.jsx');
-  assert.ok(app.includes("{IS_PUBLIC_APP && (view === 'learn' || view === 'trainer') ? (\n                    <ExamModeEntry"));
+  assert.equal(app.includes('<ExamModeEntry'), false);
+  assert.match(app, /const openExamMode = \(\) => \{/);
+  assert.match(app, /onOpenExam=\{openExamMode\}/);
   const entry = PUBLIC_VIEW_PATCHES.find((item) => item.name === 'LearnView.jsx');
   const shared = source('src/views/LearnView.jsx');
   assert.ok(shared.includes('{quota ? ('));
   const patched = entry.patch(shared);
   assert.notEqual(patched, shared);
-  assert.ok(
-    patched.includes(
-      "{quota && (!publicScope || publicScope === 'learn') ? (",
-    ),
-  );
+  assert.ok(patched.includes('{quota && !publicScope ? (\n        <PlanStatusCard'));
+  assert.equal(patched.includes("{quota && (!publicScope || publicScope === 'learn') ? ("), false);
   assert.equal(entry.patch(patched), patched);
   assert.equal(entry.applied(patched), true);
+  const trainer = PUBLIC_VIEW_PATCHES.find((item) => item.name === 'LearnTrainer.jsx');
+  const trainerPatched = trainer.patch(source('src/components/learn/LearnTrainer.jsx'));
+  assert.match(trainerPatched, /data-open-exam/);
+  assert.match(trainerPatched, /Prüfung schreiben/);
+  assert.doesNotMatch(trainerPatched, /Dayclear Pro ansehen/);
 });
 
 test('Detail-Durchgang: Sicherungsbanner wiederholt sich nicht', () => {
@@ -269,4 +273,88 @@ test('Detail-Durchgang: Materialdialog nennt KI-Kosten früh und kürzt den Plat
   assert.equal(modal.includes('Wird aus dem Dateinamen übernommen, wenn leer'), false);
   const css = source('app/src/public.css');
   assert.match(css, /html\[data-design='dayclear'\] \.dc-material-key-note \{[^}]*display:\s*flex/);
+});
+
+test('Detail-Durchgang: Einstellungen sind eine Kachel-Übersicht mit kurzen Unterbereichen', () => {
+  const view = source('app/src/PublicSettingsView.jsx');
+  assert.match(view, /data-settings-overview/);
+  for (const id of ['profile', 'areas', 'modules', 'order', 'reminders', 'ai', 'backup', 'appearance', 'install', 'legal']) {
+    assert.ok(view.includes(`id: '${id}'`), `Kachel ${id} fehlt`);
+  }
+  for (const tab of ['plan', 'key', 'usage', 'tools']) {
+    assert.ok(view.includes(`id: '${tab}'`), `KI-Unterbereich ${tab} fehlt`);
+  }
+  assert.match(view, /data-settings-tile=\{tile.id\}/);
+  assert.match(view, /data-settings-back/);
+  assert.match(view, /data-settings-section=\{section\}/);
+  assert.match(view, /data-ai-tab=\{section === 'ai' \? aiTab : undefined\}/);
+  assert.match(view, /data-ai-tab-button=\{tab.id\}/);
+  assert.equal(view.includes("{section === 'areas' || section === 'order' ? ("), false);
+  assert.ok(view.includes("section === 'areas' || section === 'modules' || section === 'order'"));
+
+  const css = source('app/src/public.css');
+  assert.match(css, /\.dc-settings-tabs \{/);
+  assert.match(css, /\.dc-settings-tab\.is-active \{/);
+  assert.match(css, /\.dc-settings-subview \.settings-section \{\s*gap: 10px;\s*padding: 12px 14px;/);
+  assert.match(css, /\.dc-settings-subview\[data-ai-tab='plan'\] \.ai-section \{\s*display: none;/);
+  assert.ok(css.includes("[data-ai-tab='key']"));
+  assert.ok(css.includes("[data-ai-tab='usage']"));
+  assert.ok(css.includes("[data-ai-tab='tools']"));
+  assert.ok(css.includes(".ai-block[data-ai-block='usage']"));
+  assert.ok(css.includes(".ai-block[data-ai-block='tools']"));
+});
+
+test('Detail-Durchgang: KI-Panel und Lernbereiche tragen keine Pro-Werbung mehr', async () => {
+  const { PUBLIC_VIEW_PATCHES } = await import(url('app/publicViewPatch.js'));
+  const aiEntry = PUBLIC_VIEW_PATCHES.find((item) => item.name === 'AiPanel.jsx');
+  assert.ok(aiEntry, 'AiPanel-Patch fehlt');
+  const aiShared = source('src/components/AiPanel.jsx');
+  assert.ok(aiShared.includes('Dayclear Pro ansehen'));
+  const aiPatched = aiEntry.patch(aiShared);
+  assert.notEqual(aiPatched, aiShared);
+  assert.equal(aiPatched.includes('Dayclear Pro ansehen'), false);
+  assert.match(aiPatched, /data-ai-block="key"/);
+  assert.match(aiPatched, /data-ai-block="usage"/);
+  assert.match(aiPatched, /data-ai-block="tools"/);
+  assert.equal(aiEntry.patch(aiPatched), aiPatched);
+  assert.equal(aiEntry.applied(aiPatched), true);
+  assert.equal(aiEntry.applied(aiShared), false);
+
+  const learningEntry = PUBLIC_VIEW_PATCHES.find((item) => item.name === 'learning.js');
+  const learningShared = source('src/lib/learning.js');
+  const learningPatched = learningEntry.patch(learningShared);
+  assert.notEqual(learningPatched, learningShared);
+  assert.ok(learningPatched.includes("['ai', 'stored', 'local'].includes(item.origin) ? { origin: item.origin } : {}"));
+  assert.ok(learningPatched.includes("item.gradingMode === 'local' || item.gradingMode === 'ai' ? { gradingMode: item.gradingMode } : {}"));
+  assert.equal(learningEntry.patch(learningPatched), learningPatched);
+  assert.equal(learningEntry.applied(learningPatched), true);
+
+  const learnViewEntry = PUBLIC_VIEW_PATCHES.find((item) => item.name === 'LearnView.jsx');
+  const learnViewPatched = learnViewEntry.patch(source('src/views/LearnView.jsx'));
+  assert.doesNotMatch(learnViewPatched, /Dayclear Pro ansehen/);
+  const trainerEntry = PUBLIC_VIEW_PATCHES.find((item) => item.name === 'LearnTrainer.jsx');
+  const trainerPatched = trainerEntry.patch(source('src/components/learn/LearnTrainer.jsx'));
+  assert.doesNotMatch(trainerPatched, /Dayclear Pro ansehen/);
+});
+
+test('Detail-Durchgang: schwebendes Dock lässt unten Platz für die Beschriftung', () => {
+  const css = source('app/src/public.css');
+  assert.match(css, /scroll-padding-bottom: 150px;/);
+  assert.match(css, /\.main \{\s*padding-bottom: calc\(164px \+ env\(safe-area-inset-bottom, 0px\)\);/);
+  assert.match(css, /@media \(max-width: 860px\) \{[\s\S]*?\.main \{\s*padding-bottom: calc\(164px \+ env\(safe-area-inset-bottom, 0px\)\);\s*\}[\s\S]*?\.dc-dock__label \{\s*display: none;/);
+  const nav = source('app/src/BottomNav.jsx');
+  assert.ok(nav.includes('dc-dock__label'));
+  assert.ok(nav.includes('dc-dock-wrap'));
+});
+
+test('Detail-Durchgang: Heute hält die drei wichtigsten Karten oben und klappt den Rest standardmäßig zu', () => {
+  const today = source('app/src/TodayPage.jsx');
+  assert.ok(today.includes('data-today-top'));
+  assert.ok(today.includes('data-today-essentials="exam"'));
+  assert.ok(today.includes('data-today-essentials="tasks"'));
+  assert.ok(today.includes('data-today-essentials="learning"'));
+  assert.match(today, /<details[^>]*data-today-details="learning"/);
+  assert.match(today, /<details[^>]*data-today-details="overview"/);
+  assert.doesNotMatch(today, /<details[^>]*data-today-details="learning"[^>]*\bopen\b/);
+  assert.doesNotMatch(today, /<details[^>]*data-today-details="overview"[^>]*\bopen\b/);
 });

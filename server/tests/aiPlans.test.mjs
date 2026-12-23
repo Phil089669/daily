@@ -434,10 +434,12 @@ test('Zählung im Code: jede KI-Aktion läuft durch zentrale Zählstelle und zei
   assert.match(pro, /Bezahlung in Vorbereitung/);
   assert.match(pro, /Eigener KI-Schlüssel/);
 
-  // Settings show the plan card and pass quota into the AI panel.
+  // Settings show the plan card without a Pro upsell; Pro lives on the
+  // explicit Plans page and on Today only while there is no learning content.
   const settings = read('app/src/PublicSettingsView.jsx');
   assert.match(settings, /<PlanStatusCard/);
-  assert.match(settings, /onOpenPro/);
+  assert.doesNotMatch(settings, /onOpenPro/);
+  assert.match(settings, /<PlanStatusCard quota=\{quota\} \/>/);
   assert.match(settings, /quota=\{quota\}/);
 
   // Navigation knows the plans page.

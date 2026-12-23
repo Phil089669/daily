@@ -17,6 +17,7 @@ import {
   gradeForPercent,
 } from '../../src/lib/grades.js';
 import { updateTrainerReviews } from '../../src/lib/trainer.js';
+import { gradeMockTaskLocally } from './mockExam.js';
 import { planTopicKey, topicLearningContent } from './studyPlan.js';
 import { buildReadinessReport, READINESS_GRADE_MIN_TASKS, READINESS_WEAK_THRESHOLD } from './readiness.js';
 
@@ -24,6 +25,8 @@ export const PRACTICE_ROUND_TASKS = 3;
 export const PRACTICE_TASK_POINTS = 6;
 export const PRACTICE_ROUND_TOTAL = PRACTICE_ROUND_TASKS * PRACTICE_TASK_POINTS;
 export const PRACTICE_ROUND_FALLBACK_SOURCE = 'Allgemeiner Erwartungshorizont';
+export const PRACTICE_LOCAL_NOTE =
+  'Diese Runde nutzt gespeicherte Aufgaben aus deiner Bibliothek, wenn vorhanden, sonst Aufgaben aus dem Thema, und vergleicht deine Antworten lokal mit der Musterlösung. Es wird keine KI-Aktion verbraucht.';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -159,6 +162,7 @@ export function buildPracticeRound(state, entry, { today = '' } = {}) {
   const tasks = PRACTICE_TIERS.map((tier) => ({
     id: tier.id,
     topic,
+    origin: 'local',
     prompt: tier.prompt(topic),
     points: PRACTICE_TASK_POINTS,
     maxPoints: PRACTICE_TASK_POINTS,
@@ -182,6 +186,153 @@ export function buildPracticeRound(state, entry, { today = '' } = {}) {
     fallbackReference: !hasReference,
     tasks,
     totalPoints: PRACTICE_ROUND_TOTAL,
+  };
+}
+
+/** Clear sentence for the UI when a round runs without AI. */
+export function localPracticeNote(reason = '', { prefix = true } = {}) {
+  const lead =
+    reason === 'missing-key'
+      ? 'Keine KI verbunden.'
+      : reason === 'quota'
+        ? 'Alle KI-Aktionen sind aufgebraucht.'
+        : reason === 'offline'
+          ? 'KI gerade nicht erreichbar.'
+          : reason === 'limit'
+            ? 'KI-Kostenbremse erreicht.'
+            : '';
+  if (!prefix) return PRACTICE_LOCAL_NOTE;
+  return lead ? `${lead} ${PRACTICE_LOCAL_NOTE}` : PRACTICE_LOCAL_NOTE;
+}
+
+/**
+ * Collects stored tasks for the same subject and topic: saved mock/trainer
+ * artifacts and trainer attempts from the local learning library. Newest first,
+ * deduplicated by prompt, without inventing any content.
+ */
+export function collectStoredPracticeTasks(state, entry = {}) {
+  const learning = normalizeLearning(state?.learning || {});
+  const subjectId = cleanText(entry?.subjectId, 80);
+  const topicKey = planTopicKey(entry?.topic || '');
+  const out = [];
+  const seen = new Set();
+  const topicMatches = (value) => {
+    const key = planTopicKey(value || '');
+    if (!key || !topicKey) return false;
+    return key === topicKey || key.includes(topicKey) || topicKey.includes(key);
+  };
+  const subjectMatches = (value) =>
+    !subjectId || !cleanText(value, 80) || cleanText(value, 80) === subjectId;
+  const pushTask = (raw, meta = {}) => {
+    if (out.length >= PRACTICE_ROUND_TASKS) return false;
+    const prompt = cleanText(raw?.prompt, 1600);
+    const answer = cleanText(raw?.answer, 2500);
+    if (!prompt || !answer) return false;
+    const key = prompt.toLowerCase().replace(/\s+/g, ' ');
+    if (seen.has(key)) return false;
+    seen.add(key);
+    const pointsRaw = Number(raw?.points ?? raw?.maxPoints);
+    const points = Number.isFinite(pointsRaw) && pointsRaw > 0
+      ? Math.min(20, Math.max(0.5, roundHalf(pointsRaw)))
+      : PRACTICE_TASK_POINTS;
+    const topic = cleanText(raw?.topic, 80) || meta.topic || cleanText(entry?.topic, 90) || 'Allgemein';
+    out.push({
+      id: `S${out.length + 1}`,
+      topic,
+      prompt,
+      answer,
+      explanation: cleanText(raw?.explanation, 600),
+      points,
+      maxPoints: points,
+      criteria: Array.isArray(raw?.criteria) ? raw.criteria : [],
+      difficulty: 'stored',
+      difficultyLabel: 'Gespeichert',
+      focusLabel: meta.sourceLabel || 'Gespeicherte Aufgabe',
+      origin: 'stored',
+    });
+    return true;
+  };
+  const sources = [];
+  for (const artifact of Array.isArray(learning.library) ? learning.library : []) {
+    if (!artifact || !subjectMatches(artifact.subjectId)) continue;
+    if (artifact.kind !== 'mock' && artifact.kind !== 'trainer') continue;
+    const tasks = Array.isArray(artifact.tasks) ? artifact.tasks : [];
+    if (!tasks.length) continue;
+    const artifactTopic = artifact.topic || artifact.title || '';
+    const sourceLabel =
+      artifact.kind === 'mock' ? 'Aus gespeicherter Probeprüfung' : 'Aus gespeichertem Prüfungstrainer';
+    for (const task of tasks) {
+      const taskTopic = task?.topic || artifactTopic;
+      if (!topicMatches(taskTopic) && !topicMatches(artifactTopic) && !topicMatches(artifact.title)) continue;
+      sources.push({ raw: task, meta: { topic: taskTopic, sourceLabel } });
+    }
+  }
+  for (const attempt of Array.isArray(learning.trainerAttempts) ? learning.trainerAttempts : []) {
+    if (!attempt || !subjectMatches(attempt.subjectId)) continue;
+    if (!topicMatches(attempt.topic || entry?.topic || '')) continue;
+    sources.push({
+      raw: {
+        ...attempt,
+        topic: attempt.topic || entry?.topic,
+        points: attempt.points,
+      },
+      meta: { topic: attempt.topic || entry?.topic || '', sourceLabel: 'Aus gespeichertem Prüfungstrainer' },
+    });
+  }
+  for (const item of sources) {
+    if (out.length >= PRACTICE_ROUND_TASKS) break;
+    pushTask(item.raw, item.meta);
+  }
+  // If the topic has too few stored tasks, fill from the same subject.
+  if (out.length < PRACTICE_ROUND_TASKS) {
+    for (const artifact of Array.isArray(learning.library) ? learning.library : []) {
+      if (out.length >= PRACTICE_ROUND_TASKS) break;
+      if (!artifact || !subjectMatches(artifact.subjectId)) continue;
+      if (artifact.kind !== 'mock' && artifact.kind !== 'trainer') continue;
+      const sourceLabel =
+        artifact.kind === 'mock' ? 'Aus gespeicherter Probeprüfung' : 'Aus gespeichertem Prüfungstrainer';
+      for (const task of Array.isArray(artifact.tasks) ? artifact.tasks : []) {
+        if (out.length >= PRACTICE_ROUND_TASKS) break;
+        pushTask(task, { topic: task?.topic || artifact.topic || artifact.title || '', sourceLabel });
+      }
+    }
+    for (const attempt of Array.isArray(learning.trainerAttempts) ? learning.trainerAttempts : []) {
+      if (out.length >= PRACTICE_ROUND_TASKS) break;
+      if (!attempt || !subjectMatches(attempt.subjectId)) continue;
+      pushTask(
+        { ...attempt, topic: attempt.topic || entry?.topic, points: attempt.points },
+        { topic: attempt.topic || entry?.topic || '', sourceLabel: 'Aus gespeichertem Prüfungstrainer' },
+      );
+    }
+  }
+  return out.slice(0, PRACTICE_ROUND_TASKS);
+}
+
+/**
+ * Local "Jetzt üben" round without AI: reuses up to three stored tasks for
+ * the subject/topic and fills the rest with the three topic templates. All
+ * answers are compared locally with the model solution; no AI action is used.
+ */
+export function buildLocalPracticeRound(state, entry, { today = '' } = {}) {
+  const base = buildPracticeRound(state, entry, { today });
+  const stored = collectStoredPracticeTasks(state, entry);
+  const tasks = stored.map((task, index) => ({ ...task, id: `L${index + 1}` }));
+  const templates = base.tasks.map((task) => ({ ...task, origin: 'local' }));
+  for (const template of templates) {
+    if (tasks.length >= PRACTICE_ROUND_TASKS) break;
+    if (tasks.some((task) => task.prompt.toLowerCase() === template.prompt.toLowerCase())) continue;
+    tasks.push({ ...template, id: `L${tasks.length + 1}` });
+  }
+  const trimmed = tasks.slice(0, PRACTICE_ROUND_TASKS);
+  return {
+    ...base,
+    tasks: trimmed,
+    totalPoints: roundHalf(trimmed.reduce((sum, task) => sum + (Number(task.points) || 0), 0)),
+    local: true,
+    mode: 'local',
+    storedCount: stored.length,
+    templateCount: trimmed.filter((task) => task.origin === 'local').length,
+    note: PRACTICE_LOCAL_NOTE,
   };
 }
 
@@ -294,6 +445,7 @@ function evaluatedStorageTask(task, answerText, evaluated) {
   return {
     id: task.id,
     topic: task.topic,
+    origin: task.origin === 'stored' || task.origin === 'local' ? task.origin : 'ai',
     prompt: task.prompt,
     points: task.points,
     maxPoints: task.points,
@@ -333,12 +485,33 @@ export async function evaluatePracticeRound({
   runAiAction,
   now = new Date().toISOString(),
   today = '',
+  local = false,
 } = {}) {
   const request = buildPracticeRoundRequest(round, answers);
   const rawByTaskId = new Map();
   let usedAi = false;
 
-  if (request) {
+  if (local) {
+    for (const task of round?.tasks || []) {
+      const answerText = String(answers?.[task.id] ?? '').trim();
+      if (!answerText) continue;
+      const localResult = gradeMockTaskLocally(task, answerText);
+      if (!localResult) continue;
+      rawByTaskId.set(task.id, {
+        points: localResult.earnedPoints ?? 0,
+        earnedPoints: localResult.earnedPoints ?? 0,
+        criteria: localResult.criteria || [],
+        verdict: localResult.verdict || '',
+        reason: localResult.reason || '',
+        strengths: localResult.strengths || [],
+        improvements: localResult.improvements || [],
+        example: localResult.example || '',
+        feedback: localResult.feedback || '',
+        missing: localResult.missing || '',
+        repeat: localResult.repeat || '',
+      });
+    }
+  } else if (request) {
     const gradeAndValidate = async () => {
       const data = await learnApi.gradeMockExam({
         tasks: request.tasks,
@@ -435,6 +608,8 @@ export async function evaluatePracticeRound({
     id: attemptId,
     runId: attemptId,
     libraryId: null,
+    gradingMode: local ? 'local' : 'ai',
+    usedAi,
     examId: entry?.examId || null,
     title: `Jetzt üben: ${round?.topic || entry?.topic || 'Allgemein'}`,
     subjectId: entry?.subjectId || round?.subjectId || '',
@@ -453,6 +628,8 @@ export async function evaluatePracticeRound({
   };
 
   const view = {
+    mode: local ? 'local' : 'ai',
+    usedAi,
     pointsLabel,
     earnedPoints,
     maxPoints: totalPoints,
@@ -472,7 +649,7 @@ export async function evaluatePracticeRound({
     attempt,
     usedAi,
     actionUsed: usedAi ? 1 : 0,
-    requestTaskCount: request?.tasks.length || 0,
+    requestTaskCount: local ? 0 : request?.tasks.length || 0,
   };
 }
 
@@ -554,6 +731,12 @@ export function savePracticeRound(
       points: task.points ?? task.maxPoints ?? 5,
       answer: task.answer || '',
       explanation: task.explanation || '',
+      origin:
+        task.origin === 'stored' || task.origin === 'local'
+          ? task.origin
+          : normalizedAttempt.gradingMode === 'local'
+            ? 'stored'
+            : 'ai',
       sourceIds: Array.isArray(task.sourceIds) ? task.sourceIds : [],
       sourceQuote: task.sourceQuote || '',
       sources: [],

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   ArrowDown,
+  ArrowLeft,
   ArrowUp,
   Bell,
   BellRing,
@@ -8,15 +9,19 @@ import {
   CalendarClock,
   Camera,
   Check,
+  ChevronRight,
   FolderOpen,
   GraduationCap,
   Info,
+  Layers,
   LayoutGrid,
   ListTodo,
   Lock,
   Moon,
+  Palette,
   RefreshCw,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   User,
 } from 'lucide-react';
@@ -32,6 +37,8 @@ import {
   requestNotificationPermission,
 } from '../../src/lib/reminders.js';
 import { normalizeFirstName } from '../../src/lib/setup.js';
+import { legalHref } from './legal.js';
+import { applyAppearance, loadAppearance, saveAppearance } from './publicAppearance.js';
 import {
   PUBLIC_GRADES,
   PUBLIC_GRADUATIONS,
@@ -110,6 +117,49 @@ export default function PublicSettingsView({
     graduation: state?.meta?.graduation || '',
   }));
   const [profileSaved, setProfileSaved] = useState(false);
+  const [section, setSection] = useState('overview');
+  const [aiTab, setAiTab] = useState('plan');
+  const [appearance, setAppearance] = useState(() => loadAppearance());
+
+  useEffect(() => {
+    applyAppearance(appearance);
+  }, [appearance]);
+
+  const settingsTiles = [
+    { id: 'profile', title: 'Profil', description: 'Name, Klasse, Fächer und Prüfungen', icon: User, tone: 'blue' },
+    { id: 'areas', title: 'Bereiche', description: 'Rolle wählen und Modul-Vorschlag übernehmen', icon: LayoutGrid, tone: 'violet' },
+    { id: 'modules', title: 'Module', description: 'Module für deine untere Leiste an- und abschalten', icon: Layers, tone: 'violet' },
+    { id: 'order', title: 'Reihenfolge', description: 'Reihenfolge der Bereiche in der unteren Leiste', icon: ListTodo, tone: 'indigo' },
+    { id: 'reminders', title: 'Erinnerungen', description: 'Termine, Aufgaben, Lernen und ruhige Zeiten', icon: BellRing, tone: 'amber' },
+    { id: 'ai', title: 'KI', description: 'Plan, Schlüssel, Kostenbremse und Aufgaben aus Text', icon: Sparkles, tone: 'blue' },
+    { id: 'backup', title: 'Sicherung', description: 'Sicherungsdatei und automatische Sicherung', icon: ShieldCheck, tone: 'teal' },
+    { id: 'appearance', title: 'Darstellung', description: 'Bewegung, Kontrast und ruhige Optik', icon: Palette, tone: 'violet' },
+    { id: 'install', title: 'Installation', description: 'Dayclear aufs Handy', icon: Smartphone, tone: 'teal' },
+    { id: 'legal', title: 'Rechtliches', description: 'Über Dayclear, Sicherheit und Rechtstexte', icon: Info, tone: 'teal' },
+  ];
+  const aiTabs = [
+    { id: 'plan', label: 'Plan' },
+    { id: 'key', label: 'Schlüssel' },
+    { id: 'usage', label: 'Kostenbremse' },
+    { id: 'tools', label: 'Aufgaben aus Text' },
+  ];
+  const activeTile = settingsTiles.find((tile) => tile.id === section) || settingsTiles[0];
+  const goSection = (id) => {
+    if (id === 'ai') setAiTab('plan');
+    setSection(id);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+  const goOverview = () => {
+    setSection('overview');
+    setAiTab('plan');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+  const updateAppearance = (patch) => {
+    const next = { ...appearance, ...patch };
+    setAppearance(next);
+    saveAppearance(next);
+    applyAppearance(next);
+  };
 
   useEffect(() => {
     setNameDraft(state?.meta?.ownerName || '');
@@ -199,51 +249,123 @@ export default function PublicSettingsView({
     setProfileSaved(false);
   };
 
+  if (section === 'overview') {
+    return (
+      <div className="view settings-view">
+        <section className="settings-hero glass" aria-labelledby="settings-hero-title">
+          <div className="settings-hero__copy">
+            <span className="pill pill--accent">
+              <Sparkles size={13} aria-hidden="true" />
+              Einstellungen
+            </span>
+            <h2 id="settings-hero-title">Dein Profil. Deine Daten.</h2>
+            <p>
+              Wähle einen Bereich. Alles bleibt in diesem Browser auf diesem Gerät gespeichert;
+              für ein anderes Gerät gibt es eine Sicherungsdatei.
+            </p>
+          </div>
+          <span className="icon-tile tone-violet settings-hero__icon" aria-hidden="true">
+            <ShieldCheck size={22} />
+          </span>
+        </section>
+
+        <div className="dc-settings-grid" data-settings-overview>
+          {settingsTiles.map((tile) => {
+            const Icon = tile.icon;
+            return (
+              <button
+                key={tile.id}
+                type="button"
+                className="dc-settings-tile"
+                data-settings-tile={tile.id}
+                onClick={() => goSection(tile.id)}
+              >
+                <span className={`icon-tile icon-tile--sm tone-${tile.tone}`} aria-hidden="true">
+                  <Icon size={19} />
+                </span>
+                <span className="dc-settings-tile__copy">
+                  <strong>{tile.title}</strong>
+                  <small>{tile.description}</small>
+                </span>
+                <ChevronRight className="dc-settings-tile__arrow" size={18} aria-hidden="true" />
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="view settings-view">
-      <section className="settings-hero glass" aria-labelledby="settings-hero-title">
-        <div className="settings-hero__copy">
-          <span className="pill pill--accent">
-            <Sparkles size={13} aria-hidden="true" />
+      <div className="dc-settings-subview" data-settings-section={section} data-ai-tab={section === 'ai' ? aiTab : undefined}>
+        <div className="dc-settings-bar">
+          <button type="button" className="btn btn--soft btn--sm" onClick={goOverview} data-settings-back>
+            <ArrowLeft size={15} aria-hidden="true" />
             Einstellungen
+          </button>
+          <span className="dc-settings-bar__title">
+            <strong>{activeTile.title}</strong>
+            <span>{activeTile.description}</span>
           </span>
-          <h2 id="settings-hero-title">Dein Profil. Deine Daten.</h2>
-          <p>
-            {schoolSelected
-              ? 'Passe Name, Klasse, Fächer und Prüfungen an, richte deinen KI-Zugang ein, stelle Erinnerungen ein und installiere Dayclear aufs Handy. Alles bleibt in diesem Browser auf diesem Gerät gespeichert; für ein anderes Gerät gibt es eine Sicherungsdatei.'
-              : 'Passe Name, Rolle und Module an, richte deinen KI-Zugang ein, stelle Erinnerungen ein und installiere Dayclear aufs Handy. Alles bleibt in diesem Browser auf diesem Gerät gespeichert; für ein anderes Gerät gibt es eine Sicherungsdatei.'}
-          </p>
         </div>
-        <span className="icon-tile tone-violet settings-hero__icon" aria-hidden="true">
-          <ShieldCheck size={22} />
-        </span>
-      </section>
 
-      {quota ? (
-        <section className="card glass settings-section" aria-labelledby="plan-settings-title">
-          <CardHead
-            icon={Sparkles}
-            tone="blue"
-            titleId="plan-settings-title"
-            title="Dein Plan"
-            subtitle="KI-Aktionen pro Monat – auf diesem Gerät gezählt."
-          />
-          <PlanStatusCard
-            quota={quota}
-            onOpenPro={onNavigate ? () => onNavigate('plans') : undefined}
-          />
-        </section>
+      {section === 'ai' ? (
+        <>
+          <div className="dc-settings-tabs" role="tablist" aria-label="KI-Einstellungen">
+            {aiTabs.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={aiTab === tab.id}
+                data-ai-tab-button={tab.id}
+                className={`dc-settings-tab${aiTab === tab.id ? ' is-active' : ''}`}
+                onClick={() => {
+                  setAiTab(tab.id);
+                  window.scrollTo({ top: 0, behavior: 'auto' });
+                }}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+          {aiTab === 'plan' ? (
+            <section className="card glass settings-section dc-settings-ai-plan" aria-labelledby="plan-settings-title">
+              <CardHead
+                icon={Sparkles}
+                tone="blue"
+                titleId="plan-settings-title"
+                title="Dein Plan"
+                subtitle="KI-Aktionen pro Monat – auf diesem Gerät gezählt."
+              />
+              {quota ? (
+                <PlanStatusCard quota={quota} />
+              ) : (
+                <p className="settings-note">Der KI-Plan wird geladen.</p>
+              )}
+            </section>
+          ) : null}
+        </>
       ) : null}
 
+      {section === 'areas' || section === 'modules' || section === 'order' ? (
       <section className="card glass settings-section settings-areas" aria-labelledby="areas-title">
         <CardHead
-          icon={LayoutGrid}
+          icon={section === 'modules' ? Layers : LayoutGrid}
           tone="blue"
           titleId="areas-title"
-          title="Meine Bereiche"
-          subtitle="Rolle, Module und Reihenfolge für deine untere Leiste."
+          title={section === 'order' ? 'Reihenfolge' : section === 'modules' ? 'Module' : 'Meine Bereiche'}
+          subtitle={
+            section === 'order'
+              ? 'So erscheinen deine Module in der unteren Leiste. „Heute“ bleibt immer an erster Stelle.'
+              : section === 'modules'
+                ? 'Tippe Module an oder ab. „Heute“ bleibt immer da; das letzte Modul lässt sich nicht abschalten.'
+                : 'Rolle wählen und passenden Modul-Vorschlag übernehmen.'
+          }
         />
 
+        {section === 'areas' ? (
         <div className="settings-areas__block">
           <div className="settings-areas__head">
             <div>
@@ -304,7 +426,9 @@ export default function PublicSettingsView({
             </button>
           </div>
         </div>
+        ) : null}
 
+        {section === 'modules' ? (
         <div className="settings-areas__block">
           <div className="settings-areas__head">
             <div>
@@ -350,7 +474,9 @@ export default function PublicSettingsView({
             </div>
           ))}
         </div>
+        ) : null}
 
+        {section === 'order' ? (
         <div className="settings-areas__block">
           <div className="settings-areas__head">
             <div>
@@ -404,6 +530,7 @@ export default function PublicSettingsView({
             })}
           </ol>
         </div>
+        ) : null}
 
         {areasNote ? (
           <p className="settings-permission-note" role="status">
@@ -411,7 +538,10 @@ export default function PublicSettingsView({
           </p>
         ) : null}
       </section>
+      ) : null}
 
+      {section === 'profile' ? (
+      <>
       <section className="card glass settings-section" aria-labelledby="profile-title">
         <CardHead
           icon={User}
@@ -593,12 +723,12 @@ export default function PublicSettingsView({
 
         <p className="settings-note">
           <ShieldCheck size={14} aria-hidden="true" />
-          Erinnerungen stellst du weiter unten ein. Name und Einrichtung bleiben in diesem Browser
-          gespeichert.
+          Erinnerungen stellst du unter „Erinnerungen“ ein. Name und Einrichtung bleiben in diesem
+          Browser gespeichert.
         </p>
       </section>
 
-      {weeklySelected ? (
+      {section === 'profile' && weeklySelected ? (
       <section className="card glass settings-section" aria-labelledby="weekly-settings-title">
         <CardHead
           icon={CalendarClock}
@@ -630,7 +760,10 @@ export default function PublicSettingsView({
         </div>
       </section>
       ) : null}
+      </>
+      ) : null}
 
+      {section === 'ai' ? (
       <AiPanel
         state={state}
         onImportTasks={onImportTasks}
@@ -640,7 +773,9 @@ export default function PublicSettingsView({
         quota={quota}
         onRunAiAction={onRunAiAction}
       />
+      ) : null}
 
+      {section === 'reminders' ? (
       <section className="card glass settings-section" aria-labelledby="reminders-title">
         <CardHead
           icon={BellRing}
@@ -875,13 +1010,18 @@ export default function PublicSettingsView({
           ohne Konto.
         </p>
       </section>
+      ) : null}
 
+      {section === 'install' ? (
       <InstallCard
         canInstall={canInstall}
         onInstall={onInstall}
         installed={installed}
       />
+      ) : null}
 
+      {section === 'backup' ? (
+      <>
       <AutoBackupSection
         autoBackup={autoBackup}
         onAutoBackupChange={onAutoBackupChange}
@@ -896,7 +1036,49 @@ export default function PublicSettingsView({
         showLearning={learningSelected}
         showGrades={selectedModules.includes('grades')}
       />
+      </>
+      ) : null}
 
+      {section === 'appearance' ? (
+        <section className="card glass settings-section" aria-labelledby="appearance-title" data-settings-appearance="true">
+          <CardHead
+            icon={Palette}
+            tone="violet"
+            titleId="appearance-title"
+            title="Darstellung"
+            subtitle="Ruhige dunkle Silber-Optik – mit zwei Komfortschaltern."
+          />
+          <div className="settings-row settings-row--toggle">
+            <div className="settings-row__text">
+              <strong id="appearance-motion-label">Bewegung reduzieren</strong>
+              <p>Blendet Animationen und weiche Übergänge aus.</p>
+            </div>
+            <SettingsSwitch
+              checked={appearance.reduceMotion}
+              onChange={(value) => updateAppearance({ reduceMotion: value })}
+              labelledBy="appearance-motion-label"
+            />
+          </div>
+          <div className="settings-row settings-row--toggle">
+            <div className="settings-row__text">
+              <strong id="appearance-contrast-label">Hoher Kontrast</strong>
+              <p>Hellt Hilfstexte und Linien auf, damit alles leichter lesbar bleibt.</p>
+            </div>
+            <SettingsSwitch
+              checked={appearance.highContrast}
+              onChange={(value) => updateAppearance({ highContrast: value })}
+              labelledBy="appearance-contrast-label"
+            />
+          </div>
+          <p className="settings-note">
+            <ShieldCheck size={14} aria-hidden="true" />
+            Die Einstellungen gelten nur auf diesem Gerät und werden lokal gespeichert.
+          </p>
+        </section>
+      ) : null}
+
+      {section === 'legal' ? (
+      <>
       <section className="card glass settings-section" aria-labelledby="about-title">
         <CardHead
           icon={Info}
@@ -912,7 +1094,8 @@ export default function PublicSettingsView({
             <p>
               Deine gewählten Bereiche: {formatModuleList(moduleLabels(selectedModules))}. Dazu
               Profil, Erinnerungen, Sicherung und optionale KI. Du kannst Rolle und Module unter
-              „Meine Bereiche“ jederzeit ändern.
+              „Bereiche“ jederzeit ändern. ICS- und WebUntis-Import gibt es nur in der PC-App; in
+              Dayclear trägst du Stundenplan und Termine von Hand ein.
             </p>
           </div>
         </div>
@@ -990,6 +1173,25 @@ export default function PublicSettingsView({
         </div>
 
       </section>
+
+      <section className="card glass settings-section" aria-labelledby="legal-links-title">
+        <CardHead
+          icon={Info}
+          tone="teal"
+          titleId="legal-links-title"
+          title="Rechtstexte"
+          subtitle="Impressum, Datenschutz, AGB und Widerruf."
+        />
+        <div className="dc-settings-legal-links">
+          <a href={legalHref('impressum')}>Impressum</a>
+          <a href={legalHref('datenschutz')}>Datenschutz</a>
+          <a href={legalHref('agb')}>AGB</a>
+          <a href={legalHref('widerruf')}>Widerruf</a>
+        </div>
+      </section>
+      </>
+      ) : null}
+      </div>
     </div>
   );
 }

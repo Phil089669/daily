@@ -1016,8 +1016,7 @@ test('Foto-Oberfläche: Datenschutz, Kosten, manueller Weg und ehrliche Hinweise
 
   // Shared UI: errors always have a sentence and options; offline guidance.
   assert.match(photoUi, /missing_key/);
-  assert.match(photoUi, /quota_exhausted/);
-  assert.match(photoUi, /Dayclear Pro ansehen/);
+  assert.doesNotMatch(photoUi, /Dayclear Pro ansehen/);
   assert.match(photoUi, /KI in den Einstellungen einrichten/);
   assert.match(photoUi, /Du kannst alles auch von Hand eintragen/);
   assert.match(photoUi, /nicht geladen werden/);

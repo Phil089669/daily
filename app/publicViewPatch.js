@@ -122,13 +122,62 @@ const patchPublicProjectsView = patch([
   ['      <form className="form-stack" onSubmit={handleSubmit}>', '      <form className="form-stack" onSubmit={handleSubmit} noValidate data-project-form>'],
 ]);
 
-const patchPublicAiPanel = patch([
+// AiPlanUi.jsx (public): the shared plan card loses its two Pro buttons;
+// Dayclear only shows Pro on the Today card when no learning content exists
+// and on the explicit Plans page.
+const patchPublicAiPlanUi = patch([
+  [
+    '          {onOpenPro ? (\n            <button type="button" className="btn btn--soft btn--sm" onClick={onOpenPro}>\n              Dayclear Pro ansehen\n              <ArrowRight size={15} aria-hidden="true" />\n            </button>\n          ) : null}',
+    '          {null}',
+  ],
+  [
+    '        {onOpenPro && !notice ? (\n          <button type="button" className="text-link plan-status__link" onClick={onOpenPro}>\n            Pläne ansehen\n            <ArrowRight size={14} aria-hidden="true" />\n          </button>\n        ) : null}',
+    '        {null}',
+  ],
+]);
+
+// aiPlans.js (public): no Pro upselling inside quota notices;
+// the explicit Plans page itself stays untouched.
+const patchPublicAiPlans = patch([
+  [
+    '  return `Alle KI-Aktionen für diesen Monat sind aufgebraucht.${reset} oder mit einem größeren Plan. Deine gespeicherten Materialien kannst du weiter ansehen, wiederholen und teilen.`;',
+    '  return `Alle KI-Aktionen für diesen Monat sind aufgebraucht.${reset}. Deine gespeicherten Materialien kannst du weiter ansehen, wiederholen und teilen.`;',
+  ],
+  [
+    '  return `Noch ${formatActionsCount(summary.remaining)} ${noun} in diesem Monat. Mehr Aktionen gibt es mit Dayclear Pro.`;',
+    '  return `Noch ${formatActionsCount(summary.remaining)} ${noun} in diesem Monat.`;',
+  ],
+]);
+
+// fileIntake.js (public): the quota-shortage sentence names the limit only,
+// without the Pro upsell in photo/material import.
+const patchPublicFileIntake = patch([
+  [
+    'übrig ${left > 1 ? \'sind\' : \'ist\'} ${leftText}. Wähle weniger Dateien oder hol dir mit Dayclear Pro mehr Aktionen.`;',
+    'übrig ${left > 1 ? \'sind\' : \'ist\'} ${leftText}. Wähle weniger Dateien.`;',
+  ],
+]);
+
+const patchPublicAiPanelBase = patch([
   ['              <div className="ai-prices__scroll">', '              <div className="ai-prices__scroll" tabIndex={0} role="region" aria-label="Preistabelle der KI-Anbieter">'],
   [
     "  extract: 'Text auslesen',\n  notes: 'Lernzettel',",
     "  extract: 'Text auslesen',\n  topics: 'Themenvorschlag',\n  notes: 'Lernzettel',",
   ],
+  [
+    '          <div className="ai-block">\n            <h3 className="ai-subtitle">\n              <KeyRound size={16} aria-hidden="true" />',
+    '          <div className="ai-block" data-ai-block="key">\n            <h3 className="ai-subtitle">\n              <KeyRound size={16} aria-hidden="true" />',
+  ],
+  [
+    '          <div className="ai-block">\n            <h3 className="ai-subtitle">\n              <Coins size={16} aria-hidden="true" />',
+    '          <div className="ai-block" data-ai-block="usage">\n            <h3 className="ai-subtitle">\n              <Coins size={16} aria-hidden="true" />',
+  ],
+  [
+    '          <div className="ai-block">\n            <h3 className="ai-subtitle">\n              <WandSparkles size={16} aria-hidden="true" />',
+    '          <div className="ai-block" data-ai-block="tools">\n            <h3 className="ai-subtitle">\n              <WandSparkles size={16} aria-hidden="true" />',
+  ],
 ]);
+const patchPublicAiPanel = (code) => stripProPromos(patchPublicAiPanelBase(code));
 
 // Short English system errors fall back to German text.
 const TECHNICAL_OLD = `  const technical =
@@ -176,6 +225,10 @@ const patchPublicLearning = patch([
     '    trainerAttempts,\n    trainerReviews,\n  };',
     '    trainerAttempts,\n    trainerReviews,\n    topicHistory: normalizeTopicHistory(raw.topicHistory, subjects.map((subject) => subject.id)),\n  };',
   ],
+  [
+    "      completedAt: item.completedAt || item.createdAt || '',\n    };\n    trainerAttempts.push({",
+    "      completedAt: item.completedAt || item.createdAt || '',\n      ...(['ai', 'stored', 'local'].includes(item.origin) ? { origin: item.origin } : {}),\n      ...(item.gradingMode === 'local' || item.gradingMode === 'ai' ? { gradingMode: item.gradingMode } : {}),\n    };\n    trainerAttempts.push({",
+  ],
 ]);
 
 // LearnSubjects.jsx: topic list, overall ring and weekly plan per subject.
@@ -215,7 +268,75 @@ const patchPublicLearnView = patch([
   ],
   [
     '      {quota ? (\n        <PlanStatusCard',
-    "      {quota && (!publicScope || publicScope === 'learn') ? (\n        <PlanStatusCard",
+    "      {quota && !publicScope ? (\n        <PlanStatusCard",
+  ],
+  [
+    '  onRunAiAction,\n  canOpenTrainer = true,',
+    '  onRunAiAction,\n  onOpenExam,\n  canOpenTrainer = true,',
+  ],
+  [
+    '            trainerRequest={trainerRequest}\n            onTrainerRequestHandled={() => setTrainerRequest(null)}',
+    '            trainerRequest={trainerRequest}\n            onTrainerRequestHandled={() => setTrainerRequest(null)}\n            onOpenExam={onOpenExam}',
+  ],
+  [
+    "      'Alle KI-Aktionen für diesen Monat sind aufgebraucht. Eigene Karten, gespeicherte Materialien und das Wiederholen gehen weiter. Neue Aktionen gibt es im nächsten Monat oder mit Dayclear Pro.';",
+    "      'Alle KI-Aktionen für diesen Monat sind aufgebraucht. Eigene Karten, gespeicherte Materialien und das Wiederholen gehen weiter. Neue Aktionen gibt es im nächsten Monat.';",
+  ],
+]);
+
+// No Pro upsell links inside public learning views. The only place that may
+// mention plans is the Today learning suggestion when there is no learning
+// content at all, plus the explicit Plans page itself.
+function stripProPromos(code) {
+  let next = String(code || '');
+  next = next.replace(/<button\b(?:(?!<\/button>)[\s\S])*?Dayclear Pro ansehen[\s\S]*?<\/button>/g, '');
+  next = next.replace(/\?\s*\(\s*\)\s*:/g, '? null :');
+  next = next.replace(/\s*(?:;|,)?\s*(?:oder\s+)?[Öö]ffne „Dayclear Pro“ für die Pläne\./g, '.');
+  next = next.replace(/\s+oder „Dayclear Pro“ öffnen\./g, '.');
+  next = next.replace(/\s+oder Dayclear Pro ansehen\./g, '.');
+  next = next.replace(/\s*Neue Aktionen gibt es im nächsten Monat oder mit Dayclear Pro\./g, ' Neue Aktionen gibt es im nächsten Monat.');
+  return next;
+}
+const patchNoProPromos = (code) => stripProPromos(code);
+
+// LearnTrainer.jsx: add the compact exam-mode entry to the toolbar and pass
+// the profile grade into AI generation. Pro links are stripped afterwards.
+const patchPublicLearnTrainer = patch([
+  [
+    "import EmptyState from '../EmptyState.jsx';",
+    "import TaskOrigin from '../../../app/src/TaskOrigin.jsx';\nimport EmptyState from '../EmptyState.jsx';",
+  ],
+  [
+    'function TrainerSession({ session, onComplete, onClose, requestConfirm, onAiState, quota = null, onRunAiAction, onNavigatePlans, learning = null }) {',
+    "function TrainerSession({ session, onComplete, onClose, requestConfirm, onAiState, quota = null, onRunAiAction, onNavigatePlans, learning = null, grade = '' }) {",
+  ],
+  [
+    '                <span className="learn-pill">\n                  {formatPoints(task.points)} {Number(task.points) === 1 ? \'Punkt\' : \'Punkte\'}\n                </span>\n              </li>\n            ))}\n          </ol>',
+    '                <span className="learn-pill">\n                  {formatPoints(task.points)} {Number(task.points) === 1 ? \'Punkt\' : \'Punkte\'}\n                </span>\n                <TaskOrigin\n                  compact\n                  subject={session.subjectName}\n                  grade={grade}\n                  topic={task.topic}\n                  origin={task.origin || \'ai\'}\n                />\n              </li>\n            ))}\n          </ol>',
+  ],
+  [
+    '              <span className="learn-pill">\n                {formatPoints(task.points)} {Number(task.points) === 1 ? \'Punkt\' : \'Punkte\'}\n              </span>\n            </div>\n            <p className="learn-mock-task__prompt">{task.prompt}</p>',
+    '              <span className="learn-pill">\n                {formatPoints(task.points)} {Number(task.points) === 1 ? \'Punkt\' : \'Punkte\'}\n              </span>\n            </div>\n            <TaskOrigin\n              subject={session.subjectName}\n              grade={grade}\n              topic={task.topic}\n              origin={task.origin || \'ai\'}\n            />\n            <p className="learn-mock-task__prompt">{task.prompt}</p>',
+  ],
+  [
+    '              <div key={task.id || index} className="grade-task-wrap">\n                <TaskGradeCard\n                  task={task}\n                  number={index + 1}\n                  previous={previousTaskFor(index)}\n                />',
+    '              <div key={task.id || index} className="grade-task-wrap">\n                <TaskOrigin\n                  subject={result.subjectName || session.subjectName}\n                  grade={grade}\n                  topic={task.topic}\n                  origin={task.origin || \'ai\'}\n                />\n                <TaskGradeCard\n                  task={task}\n                  number={index + 1}\n                  previous={previousTaskFor(index)}\n                />',
+  ],
+  [
+    '        <TrainerSession\n          session={session}\n          onComplete={handleCompleted}',
+    '        <TrainerSession\n          session={session}\n          grade={publicGrade}\n          onComplete={handleCompleted}',
+  ],
+  [
+    '  quota = null,\n  onRunAiAction,\n}) {\n  const [selectedId',
+    '  quota = null,\n  onRunAiAction,\n  onOpenExam,\n}) {\n  const [selectedId',
+  ],
+  [
+    "          examType: 'Abschlussprüfung',\n          allowGeneralKnowledge: true,",
+    "          examType: 'Abschlussprüfung',\n          grade: publicGrade,\n          allowGeneralKnowledge: true,",
+  ],
+  [
+    '                <span className="ai-action-stack ai-action-stack--toolbar">\n                  <button\n                    type="button"\n                    className="btn btn--soft"\n                    disabled={needsAiDisabled}',
+    '                <span className="ai-action-stack ai-action-stack--toolbar">\n                  <button\n                    type="button"\n                    className="btn btn--ghost"\n                    data-open-exam\n                    onClick={() => onOpenExam && onOpenExam()}\n                  >\n                    <GraduationCap size={16} aria-hidden="true" />\n                    Prüfung schreiben\n                  </button>\n                </span>\n                <span className="ai-action-stack ai-action-stack--toolbar">\n                  <button\n                    type="button"\n                    className="btn btn--soft"\n                    disabled={needsAiDisabled}',
   ],
 ]);
 
@@ -320,6 +441,14 @@ const patchPublicBrowserAi = patch([
   ],
   [BROWSER_AI_ANCHOR, BROWSER_AI_REPLACEMENT],
   [
+    "  const trainerLevel = trainerLevelInfo(IS_PUBLIC_APP ? '' : input.grade);",
+    '  const trainerLevel = trainerLevelInfo(input.grade);',
+  ],
+  [
+    "    const scope = [subjectName ? `Fach: ${subjectName}` : '', examTitle ? `Arbeit: ${examTitle}` : '']\n      .filter(Boolean)\n      .join(' · ');",
+    "    const gradeLevel = cleanLine(input.grade, 20);\n    const scope = [subjectName ? `Fach: ${subjectName}` : '', gradeLevel ? `Klassenstufe: ${gradeLevel}` : '', examTitle ? `Arbeit: ${examTitle}` : '']\n      .filter(Boolean)\n      .join(' · ');",
+  ],
+  [
     '    listModels,\n    generate,\n    extractText,',
     '    listModels,\n    generate,\n    proposeTopics,\n    extractText,',
   ],
@@ -352,15 +481,21 @@ export const PUBLIC_VIEW_PATCHES = Object.freeze([
   target('src/views/TasksView.jsx', 'TasksView.jsx', patchPublicTasksView, has('data-task-form-error')),
   target('src/views/ProjectsView.jsx', 'ProjectsView.jsx', patchPublicProjectsView, has('data-project-form')),
   target('src/views/WeeklyView.jsx', 'WeeklyView.jsx', patchPublicWeeklyView, (code) => !String(code).includes('data-weekly-bars') && String(code).includes('<TopicWeeklySummary')),
-  target('src/components/AiPanel.jsx', 'AiPanel.jsx', patchPublicAiPanel, has("topics: 'Themenvorschlag'")),
+  target('src/components/AiPlanUi.jsx', 'AiPlanUi.jsx', patchPublicAiPlanUi, (code) => !String(code).includes('Dayclear Pro ansehen') && !String(code).includes('Pläne ansehen')),
+  target('src/lib/aiPlans.js', 'aiPlans.js', patchPublicAiPlans, (code) => !String(code).includes('Dayclear Pro') && !String(code).includes('größeren Plan')),
+  target('src/lib/fileIntake.js', 'fileIntake.js', patchPublicFileIntake, (code) => !String(code).includes('Dayclear Pro')),
+  target('src/components/AiPanel.jsx', 'AiPanel.jsx', patchPublicAiPanel, (code) => has("topics: 'Themenvorschlag'")(code) && !String(code).includes('Dayclear Pro ansehen')),
   target('src/lib/publicInput.js', 'publicInput.js', patchPublicInputErrors, has('NotAllowedError|NotFoundError|NetworkError')),
   target('src/lib/learning.js', 'learning.js', patchPublicLearning, has('topicHistory: normalizeTopicHistory')),
   target('src/components/learn/LearnSubjects.jsx', 'LearnSubjects.jsx', patchPublicLearnSubjects, has('onRunAiAction={onRunAiAction}')),
-  target('src/components/learn/LearnMaterials.jsx', 'LearnMaterials.jsx', patchPublicLearnMaterials, has('onPracticeStatus: setFeedback')),
-  target('src/components/learn/LearnCards.jsx', 'LearnCards.jsx', patch([[LEARNCARDS_QUOTA_HINT_OLD, LEARNCARDS_QUOTA_HINT_NEW]]), (code) => /\) : quotaBlocked \? \(\s*<p>\s*Alle KI-Aktionen[\s\S]*?\) : !ai\.hasKey \? \(/.test(String(code))),
-  target('src/components/learn/LearnQuiz.jsx', 'LearnQuiz.jsx', patch([[LEARNQUIZ_QUOTA_HINT_OLD, LEARNQUIZ_QUOTA_HINT_NEW]]), (code) => /\) : quotaBlocked \? \(\s*<p>\s*Alle KI-Aktionen[\s\S]*?\) : !ai\.hasKey \? \(/.test(String(code))),
+  target('src/components/learn/LearnMaterials.jsx', 'LearnMaterials.jsx', (code) => stripProPromos(patchPublicLearnMaterials(code)), has('onPracticeStatus: setFeedback')),
+  target('src/components/learn/LearnCards.jsx', 'LearnCards.jsx', (code) => stripProPromos(patch([[LEARNCARDS_QUOTA_HINT_OLD, LEARNCARDS_QUOTA_HINT_NEW]])(code)), (code) => /\) : quotaBlocked \? \(\s*<p>\s*Alle KI-Aktionen[\s\S]*?\) : !ai\.hasKey \? \(/.test(String(code))),
+  target('src/components/learn/LearnQuiz.jsx', 'LearnQuiz.jsx', (code) => stripProPromos(patch([[LEARNQUIZ_QUOTA_HINT_OLD, LEARNQUIZ_QUOTA_HINT_NEW]])(code)), (code) => /\) : quotaBlocked \? \(\s*<p>\s*Alle KI-Aktionen[\s\S]*?\) : !ai\.hasKey \? \(/.test(String(code))),
+  target('src/components/learn/LearnTrainer.jsx', 'LearnTrainer.jsx', (code) => stripProPromos(patchPublicLearnTrainer(code)), has('data-open-exam')),
+  target('src/components/learn/LearnNotes.jsx', 'LearnNotes.jsx', patchNoProPromos, (code) => !String(code).includes('Dayclear Pro ansehen')),
+  target('src/components/learn/LearnMockExam.jsx', 'LearnMockExam.jsx', patchNoProPromos, (code) => !String(code).includes('Dayclear Pro ansehen')),
   target('src/components/learn/LearnLibrary.jsx', 'LearnLibrary.jsx', patchPublicLearnLibraryLead, has('gesamt belegt')),
-  target('src/views/LearnView.jsx', 'LearnView.jsx', patchPublicLearnView, (code) => /<LearnSubjects\b(?:(?!\/>)[\s\S])*?onAiState=\{applyAiState\}/.test(String(code))),
+  target('src/views/LearnView.jsx', 'LearnView.jsx', (code) => stripProPromos(patchPublicLearnView(code)), (code) => /<LearnSubjects\b(?:(?!\/>)[\s\S])*?onAiState=\{applyAiState\}/.test(String(code))),
   target('src/components/learn/GradeUi.jsx', 'GradeUi.jsx', patchPublicGradeRing, has("ariaLabel = ''")),
   target('src/lib/browserAi.js', 'browserAi.js', patchPublicBrowserAi, has('async function proposeTopics(body)')),
   target('src/lib/aiApi.js', 'aiApi.js', patchPublicAiApi, has('proposeTopics: (payload)')),

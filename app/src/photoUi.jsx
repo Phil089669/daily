@@ -85,13 +85,8 @@ export function PhotoAiNotice({
         <div>
           <p>
             Alle KI-Aktionen für diesen Monat sind aufgebraucht. {manualText} Neue Aktionen gibt
-            es im nächsten Monat oder mit Dayclear Pro.
+            es im nächsten Monat.
           </p>
-          {onOpenPlans ? (
-            <button type="button" className="btn btn--soft btn--sm" onClick={onOpenPlans}>
-              Dayclear Pro ansehen
-            </button>
-          ) : null}
         </div>
       </div>
     );
@@ -120,7 +115,6 @@ export function PhotoAiNotice({
 export function PhotoAiError({ message, code, onOpenSettings, onOpenPlans }) {
   if (!message) return null;
   const showSettings = ['missing_key', 'invalid_key'].includes(code) && onOpenSettings;
-  const showPlans = code === 'quota_exhausted' && onOpenPlans;
   return (
     <div className="photo-ai-error" role="alert">
       <TriangleAlert size={16} aria-hidden="true" />
@@ -129,11 +123,6 @@ export function PhotoAiError({ message, code, onOpenSettings, onOpenPlans }) {
         {showSettings ? (
           <button type="button" className="btn btn--soft btn--sm" onClick={onOpenSettings}>
             Zu den KI-Einstellungen
-          </button>
-        ) : null}
-        {showPlans ? (
-          <button type="button" className="btn btn--soft btn--sm" onClick={onOpenPlans}>
-            Dayclear Pro ansehen
           </button>
         ) : null}
       </div>

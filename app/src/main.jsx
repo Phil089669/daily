@@ -9,6 +9,7 @@ import App from './App.jsx';
 import { migrateDayclearStorage } from '../../src/lib/appVariant.js';
 import { initBrowserFiles } from '../../src/lib/browserFiles.js';
 import { legalRedirectTarget } from './legal.js';
+import { applyStoredAppearance } from './publicAppearance.js';
 
 // When the SPA fallback or an installed app opens a legal path without its
 // trailing slash, load the standalone legal page. Those pages need no script.
@@ -24,6 +25,8 @@ if (legalTarget) {
   } catch {
     // Blocked storage: the app still starts; old keys stay untouched.
   }
+
+  applyStoredAppearance();
 
   createRoot(document.getElementById('root')).render(
     <StrictMode>

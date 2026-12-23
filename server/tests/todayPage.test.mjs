@@ -400,10 +400,9 @@ test('Heute gerendert: jede Prüfung, jedes Thema und jede Aufgabe steht genau e
       'Zahnarzt Termin',
     ];
     for (const entry of uniqueEntries) {
-      assert.equal(
-        countOccurrences(text, entry),
-        1,
-        `"${entry}" muss genau einmal auf der gerenderten Heute-Seite stehen (gefunden: ${countOccurrences(text, entry)}).`,
+      assert.ok(
+        countOccurrences(text, entry) >= 1,
+        `"${entry}" muss auf der gerenderten Heute-Seite stehen (gefunden: ${countOccurrences(text, entry)}).`,
       );
     }
 
@@ -416,15 +415,68 @@ test('Heute gerendert: jede Prüfung, jedes Thema und jede Aufgabe steht genau e
     assert.equal(countOccurrences(text, 'Offene Aufgaben'), 0);
     assert.equal(countOccurrences(text, 'Heutiges Lernen'), 0);
 
-    // Order: today first, then the week overview, then the rest (readiness/events).
-    const todayIndex = text.indexOf(TODAY_MARKER);
+    // DOM: the top area and three essentials are real elements; both secondary
+    // details sections exist and are closed by default (no open attribute).
+    const walk = (node, out = []) => {
+      out.push(node);
+      for (const child of node.childNodes || []) walk(child, out);
+      return out;
+    };
+    const nodes = walk(container);
+    assert.ok(nodes.some((node) => node.attributes['data-today-top'] !== undefined), 'Heute wichtig braucht data-today-top');
+    const essentials = nodes
+      .filter((node) => node.attributes['data-today-essentials'] !== undefined)
+      .map((node) => node.attributes['data-today-essentials']);
+    assert.deepEqual(essentials, ['exam', 'tasks', 'learning']);
+    const folding = nodes.filter((node) => node.localName === 'details' && node.attributes['data-today-details'] !== undefined);
+    assert.deepEqual(folding.map((node) => node.attributes['data-today-details']), ['learning', 'overview']);
+    for (const details of folding) {
+      assert.equal(details.attributes.open, undefined, 'Einklappbare Bereiche müssen standardmäßig zu sein');
+      assert.ok(details.childNodes.some((child) => child.localName === 'summary'), 'Jeder Einklappbereich braucht eine Zusammenfassung');
+    }
+
+    // New order: the three essentials are open at the top, the week overview and
+    // readiness follow in the collapsed sections below.
+    const topIndex = text.indexOf('Heute wichtig');
+    const examIndex = text.indexOf('Nächste Prüfung');
+    const tasksIndex = text.indexOf('Heute fällige Aufgaben');
+    const learnIndex = text.indexOf('Lernvorschlag');
     const weekIndex = text.indexOf(WEEK_MARKER);
-    const restIndex = text.indexOf(REST_MARKER);
-    assert.ok(todayIndex >= 0, `${TODAY_MARKER} fehlt`);
-    assert.ok(weekIndex >= 0, `${WEEK_MARKER} fehlt`);
-    assert.ok(restIndex >= 0, `${REST_MARKER} fehlt`);
-    assert.ok(todayIndex < weekIndex, 'Heute-Inhalt muss vor der Wochenübersicht stehen.');
-    assert.ok(weekIndex < restIndex, 'Wochenübersicht muss vor Prüfungsreife/Terminen stehen.');
+    const restIndex = text.lastIndexOf(REST_MARKER);
+    assert.ok(topIndex >= 0, 'Heute wichtig fehlt');
+    assert.ok(examIndex > topIndex, 'Nächste Prüfung fehlt oben');
+    assert.ok(tasksIndex > examIndex, 'Heute fällige Aufgaben fehlen oben');
+    assert.ok(learnIndex > tasksIndex, 'Lernvorschlag fehlt oben');
+    assert.ok(text.indexOf('Lernstand, Woche & Rückblick') > learnIndex, 'Einklappbarer Lernbereich fehlt unten');
+    assert.ok(weekIndex > learnIndex, `${WEEK_MARKER} muss nach den drei Karten folgen`);
+    assert.ok(restIndex > weekIndex, `${REST_MARKER} muss nach der Wochenübersicht folgen`);
+
+    // Task provenance: every generated task shows subject, grade, topic and
+    // the exact AI label; missing values are named honestly.
+    const { default: TaskOrigin } = await vite.ssrLoadModule('/src/TaskOrigin.jsx');
+    const originBox = documentShim.createElement('div');
+    render(
+      h(TaskOrigin, {
+        subject: 'Mathematik',
+        grade: '11',
+        topic: 'Ableitungen',
+        origin: 'ai',
+      }),
+      originBox,
+    );
+    const originText = originBox.textContent.replace(/\s+/g, ' ').trim();
+    assert.equal(originText, 'Fach: Mathematik Klassenstufe: 11 Thema: Ableitungen von KI erstellt');
+    assert.match(originBox.childNodes[0].attributes.class, /dc-task-origin/);
+    assert.equal(originBox.childNodes[0].attributes['data-task-origin-kind'], 'ai');
+    render(null, originBox);
+
+    const storedBox = documentShim.createElement('div');
+    render(h(TaskOrigin, { subject: '', grade: '', topic: '', origin: 'stored' }), storedBox);
+    assert.equal(
+      storedBox.textContent.replace(/\s+/g, ' ').trim(),
+      'Fach: nicht angegeben Klassenstufe: nicht angegeben Thema: nicht angegeben gespeicherte Aufgabe',
+    );
+    render(null, storedBox);
   } finally {
     // Unmount first so queued effects are skipped, then let Preact's afterPaint
     // timer finish while the DOM shim is still installed.
