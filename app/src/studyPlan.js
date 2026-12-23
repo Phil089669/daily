@@ -578,12 +578,33 @@ export function topicWeaknessScores(state, subjectId) {
     item.missed += Math.max(1, Math.round(Number(count) || 1));
   };
 
+  // Attempt ids from the canonical grade history keep the plan weakness in
+  // line with exam readiness: the same attempt in history and raw lists counts
+  // only once, while separate attempts stay separate.
+  const historyKeys = new Set();
+  for (const entry of learning.gradeHistory || []) {
+    const id = String(entry.attemptId || '');
+    if (id) historyKeys.add(`${entry.kind || 'mock'}:${id}`);
+  }
+  const seenTrainer = new Set();
   for (const attempt of learning.trainerAttempts || []) {
     if (attempt.subjectId !== subjectId) continue;
+    const runId = String(attempt.runId || '');
+    const recordId = String(attempt.id || '');
+    const recordKey = runId || recordId;
+    const known = [runId, recordId]
+      .filter(Boolean)
+      .some((id) => historyKeys.has(`trainer:${id}`));
+    if (known || (recordKey && seenTrainer.has(recordKey))) continue;
+    if (recordKey) seenTrainer.add(recordKey);
     add(attempt.topic, attempt.earnedPoints, attempt.points);
   }
+  const seenMock = new Set();
   for (const attempt of learning.mockAttempts || []) {
     if (attempt.subjectId !== subjectId && !(attempt.examId && examIds.has(attempt.examId))) continue;
+    const attemptId = String(attempt.id || '');
+    if (attemptId && (historyKeys.has(`mock:${attemptId}`) || seenMock.has(attemptId))) continue;
+    if (attemptId) seenMock.add(attemptId);
     for (const task of attempt.tasks || []) {
       add(task.topic, task.earnedPoints, task.points);
     }
@@ -595,8 +616,12 @@ export function topicWeaknessScores(state, subjectId) {
       add(task.topic, task.earnedPoints, task.totalPoints ?? task.maxPoints);
     }
   }
+  const seenQuiz = new Set();
   for (const quiz of learning.quizzes || []) {
     if (quiz.subjectId !== subjectId && !(quiz.examId && examIds.has(quiz.examId))) continue;
+    const quizId = String(quiz.id || '');
+    if (quizId && (historyKeys.has(`quiz:${quizId}`) || seenQuiz.has(quizId))) continue;
+    if (quizId) seenQuiz.add(quizId);
     for (const question of quiz.questions || []) {
       add(question.topic, question.earnedPoints, question.points);
     }

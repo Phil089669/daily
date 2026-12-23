@@ -28,6 +28,10 @@ import {
   todayStudyTasks,
   weakTopicsForPlan,
 } from './studyPlan.js';
+import {
+  buildReadinessReport,
+  readinessForSubject,
+} from './readiness.js';
 
 const STEP_LABELS = ['Fächer & Prüfungsdatum', 'Themen', 'Plan prüfen'];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -249,6 +253,7 @@ export default function StudyPlanView({
   };
 
   const todaySummary = todayStudyTasks(state, today);
+  const readinessReport = buildReadinessReport(state, today);
 
   return (
     <div className="view dc-plan-view" data-study-plan-view>
@@ -704,6 +709,7 @@ export default function StudyPlanView({
                 );
                 const weak = weakTopicsForPlan(state, plan);
                 const weakNames = weak.map((item) => item.topic);
+                const planReadiness = readinessForSubject(readinessReport, plan.subjectId);
                 const active = plan.examDate >= today;
                 const result = active
                   ? buildStudyPlanEntries({
@@ -774,6 +780,42 @@ export default function StudyPlanView({
                         <Info size={15} aria-hidden="true" />
                         {reviewMessage}
                       </p>
+                    ) : null}
+
+                    {planReadiness ? (
+                      <div
+                        className={`dc-plan-readiness${
+                          planReadiness.status === 'ready' ? '' : ' is-empty'
+                        }`}
+                        data-plan-readiness
+                        data-plan-readiness-status={planReadiness.status}
+                      >
+                        <div className="dc-plan-readiness__head">
+                          <span className="learn-pill">Prüfungsreife</span>
+                          {planReadiness.status === 'ready' ? (
+                            <div
+                              className="dc-plan-readiness__bar"
+                              role="meter"
+                              aria-valuemin={0}
+                              aria-valuemax={100}
+                              aria-valuenow={planReadiness.score}
+                              aria-label={`Prüfungsreife ${subject?.name || 'Fach'}`}
+                            >
+                              <span
+                                style={{
+                                  width: `${Math.max(0, Math.min(100, planReadiness.score))}%`,
+                                }}
+                              />
+                            </div>
+                          ) : null}
+                        </div>
+                        <p>{planReadiness.sentence}</p>
+                        {planReadiness.status === 'ready' ? (
+                          <small>
+                            Erledigte Wiederholungen erhöhen die Prüfungsreife sichtbar.
+                          </small>
+                        ) : null}
+                      </div>
                     ) : null}
 
                     {weak.length ? (

@@ -11,6 +11,7 @@ import {
 import './payment.test.mjs';
 import './examMode.test.mjs';
 import './studyPlan.test.mjs';
+import './readiness.test.mjs';
 
 const root = process.cwd();
 const legalDir = path.join(root, 'app/public/rechtliches');

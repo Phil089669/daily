@@ -15,7 +15,8 @@ import {
   hasBackupWorthyData,
   loadBackupStatus,
 } from '../../src/lib/backupStatus.js';
-import { DAY_KEYS, todayKey } from '../../src/lib/dates.js';
+import { DAY_KEYS, toDateKey, todayKey } from '../../src/lib/dates.js';
+import { learnId, normalizeLearning } from '../../src/lib/learning.js';
 import { normalizeRepeat } from '../../src/lib/format.js';
 import { normalizeFirstName } from '../../src/lib/setup.js';
 import { toggleTaskOccurrence } from '../../src/lib/tasks.js';
@@ -56,12 +57,14 @@ import PublicMaterialAddModal from './PublicMaterialAddModal.jsx';
 import ExamModeEntry from './ExamModeEntry.jsx';
 import StudyPlanToday from './StudyPlanToday.jsx';
 import StudyPlanPractice from './StudyPlanPractice.jsx';
+import StudyReadiness from './StudyReadiness.jsx';
 import {
   completeStudyPlanEntry,
   isStudyPlanTask,
   reconcileStudyPlans,
   setStudyPlanSkipDate,
 } from './studyPlan.js';
+import { addPracticeAssessment, readinessTopicKey } from './readiness.js';
 import { applyTimetableRows } from '../../src/lib/photoImport.js';
 import { legalHref } from './legal.js';
 import { paymentPreviewAvailable } from './payment.js';
@@ -83,6 +86,7 @@ const GradesView = lazy(() => import('./GradesView.jsx'));
 const TopicsView = lazy(() => import('./TopicsView.jsx'));
 const ExamMode = lazy(() => import('./ExamMode.jsx'));
 const StudyPlanView = lazy(() => import('./StudyPlanView.jsx'));
+const StudyReadinessCards = lazy(() => import('./StudyReadinessCards.jsx'));
 
 const nowIso = () => new Date().toISOString();
 
@@ -131,6 +135,8 @@ export default function App() {
   const [examInitialSubjectId, setExamInitialSubjectId] = useState('');
   const [studyPlanOpen, setStudyPlanOpen] = useState(false);
   const [planPractice, setPlanPractice] = useState(null);
+  const [readinessCards, setReadinessCards] = useState(null);
+  const [readinessHandoff, setReadinessHandoff] = useState(null);
   const [selectedDate, setSelectedDate] = useState(() => todayKey());
   const [confirm, setConfirm] = useState(null);
   const [installPrompt, setInstallPrompt] = useState(null);
@@ -437,6 +443,8 @@ export default function App() {
       setExamOpen(false);
       setExamInitialSubjectId('');
       setPlanPractice(null);
+      setReadinessCards(null);
+      setReadinessHandoff(null);
       setStudyPlanOpen(true);
       setLearnTab('plan');
       const currentIndex = viewOrder.indexOf(view);
@@ -455,6 +463,8 @@ export default function App() {
     setExamInitialSubjectId('');
     setStudyPlanOpen(false);
     setPlanPractice(null);
+    setReadinessCards(null);
+    setReadinessHandoff(null);
     if (nextView === 'learn' || nextView === 'trainer' || nextView === 'cards' || nextView === 'quiz') {
       setLearnTab(nextTab || (nextView === 'learn' ? 'subjects' : nextView));
     }
@@ -488,9 +498,117 @@ export default function App() {
         entryId: entry.entryId,
         now: nowIso(),
       });
-      return result.completed ? { tasks: result.tasks } : {};
+      return result.completed && !result.alreadyDone ? { tasks: result.tasks } : {};
     });
     setPlanPractice(null);
+  };
+
+  // A graded "Jetzt üben" answer counts as a real trainer result for exam
+  // readiness. If it belongs to a plan unit, that unit is checked off in the
+  // same update so a later plan rebuild keeps it as completed.
+  const assessPracticeTask = (entry, graded) => {
+    if (!entry || !graded) return;
+    mutate((previous) => {
+      const now = nowIso();
+      const learning = addPracticeAssessment(previous.learning, {
+        entry,
+        graded,
+        now,
+      });
+      if (!entry.planId || !entry.entryId) return { learning };
+      const done = completeStudyPlanEntry({
+        learning,
+        tasks: previous.tasks,
+        planId: entry.planId,
+        entryId: entry.entryId,
+        now,
+      });
+      return { learning, tasks: done.tasks };
+    });
+  };
+
+  const openReadinessPractice = (rec) => {
+    if (!rec) return;
+    setReadinessCards(null);
+    setReadinessHandoff(null);
+    setPlanPractice({
+      entryId: '',
+      planId: '',
+      subjectId: rec.subjectId || '',
+      subjectName: rec.subjectName || 'Fach',
+      topic: rec.topic || '',
+      kind: 'learn',
+      minutes: 15,
+      examId: '',
+    });
+  };
+
+  // Starts a card round for the recommended subject, preferring cards that
+  // mention the topic. Without any cards it opens the normal cards view.
+  const openReadinessCards = (rec) => {
+    if (!rec) return;
+    const learning = normalizeLearning(state.learning);
+    const subjectCards = learning.cards.filter(
+      (card) => card.subjectId === (rec.subjectId || ''),
+    );
+    const topicKey = readinessTopicKey(rec.topic);
+    const topicCards = topicKey.length >= 3
+      ? subjectCards.filter((card) =>
+          `${card.front || ''} ${card.back || ''}`.toLowerCase().includes(topicKey),
+        )
+      : [];
+    const cards = topicCards.length ? topicCards : subjectCards;
+    if (!cards.length) {
+      navigate('cards', 'cards');
+      setReadinessHandoff({
+        mode: 'cards',
+        subjectName: rec.subjectName || 'Fach',
+        topic: rec.topic || '',
+      });
+      return;
+    }
+    setPlanPractice(null);
+    setExamOpen(false);
+    setReadinessHandoff(null);
+    setReadinessCards({ cards, subjectName: rec.subjectName || 'Fach', topic: rec.topic || '' });
+  };
+
+  // Opens the mock exam area with a visible recommendation for its setup.
+  const openReadinessMock = (rec) => {
+    if (!rec) return;
+    setExamOpen(false);
+    navigate('trainer', 'mock');
+    setReadinessHandoff({
+      mode: 'mock',
+      subjectName: rec.subjectName || 'Fach',
+      topic: rec.topic || '',
+    });
+  };
+
+  const rateReadinessCard = (updatedCard, rating) => {
+    if (!updatedCard?.id) return;
+    const at = nowIso();
+    const review = rating
+      ? {
+          id: learnId('review'),
+          cardId: updatedCard.id,
+          subjectId: updatedCard.subjectId || '',
+          examId: updatedCard.examId || null,
+          rating,
+          at,
+          day: toDateKey(new Date(at)),
+        }
+      : null;
+    mutate((previous) => {
+      const current = normalizeLearning(previous.learning);
+      return {
+        learning: {
+          ...current,
+          cards: current.cards.map((card) => (card.id === updatedCard.id ? updatedCard : card)),
+          reviews: review ? [...(current.reviews || []), review].slice(-2000) : current.reviews,
+        },
+      };
+    });
   };
 
   const skipTodayForPlans = (skip) => {
@@ -1188,6 +1306,20 @@ export default function App() {
                     onSkipToday={skipTodayForPlans}
                   />
                 ) : null}
+                {IS_PUBLIC_APP && learningEnabled ? (
+                  <StudyReadiness
+                    state={state}
+                    today={today}
+                    onOpenPlan={() => navigate('learn', 'plan')}
+                    onPractice={openReadinessPractice}
+                    onOpenCards={
+                      selectedModules.includes('cards') ? openReadinessCards : undefined
+                    }
+                    onOpenMock={
+                      selectedModules.includes('trainer') ? openReadinessMock : undefined
+                    }
+                  />
+                ) : null}
                 <TodayView
                   state={sharedState}
                   selectedDate={selectedDate}
@@ -1311,6 +1443,27 @@ export default function App() {
                         window.scrollTo({ top: 0, behavior: 'auto' });
                       }}
                     />
+                  ) : null}
+                  {IS_PUBLIC_APP && readinessHandoff ? (
+                    <div className="glass dc-readiness-handoff" role="note" data-readiness-handoff>
+                      <div>
+                        <strong>
+                          Empfehlung: {readinessHandoff.subjectName} · {readinessHandoff.topic}
+                        </strong>
+                        <span>
+                          {readinessHandoff.mode === 'mock'
+                            ? 'Wähle für die Probeklausur dieses Fach und dieses Thema.'
+                            : 'Wähle für die Karten dieses Fach.'}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        className="text-link"
+                        onClick={() => setReadinessHandoff(null)}
+                      >
+                        Ausblenden
+                      </button>
+                    </div>
                   ) : null}
                   <LearnView
                     key={view}
@@ -1474,9 +1627,25 @@ export default function App() {
         <StudyPlanPractice
           entry={planPractice}
           state={state}
+          quota={quota}
+          onAssess={assessPracticeTask}
+          onRunAiAction={runAiAction}
           onComplete={completePracticeTask}
           onClose={() => setPlanPractice(null)}
         />
+      ) : null}
+
+      {IS_PUBLIC_APP && readinessCards ? (
+        <Suspense fallback={null}>
+          <StudyReadinessCards
+            cards={readinessCards.cards}
+            subjectName={readinessCards.subjectName}
+            topic={readinessCards.topic}
+            today={today}
+            onRate={rateReadinessCard}
+            onClose={() => setReadinessCards(null)}
+          />
+        </Suspense>
       ) : null}
 
       {shareImportCode ? (
