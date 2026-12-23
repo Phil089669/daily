@@ -4,6 +4,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { patchPublicGrades, patchPublicLearnLibrary } from './examHistoryPatch.js';
 
 // Public Dayclear app, served as a sub-page of the same GitHub Pages site:
 // https://<user>.github.io/daily/app/
@@ -32,6 +33,43 @@ function dayclearBrand() {
         return null;
       }
       return { code: code.replaceAll('Tagesklar', 'Dayclear'), map: null };
+    },
+  };
+}
+
+/**
+ * Public-only Notenverlauf labels for real exam results. The shared
+ * LearnLibrary stays untouched so the private build keeps its exact output.
+ */
+function dayclearExamHistory() {
+  const normalize = (value) => {
+    const resolved = path.resolve(String(value || '').split('?')[0]);
+    return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
+  };
+  const targets = new Map([
+    [
+      normalize(path.resolve(repoRoot, 'src/components/learn/LearnLibrary.jsx')),
+      { name: 'LearnLibrary.jsx', patch: patchPublicLearnLibrary },
+    ],
+    [
+      normalize(path.resolve(repoRoot, 'src/lib/grades.js')),
+      { name: 'grades.js', patch: patchPublicGrades },
+    ],
+  ]);
+  return {
+    name: 'dayclear-exam-history',
+    enforce: 'pre',
+    transform(code, id) {
+      const target = targets.get(normalize(id));
+      if (!target) return null;
+      const next = target.patch(code);
+      if (next === code) {
+        if (String(code).includes('exam-result')) return null;
+        throw new Error(
+          `Dayclear exam-history patch did not match ${target.name}. Update app/examHistoryPatch.js.`,
+        );
+      }
+      return { code: next, map: null };
     },
   };
 }
@@ -155,6 +193,7 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [
       dayclearBrand(),
+      dayclearExamHistory(),
       react(),
       dayclearSecurityCheck(),
       VitePWA({

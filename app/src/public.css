@@ -9427,3 +9427,357 @@ html[data-design='dayclear'] .modal .learn-choice {
     overflow-wrap: anywhere;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Public exam day: calm countdown, four steps, real result, next-day closure
+   -------------------------------------------------------------------------- */
+
+.dc-examday-stack {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 16px;
+  min-width: 0;
+}
+
+.dc-examday-count,
+.dc-examday,
+.dc-examday-closure {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 16px 16px 15px;
+  border-color: var(--g-line, rgba(255, 255, 255, 0.085));
+}
+
+.dc-examday-count.is-today {
+  border-color: rgba(203, 209, 219, 0.26);
+  background:
+    linear-gradient(180deg, rgba(203, 209, 219, 0.06), rgba(255, 255, 255, 0.02)),
+    var(--g-surface-1, #111317);
+}
+
+.dc-examday-count__copy,
+.dc-examday__copy,
+.dc-examday-form__head > div {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dc-examday-count__copy h2,
+.dc-examday__copy h2,
+.dc-examday-closure h2 {
+  margin: 0;
+  color: var(--g-text, #f2f4f7);
+  font-size: clamp(20px, 5.2vw, 26px);
+  font-weight: 740;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+
+.dc-examday-count__date,
+.dc-examday__copy p {
+  margin: 0;
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.dc-examday__head,
+.dc-examday-form__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 12px;
+  min-width: 0;
+}
+
+.dc-examday__copy {
+  flex: 1 1 220px;
+}
+
+.dc-examday__progress {
+  flex: 0 0 auto;
+}
+
+.dc-examday__steps {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dc-examday__step {
+  min-width: 0;
+  border: 1px solid var(--g-line, rgba(255, 255, 255, 0.085));
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.dc-examday__step.is-done {
+  border-color: rgba(143, 191, 174, 0.3);
+  background: rgba(143, 191, 174, 0.055);
+}
+
+.dc-examday__label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  padding: 11px 12px;
+  cursor: pointer;
+}
+
+.dc-examday__label input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dc-examday__box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  margin-top: 1px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--g-muted, #969ca7);
+}
+
+.dc-examday__step.is-done .dc-examday__box {
+  border-color: rgba(143, 191, 174, 0.55);
+  background: rgba(143, 191, 174, 0.16);
+  color: #b5dccb;
+}
+
+.dc-examday__label input:focus-visible + .dc-examday__box {
+  outline: 2px solid #cbd1db;
+  outline-offset: 2px;
+}
+
+.dc-examday__step-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.dc-examday__step-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--g-text, #f2f4f7);
+  font-size: 14px;
+  font-weight: 690;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.dc-examday__num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 21px;
+  height: 21px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 11.5px;
+  font-weight: 750;
+}
+
+.dc-examday__sentence {
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 12.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.dc-examday__actions,
+.dc-examday-closure__actions,
+.dc-examday-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dc-examday__actions .btn,
+.dc-examday-closure__actions .btn,
+.dc-examday-form__actions .btn {
+  min-height: 44px;
+  flex: 1 1 150px;
+  justify-content: center;
+}
+
+.dc-examday-form {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--g-line, rgba(255, 255, 255, 0.085));
+}
+
+.dc-examday-form h3 {
+  margin: 0;
+  color: var(--g-text, #f2f4f7);
+  font-size: 17px;
+  font-weight: 720;
+  line-height: 1.25;
+}
+
+.dc-examday-form__head p {
+  margin: 0;
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.dc-examday-form__head > div,
+.dc-examday-iconcopy,
+.dc-examday-field {
+  min-width: 0;
+}
+
+.dc-examday-form__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+
+.dc-examday-form .field {
+  min-width: 0;
+}
+
+.dc-examday-form .field input,
+.dc-examday-form .field select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.dc-examday-feelings {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+
+.dc-examday-feelings__label {
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.dc-examday-feelings__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.dc-examday-chip {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--g-line, rgba(255, 255, 255, 0.1));
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.dc-examday-chip.is-active {
+  border-color: rgba(203, 209, 219, 0.36);
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--g-text, #f2f4f7);
+}
+
+.dc-examday-form__actions {
+  padding-top: 2px;
+}
+
+.dc-examday-form__note {
+  margin: 0;
+  color: var(--g-muted, #969ca7);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.dc-examday-saved {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid rgba(143, 191, 174, 0.3);
+  border-radius: 14px;
+  background: rgba(143, 191, 174, 0.055);
+}
+
+.dc-examday-saved strong {
+  color: var(--g-text, #f2f4f7);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.dc-examday-saved p {
+  margin: 0;
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 12.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.dc-examday-saved .dc-examday-saved__readiness {
+  color: #b5dccb;
+  font-weight: 600;
+}
+
+.dc-examday-closure {
+  border-color: rgba(203, 209, 219, 0.2);
+}
+
+.dc-examday-closure h2 {
+  font-size: clamp(18px, 4.8vw, 22px);
+}
+
+.dc-examday-closure__detail {
+  margin: 0;
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.dc-examday-closure__actions .btn {
+  flex: 0 1 auto;
+}
+
+@media (max-width: 480px) {
+  .dc-examday-count,
+  .dc-examday,
+  .dc-examday-closure {
+    padding: 14px 13px;
+  }
+  .dc-examday__actions .btn,
+  .dc-examday-form__actions .btn {
+    flex-basis: 100%;
+  }
+  .dc-examday-form__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dc-examday-closure__actions .btn {
+    flex: 1 1 130px;
+  }
+}

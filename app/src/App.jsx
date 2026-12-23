@@ -55,6 +55,7 @@ import PhotoTimetableButton from './PhotoTimetable.jsx';
 import PhotoExamButton from './PhotoExam.jsx';
 import PublicMaterialAddModal from './PublicMaterialAddModal.jsx';
 import ExamModeEntry from './ExamModeEntry.jsx';
+import ExamDay from './ExamDay.jsx';
 import StudyPlanToday from './StudyPlanToday.jsx';
 import StudyPlanPractice from './StudyPlanPractice.jsx';
 import StudyReadiness from './StudyReadiness.jsx';
@@ -1299,6 +1300,20 @@ export default function App() {
             <Suspense fallback={<ViewLoading />}>
             {view === 'today' ? (
               <>
+                {IS_PUBLIC_APP && learningEnabled ? (
+                  <ExamDay
+                    state={state}
+                    today={today}
+                    mutate={mutate}
+                    onStartExam={(exam) =>
+                      openExamForPlan({
+                        subjectId: exam?.subjectId || '',
+                        examId: exam?.examId || exam?.id || '',
+                      })
+                    }
+                    onOpenPlan={() => navigate('learn', 'plan')}
+                  />
+                ) : null}
                 {IS_PUBLIC_APP && learningEnabled ? (
                   <StudyPlanToday
                     state={state}

@@ -17,6 +17,11 @@ import {
   normalizeLearning,
 } from '../../src/lib/learning.js';
 import { normalizeGradeHistory } from '../../src/lib/grades.js';
+import {
+  examEntryFeeling,
+  gradeToReadinessPercent,
+  isExamHistoryEntry,
+} from './examDay.js';
 
 export const READINESS_MIN_TASKS = 5;
 export const READINESS_GRADE_MIN_TASKS = 3;
@@ -119,6 +124,7 @@ export function collectReadinessEvidence(state, today) {
   );
 
   const tasks = [];
+  const examResults = [];
   const historyKeys = new Set();
 
   const pushTask = ({
@@ -170,6 +176,32 @@ export function collectReadinessEvidence(state, today) {
   for (const entry of history) {
     const key = historyAttemptKey(entry.kind, String(entry.attemptId || ''));
     if (key) historyKeys.add(key);
+    // A real exam result is evidence for readiness, but never a practiced task.
+    if (isExamHistoryEntry(entry)) {
+      const owner = entry.subjectId || subjectForExam(exams, entry.examId);
+      const grade = Number(entry.grade);
+      const percent = gradeToReadinessPercent(grade);
+      const completedDate = dateKeyOf(entry.completedAt);
+      if (owner && percent !== null && completedDate) {
+        const ageDays = Math.max(0, dayDiff(todayKey, completedDate));
+        if (ageDays <= READINESS_MAX_AGE_DAYS) {
+          examResults.push({
+            kind: 'exam',
+            subjectId: owner,
+            examId: entry.examId || '',
+            grade,
+            percent,
+            feeling: examEntryFeeling(entry),
+            weight: KIND_WEIGHT.mock * recencyWeight(ageDays),
+            ageDays,
+            dateKey: completedDate,
+            completedAt: entry.completedAt,
+            isExam: true,
+          });
+        }
+      }
+      continue;
+    }
     for (const task of entry.tasks || []) {
       pushTask({
         kind: entry.kind,
@@ -311,7 +343,7 @@ export function collectReadinessEvidence(state, today) {
     });
   }
 
-  return { learning, exams, today: todayKey, tasks, history, planUnits };
+  return { learning, exams, today: todayKey, tasks, history, planUnits, examResults };
 }
 
 function subjectEvidenceTasks(evidence, subjectId) {
@@ -326,7 +358,11 @@ export function subjectReadinessFromEvidence(subject, evidence) {
   const subjectId = subject?.id || '';
   const subjectName = subject?.name || 'Fach';
   const ownTasks = subjectEvidenceTasks(evidence, subjectId);
-  const ratedCount = ownTasks.length;
+  const ownExams = (evidence.examResults || []).filter((item) => item.subjectId === subjectId);
+  const combined = [...ownTasks, ...ownExams];
+  const taskCount = ownTasks.length;
+  const examCount = ownExams.length;
+  const ratedCount = combined.length;
   const { boost, planDoneCount, reviewDoneCount } = planBoostFor(evidence.planUnits, subjectId);
   const base = {
     subjectId,
@@ -336,7 +372,8 @@ export function subjectReadinessFromEvidence(subject, evidence) {
     percent: null,
     baseScore: null,
     ratedCount,
-    taskCount: ratedCount,
+    taskCount,
+    examCount,
     lastDays: null,
     lastAt: '',
     planBoost: boost,
@@ -347,19 +384,23 @@ export function subjectReadinessFromEvidence(subject, evidence) {
   };
   if (ratedCount < READINESS_MIN_TASKS) return base;
 
-  const weightSum = ownTasks.reduce((sum, task) => sum + task.weight, 0);
+  const weightSum = combined.reduce((sum, item) => sum + item.weight, 0);
   if (weightSum <= 0) return base;
-  const weighted = ownTasks.reduce((sum, task) => sum + task.weight * task.percent, 0) / weightSum;
+  const weighted = combined.reduce((sum, item) => sum + item.weight * item.percent, 0) / weightSum;
   const baseScore = clampPercent(weighted);
   const score = clampPercent(weighted + boost);
-  const lastTask = ownTasks.reduce(
-    (latest, task) => (!latest || task.ageDays < latest.ageDays ? task : latest),
+  const lastTask = combined.reduce(
+    (latest, item) => (!latest || item.ageDays < latest.ageDays ? item : latest),
     null,
   );
   const lastDays = lastTask ? lastTask.ageDays : null;
-  const parts = [
-    `${score} % aus ${ratedCount} bewerteten ${ratedCount === 1 ? 'Aufgabe' : 'Aufgaben'}`,
-  ];
+  const evidenceCount =
+    examCount > 0
+      ? taskCount > 0
+        ? `${taskCount} bewerteten ${taskCount === 1 ? 'Aufgabe' : 'Aufgaben'} und ${examCount} ${examCount === 1 ? 'Prüfung' : 'Prüfungen'}`
+        : `${examCount} ${examCount === 1 ? 'Prüfung' : 'Prüfungen'}`
+      : `${ratedCount} bewerteten ${ratedCount === 1 ? 'Aufgabe' : 'Aufgaben'}`;
+  const parts = [`${score} % aus ${evidenceCount}`];
   const lastPhrase = lastDaysPhrase(lastDays);
   if (lastPhrase) parts.push(lastPhrase);
   if (planDoneCount > 0) parts.push(`dazu ${planDonePhrase(planDoneCount, reviewDoneCount)}`);
@@ -388,7 +429,9 @@ function buildOverall(subjectRows, evidence, upcomingExamSubjectIds) {
   if (!basis.length) basis = subjectRows;
   const readyRows = basis.filter((row) => row.status === 'ready');
   const missingRows = basis.filter((row) => row.status !== 'ready');
-  const taskCount = readyRows.reduce((sum, row) => sum + row.ratedCount, 0);
+  const taskCount = readyRows.reduce((sum, row) => sum + (row.taskCount ?? 0), 0);
+  const examCount = readyRows.reduce((sum, row) => sum + (row.examCount ?? 0), 0);
+  const ratedCount = readyRows.reduce((sum, row) => sum + row.ratedCount, 0);
   const totalWeight = readyRows.reduce((sum, row) => sum + row.ratedCount, 0);
 
   if (!basis.length || !readyRows.length) {
@@ -397,6 +440,7 @@ function buildOverall(subjectRows, evidence, upcomingExamSubjectIds) {
       score: null,
       sentence: READINESS_TOO_LITTLE,
       taskCount: 0,
+      examCount: 0,
       subjectCount: basis.length,
       readyCount: 0,
       missingSubjects: missingRows.map((row) => row.subjectName),
@@ -410,6 +454,8 @@ function buildOverall(subjectRows, evidence, upcomingExamSubjectIds) {
       score: null,
       sentence: READINESS_TOO_LITTLE,
       taskCount,
+      examCount,
+      ratedCount,
       subjectCount: basis.length,
       readyCount: readyRows.length,
       missingSubjects: missingRows.map((row) => row.subjectName),
@@ -423,15 +469,21 @@ function buildOverall(subjectRows, evidence, upcomingExamSubjectIds) {
     null,
   );
   const lastPhrase = lastDaysPhrase(lastDays);
+  const evidenceCount =
+    examCount > 0
+      ? taskCount > 0
+        ? `${taskCount} bewerteten ${taskCount === 1 ? 'Aufgabe' : 'Aufgaben'} und ${examCount} ${examCount === 1 ? 'Prüfung' : 'Prüfungen'}`
+        : `${examCount} ${examCount === 1 ? 'Prüfung' : 'Prüfungen'}`
+      : `${taskCount} bewerteten ${taskCount === 1 ? 'Aufgabe' : 'Aufgaben'}`;
   return {
     status: 'ready',
     score: clampPercent(weighted),
-    sentence: `${clampPercent(weighted)} % aus ${taskCount} bewerteten ${
-      taskCount === 1 ? 'Aufgabe' : 'Aufgaben'
-    } in ${readyRows.length} ${readyRows.length === 1 ? 'Fach' : 'Fächern'}${
-      lastPhrase ? `, ${lastPhrase}` : ''
-    }.`,
+    sentence: `${clampPercent(weighted)} % aus ${evidenceCount} in ${readyRows.length} ${
+      readyRows.length === 1 ? 'Fach' : 'Fächern'
+    }${lastPhrase ? `, ${lastPhrase}` : ''}.`,
     taskCount,
+    examCount,
+    ratedCount,
     subjectCount: basis.length,
     readyCount: readyRows.length,
     missingSubjects: [],

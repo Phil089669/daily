@@ -13,6 +13,7 @@ import './examMode.test.mjs';
 import './studyPlan.test.mjs';
 import './readiness.test.mjs';
 import './practiceRound.test.mjs';
+import './examDay.test.mjs';
 
 const root = process.cwd();
 const legalDir = path.join(root, 'app/public/rechtliches');
