@@ -583,6 +583,9 @@ export default function SubjectTopics({
             </h5>
             <p>Die nächsten 7 Tage – schwache Themen zuerst.</p>
           </div>
+          <p className="topic-week__progress" data-topic-week-progress>
+            {week.progress.text}
+          </p>
           <ol className="topic-week__list">
             {week.days.map((day) => (
               <li

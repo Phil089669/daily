@@ -142,8 +142,13 @@ const patchPublicLearnSubjects = patch([
   ],
 ]);
 
-// LearnView.jsx: pass AI state/actions and navigation to the subjects tab.
+// LearnView.jsx: pass AI state/actions and navigation to the subjects tab,
+// and use the public topic-based mock exam in the mock tab.
 const patchPublicLearnView = patch([
+  [
+    "const LearnMockExam = lazy(() => import('../components/learn/LearnMockExam.jsx'));",
+    "const LearnMockExam = lazy(() => import('../../app/src/PublicMockExam.jsx'));",
+  ],
   [
     '          <LearnSubjects\n            state={state}\n            learning={learning}\n            mutate={mutate}\n            today={today}\n            requestConfirm={requestConfirm}\n          />',
     '          <LearnSubjects\n            state={state}\n            learning={learning}\n            mutate={mutate}\n            today={today}\n            requestConfirm={requestConfirm}\n            ai={ai}\n            onAiState={applyAiState}\n            quota={quota}\n            onRunAiAction={onRunAiAction}\n            onNavigate={onNavigate}\n          />',

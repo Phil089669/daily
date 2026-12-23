@@ -16,6 +16,8 @@ import './practiceRound.test.mjs';
 import './examDay.test.mjs';
 import './topicList.test.mjs';
 import './topicProgress.test.mjs';
+import './mockExam.test.mjs';
+import './weekAhead.test.mjs';
 
 const root = process.cwd();
 const legalDir = path.join(root, 'app/public/rechtliches');

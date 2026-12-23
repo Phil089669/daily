@@ -36,6 +36,15 @@ export function buildTopicWeekPlan(learning, subjectId, today = '', { days = 7 }
   const ordered = topicWeekOrder(getSubjectTopics(learning, subjectId));
   const scheduled = ordered.slice(0, count * TOPIC_WEEK_MAX_PER_DAY);
   const backlog = ordered.slice(count * TOPIC_WEEK_MAX_PER_DAY);
+  const doneCount = scheduled.filter((topic) => normalizeTopicStatus(topic.status) === 'safe').length;
+  const progress = {
+    total: scheduled.length,
+    done: doneCount,
+    percent: scheduled.length ? Math.round((doneCount / scheduled.length) * 100) : 0,
+    text: scheduled.length
+      ? `Diese Woche sind ${doneCount} von ${scheduled.length} geplanten Themen geschafft.`
+      : 'Für diese Woche sind keine Themen geplant.',
+  };
   const base = Math.floor(scheduled.length / count);
   const extra = scheduled.length % count;
   let cursor = 0;
@@ -71,6 +80,7 @@ export function buildTopicWeekPlan(learning, subjectId, today = '', { days = 7 }
     hasTopics: ordered.length > 0,
     totalTopics: ordered.length,
     scheduledCount: scheduled.length,
+    progress,
     weakest: ordered.find((topic) => isWeakTopicStatus(topic.status)) || null,
   };
 }

@@ -59,6 +59,7 @@ import ExamDay from './ExamDay.jsx';
 import StudyPlanToday from './StudyPlanToday.jsx';
 import StudyPlanPractice from './StudyPlanPractice.jsx';
 import StudyReadiness from './StudyReadiness.jsx';
+import WeekAhead from './WeekAhead.jsx';
 import {
   completeStudyPlanEntry,
   isStudyPlanTask,
@@ -1343,6 +1344,17 @@ export default function App() {
                     onOpenMock={
                       selectedModules.includes('trainer') ? openReadinessMock : undefined
                     }
+                  />
+                ) : null}
+                {IS_PUBLIC_APP && (learningEnabled || tasksEnabled) ? (
+                  <WeekAhead
+                    state={state}
+                    today={today}
+                    showLearning={learningEnabled}
+                    showTasks={tasksEnabled}
+                    onOpenExams={learningEnabled ? () => navigate('learn', 'exams') : undefined}
+                    onOpenTopics={learningEnabled ? () => navigate('learn', 'subjects') : undefined}
+                    onOpenTasks={tasksEnabled ? () => navigate('tasks') : undefined}
                   />
                 ) : null}
                 <TodayView
