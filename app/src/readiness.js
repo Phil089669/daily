@@ -16,11 +16,7 @@ import {
   getAllExams,
   normalizeLearning,
 } from '../../src/lib/learning.js';
-import {
-  formatPointNumber,
-  gradeForPercent,
-  normalizeGradeHistory,
-} from '../../src/lib/grades.js';
+import { normalizeGradeHistory } from '../../src/lib/grades.js';
 
 export const READINESS_MIN_TASKS = 5;
 export const READINESS_GRADE_MIN_TASKS = 3;
@@ -35,7 +31,6 @@ export const READINESS_TOO_LITTLE =
 export const READINESS_NO_AI = 'Keine KI verbunden.';
 export const READINESS_METHOD_NOTE =
   'Nur Ergebnisse der letzten 60 Tage zählen; ältere fallen heraus, dazwischen zählen sie mit dem Alter weniger. Erledigte Lernplan-Einheiten geben einen kleinen Zuschlag.';
-export const PRACTICE_POINTS = 6;
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const KIND_WEIGHT = Object.freeze({ mock: 1, trainer: 0.8, quiz: 0.7 });
@@ -55,8 +50,6 @@ const clampPercent = (value) => {
   if (!Number.isFinite(num)) return 0;
   return Math.min(100, Math.max(0, Math.round(num)));
 };
-
-const roundHalf = (value) => Math.round((Number(value) || 0) * 2) / 2;
 
 function dateKeyOf(value) {
   if (!value) return '';
@@ -616,100 +609,4 @@ export function readinessForSubject(report, subjectId) {
   return (report.subjects || []).find((row) => row.subjectId === subjectId) || null;
 }
 
-/**
- * Saves one graded "Jetzt üben" assessment as a real trainer attempt without
- * any grade fields. A single recall task gives points and short feedback, but
- * no invented note in the grade history. The same attempt id replaces the
- * earlier record instead of adding a second copy.
- */
-export function addPracticeAssessment(
-  learning,
-  { entry, graded, now = new Date().toISOString(), attemptId = '' } = {},
-) {
-  const current = normalizeLearning(learning);
-  const existingAttempts = Array.isArray(learning?.trainerAttempts)
-    ? learning.trainerAttempts
-    : current.trainerAttempts || [];
-  const topic = cleanTopic(entry?.topic) || 'Allgemein';
-  const total = Math.max(
-    0.5,
-    roundHalf(Number(graded?.maxPoints) || PRACTICE_POINTS),
-  );
-  const earned = Math.min(total, Math.max(0, roundHalf(Number(graded?.points ?? graded?.earnedPoints) || 0)));
-  const prompt =
-    cleanTopic(graded?.prompt) ||
-    `Erkläre ${topic} aus dem Kopf. Stichpunkte, Regeln, Beispiel oder Rechenweg.`;
-  const id =
-    String(attemptId || '').trim().slice(0, 80) ||
-    `practice-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-  const record = {
-    id,
-    runId: id,
-    subjectId: entry?.subjectId || '',
-    mode: 'single',
-    title: `Jetzt üben: ${topic}`,
-    topic,
-    prompt,
-    points: total,
-    answer: '',
-    explanation: '',
-    sourceIds: [],
-    sourceQuote: '',
-    sources: [],
-    userAnswer: 'Beantwortet',
-    earnedPoints: earned,
-    feedback: String(graded?.feedback || '').trim().slice(0, 320),
-    missing: String(graded?.missing || '').trim().slice(0, 300),
-    repeat: String(graded?.repeat || '').trim().slice(0, 300),
-    durationMinutes: Math.min(180, Math.max(5, Math.round(Number(entry?.minutes) || 10))),
-    timeUsedSeconds: 0,
-    createdAt: now,
-    completedAt: now,
-  };
-  const attempts = [
-    record,
-    ...existingAttempts.filter((item) => {
-      if (!item || typeof item !== 'object') return true;
-      return String(item.id || '') !== id && String(item.runId || '') !== id;
-    }),
-  ];
-  return {
-    ...current,
-    trainerAttempts: attempts,
-  };
-}
 
-/**
- * Short result view for one practice assessment. A grade appears only when
- * the assessment contains enough tasks (at least 3); a single recall task
- * gets points, a short feedback and an honest note instead of a grade.
- */
-export function practiceAssessmentView(
-  graded = {},
-  { taskCount = 1 } = {},
-) {
-  const total = Math.max(0, roundHalf(Number(graded?.maxPoints ?? graded?.points) || 0));
-  const earned = Math.min(total, Math.max(0, roundHalf(Number(graded?.points ?? graded?.earnedPoints) || 0)));
-  const percent = total > 0 ? clampPercent((earned / total) * 100) : 0;
-  const count = Math.max(0, Math.round(Number(taskCount) || 0));
-  const enoughForGrade = count >= READINESS_GRADE_MIN_TASKS;
-  const scale = enoughForGrade && total > 0 ? gradeForPercent(percent) : null;
-  const feedback = String(graded?.feedback || graded?.verdict || graded?.reason || '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 320);
-  return {
-    earnedPoints: earned,
-    maxPoints: total,
-    percent,
-    pointsLabel: `${formatPointNumber(earned)} von ${formatPointNumber(total)} Punkten`,
-    feedback,
-    grade: scale?.grade ?? null,
-    gradeWord: scale?.label || '',
-    gradeLabel: scale ? `Note ${scale.grade}` : '',
-    gradeNote: scale
-      ? `Note ${scale.grade}: ${scale.label}.`
-      : `Noch keine Note: Dafür braucht es mindestens ${READINESS_GRADE_MIN_TASKS} bewertete Aufgaben in einer Runde.`,
-    taskCount: count,
-  };
-}

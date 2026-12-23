@@ -12,7 +12,6 @@ globalThis.__TAGESKLAR_VARIANT__ = 'public';
 const readiness = await import(url('app/src/readiness.js'));
 const learningLib = await import(url('src/lib/learning.js'));
 const dates = await import(url('src/lib/dates.js'));
-const planLib = await import(url('app/src/studyPlan.js'));
 
 const TODAY = '2026-12-23';
 
@@ -512,127 +511,8 @@ test('Was jetzt am meisten bringt: sortiert nach Abstand, nicht nach Datum, 2 bi
 });
 
 // ---------------------------------------------------------------------------
-// 6. Jetzt üben: kurze echte Bewertung und Verbindung zum Lernplan
+// 6. Jetzt üben: echte Runde mit Note (Tests in practiceRound.test.mjs)
 // ---------------------------------------------------------------------------
-
-test('Jetzt üben: Punkte, kurze Rückmeldung, Note nur ab 3 Aufgaben', () => {
-  const one = readiness.practiceAssessmentView(
-    { maxPoints: 6, points: 4.5, feedback: 'Kernidee richtig, ein Beispiel fehlt.' },
-    { taskCount: 1 },
-  );
-  assert.equal(one.pointsLabel, '4,5 von 6 Punkten');
-  assert.equal(one.percent, 75);
-  assert.equal(one.feedback, 'Kernidee richtig, ein Beispiel fehlt.');
-  assert.equal(one.grade, null);
-  assert.equal(one.gradeLabel, '');
-  assert.match(one.gradeNote, /Noch keine Note/);
-  assert.match(one.gradeNote, /3 bewertete Aufgaben/);
-
-  const three = readiness.practiceAssessmentView(
-    { maxPoints: 6, points: 4.5, feedback: 'Kernidee richtig.' },
-    { taskCount: 3 },
-  );
-  assert.equal(three.grade, 3);
-  assert.equal(three.gradeLabel, 'Note 3');
-  assert.equal(three.gradeNote, 'Note 3: befriedigend.');
-});
-
-test('Jetzt üben: Bewertung zählt in die Prüfungsreife und macht schwache Themen im Plan sichtbar', () => {
-  const fourTasks = Array.from({ length: 4 }, (_, index) => task(`T${index + 1}`, 'Algebra', 8));
-  const baseLearning = learningLib.normalizeLearning({
-    subjects: [{ id: 's-math', name: 'Mathematik' }],
-    gradeHistory: [historyEntry({ attemptId: 'mock-base', tasks: fourTasks, daysAgo: 2 })],
-  });
-  const before = readiness.buildReadinessReport({ learning: baseLearning, tasks: [] }, TODAY);
-  assert.equal(readiness.readinessForSubject(before, 's-math').status, 'insufficient');
-  assert.equal(readiness.readinessForSubject(before, 's-math').ratedCount, 4);
-
-  const graded = {
-    maxPoints: 6,
-    points: 2,
-    feedback: 'Kernidee fehlt noch, Beispiel fehlt.',
-    prompt: 'Erkläre Statistik aus dem Kopf.',
-    percent: 33,
-    earnedPoints: 2,
-  };
-  const afterLearning = readiness.addPracticeAssessment(baseLearning, {
-    entry: { subjectId: 's-math', subjectName: 'Mathematik', topic: 'Statistik', minutes: 15 },
-    graded,
-    attemptId: 'practice-1',
-    now: isoDaysAgo(0),
-  });
-  // No invented grade: the assessment is a trainer attempt with points and
-  // feedback, but no grade history entry and no grade fields.
-  assert.equal(afterLearning.gradeHistory.length, baseLearning.gradeHistory.length);
-  assert.equal(
-    afterLearning.gradeHistory.some((entry) => entry.attemptId === 'practice-1'),
-    false,
-  );
-  assert.equal(afterLearning.trainerAttempts.length, 1);
-  const saved = afterLearning.trainerAttempts[0];
-  assert.equal(saved.id, 'practice-1');
-  assert.equal(saved.runId, 'practice-1');
-  assert.equal(saved.points, 6);
-  assert.equal(saved.earnedPoints, 2);
-  assert.equal(saved.feedback, graded.feedback);
-  for (const field of ['grade', 'percent', 'verdict', 'criteria', 'empty']) {
-    assert.equal(Object.hasOwn(saved, field), false, `practice attempt must not store ${field}`);
-  }
-  const normalizedAfter = learningLib.normalizeLearning(afterLearning);
-  assert.equal(normalizedAfter.gradeHistory.length, baseLearning.gradeHistory.length);
-  assert.equal(normalizedAfter.trainerAttempts.length, 1);
-  assert.equal(Object.hasOwn(normalizedAfter.trainerAttempts[0], 'grade'), false);
-  assert.equal(Object.hasOwn(normalizedAfter.trainerAttempts[0], 'percent'), false);
-  assert.equal(normalizedAfter.trainerAttempts[0].earnedPoints, 2);
-  assert.equal(normalizedAfter.trainerAttempts[0].feedback, graded.feedback);
-
-  const after = readiness.buildReadinessReport({ learning: normalizedAfter, tasks: [] }, TODAY);
-  const mathAfter = readiness.readinessForSubject(after, 's-math');
-  assert.equal(mathAfter.status, 'ready');
-  assert.equal(mathAfter.ratedCount, 5);
-  // (4 * 80 + 0.8 * 33) / 4.8 = 72.2 -> 72.
-  assert.equal(mathAfter.score, 72);
-
-  // Saving the same attempt again replaces it; nothing counts twice.
-  const repeated = readiness.addPracticeAssessment(afterLearning, {
-    entry: { subjectId: 's-math', subjectName: 'Mathematik', topic: 'Statistik', minutes: 15 },
-    graded,
-    attemptId: 'practice-1',
-    now: isoDaysAgo(0),
-  });
-  assert.equal(repeated.gradeHistory.length, afterLearning.gradeHistory.length);
-  assert.equal(repeated.trainerAttempts.length, 1);
-  const repeatedMath = readiness.readinessForSubject(
-    readiness.buildReadinessReport({ learning: repeated, tasks: [] }, TODAY),
-    's-math',
-  );
-  assert.equal(repeatedMath.ratedCount, 5);
-  assert.equal(repeatedMath.score, mathAfter.score);
-
-  // A second real practice attempt on the same day stays separate, even with
-  // the same topic, prompt and points as the first one.
-  const second = readiness.addPracticeAssessment(afterLearning, {
-    entry: { subjectId: 's-math', subjectName: 'Mathematik', topic: 'Statistik', minutes: 15 },
-    graded,
-    attemptId: 'practice-2',
-    now: isoDaysAgo(0),
-  });
-  assert.equal(second.gradeHistory.length, afterLearning.gradeHistory.length);
-  assert.equal(second.trainerAttempts.length, 2);
-  const secondMath = readiness.readinessForSubject(
-    readiness.buildReadinessReport({ learning: second, tasks: [] }, TODAY),
-    's-math',
-  );
-  assert.equal(secondMath.ratedCount, 6);
-  // (4 * 80 + 1.6 * 33) / 5.6 = 66.6 -> 67.
-  assert.equal(secondMath.score, 67);
-
-  // The low practice result now marks Statistik as weak for the study plan.
-  const scores = planLib.topicWeaknessScores({ learning: afterLearning }, 's-math');
-  const statKey = planLib.planTopicKey('Statistik');
-  assert.equal(scores[statKey].weak, true);
-  assert.equal(scores[statKey].count, 1);
-});
 
 // ---------------------------------------------------------------------------
 // 7. Ruhige Oberfläche, klare Sätze, kein KI-Zwang
@@ -655,15 +535,16 @@ test('Prüfungsreife-Oberfläche: Ring, Fachzeilen, Wirkungsblock und ehrlicher 
   const practice = source('app/src/StudyPlanPractice.jsx');
   assert.match(practice, /data-practice-ai="none"/);
   assert.match(practice, /READINESS_NO_AI/);
-  assert.match(practice, /Antwort bewerten/);
-  assert.match(practice, /Ohne Bewertung abschließen/);
-  assert.match(practice, /practiceAssessmentView/);
+  assert.match(practice, /AiCost/);
+  assert.match(practice, /data-practice-start/);
+  assert.match(practice, /onOpenSettings/);
+  assert.match(practice, /cancelPracticeSession/);
   assert.match(practice, /onAssess/);
 
   const app = source('app/src/App.jsx');
   assert.match(app, /<StudyReadiness/);
   assert.match(app, /assessPracticeTask/);
-  assert.match(app, /addPracticeAssessment/);
+  assert.match(app, /savePracticeRound/);
   assert.match(app, /openReadinessCards/);
   assert.match(app, /StudyReadinessCards/);
   assert.match(app, /data-readiness-handoff/);

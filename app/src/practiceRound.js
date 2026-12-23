@@ -1,0 +1,656 @@
+/**
+ * Public "Jetzt üben" round: three short tasks on one topic, graded together
+ * with one AI call and saved as a real trainer attempt.
+ *
+ * The three tasks use the existing recall exercise type in three levels from
+ * light to medium. They are built from the topic text that is already in the
+ * app, so the whole round needs exactly one AI action: the grading of all
+ * answers at the end. Leaving the round before that uses no action at all.
+ */
+import { toDateKey } from '../../src/lib/dates.js';
+import { normalizeLearning } from '../../src/lib/learning.js';
+import {
+  appendGradeHistory,
+  buildHistoryEntry,
+  evaluateTaskGrade,
+  formatPointNumber,
+  gradeForPercent,
+} from '../../src/lib/grades.js';
+import { updateTrainerReviews } from '../../src/lib/trainer.js';
+import { planTopicKey, topicLearningContent } from './studyPlan.js';
+import { buildReadinessReport, READINESS_GRADE_MIN_TASKS, READINESS_WEAK_THRESHOLD } from './readiness.js';
+
+export const PRACTICE_ROUND_TASKS = 3;
+export const PRACTICE_TASK_POINTS = 6;
+export const PRACTICE_ROUND_TOTAL = PRACTICE_ROUND_TASKS * PRACTICE_TASK_POINTS;
+export const PRACTICE_ROUND_FALLBACK_SOURCE = 'Allgemeiner Erwartungshorizont';
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+const cleanText = (value, max = 90) =>
+  String(value ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, max);
+
+const roundHalf = (value) => Math.round((Number(value) || 0) * 2) / 2;
+
+const clampPercent = (value) => {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return 0;
+  return Math.min(100, Math.max(0, Math.round(num)));
+};
+
+function hashText(text) {
+  let hash = 2166136261;
+  for (let index = 0; index < text.length; index += 1) {
+    hash ^= text.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(36);
+}
+
+/**
+ * One attempt per subject, topic and day. Finishing the same topic twice on
+ * the same day replaces the earlier result instead of counting it twice.
+ */
+export function practiceRoundAttemptId({ subjectId = '', topic = '', today = '' } = {}) {
+  const day = DATE_RE.test(today || '') ? today : toDateKey(new Date());
+  return `practice-${hashText(`${subjectId || 'fach'}|${planTopicKey(topic)}|${day}`)}`;
+}
+
+const PRACTICE_TIERS = Object.freeze([
+  {
+    id: 'T1',
+    difficulty: 'light',
+    difficultyLabel: 'Leicht',
+    focusLabel: 'Kernidee',
+    prompt: (topic) => `Nenne die Kernidee von „${topic}“ in ein bis zwei Sätzen.`,
+    criteria: [
+      {
+        criterion: 'Kernidee',
+        maxPoints: 3,
+        expectation: 'Die zentrale Aussage ist fachlich richtig und knapp formuliert.',
+      },
+      {
+        criterion: 'Fachbegriffe',
+        maxPoints: 2,
+        expectation: 'Die passenden Begriffe werden korrekt verwendet.',
+      },
+      {
+        criterion: 'Klarheit',
+        maxPoints: 1,
+        expectation: 'Die Sätze sind verständlich und ohne Widerspruch.',
+      },
+    ],
+  },
+  {
+    id: 'T2',
+    difficulty: 'medium-light',
+    difficultyLabel: 'Leicht bis mittel',
+    focusLabel: 'Erklärung mit Beispiel',
+    prompt: (topic) =>
+      `Erkläre „${topic}“ mit den wichtigsten Regeln oder dem Ablauf und nenne ein Beispiel.`,
+    criteria: [
+      {
+        criterion: 'Inhalt',
+        maxPoints: 3,
+        expectation: 'Regeln oder Ablauf sind fachlich richtig und vollständig erklärt.',
+      },
+      {
+        criterion: 'Beispiel',
+        maxPoints: 2,
+        expectation: 'Das Beispiel passt zum Thema und macht den Inhalt nachvollziehbar.',
+      },
+      {
+        criterion: 'Vollständigkeit',
+        maxPoints: 1,
+        expectation: 'Alle Teile der Aufgabe sind bearbeitet.',
+      },
+    ],
+  },
+  {
+    id: 'T3',
+    difficulty: 'medium',
+    difficultyLabel: 'Mittel',
+    focusLabel: 'Anwendung',
+    prompt: (topic) =>
+      `Wende „${topic}“ auf ein eigenes Beispiel an und erkläre, worauf du dabei besonders achten musst.`,
+    criteria: [
+      {
+        criterion: 'Anwendung',
+        maxPoints: 3,
+        expectation: 'Die Anwendung ist fachlich richtig und passt zum Thema.',
+      },
+      {
+        criterion: 'Begründung',
+        maxPoints: 2,
+        expectation: 'Die Begründung nennt den entscheidenden Zusammenhang oder typischen Fehler.',
+      },
+      {
+        criterion: 'Fachbegriffe',
+        maxPoints: 1,
+        expectation: 'Die Fachbegriffe werden korrekt verwendet.',
+      },
+    ],
+  },
+]);
+
+/**
+ * Builds the three tasks for one topic from the reference text already in the
+ * app (topic package, material or study note). If no material text is stored,
+ * the round still works with a general expectation for the topic and says so
+ * honestly; empty answers still never produce an invented note.
+ */
+export function buildPracticeRound(state, entry, { today = '' } = {}) {
+  const subjectId = cleanText(entry?.subjectId, 80);
+  const topic = cleanText(entry?.topic, 90) || 'Allgemein';
+  const subjectName = cleanText(entry?.subjectName, 80) || 'Fach';
+  const content = topicLearningContent(state, subjectId, topic);
+  const storedText = [content.description, content.excerpt]
+    .filter((part) => String(part || '').trim())
+    .join('\n\n')
+    .trim()
+    .slice(0, 2400);
+  const hasReference = Boolean(storedText);
+  const fallbackReference = `Thema: ${topic} (${subjectName}). Erwartet werden die zentrale Aussage, die wichtigsten Regeln oder Schritte, ein passendes Beispiel und die korrekten Fachbegriffe.`;
+  const referenceText = hasReference ? storedText : fallbackReference;
+  const sourceLabel = content.sourceLabel || PRACTICE_ROUND_FALLBACK_SOURCE;
+  const tasks = PRACTICE_TIERS.map((tier) => ({
+    id: tier.id,
+    topic,
+    prompt: tier.prompt(topic),
+    points: PRACTICE_TASK_POINTS,
+    maxPoints: PRACTICE_TASK_POINTS,
+    answer: referenceText,
+    explanation: hasReference
+      ? `Vergleich mit dem Materialtext: ${sourceLabel}`
+      : 'Ohne Materialtext in der App: Bewertung nach allgemeinem Erwartungshorizont zum Thema.',
+    criteria: tier.criteria.map((criterion) => ({ ...criterion })),
+    difficulty: tier.difficulty,
+    difficultyLabel: tier.difficultyLabel,
+    focusLabel: tier.focusLabel,
+  }));
+  return {
+    subjectId,
+    subjectName,
+    topic,
+    today: DATE_RE.test(today || '') ? today : '',
+    sourceLabel,
+    referenceText,
+    hasReference,
+    fallbackReference: !hasReference,
+    tasks,
+    totalPoints: PRACTICE_ROUND_TOTAL,
+  };
+}
+
+export function emptyPracticeAnswers(round) {
+  const answers = {};
+  for (const task of round?.tasks || []) answers[task.id] = '';
+  return answers;
+}
+
+/** Small pure state helpers for the running round and a clean cancel. */
+export function createPracticeSession(round) {
+  return {
+    phase: 'running',
+    step: 0,
+    answers: emptyPracticeAnswers(round),
+    result: null,
+    error: '',
+    actionUsed: 0,
+  };
+}
+
+export function setPracticeAnswer(session, taskId, value) {
+  if (!session || !taskId) return session;
+  return {
+    ...session,
+    answers: { ...session.answers, [taskId]: String(value ?? '').slice(0, 2000) },
+  };
+}
+
+export function setPracticeStep(session, step, taskCount) {
+  const max = Math.max(0, Math.round(Number(taskCount) || 0) - 1);
+  const next = Math.min(max, Math.max(0, Math.round(Number(step) || 0)));
+  return { ...session, step: next };
+}
+
+export function markPracticeGrading(session) {
+  return { ...session, phase: 'grading', error: '' };
+}
+
+export function markPracticeError(session, message) {
+  return { ...session, phase: 'running', error: String(message || ''), actionUsed: 0 };
+}
+
+export function markPracticeResult(session, result) {
+  return {
+    ...session,
+    phase: 'result',
+    result,
+    error: '',
+    actionUsed: result?.usedAi ? 1 : 0,
+  };
+}
+
+/**
+ * Cancels a running round before grading. No answer is saved and no AI action
+ * is used because the single AI call only starts when the round is submitted.
+ */
+export function cancelPracticeSession(session) {
+  return {
+    ...(session || {}),
+    phase: 'cancelled',
+    answers: {},
+    result: null,
+    error: '',
+    attempt: null,
+    actionUsed: 0,
+  };
+}
+
+/**
+ * Prepares the single AI grading request. Empty answers are left out and get
+ * 0 points locally, so the AI never invents points for a blank task.
+ */
+export function buildPracticeRoundRequest(round, answers = {}) {
+  const answered = [];
+  for (let index = 0; index < (round?.tasks || []).length; index += 1) {
+    const task = round.tasks[index];
+    const answer = String(answers?.[task.id] ?? '').trim();
+    if (!answer) continue;
+    answered.push({ task, index, answer });
+  }
+  if (!answered.length) return null;
+  const tasks = answered.map(({ task }, position) => ({
+    id: `T${position + 1}`,
+    topic: task.topic,
+    prompt: task.prompt,
+    points: task.points,
+    answer: task.answer,
+    explanation: task.explanation,
+    criteria: task.criteria,
+  }));
+  const requestAnswers = {};
+  answered.forEach(({ answer }, position) => {
+    requestAnswers[`T${position + 1}`] = answer;
+  });
+  return { answered, tasks, answers: requestAnswers };
+}
+
+function hintForTask(evaluated) {
+  const improvements = Array.isArray(evaluated?.improvements) ? evaluated.improvements : [];
+  return (
+    cleanText(improvements[0], 280) ||
+    cleanText(evaluated?.repeat, 280) ||
+    cleanText(evaluated?.feedback, 280) ||
+    'Lies die Aufgabe noch einmal und notiere zuerst die gefragten Begriffe.'
+  );
+}
+
+function evaluatedStorageTask(task, answerText, evaluated) {
+  return {
+    id: task.id,
+    topic: task.topic,
+    prompt: task.prompt,
+    points: task.points,
+    maxPoints: task.points,
+    answer: task.answer,
+    explanation: task.explanation || '',
+    criteria: evaluated.criteria || task.criteria || [],
+    userAnswer: answerText,
+    earnedPoints: evaluated.earnedPoints,
+    feedback: evaluated.feedback || '',
+    missing: evaluated.missing || '',
+    repeat: evaluated.repeat || '',
+    grade: evaluated.grade ?? null,
+    percent: evaluated.percent ?? 0,
+    verdict: evaluated.verdict || '',
+    reason: evaluated.reason || '',
+    strengths: evaluated.strengths || [],
+    improvements: evaluated.improvements || [],
+    example: evaluated.example || '',
+    empty: evaluated.empty === true,
+    difficulty: task.difficulty || '',
+    difficultyLabel: task.difficultyLabel || '',
+    hint: hintForTask(evaluated),
+  };
+}
+
+/**
+ * Grades the answers of one round. All non-empty answers are sent in one AI
+ * call; empty answers get 0 points with a hint and never reach the AI. An
+ * all-empty round uses no AI call and gives no invented note.
+ */
+export async function evaluatePracticeRound({
+  round,
+  answers = {},
+  entry = {},
+  subjectName = '',
+  learnApi,
+  runAiAction,
+  now = new Date().toISOString(),
+  today = '',
+} = {}) {
+  const request = buildPracticeRoundRequest(round, answers);
+  const rawByTaskId = new Map();
+  let usedAi = false;
+
+  if (request) {
+    const gradeAndValidate = async () => {
+      const data = await learnApi.gradeMockExam({
+        tasks: request.tasks,
+        answers: request.answers,
+        subjectName: subjectName || round?.subjectName || '',
+        examTitle: 'Jetzt üben',
+      });
+      const results = Array.isArray(data?.result?.results) ? data.result.results : [];
+      const parsed = request.tasks.map((task, index) => {
+        const raw = results.find((item) => item?.id === task.id) || results[index] || null;
+        const rawPoints = raw?.points ?? raw?.earnedPoints;
+        if (
+          !raw ||
+          rawPoints === null ||
+          rawPoints === undefined ||
+          rawPoints === '' ||
+          !Number.isFinite(Number(rawPoints))
+        ) {
+          throw new Error(
+            'Die Bewertung kam ohne verwertbares Ergebnis zurück. Bitte versuche es noch einmal.',
+          );
+        }
+        return { taskId: task.id, raw };
+      });
+      return { data, parsed };
+    };
+    const graded = await (runAiAction
+      ? runAiAction('trainer-grade', gradeAndValidate)
+      : gradeAndValidate());
+    usedAi = true;
+    request.answered.forEach((item, index) => {
+      rawByTaskId.set(item.task.id, graded.parsed[index].raw);
+    });
+  }
+
+  const tasks = (round?.tasks || []).map((task) => {
+    const answerText = String(answers?.[task.id] ?? '').trim();
+    if (!answerText) {
+      const emptyEvaluated = evaluateTaskGrade({
+        task: { ...task, userAnswer: '' },
+        earnedPoints: 0,
+        empty: true,
+      });
+      return evaluatedStorageTask(task, '', emptyEvaluated);
+    }
+    const raw = rawByTaskId.get(task.id) || {};
+    const rawPoints = Number(raw.points ?? raw.earnedPoints ?? 0);
+    const earned = Math.min(task.points, Math.max(0, roundHalf(rawPoints)));
+    const evaluated = evaluateTaskGrade({
+      task: { ...task, userAnswer: answerText },
+      earnedPoints: earned,
+      criteria: raw.criteria ?? null,
+      verdict: raw.verdict ?? '',
+      reason: raw.reason ?? '',
+      strengths: raw.strengths ?? [],
+      improvements: raw.improvements ?? [],
+      example: raw.example ?? '',
+      feedback: raw.feedback ?? '',
+      missing: raw.missing ?? '',
+      repeat: raw.repeat ?? '',
+      empty: false,
+    });
+    return evaluatedStorageTask(task, answerText, evaluated);
+  });
+
+  const totalPoints = roundHalf(tasks.reduce((sum, task) => sum + (Number(task.points) || 0), 0));
+  const earnedPoints = roundHalf(
+    tasks.reduce((sum, task) => sum + (Number(task.earnedPoints) || 0), 0),
+  );
+  const answeredCount = tasks.filter((task) => !task.empty).length;
+  const allEmpty = answeredCount === 0;
+  const percent = totalPoints > 0 ? clampPercent((earnedPoints / totalPoints) * 100) : 0;
+  const enoughForGrade = tasks.length >= READINESS_GRADE_MIN_TASKS;
+  const scale = !allEmpty && enoughForGrade && totalPoints > 0 ? gradeForPercent(percent) : null;
+  const grade = scale?.grade ?? null;
+  const gradeWord = scale?.label || '';
+  const pointsLabel = `${formatPointNumber(earnedPoints)} von ${formatPointNumber(totalPoints)} Punkten`;
+  const feedback = allEmpty
+    ? 'Keine Antwort abgegeben – für diese Runde gibt es keine Note.'
+    : `${answeredCount} von ${tasks.length} Aufgaben beantwortet. ${
+        grade ? `Das ist ${gradeWord}: Note ${grade}.` : 'Noch keine Note.'
+      }`;
+  const gradeNote = grade
+    ? `Note ${grade}: ${gradeWord}.`
+    : 'Keine Note: Alle Antworten waren leer.';
+
+  const attemptId = practiceRoundAttemptId({
+    subjectId: entry?.subjectId || round?.subjectId || '',
+    topic: round?.topic || entry?.topic || '',
+    today: today || toDateKey(new Date(now)),
+  });
+  const durationMinutes = Math.min(180, Math.max(5, Math.round(Number(entry?.minutes) || 15)));
+  const attempt = {
+    id: attemptId,
+    runId: attemptId,
+    libraryId: null,
+    examId: entry?.examId || null,
+    title: `Jetzt üben: ${round?.topic || entry?.topic || 'Allgemein'}`,
+    subjectId: entry?.subjectId || round?.subjectId || '',
+    focusTopic: round?.topic || entry?.topic || '',
+    mode: 'single',
+    sources: [],
+    tasks: tasks.map((task) => ({ ...task })),
+    totalPoints,
+    earnedPoints,
+    durationMinutes,
+    timeUsedSeconds: 0,
+    instructions: '',
+    createdAt: now,
+    completedAt: now,
+    empty: allEmpty,
+  };
+
+  const view = {
+    pointsLabel,
+    earnedPoints,
+    maxPoints: totalPoints,
+    percent,
+    grade,
+    gradeWord,
+    gradeLabel: grade ? `Note ${grade}` : 'Keine Note',
+    feedback,
+    gradeNote,
+    allEmpty,
+    answeredCount,
+    taskCount: tasks.length,
+  };
+  return {
+    tasks,
+    view,
+    attempt,
+    usedAi,
+    actionUsed: usedAi ? 1 : 0,
+    requestTaskCount: request?.tasks.length || 0,
+  };
+}
+
+/**
+ * Saves the graded round like other real trainer attempts: one grade history
+ * entry with the note and one trainer record per task. The same subject,
+ * topic and day share an attempt id, so a repeated round on the same day
+ * replaces the earlier one and is never counted twice.
+ */
+export function savePracticeRound(
+  learning,
+  { entry = {}, attempt, today = '', now = new Date().toISOString() } = {},
+) {
+  const current = normalizeLearning(learning);
+  if (!attempt || typeof attempt !== 'object') return current;
+  const attemptId =
+    cleanText(attempt.id || attempt.runId, 80) ||
+    practiceRoundAttemptId({
+      subjectId: entry?.subjectId || attempt.subjectId || '',
+      topic: attempt.focusTopic || entry?.topic || '',
+      today: today || toDateKey(new Date(now)),
+    });
+  const completedAt = attempt.completedAt || now;
+  const subjectId = cleanText(entry?.subjectId || attempt.subjectId, 80);
+  const title = cleanText(attempt.title, 100) || `Jetzt üben: ${entry?.topic || 'Allgemein'}`;
+  const focusTopic = cleanText(attempt.focusTopic || entry?.topic, 90);
+  const normalizedAttempt = {
+    ...attempt,
+    id: attemptId,
+    runId: attemptId,
+    libraryId: null,
+    examId: null,
+    title,
+    subjectId,
+    focusTopic,
+    mode: 'single',
+    sources: [],
+    completedAt,
+  };
+  const historyEntry = buildHistoryEntry(normalizedAttempt, 'trainer');
+  const gradeHistory = appendGradeHistory(current.gradeHistory || [], historyEntry);
+
+  const existingAttempts = Array.isArray(current.trainerAttempts) ? current.trainerAttempts : [];
+  const taskList = Array.isArray(normalizedAttempt.tasks) ? normalizedAttempt.tasks : [];
+  const allEmpty =
+    normalizedAttempt.empty === true ||
+    (taskList.length > 0 && taskList.every((task) => task && task.empty === true));
+  const previousRecords = existingAttempts.filter(
+    (item) =>
+      item &&
+      typeof item === 'object' &&
+      (String(item.runId || '') === attemptId || String(item.id || '').startsWith(`${attemptId}-`)),
+  );
+  const previousHistory = (current.gradeHistory || []).find(
+    (item) => item.kind === 'trainer' && item.attemptId === attemptId,
+  );
+  const hadGradedResult =
+    previousRecords.some((item) => item.empty !== true) ||
+    Boolean(
+      previousHistory &&
+        previousHistory.empty !== true &&
+        (previousHistory.tasks || []).some((task) => task.empty !== true),
+    );
+  // A round without any answer has no grade. It must never erase a graded
+  // attempt of the same day or downgrade its trainer review to 0 %.
+  if (allEmpty && hadGradedResult) return current;
+  normalizedAttempt.empty = allEmpty;
+
+  const records = (normalizedAttempt.tasks || []).map((task, index) => {
+    const taskId = cleanText(task.id, 20) || `T${index + 1}`;
+    return {
+      id: `${attemptId}-${taskId}`.slice(0, 80),
+      runId: attemptId,
+      subjectId,
+      mode: 'single',
+      title,
+      topic: cleanText(task.topic, 80) || focusTopic || 'Allgemein',
+      prompt: cleanText(task.prompt, 1600),
+      points: task.points ?? task.maxPoints ?? 5,
+      answer: task.answer || '',
+      explanation: task.explanation || '',
+      sourceIds: Array.isArray(task.sourceIds) ? task.sourceIds : [],
+      sourceQuote: task.sourceQuote || '',
+      sources: [],
+      userAnswer: task.userAnswer || '',
+      earnedPoints: task.earnedPoints,
+      feedback: task.feedback || '',
+      missing: task.missing || '',
+      repeat: task.repeat || '',
+      criteria: Array.isArray(task.criteria) ? task.criteria : [],
+      grade: task.grade ?? null,
+      percent: task.percent ?? null,
+      verdict: task.verdict || '',
+      reason: task.reason || '',
+      strengths: Array.isArray(task.strengths) ? task.strengths : [],
+      improvements: Array.isArray(task.improvements) ? task.improvements : [],
+      example: task.example || '',
+      empty: task.empty === true,
+      durationMinutes: normalizedAttempt.durationMinutes,
+      timeUsedSeconds: normalizedAttempt.timeUsedSeconds || 0,
+      createdAt: normalizedAttempt.createdAt || completedAt,
+      completedAt,
+    };
+  });
+  const newRecordIds = new Set(records.map((record) => record.id));
+  const keptAttempts = existingAttempts.filter((item) => {
+    if (!item || typeof item !== 'object') return false;
+    const id = String(item.id || '');
+    const runId = String(item.runId || '');
+    if (runId === attemptId || newRecordIds.has(id)) return false;
+    if (id.startsWith(`${attemptId}-`)) return false;
+    return true;
+  });
+  const day = DATE_RE.test(today || '') ? today : toDateKey(new Date(completedAt));
+  const trainerReviews = allEmpty
+    ? current.trainerReviews || []
+    : updateTrainerReviews(
+        current.trainerReviews || [],
+        [
+          {
+            subjectId,
+            topic: focusTopic || normalizedAttempt.tasks?.[0]?.topic || '',
+            pct: historyEntry?.percent ?? 0,
+          },
+        ],
+        { today: day, at: completedAt },
+      );
+  return {
+    ...current,
+    gradeHistory,
+    trainerAttempts: [...records, ...keptAttempts].slice(0, 160),
+    trainerReviews,
+  };
+}
+
+/**
+ * Direct next step after the result: a weak result leads back to the weakest
+ * topic of the subject, a solid result leads to cards for the practiced topic.
+ */
+export function practiceNextStep({ state, today, entry = {}, outcome, cardsAvailable = true } = {}) {
+  const view = outcome?.view || {};
+  const subjectId = entry.subjectId || '';
+  const subjectName = entry.subjectName || 'Fach';
+  const topic = entry.topic || '';
+  const strong = Boolean(
+    cardsAvailable !== false && view.grade && Number(view.percent) >= READINESS_WEAK_THRESHOLD,
+  );
+  if (strong) {
+    return {
+      kind: 'cards',
+      label: 'Karten dazu',
+      subjectId,
+      subjectName,
+      topic,
+    };
+  }
+  let recommendation = null;
+  try {
+    const report = buildReadinessReport(state, today);
+    recommendation =
+      (report.recommendations || []).find((rec) => rec.subjectId === subjectId) ||
+      report.recommendations?.[0] ||
+      null;
+  } catch {
+    recommendation = null;
+  }
+  return {
+    kind: 'practice',
+    label: 'Schwächstes Thema jetzt üben',
+    entry: {
+      entryId: '',
+      planId: '',
+      subjectId: recommendation?.subjectId || subjectId,
+      subjectName: recommendation?.subjectName || subjectName,
+      topic: recommendation?.topic || topic || 'Allgemein',
+      kind: 'learn',
+      minutes: 15,
+      examId: '',
+    },
+  };
+}

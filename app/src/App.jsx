@@ -64,7 +64,8 @@ import {
   reconcileStudyPlans,
   setStudyPlanSkipDate,
 } from './studyPlan.js';
-import { addPracticeAssessment, readinessTopicKey } from './readiness.js';
+import { readinessTopicKey } from './readiness.js';
+import { savePracticeRound } from './practiceRound.js';
 import { applyTimetableRows } from '../../src/lib/photoImport.js';
 import { legalHref } from './legal.js';
 import { paymentPreviewAvailable } from './payment.js';
@@ -503,19 +504,20 @@ export default function App() {
     setPlanPractice(null);
   };
 
-  // A graded "Jetzt üben" answer counts as a real trainer result for exam
-  // readiness. If it belongs to a plan unit, that unit is checked off in the
-  // same update so a later plan rebuild keeps it as completed.
-  const assessPracticeTask = (entry, graded) => {
-    if (!entry || !graded) return;
+  // A graded "Jetzt üben" round counts as a real trainer result for exam
+  // readiness and the grade history. If it belongs to a plan unit, that unit
+  // is checked off in the same update so a later plan rebuild keeps it done.
+  const assessPracticeTask = (entry, attempt) => {
+    if (!entry || !attempt) return;
     mutate((previous) => {
       const now = nowIso();
-      const learning = addPracticeAssessment(previous.learning, {
+      const learning = savePracticeRound(previous.learning, {
         entry,
-        graded,
+        attempt,
+        today,
         now,
       });
-      if (!entry.planId || !entry.entryId) return { learning };
+      if (!entry.planId || !entry.entryId || attempt.empty === true) return { learning };
       const done = completeStudyPlanEntry({
         learning,
         tasks: previous.tasks,
@@ -540,6 +542,7 @@ export default function App() {
       kind: 'learn',
       minutes: 15,
       examId: '',
+      sessionKey: newId('practice'),
     });
   };
 
@@ -1301,7 +1304,9 @@ export default function App() {
                     state={state}
                     today={today}
                     onOpenPlan={() => navigate('learn', 'plan')}
-                    onPractice={(task) => setPlanPractice(task)}
+                    onPractice={(task) =>
+                      setPlanPractice(task ? { ...task, sessionKey: newId('practice') } : null)
+                    }
                     onOpenExam={openExamForPlan}
                     onSkipToday={skipTodayForPlans}
                   />
@@ -1410,7 +1415,9 @@ export default function App() {
                     mutate={mutate}
                     today={today}
                     onNavigate={navigate}
-                    onPractice={(task) => setPlanPractice(task)}
+                    onPractice={(task) =>
+                      setPlanPractice(task ? { ...task, sessionKey: newId('practice') } : null)
+                    }
                     onOpenExam={openExamForPlan}
                     requestConfirm={setConfirm}
                   />
@@ -1625,13 +1632,25 @@ export default function App() {
 
       {IS_PUBLIC_APP && planPractice ? (
         <StudyPlanPractice
+          key={planPractice.sessionKey || planPractice.entryId || planPractice.topic || 'practice'}
           entry={planPractice}
           state={state}
+          today={today}
           quota={quota}
           onAssess={assessPracticeTask}
           onRunAiAction={runAiAction}
           onComplete={completePracticeTask}
           onClose={() => setPlanPractice(null)}
+          onPracticeNext={openReadinessPractice}
+          onCards={selectedModules.includes('cards') ? openReadinessCards : undefined}
+          onOpenSettings={() => {
+            setPlanPractice(null);
+            navigate('settings');
+          }}
+          onOpenPlans={() => {
+            setPlanPractice(null);
+            navigate('plans');
+          }}
         />
       ) : null}
 

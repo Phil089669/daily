@@ -828,9 +828,10 @@ test('Lernplan: Oberfläche, Datenschutz, 3 Schritte und ruhige Sprache', () => 
   assert.match(today, /Erledigt/);
   assert.match(today, /Heute ausfallen lassen/);
   assert.match(today, /summary.tasks.slice|todayStudyTasks/);
-  assert.match(practice, /Runde abschließen/);
-  assert.match(practice, /automatisch abgehakt/);
-  assert.match(practice, /data-study-practice-complete/);
+  assert.match(practice, /Runde abgeben und bewerten/);
+  assert.match(practice, /practiceNextStep/);
+  assert.match(practice, /cancelPracticeSession/);
+  assert.match(practice, /data-study-practice/);
 
   assert.match(app, /<StudyPlanToday/);
   assert.match(app, /<StudyPlanView/);
