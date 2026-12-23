@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   CalendarDays,
   ChevronDown,
@@ -31,7 +31,10 @@ export default function CalendarView({
   onDeleteEvent,
   onImportIcs,
   requestConfirm,
+  openIcsImport = false,
+  onIcsImportOpened,
 }) {
+  const [importOpen, setImportOpen] = useState(Boolean(openIcsImport));
   const [formOpen, setFormOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [date, setDate] = useState(selectedDate || today || '');
@@ -41,6 +44,12 @@ export default function CalendarView({
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
   const [showAllPast, setShowAllPast] = useState(false);
+
+  useEffect(() => {
+    if (!openIcsImport) return;
+    setImportOpen(true);
+    onIcsImportOpened?.();
+  }, [openIcsImport]);
 
   const events = Array.isArray(state?.events) ? state.events : [];
   const sorted = [...events].sort(
@@ -177,7 +186,13 @@ export default function CalendarView({
         </span>
       </section>
 
-      <IcsImportPanel state={state} today={today} onImport={onImportIcs} />
+      <IcsImportPanel
+        state={state}
+        today={today}
+        onImport={onImportIcs}
+        open={importOpen}
+        onOpenChange={setImportOpen}
+      />
 
       {feedback ? (
         <p className="settings-permission-note" role="status">

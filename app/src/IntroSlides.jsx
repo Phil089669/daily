@@ -1,86 +1,102 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, CalendarDays, Settings, Sparkles } from 'lucide-react';
+import { ArrowRight, CalendarDays, CalendarPlus, Check, ListTodo, UserRound } from 'lucide-react';
 import { MODULE_BY_ID, moduleLabels, normalizeModules, roleById } from './modules.js';
 import { ModulePreview, RoleGlyph, moduleIcon } from './moduleUi.jsx';
+import { PUBLIC_GRADES } from './publicSetup.js';
 import { legalHref } from './legal.js';
 
-function buildSlides(roleEntry, selected) {
-  const labels = moduleLabels(selected);
-  const count = labels.length;
-  const first = MODULE_BY_ID[selected[1]]?.label || MODULE_BY_ID[selected[0]]?.label || 'Heute';
-  const last = MODULE_BY_ID[selected[selected.length - 1]]?.label || first;
-
-  return [
-    {
-      key: 'role',
-      index: '01',
-      area: 'Deine Rolle',
-      title: `Dayclear für ${roleEntry.label}.`,
-      sentence: `${roleEntry.sentence} – du kannst jederzeit alles ändern.`,
-    },
-    {
-      key: 'modules',
-      index: '02',
-      area: 'Deine Module',
-      title: 'Deine Leiste, deine Auswahl.',
-      sentence:
-        count <= 1
-          ? 'In deiner unteren Leiste steht dein gewählter Bereich.'
-          : count === 2
-            ? `In deiner unteren Leiste stehen deine beiden gewählten Bereiche: ${first} und ${last}.`
-            : `In deiner unteren Leiste stehen deine ${count} gewählten Bereiche – von ${first} bis ${last}.`,
-    },
-    {
-      key: 'today',
-      index: '03',
-      area: 'Heute',
-      title: 'Alles Wichtige auf einen Blick.',
-      sentence: 'Heute zeigt dir, was in deinen gewählten Bereichen gerade ansteht – ohne Umwege.',
-    },
-    {
-      key: 'settings',
-      index: '04',
-      area: 'Einstellungen',
-      title: 'Deine App, deine Daten.',
-      sentence:
-        'Unter „Meine Bereiche“ in den Einstellungen änderst du Module und Reihenfolge; deine Daten bleiben auf diesem Gerät.',
-    },
-  ];
-}
+const STEPS = [
+  {
+    key: 'profile',
+    index: '01',
+    area: 'Klasse & Profil',
+    title: 'Sag kurz, wer du bist.',
+    sentence: 'Vorname und Klasse reichen für den Start – du kannst beides später ändern.',
+    icon: UserRound,
+  },
+  {
+    key: 'calendar',
+    index: '02',
+    area: 'Kalender importieren',
+    title: 'Hol deinen Kalender dazu.',
+    sentence:
+      'Importiere Termine, Klausuren und Stundenplan als ICS-Datei oder Link – mit Vorschau, nur auf diesem Gerät.',
+    icon: CalendarPlus,
+  },
+  {
+    key: 'task',
+    index: '03',
+    area: 'Erste Aufgabe',
+    title: 'Schreib dir deine erste Aufgabe.',
+    sentence: 'Eine Aufgabe für heute genügt. Danach zeigt dir Dayclear, was als Nächstes dran ist.',
+    icon: ListTodo,
+  },
+];
 
 /**
- * Calm first-run tour. Four short pages with one sentence each, driven by the
- * chosen role and modules. Skippable at any time; the parent stores the
- * "seen" flag once `onDone` runs, so the tour appears only once.
+ * Calm first-run guide in three steps: profile, calendar import, first task.
+ * Skippable at any time; the parent stores the "seen" flag once `onDone`
+ * runs, so the guide appears only on the first start.
  */
-export default function IntroSlides({ onDone, role = 'schueler', modules = [] }) {
+export default function IntroSlides({
+  onDone,
+  onSaveProfile,
+  onOpenCalendar,
+  onAddFirstTask,
+  initialName = '',
+  initialGrade = '',
+  role = 'schueler',
+  modules = [],
+}) {
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState('next');
+  const [name, setName] = useState(() => String(initialName || ''));
+  const [grade, setGrade] = useState(() =>
+    PUBLIC_GRADES.includes(String(initialGrade || '')) ? String(initialGrade) : '',
+  );
+  const [firstTask, setFirstTask] = useState('');
   const rootRef = useRef(null);
   const primaryRef = useRef(null);
   const touchRef = useRef(null);
   const roleEntry = roleById(role);
   const selected = normalizeModules(modules);
-  const slides = buildSlides(roleEntry, selected);
-  const slide = slides[index];
-  const isLast = index === slides.length - 1;
+  const labels = moduleLabels(selected);
+  const step = STEPS[index];
+  const isLast = index === STEPS.length - 1;
+  const StepIcon = step.icon;
 
   useEffect(() => {
     primaryRef.current?.focus({ preventScroll: true });
   }, [index]);
 
+  const persistProfile = () => {
+    if (onSaveProfile) onSaveProfile({ name, grade });
+  };
+
   const go = (nextIndex, nextDirection) => {
-    if (nextIndex < 0 || nextIndex >= slides.length) return;
+    if (nextIndex < 0 || nextIndex >= STEPS.length) return;
     setDirection(nextDirection);
     setIndex(nextIndex);
   };
 
   const handleNext = () => {
+    if (index === 0) persistProfile();
     if (isLast) {
+      const title = firstTask.trim();
+      if (title && onAddFirstTask) {
+        onAddFirstTask(title);
+        return;
+      }
       onDone();
       return;
     }
     go(index + 1, 'next');
+  };
+
+  const handleOpenCalendar = () => {
+    if (index === 0) persistProfile();
+    if (onOpenCalendar) onOpenCalendar();
+    else onDone();
   };
 
   const handleKeyDown = (event) => {
@@ -143,6 +159,7 @@ export default function IntroSlides({ onDone, role = 'schueler', modules = [] })
       role="dialog"
       aria-modal="true"
       aria-labelledby="dc-intro-title"
+      data-intro-step={step.key}
       onKeyDown={handleKeyDown}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
@@ -159,60 +176,43 @@ export default function IntroSlides({ onDone, role = 'schueler', modules = [] })
         </header>
 
         <div
-          key={slide.key}
+          key={step.key}
           className={`dc-intro__slide dc-intro__slide--${direction}`}
           aria-live="polite"
         >
           <div className="dc-intro__meta">
             <span className="dc-intro__count">
-              {slide.index} <span>/ {String(slides.length).padStart(2, '0')}</span>
+              {step.index} <span>/ {String(STEPS.length).padStart(2, '0')}</span>
             </span>
-            <span className="dc-intro__area">{slide.area}</span>
+            <span className="dc-intro__area">{step.area}</span>
           </div>
 
           <div className="dc-intro__visual" aria-hidden="true">
-            {slide.key === 'role' ? (
+            {step.key === 'profile' ? (
               <div className="dc-intro__role-card">
                 <span className="dc-intro__role-icon">
                   <RoleGlyph id={roleEntry.id} size={26} />
                 </span>
                 <span className="dc-intro__role-copy">
-                  <small>Deine Rolle</small>
+                  <small>Dein Profil</small>
                   <strong>{roleEntry.label}</strong>
-                  <em>{roleEntry.sentence}</em>
+                  <em>{labels.length ? labels.slice(0, 3).join(' · ') : roleEntry.sentence}</em>
                 </span>
                 <span className="dc-intro__role-spark">
-                  <Sparkles size={17} />
+                  <StepIcon size={17} />
                 </span>
               </div>
             ) : null}
 
-            {slide.key === 'modules' ? (
-              <div className="dc-intro__modules">
-                {selected.map((id) => {
-                  const entry = MODULE_BY_ID[id];
-                  const Icon = moduleIcon(id);
-                  return (
-                    <span key={id} className="dc-intro__module-chip">
-                      <Icon size={14} strokeWidth={1.9} />
-                      {entry?.label || id}
-                    </span>
-                  );
-                })}
-              </div>
-            ) : null}
-
-            {slide.key === 'today' ? (
+            {step.key === 'calendar' ? (
               <div className="dc-intro__today-card">
                 <div className="dc-intro__today-head">
                   <span className="dc-intro__glyph">
-                    <ModulePreview id="today" size="md" />
+                    <ModulePreview id="calendar" size="md" />
                   </span>
                   <div>
-                    <small>Heute</small>
-                    <strong>
-                      {roleEntry.label === 'Schüler' ? 'Dein Schultag' : 'Dein Tag'}
-                    </strong>
+                    <small>ICS-Datei oder Link</small>
+                    <strong>Kalender in Dayclear</strong>
                   </div>
                 </div>
                 <div className="dc-intro__today-row">
@@ -231,14 +231,14 @@ export default function IntroSlides({ onDone, role = 'schueler', modules = [] })
               </div>
             ) : null}
 
-            {slide.key === 'settings' ? (
+            {step.key === 'task' ? (
               <div className="dc-intro__settings-card">
                 <span className="dc-intro__glyph">
-                  <Settings size={26} strokeWidth={1.7} />
+                  <StepIcon size={26} strokeWidth={1.7} />
                 </span>
                 <div className="dc-intro__settings-copy">
-                  <small>Meine Bereiche</small>
-                  <strong>{roleEntry.label}</strong>
+                  <small>Heute</small>
+                  <strong>Erste Aufgabe</strong>
                   <span className="dc-intro__settings-bars">
                     <i />
                     <i />
@@ -250,19 +250,93 @@ export default function IntroSlides({ onDone, role = 'schueler', modules = [] })
           </div>
 
           <h1 id="dc-intro-title" className="dc-intro__title">
-            {slide.title}
+            {step.title}
           </h1>
-          <p className="dc-intro__sentence">{slide.sentence}</p>
+          <p className="dc-intro__sentence">{step.sentence}</p>
+
+          {step.key === 'profile' ? (
+            <form
+              className="dc-intro__form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                handleNext();
+              }}
+            >
+              <label className="dc-intro__field" htmlFor="dc-intro-name">
+                <span>Vorname</span>
+                <input
+                  id="dc-intro-name"
+                  type="text"
+                  autoComplete="given-name"
+                  maxLength={40}
+                  placeholder="z. B. Alex"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                />
+              </label>
+              <label className="dc-intro__field" htmlFor="dc-intro-grade">
+                <span>Klasse</span>
+                <select
+                  id="dc-intro-grade"
+                  value={grade}
+                  onChange={(event) => setGrade(event.target.value)}
+                >
+                  <option value="">Klasse wählen</option>
+                  {PUBLIC_GRADES.map((value) => (
+                    <option key={value} value={value}>
+                      Klasse {value}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </form>
+          ) : null}
+
+          {step.key === 'calendar' ? (
+            <div className="dc-intro__action-row">
+              <button
+                type="button"
+                className="btn btn--soft dc-intro__action"
+                onClick={handleOpenCalendar}
+                data-intro-open-calendar
+              >
+                <CalendarPlus size={17} aria-hidden="true" />
+                Kalender öffnen
+              </button>
+              <p className="dc-intro__action-hint">
+                Du kannst den Import auch später unter Kalender starten.
+              </p>
+            </div>
+          ) : null}
+
+          {step.key === 'task' ? (
+            <div className="dc-intro__form">
+              <label className="dc-intro__field" htmlFor="dc-intro-task">
+                <span>Erste Aufgabe für heute</span>
+                <input
+                  id="dc-intro-task"
+                  type="text"
+                  maxLength={140}
+                  placeholder="z. B. Mathe-Aufgaben wiederholen"
+                  value={firstTask}
+                  onChange={(event) => setFirstTask(event.target.value)}
+                />
+              </label>
+              <p className="dc-intro__action-hint">
+                Leer lassen und „Los geht’s“ wählen, wenn du später eine Aufgabe anlegen möchtest.
+              </p>
+            </div>
+          ) : null}
         </div>
 
         <footer className="dc-intro__footer">
           <div className="dc-intro__dots" role="group" aria-label="Fortschritt der Einführung">
-            {slides.map((entry, dotIndex) => (
+            {STEPS.map((entry, dotIndex) => (
               <button
                 key={entry.key}
                 type="button"
                 className={`dc-intro__dot${dotIndex === index ? ' is-active' : ''}`}
-                aria-label={`Seite ${dotIndex + 1}: ${entry.area}`}
+                aria-label={`Schritt ${dotIndex + 1}: ${entry.area}`}
                 aria-current={dotIndex === index ? 'step' : undefined}
                 onClick={() => go(dotIndex, dotIndex >= index ? 'next' : 'prev')}
               />
@@ -284,8 +358,8 @@ export default function IntroSlides({ onDone, role = 'schueler', modules = [] })
               className="btn btn--primary dc-intro__next"
               onClick={handleNext}
             >
-              {isLast ? 'Los geht’s' : 'Weiter'}
-              {isLast ? null : <ArrowRight size={17} aria-hidden="true" />}
+              {isLast ? (firstTask.trim() ? 'Aufgabe anlegen' : 'Los geht’s') : 'Weiter'}
+              {isLast ? <Check size={17} aria-hidden="true" /> : <ArrowRight size={17} aria-hidden="true" />}
             </button>
           </div>
           <p className="dc-intro__hint">

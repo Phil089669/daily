@@ -800,7 +800,8 @@ test('Lernplan: Oberfläche, Datenschutz, 3 Schritte und ruhige Sprache', () => 
   const today = source('app/src/StudyPlanToday.jsx');
   const practice = source('app/src/StudyPlanPractice.jsx');
   const app = source('app/src/App.jsx');
-  const settings = source('app/src/PublicSettingsView.jsx');
+  const settings =
+    source('app/src/PublicSettingsView.jsx') + source('app/src/settings/LegalSection.jsx');
   const legal = source('app/public/rechtliches/datenschutz/index.html');
   const css = source('app/src/public.css');
   const logic = source('app/src/studyPlan.js');

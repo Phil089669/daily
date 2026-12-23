@@ -959,7 +959,8 @@ test('Foto-Oberfläche: Datenschutz, Kosten, manueller Weg und ehrliche Hinweise
   const examModal = source('src/components/learn/LearnExams.jsx');
   const app = source('app/src/App.jsx');
   const wizard = source('app/src/PublicSetupWizard.jsx');
-  const settings = source('app/src/PublicSettingsView.jsx');
+  const settings =
+    source('app/src/PublicSettingsView.jsx') + source('app/src/settings/LegalSection.jsx');
   const aiPlans = source('app/src/PhotoTimetable.jsx');
   const examSource = source('app/src/PhotoExam.jsx');
 
@@ -1430,7 +1431,8 @@ test('HEIC/PDF/Batch-Oberfläche: Dateitypen, Seiten, Kosten, 44 px und Datensch
   const learnMaterials = source('src/components/learn/LearnMaterials.jsx');
   const publicApp = source('app/src/App.jsx');
   const learnView = source('src/views/LearnView.jsx');
-  const settings = source('app/src/PublicSettingsView.jsx');
+  const settings =
+    source('app/src/PublicSettingsView.jsx') + source('app/src/settings/LegalSection.jsx');
   const backup = source('src/components/BackupSection.jsx');
   const css = source('app/src/public.css');
   const vite = source('app/vite.config.js');
@@ -1499,7 +1501,10 @@ test('HEIC/PDF/Batch-Oberfläche: Dateitypen, Seiten, Kosten, 44 px und Datensch
   assert.doesNotMatch(materialModal, /localStorage[^\n]*foto/i);
 
   // The private material dialog stays in place; public switches to the new dialog only for the public app.
-  assert.match(publicApp, /import PublicMaterialAddModal from '\.\/PublicMaterialAddModal\.jsx'/);
+  assert.match(
+    publicApp,
+    /const PublicMaterialAddModal = lazy\(\(\) => import\('\.\/PublicMaterialAddModal\.jsx'\)\);/,
+  );
   assert.match(publicApp, /renderPublicMaterialModal=\{[\s\S]{0,160}<PublicMaterialAddModal/);
   assert.match(learnView, /renderPublicMaterialModal/);
   assert.match(learnMaterials, /renderPublicMaterialModal/);

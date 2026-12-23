@@ -1805,17 +1805,18 @@ test('Dritter Durchgang: ICS-Import bleibt auf dem Gerät und zeigt die Herkunft
 
   const calendar = round3Source('app/src/CalendarView.jsx');
   assert.match(calendar, /import IcsImportPanel from '\.\/IcsImportPanel\.jsx';/);
-  assert.match(calendar, /<IcsImportPanel state=\{state\} today=\{today\} onImport=\{onImportIcs\} \/>/);
+  assert.match(calendar, /<IcsImportPanel[\s\S]{0,220}today=\{today\}[\s\S]{0,120}onImport=\{onImportIcs\}/);
   assert.match(calendar, /data-calendar-origin="ics"/);
   assert.ok(calendar.includes('aus Kalender importiert'), 'Kalender zeigt die Herkunft im Klartext.');
 
   const app = round3Source('app/src/App.jsx');
-  assert.match(app, /import \{ mergeIcsPlan \} from '\.\/icsImport\.js';/);
-  assert.match(app, /const applyIcsImport = \(plan, selection\) => \{/);
+  assert.match(app, /const \{ mergeIcsPlan \} = await import\('\.\/icsImport\.js'\);/);
+  assert.match(app, /const applyIcsImport = async \(plan, selection\) => \{/);
   assert.match(app, /mergeIcsPlan\(state, plan, selection, nowIso\(\)\)/);
   assert.match(app, /onImportIcs=\{applyIcsImport\}/);
 
-  const settings = round3Source('app/src/PublicSettingsView.jsx');
+  const settings =
+    round3Source('app/src/PublicSettingsView.jsx') + round3Source('app/src/settings/LegalSection.jsx');
   for (const phrase of [
     'ICS-Datei oder ICS-Link importieren',
     'Vorschau vor dem Übernehmen',
@@ -2074,7 +2075,8 @@ test('Vierter Durchgang: Fokus-Timer, Browser-Hinweise, Aufgabenformular und Kla
   assert.ok(timer.includes('advanceFocusSession'));
   assert.ok(timer.includes('sessionTotals'));
   assert.ok(timer.includes('focusBlockMessage'));
-  assert.ok(timer.includes('showBrowserNotification'));
+  assert.ok(timer.includes('getNotificationPipeline'));
+  assert.ok(!timer.includes('showBrowserNotification'), 'Fokusblock nutzt denselben Weg wie Erinnerungen.');
   assert.ok(timer.includes("addEventListener('visibilitychange'"));
   assert.ok(timer.includes("addEventListener('focus'"));
   assert.ok(timer.includes('data-timer-block-notice'));
@@ -2094,7 +2096,8 @@ test('Vierter Durchgang: Fokus-Timer, Browser-Hinweise, Aufgabenformular und Kla
   assert.match(reminders, /export function notificationPermission\(\)/);
   assert.match(reminders, /export async function requestNotificationPermission\(\)/);
 
-  const publicSettings = round3Source('app/src/PublicSettingsView.jsx');
+  const publicSettings =
+    round3Source('app/src/PublicSettingsView.jsx') + round3Source('app/src/settings/RemindersSection.jsx');
   assert.ok(publicSettings.includes('Browser-Benachrichtigungen'));
   assert.ok(publicSettings.includes('data-notification-request'));
   assert.ok(publicSettings.includes('SettingsSwitch'));
@@ -2149,4 +2152,193 @@ test('Vierter Durchgang: Fokus-Timer, Browser-Hinweise, Aufgabenformular und Kla
   assert.ok(topicsView.includes('openPackage.topics.map'));
   assert.ok(topicsView.includes('adoptPackage(openPackage)'), 'Themen uebernehmen bleibt erhalten.');
   assert.ok(topicsView.includes('Fach „'), 'Hinweis bei fehlendem Fach bleibt erhalten.');
+});
+test('Fünfter Durchgang: eine Benachrichtigungs-Pipeline für Aufgaben und Fokusblöcke', async () => {
+  const { createNotificationPipeline } = await import('../../app/src/notificationPipeline.js');
+  const log = [];
+  const sent = [];
+  const settings = { enabled: true, browserNotificationsEnabled: true };
+  const options = {
+    readLog: () => [...log],
+    writeLog: (keys) => {
+      log.length = 0;
+      log.push(...keys);
+    },
+    readSettings: () => settings,
+    getPermission: () => 'granted',
+    send: async (item) => {
+      sent.push(item.key);
+      return true;
+    },
+  };
+  const pipeline = createNotificationPipeline(options);
+  const task = { key: 'task|2026-12-23', kind: 'task', title: 'Mathe', meta: 'Heute fällig' };
+  const focus = {
+    key: 'focus-block-2026-12-23T10:00:00.000Z-25',
+    kind: 'focus',
+    title: 'Fokusblock beendet',
+    meta: '25 Min. Fokus geschafft.',
+  };
+
+  assert.equal(pipeline.dispatch([task]).length, 1, 'Fällige Aufgabe wird angenommen.');
+  assert.equal(pipeline.dispatch([task]).length, 0, 'Dieselbe Aufgabe kommt nicht doppelt.');
+  assert.equal(pipeline.dispatch([focus]).length, 1, 'Fokusblock wird angenommen.');
+  assert.equal(
+    pipeline.dispatch([focus]).length,
+    0,
+    'Derselbe Fokusblock kommt nicht doppelt.',
+  );
+  await pipeline.whenIdle();
+  assert.deepEqual(sent, [task.key, focus.key]);
+
+  const afterReload = createNotificationPipeline(options);
+  assert.equal(afterReload.dispatch([task]).length, 0, 'Log überlebt den Neustart.');
+  assert.equal(afterReload.dispatch([focus]).length, 0, 'Auch der Fokusblock bleibt erledigt.');
+  await afterReload.whenIdle();
+  assert.deepEqual(sent, [task.key, focus.key]);
+
+  settings.enabled = false;
+  assert.equal(
+    pipeline.dispatch([{ key: 'task|2026-12-24', kind: 'task' }]).length,
+    1,
+    'Bei ausgeschalteten Erinnerungen bleibt der In-App-Hinweis möglich.',
+  );
+  await pipeline.whenIdle();
+  assert.deepEqual(sent, [task.key, focus.key], 'Schalter aus: kein System-Hinweis.');
+
+  settings.enabled = true;
+  settings.browserNotificationsEnabled = false;
+  assert.equal(pipeline.dispatch([{ key: 'task|2026-12-25', kind: 'task' }]).length, 1);
+  await pipeline.whenIdle();
+  assert.deepEqual(sent, [task.key, focus.key], 'Browser-Schalter aus: kein System-Hinweis.');
+
+  settings.browserNotificationsEnabled = true;
+  const denied = createNotificationPipeline({
+    ...options,
+    getPermission: () => 'denied',
+  });
+  assert.equal(denied.dispatch([{ key: 'task|2026-12-26', kind: 'task' }]).length, 1);
+  await denied.whenIdle();
+  assert.deepEqual(sent, [task.key, focus.key], 'Ohne Erlaubnis kein System-Hinweis.');
+
+  const event = pipeline.dispatch([{ key: 'event-1|2026-12-23|16:00', kind: 'event' }]);
+  assert.equal(event.length, 1, 'Termine bleiben als In-App-Hinweis erhalten.');
+  await pipeline.whenIdle();
+  assert.deepEqual(sent, [task.key, focus.key], 'Nur Aufgaben und Fokusblöcke gehen ans System.');
+});
+
+test('Fünfter Durchgang: Erinnerungen und Fokus-Timer nutzen dieselbe Pipeline', async () => {
+  const { PUBLIC_VIEW_PATCHES } = await import('../../app/publicViewPatch.js');
+  const entry = PUBLIC_VIEW_PATCHES.find((item) => item.name === 'useReminders.js');
+  assert.ok(entry, 'Patch für useReminders.js fehlt.');
+  const shared = round3Source(entry.file);
+  const patched = entry.patch(shared);
+  assert.notEqual(patched, shared);
+  assert.match(patched, /getNotificationPipeline/);
+  assert.doesNotMatch(patched, /showBrowserNotification/, 'Der Hook spricht nicht mehr direkt mit dem Browser.');
+  assert.match(patched, /pipeline\.dispatch\(due\)/);
+  assert.equal(entry.applied(patched), true);
+  assert.equal(entry.patch(patched), patched, 'Patch ist wiederholbar.');
+
+  const studyTimer = round3Source('src/components/learn/StudyTimer.jsx');
+  const timerEntry = PUBLIC_VIEW_PATCHES.find((item) => item.name === 'StudyTimer.jsx');
+  const timer = timerEntry.patch(studyTimer);
+  assert.match(timer, /getNotificationPipeline\(\)\.dispatch\(\[message\]\)/);
+  assert.doesNotMatch(timer, /showBrowserNotification/);
+  assert.match(
+    round3Source('src/lib/reminders.js'),
+    /export async function showBrowserNotification/,
+    'Der Browser-Aufruf bleibt als letzter Gate in reminders.js.',
+  );
+  const appFiles = readdirSync(path.join(process.cwd(), 'app/src'));
+  for (const file of appFiles.filter((name) => name.endsWith('.jsx'))) {
+    if (file === 'notificationPipeline.js') continue;
+    const code = readFileSync(path.join(process.cwd(), 'app/src', file), 'utf8');
+    assert.equal(
+      code.includes('showBrowserNotification'),
+      false,
+      `${file}: kein zweiter direkter Benachrichtigungsweg.`,
+    );
+  }
+});
+
+test('Fünfter Durchgang: Erster Start führt in 3 Schritten durch Profil, Kalender und erste Aufgabe', () => {
+  const intro = round3Source('app/src/IntroSlides.jsx');
+  const app = round3Source('app/src/App.jsx');
+  const calendar = round3Source('app/src/CalendarView.jsx');
+  const panel = round3Source('app/src/IcsImportPanel.jsx');
+  const css = round3Source('app/src/public.css');
+
+  assert.equal((intro.match(/index: '0[1-3]'/g) || []).length, 3, 'Genau drei Schritte.');
+  assert.match(intro, /Klasse & Profil/);
+  assert.match(intro, /Kalender importieren/);
+  assert.match(intro, /Erste Aufgabe/);
+  assert.match(intro, /className="dc-intro__skip"/);
+  assert.match(intro, /Überspringen/);
+  assert.match(intro, /onAddFirstTask/);
+  assert.match(intro, /onOpenCalendar/);
+  assert.match(intro, /id="dc-intro-name"/);
+  assert.match(intro, /id="dc-intro-grade"/);
+  assert.match(intro, /id="dc-intro-task"/);
+  assert.match(intro, /PUBLIC_GRADES\.map/);
+  assert.match(intro, /data-intro-open-calendar/);
+
+  assert.match(app, /function readIntroSeen\(\)/);
+  assert.match(app, /INTRO_STORAGE_KEY\) === '1'/);
+  assert.match(app, /state\.meta\.onboardingDone === true && state\.meta\.tourDone === false && !readIntroSeen\(\)/);
+  assert.match(app, /const finishIntro = \(\) => \{[\s\S]{0,160}tourDone: true/);
+  assert.match(app, /localStorage\.setItem\(INTRO_STORAGE_KEY, '1'\)/);
+  assert.match(app, /const addFirstTask = \(title\) => \{[\s\S]{0,120}addTask\(/);
+  assert.match(app, /onAddFirstTask=\{addFirstTask\}/);
+  assert.match(app, /onOpenCalendar=\{openCalendarFromIntro\}/);
+  assert.match(app, /setCalendarImportOpen\(true\)/);
+  assert.match(app, /openIcsImport=\{calendarImportOpen\}/);
+  assert.match(app, /const IntroSlides = lazy\(\(\) => import\('\.\/IntroSlides\.jsx'\)\)/);
+
+  assert.match(calendar, /openIcsImport = false/);
+  assert.match(calendar, /open=\{importOpen\}/);
+  assert.match(panel, /open=\{isOpen\}/);
+  assert.match(panel, /onToggle=/);
+  assert.match(css, /\.dc-intro__field input,/);
+  assert.match(css, /\.dc-intro__action-row\s*\{/);
+});
+
+test('Fünfter Durchgang: Einstellungen sind in klare Teile zerlegt, ohne doppelte Meldungstexte', () => {
+  const overview = round3Source('app/src/PublicSettingsView.jsx');
+  const parts = [
+    'SettingsSwitch.jsx',
+    'notificationMessages.js',
+    'AreasSection.jsx',
+    'ProfileSection.jsx',
+    'RemindersSection.jsx',
+    'BackupSettingsSection.jsx',
+    'AppearanceSection.jsx',
+    'InstallSection.jsx',
+    'LegalSection.jsx',
+  ];
+  for (const part of parts) {
+    assert.ok(round3Source(`app/src/settings/${part}`).length > 0, `${part} fehlt.`);
+  }
+  for (const moved of ['Prüfungsinhalte aus dem Prüfungsmodus', 'Fotos und PDFs nur zur Auswertung', 'Browser-Benachrichtigungen']) {
+    assert.equal(overview.includes(moved), false, `PublicSettingsView bleibt schlank: ${moved}`);
+  }
+  assert.ok(overview.length < 14000, 'Die Übersicht ist deutlich kleiner als vorher.');
+  const reminders = round3Source('app/src/settings/RemindersSection.jsx');
+  assert.match(reminders, /notificationNote/);
+  assert.equal(
+    reminders.includes('Browser-Benachrichtigungen sind an.'),
+    false,
+    'Meldungstexte stehen nur einmal in notificationMessages.js.',
+  );
+  const messages = round3Source('app/src/settings/notificationMessages.js');
+  assert.match(messages, /export function notificationNote/);
+  assert.equal((messages.match(/Browser-Benachrichtigungen sind ausgeschaltet/g) || []).length, 1);
+
+  const patch = round3Source('app/publicViewPatch.js');
+  assert.equal(patch.includes('const PROJECTS_FOLD_EDITS = ['), false);
+  assert.equal(patch.includes('const WEEKLY_FOLD_EDITS = ['), false);
+  assert.equal(patch.includes('const CARDS_FOLD_EDITS = ['), false);
+  assert.match(patch, /const foldProjectCard =/);
+  assert.match(patch, /const foldWeeklyDays =/);
+  assert.match(patch, /const foldLearnCard =/);
 });

@@ -651,7 +651,27 @@ const patchPublicReminders = patch([
   ],
   [
     "export async function showBrowserNotification(item) {\n  if (typeof window === 'undefined' || !('Notification' in window)) return false;\n  if (window.Notification.permission !== 'granted') return false;",
-    "export async function showBrowserNotification(item) {\n  if (typeof window === 'undefined' || !window.Notification) return false;\n  if (!item || (item.kind !== 'task' && item.kind !== 'focus')) return false;\n  if (window.Notification.permission !== 'granted') return false;\n  if (loadReminders().browserNotificationsEnabled === false) return false;",
+    "export async function showBrowserNotification(item) {\n  if (typeof window === 'undefined' || !window.Notification) return false;\n  if (!item || (item.kind !== 'task' && item.kind !== 'focus')) return false;\n  if (window.Notification.permission !== 'granted') return false;\n  const prefs = loadReminders();\n  if (prefs.enabled === false || prefs.browserNotificationsEnabled === false) return false;",
+  ],
+]);
+
+// Fünfte Runde: ein gemeinsamer Benachrichtigungsweg für Erinnerungen und Fokusblöcke.
+const patchPublicUseReminders = patch([
+  [
+    "import { useEffect, useRef, useState } from 'react';",
+    "import { useEffect, useState } from 'react';",
+  ],
+  [
+    "import {\n  findDueReminderItems,\n  isReminderStillRelevant,\n  loadReminderLog,\n  saveReminderLog,\n  showBrowserNotification,\n} from '../lib/reminders.js';",
+    "import {\n  findDueReminderItems,\n  isReminderStillRelevant,\n} from '../lib/reminders.js';\nimport { getNotificationPipeline } from '../../app/src/notificationPipeline.js';",
+  ],
+  [
+    "  const logRef = useRef(null);\n  if (logRef.current === null) logRef.current = new Set(loadReminderLog());",
+    "  const pipeline = getNotificationPipeline();",
+  ],
+  [
+    "        settings: reminders,\n        shown: logRef.current,\n      });\n      if (due.length === 0) return;\n\n      for (const item of due) {\n        logRef.current.add(item.key);\n        void showBrowserNotification(item);\n      }\n      saveReminderLog([...logRef.current]);\n\n      setActiveReminders((previous) => {\n        const known = new Set(previous.map((item) => item.key));\n        const added = due.filter((item) => !known.has(item.key));\n        return added.length ? [...previous, ...added] : previous;\n      });",
+    "        settings: reminders,\n        shown: pipeline,\n      });\n      if (due.length === 0) return;\n\n      const fresh = pipeline.dispatch(due);\n      if (fresh.length === 0) return;\n\n      setActiveReminders((previous) => {\n        const known = new Set(previous.map((item) => item.key));\n        const added = fresh.filter((item) => !known.has(item.key));\n        return added.length ? [...previous, ...added] : previous;\n      });",
   ],
 ]);
 
@@ -662,7 +682,7 @@ const patchPublicStudyTimer = patch([
   ],
   [
     "import { STUDY_RHYTHMS, formatStudyTime } from '../../lib/study.js';\n",
-    "import { STUDY_RHYTHMS, formatStudyTime } from '../../lib/study.js';\nimport { advanceFocusSession, focusBlockMessage, sessionTotals } from '../../../app/src/focusTimer.js';\nimport { showBrowserNotification } from '../../lib/reminders.js';\n",
+    "import { STUDY_RHYTHMS, formatStudyTime } from '../../lib/study.js';\nimport { advanceFocusSession, focusBlockMessage, sessionTotals } from '../../../app/src/focusTimer.js';\nimport { getNotificationPipeline } from '../../../app/src/notificationPipeline.js';\n",
   ],
   [
     "  const [error, setError] = useState('');\n  const [feedback, setFeedback] = useState('');\n",
@@ -670,7 +690,7 @@ const patchPublicStudyTimer = patch([
   ],
   [
     "  // Fixed rhythm: switch between focus and break when the phase time is over.\n  useEffect(() => {\n    if (!session?.running) return;\n    const rhythm = STUDY_RHYTHMS.find((entry) => entry.id === session.rhythmId);\n    if (!rhythm || rhythm.id === 'off') return;\n    const limitMs = (session.phase === 'focus' ? rhythm.focusMinutes : rhythm.breakMinutes) * 60000;\n    const elapsed = session.phaseBaseMs + Math.max(0, Date.now() - session.phaseStartedAt);\n    if (elapsed < limitMs) return;\n    setSession((previous) => {\n      if (!previous?.running) return previous;\n      const previousRhythm = STUDY_RHYTHMS.find((entry) => entry.id === previous.rhythmId);\n      if (!previousRhythm || previousRhythm.id === 'off') return previous;\n      const previousLimit =\n        (previous.phase === 'focus' ? previousRhythm.focusMinutes : previousRhythm.breakMinutes) * 60000;\n      const previousElapsed =\n        previous.phaseBaseMs + Math.max(0, Date.now() - previous.phaseStartedAt);\n      if (previousElapsed < previousLimit) return previous;\n      const overflow = Math.min(5000, Math.max(0, previousElapsed - previousLimit));\n      const now = Date.now();\n      if (previous.phase === 'focus') {\n        return {\n          ...previous,\n          phase: 'break',\n          completedFocusMs: previous.completedFocusMs + previousLimit,\n          phaseBaseMs: overflow,\n          phaseStartedAt: now,\n        };\n      }\n      return {\n        ...previous,\n        phase: 'focus',\n        completedBreakMs: previous.completedBreakMs + previousLimit,\n        phaseBaseMs: overflow,\n        phaseStartedAt: now,\n      };\n    });\n    setClock(Date.now());\n  }, [clock, session]);",
-    "  // Fixed rhythm: advance by wall-clock time over every completed phase, so a\n  // throttled background tab catches up and never counts a block twice.\n  useEffect(() => {\n    if (!session?.running) return;\n    const now = Date.now();\n    const advanced = advanceFocusSession(session, now);\n    if (!advanced.changed) return;\n    setSession(advanced.session);\n    setClock(now);\n    const message = focusBlockMessage(advanced);\n    if (message && notifiedBlockRef.current !== message.key) {\n      notifiedBlockRef.current = message.key;\n      setBlockNotice(message.meta);\n      void showBrowserNotification(message);\n    }\n  }, [clock, session]);\n\n  // Refresh immediately when the tab becomes visible again after background time.\n  useEffect(() => {\n    if (!session?.running) return undefined;\n    const refresh = () => setClock(Date.now());\n    document.addEventListener('visibilitychange', refresh);\n    window.addEventListener('focus', refresh);\n    return () => {\n      document.removeEventListener('visibilitychange', refresh);\n      window.removeEventListener('focus', refresh);\n    };\n  }, [session?.running]);",
+    "  // Fixed rhythm: advance by wall-clock time over every completed phase, so a\n  // throttled background tab catches up and never counts a block twice.\n  useEffect(() => {\n    if (!session?.running) return;\n    const now = Date.now();\n    const advanced = advanceFocusSession(session, now);\n    if (!advanced.changed) return;\n    setSession(advanced.session);\n    setClock(now);\n    const message = focusBlockMessage(advanced);\n    if (message && notifiedBlockRef.current !== message.key) {\n      notifiedBlockRef.current = message.key;\n      setBlockNotice(message.meta);\n      getNotificationPipeline().dispatch([message]);\n    }\n  }, [clock, session]);\n\n  // Refresh immediately when the tab becomes visible again after background time.\n  useEffect(() => {\n    if (!session?.running) return undefined;\n    const refresh = () => setClock(Date.now());\n    document.addEventListener('visibilitychange', refresh);\n    window.addEventListener('focus', refresh);\n    return () => {\n      document.removeEventListener('visibilitychange', refresh);\n      window.removeEventListener('focus', refresh);\n    };\n  }, [session?.running]);",
   ],
   [
     "  const startSession = () => {\n    setError('');\n    setFeedback('');\n    const now = Date.now();",
@@ -699,43 +719,178 @@ const patchPublicStudyTimer = patch([
 ]);
 
 // Runde 4: Klappbereiche statt gedeckelter Scrolllisten (Karten, Projekte, Woche).
-const PROJECTS_FOLD_EDITS = [
-  [
-    '  return (\n    <article className={`project-card glass tone-${tone}`}>\n      <div className="project-card__top">\n        <span className="icon-tile" aria-hidden="true">\n          <FolderKanban size={19} />\n        </span>\n        <div className="project-card__actions">\n          <span className="status-pill" data-status={project.status}>\n            {project.status}\n          </span>\n          <button\n            type="button"\n            className="icon-btn icon-btn--soft project-card__icon"\n            onClick={() => onEdit(project)}\n            aria-label={`Projekt „${project.title}“ bearbeiten`}\n            title="Projekt bearbeiten"\n          >\n            <Pencil size={16} />\n          </button>\n          <button\n            type="button"\n            className="icon-btn icon-btn--quiet project-card__icon"\n            onClick={() => onRequestDelete(project)}\n            aria-label={`Projekt „${project.title}“ löschen`}\n            title="Projekt löschen"\n          >\n            <Trash2 size={16} />\n          </button>\n        </div>\n      </div>\n\n      <div className="project-card__body">\n        <h3>{project.title}</h3>\n        {project.note ? <p className="project-card__note">{project.note}</p> : null}\n      </div>\n',
-    '  return (\n    <details className={`project-card glass tone-${tone} dc-project-fold`}>\n      <summary className="dc-project-fold__summary">\n        <span className="icon-tile" aria-hidden="true">\n          <FolderKanban size={19} />\n        </span>\n        <span className="dc-project-fold__title">\n          <strong>{project.title}</strong>\n          <small>\n            {linked.length ? `${done} von ${linked.length} erledigt · ${open} offen` : \'Noch keine Aufgaben\'}\n          </small>\n        </span>\n        <span className="status-pill" data-status={project.status}>\n          {project.status}\n        </span>\n        <span className="dc-fold__chevron" aria-hidden="true">›</span>\n      </summary>\n      <div className="dc-project-fold__body">\n        <div className="project-card__actions dc-project-fold__actions">\n          <button\n            type="button"\n            className="icon-btn icon-btn--soft project-card__icon"\n            onClick={() => onEdit(project)}\n            aria-label={`Projekt „${project.title}“ bearbeiten`}\n            title="Projekt bearbeiten"\n          >\n            <Pencil size={16} />\n          </button>\n          <button\n            type="button"\n            className="icon-btn icon-btn--quiet project-card__icon"\n            onClick={() => onRequestDelete(project)}\n            aria-label={`Projekt „${project.title}“ löschen`}\n            title="Projekt löschen"\n          >\n            <Trash2 size={16} />\n          </button>\n        </div>\n        {project.note ? <p className="project-card__note">{project.note}</p> : null}\n',
-  ],
-  [
-    '        </form>\n      </div>\n    </article>\n  );\n}',
-    '        </form>\n      </div>\n      </div>\n    </details>\n  );\n}',
-  ],
-];
-const patchPublicProjectsFold = patch(PROJECTS_FOLD_EDITS);
+// Kompakte Quelltext-Transformationen: Die gemeinsamen JSX-Bausteine bleiben im
+// Shared-Code; hier stehen nur Anker und die neuen Hüllen, keine Kopien.
+const indentBlock = (text, spaces) =>
+  String(text)
+    .split('\n')
+    .map((line) => (line.trim() ? ' '.repeat(spaces) + line : line))
+    .join('\n');
 
-const WEEKLY_FOLD_EDITS = [
-  [
-    '              <li\n                key={day.date}\n                className={`weekly-day${day.isToday ? \' is-today\' : \'\'}${\n                  day.hasEntry ? \'\' : \' is-empty\'\n                }`}\n              >\n                <div className="weekly-day__head">\n                  <strong>{dayName(day.date, today)}</strong>\n                  <span>{formatShortDate(day.date)}</span>\n                </div>\n\n                <div className={`weekly-day__stats${showClosure ? \'\' : \' weekly-day__stats--two\'}`}>\n',
-    '              <li\n                key={day.date}\n                className={`weekly-day${day.isToday ? \' is-today\' : \'\'}${\n                  day.hasEntry ? \'\' : \' is-empty\'\n                }`}\n              >\n                <details className="weekly-day__fold" name="dc-weekly-days" open={day.isToday}>\n                <summary className="weekly-day__summary">\n                  <div className="weekly-day__head">\n                    <strong>{dayName(day.date, today)}</strong>\n                    <span>{formatShortDate(day.date)}</span>\n                  </div>\n                  <span className="weekly-day__summary-meta">\n                    {day.tasksDone > 0 ? `${day.tasksDone} erledigt` : \'Nichts erledigt\'} ·{\' \'}\n                    {formatStudyTime(day.focusSeconds)}\n                  </span>\n                  <span className="dc-fold__chevron" aria-hidden="true">›</span>\n                </summary>\n\n                <div className={`weekly-day__stats${showClosure ? \'\' : \' weekly-day__stats--two\'}`}>\n',
-  ],
-  [
-    '                    ) : (\n                      <p className="weekly-day__quiet">Nicht ausgefüllt.</p>\n                    )}\n                  </div>\n                  ) : null}\n                </div>\n              </li>\n',
-    '                    ) : (\n                      <p className="weekly-day__quiet">Nicht ausgefüllt.</p>\n                    )}\n                  </div>\n                  ) : null}\n                </div>\n                </details>\n              </li>\n',
-  ],
-];
-const patchPublicWeeklyFold = patch(WEEKLY_FOLD_EDITS);
+const foldProjectCard = (code) => {
+  const input = String(code || '');
+  const open =
+    '  return (\n    <article className={`project-card glass tone-${tone}`}>\n      <div className="project-card__top">\n';
+  const close = '        </form>\n      </div>\n    </article>\n  );\n}';
+  const bodyMarker = '      <div className="project-card__body">';
+  const actionsOpen = '        <div className="project-card__actions">\n';
+  const actionsAt = input.indexOf(actionsOpen);
+  const bodyAt = input.indexOf(bodyMarker, actionsAt);
+  const statusAt = input.indexOf(
+    '          <span className="status-pill" data-status={project.status}>',
+    actionsAt,
+  );
+  const statusEnd = statusAt >= 0 ? input.indexOf('</span>', statusAt) + 7 : -1;
+  const actionsEnd = input.indexOf(`        </div>\n      </div>\n\n${bodyMarker}`, actionsAt);
+  const bodyCloseAt =
+    bodyAt >= 0 ? input.indexOf('      </div>', input.indexOf('{project.note ?', bodyAt)) : -1;
+  if (
+    !input.includes(open) ||
+    !input.includes(close) ||
+    actionsAt < 0 ||
+    bodyAt < 0 ||
+    statusAt < 0 ||
+    statusEnd < 7 ||
+    actionsEnd < 0 ||
+    bodyCloseAt < 0
+  ) {
+    return input;
+  }
+  const actions = input
+    .slice(input.indexOf('\n', statusEnd) + 1, actionsEnd)
+    .replace(/\n$/, '');
+  const status = input
+    .slice(statusAt, statusEnd)
+    .split('\n')
+    .map((line) => (line.startsWith('  ') ? line.slice(2) : line))
+    .join('\n');
+  const body = [
+    '        <span className="dc-project-fold__title">',
+    '          <strong>{project.title}</strong>',
+    '          <small>',
+    "            {linked.length ? `${done} von ${linked.length} erledigt · ${open} offen` : 'Noch keine Aufgaben'}",
+    '          </small>',
+    '        </span>',
+    status,
+    '        <span className="dc-fold__chevron" aria-hidden="true">›</span>',
+    '      </summary>',
+    '      <div className="dc-project-fold__body">',
+    '        <div className="project-card__actions dc-project-fold__actions">',
+    actions,
+    '        </div>',
+    '        {project.note ? <p className="project-card__note">{project.note}</p> : null}',
+  ].join('\n');
+  const folded =
+    input.slice(0, actionsAt) +
+    body +
+    input.slice(bodyCloseAt + '      </div>'.length);
+  return folded
+    .replace(
+      open,
+      '  return (\n    <details className={`project-card glass tone-${tone} dc-project-fold`}>\n      <summary className="dc-project-fold__summary">\n',
+    )
+    .replace(
+      close,
+      '        </form>\n      </div>\n      </div>\n    </details>\n  );\n}',
+    );
+};
 
-const CARDS_FOLD_EDITS = [
-  [
-    '                  <article key={card.id} className="learn-card-row glass">\n                    <div className="learn-card-row__text">\n                      <p className="learn-card-row__front">{card.front}</p>\n                      <p className="learn-card-row__back">{card.back}</p>\n                      <div className="learn-card-row__meta">\n                        <SubjectBadge subject={subject} />\n                        <span className="learn-pill">Box {clampBox(card.box)}</span>\n                        <span className={`learn-pill${dueInfo.due ? \' tone-amber\' : \'\'}`}>\n                          {dueInfo.text}\n                        </span>\n                        {labels.map((label) => (\n                          <span key={label} className="learn-card-row__source">\n                            Quelle: {label}\n                          </span>\n                        ))}\n                      </div>\n                    </div>\n                    <div className="learn-card-row__actions">\n                      <button\n                        type="button"\n                        className="icon-btn icon-btn--soft"\n                        onClick={() => setCardModal({ card })}\n                        aria-label={`Karte „${textPreview(card.front, 40)}“ bearbeiten`}\n                        title="Karte bearbeiten"\n                      >\n                        <Pencil size={15} />\n                      </button>\n                      <button\n                        type="button"\n                        className="icon-btn icon-btn--quiet"\n                        onClick={() => requestDelete(card)}\n                        aria-label={`Karte „${textPreview(card.front, 40)}“ löschen`}\n                        title="Karte löschen"\n                      >\n                        <Trash2 size={15} />\n                      </button>\n                    </div>\n                  </article>\n',
-    '                  <details key={card.id} className="learn-card-row learn-card-row--fold glass dc-card-fold">\n                    <summary className="dc-card-fold__summary">\n                      <div className="learn-card-row__text">\n                        <p className="learn-card-row__front">{card.front}</p>\n                        <div className="learn-card-row__meta">\n                          <SubjectBadge subject={subject} />\n                          <span className="learn-pill">Box {clampBox(card.box)}</span>\n                          <span className={`learn-pill${dueInfo.due ? \' tone-amber\' : \'\'}`}>\n                            {dueInfo.text}\n                          </span>\n                        </div>\n                      </div>\n                      <span className="dc-fold__chevron" aria-hidden="true">›</span>\n                    </summary>\n                    <div className="dc-card-fold__body">\n                      <p className="learn-card-row__back">{card.back}</p>\n                      {labels.length > 0 ? (\n                        <div className="learn-card-row__meta">\n                          {labels.map((label) => (\n                            <span key={label} className="learn-card-row__source">\n                              Quelle: {label}\n                            </span>\n                          ))}\n                        </div>\n                      ) : null}\n                      <div className="learn-card-row__actions">\n                        <button\n                          type="button"\n                          className="icon-btn icon-btn--soft"\n                          onClick={() => setCardModal({ card })}\n                          aria-label={`Karte „${textPreview(card.front, 40)}“ bearbeiten`}\n                          title="Karte bearbeiten"\n                        >\n                          <Pencil size={15} />\n                        </button>\n                        <button\n                          type="button"\n                          className="icon-btn icon-btn--quiet"\n                          onClick={() => requestDelete(card)}\n                          aria-label={`Karte „${textPreview(card.front, 40)}“ löschen`}\n                          title="Karte löschen"\n                        >\n                          <Trash2 size={15} />\n                        </button>\n                      </div>\n                    </div>\n                  </details>\n',
-  ],
-];
-const patchPublicLearnCardsFold = patch(CARDS_FOLD_EDITS);
+const foldWeeklyDays = (code) => {
+  const input = String(code || '');
+  const headOpen = '                <div className="weekly-day__head">\n';
+  const headAt = input.indexOf(headOpen);
+  const headEnd = headAt >= 0 ? input.indexOf('                </div>\n', headAt) : -1;
+  const statsLine =
+    "                <div className={`weekly-day__stats${showClosure ? '' : ' weekly-day__stats--two'}`}>\n";
+  const statsAt = input.indexOf(statsLine, headEnd);
+  const close = '                  ) : null}\n                </div>\n              </li>\n            );\n          })}\n        </ol>';
+  if (headAt < 0 || headEnd < 0 || statsAt < 0 || !input.includes(close)) return input;
+  const headBlock = input.slice(headAt, headEnd + '                </div>'.length);
+  const foldedHead =
+    '                <details className="weekly-day__fold" name="dc-weekly-days" open={day.isToday}>\n' +
+    '                <summary className="weekly-day__summary">\n' +
+    indentBlock(headBlock, 2) +
+    '\n' +
+    '                  <span className="weekly-day__summary-meta">\n' +
+    "                    {day.tasksDone > 0 ? `${day.tasksDone} erledigt` : 'Nichts erledigt'} ·{' '}\n" +
+    '                    {formatStudyTime(day.focusSeconds)}\n' +
+    '                  </span>\n' +
+    '                  <span className="dc-fold__chevron" aria-hidden="true">›</span>\n' +
+    '                </summary>';
+  const withSummary =
+    input.slice(0, headAt) + foldedHead + input.slice(headEnd + '                </div>'.length);
+  return withSummary.replace(
+    close,
+    '                  ) : null}\n                </div>\n                </details>\n              </li>\n            );\n          })}\n        </ol>',
+  );
+};
+
+const foldLearnCard = (code) => {
+  const input = String(code || '');
+  const startTag = '                  <article key={card.id} className="learn-card-row glass">';
+  const start = input.indexOf(startTag);
+  const endTag = '                  </article>\n';
+  const end = start >= 0 ? input.indexOf(endTag, start) : -1;
+  const metaOpen = '                      <div className="learn-card-row__meta">\n';
+  const metaAt = input.indexOf(metaOpen, start);
+  const labelsAt =
+    metaAt >= 0 ? input.indexOf('                        {labels.map((label) => (', metaAt) : -1;
+  const actionsOpen = '                    <div className="learn-card-row__actions">\n';
+  const actionsAt = input.indexOf(actionsOpen, start);
+  const actionsClose = '                    </div>\n                  </article>';
+  const actionsEnd = actionsAt >= 0 ? input.indexOf(actionsClose, actionsAt) : -1;
+  if (start < 0 || end < 0 || metaAt < 0 || labelsAt < 0 || actionsAt < 0 || actionsEnd < 0) {
+    return input;
+  }
+  const metaCore = indentBlock(
+    input.slice(metaAt + metaOpen.length, labelsAt).replace(/\n$/, ''),
+    2,
+  );
+  const actions = indentBlock(
+    input.slice(actionsAt + actionsOpen.length, actionsEnd).replace(/\n$/, ''),
+    2,
+  );
+  const folded = [
+    '                  <details key={card.id} className="learn-card-row learn-card-row--fold glass dc-card-fold">',
+    '                    <summary className="dc-card-fold__summary">',
+    '                      <div className="learn-card-row__text">',
+    '                        <p className="learn-card-row__front">{card.front}</p>',
+    '                        <div className="learn-card-row__meta">',
+    metaCore,
+    '                        </div>',
+    '                      </div>',
+    '                      <span className="dc-fold__chevron" aria-hidden="true">›</span>',
+    '                    </summary>',
+    '                    <div className="dc-card-fold__body">',
+    '                      <p className="learn-card-row__back">{card.back}</p>',
+    '                      {labels.length > 0 ? (',
+    '                        <div className="learn-card-row__meta">',
+    '                          {labels.map((label) => (',
+    '                            <span key={label} className="learn-card-row__source">',
+    '                              Quelle: {label}',
+    '                            </span>',
+    '                          ))}',
+    '                        </div>',
+    '                      ) : null}',
+    '                      <div className="learn-card-row__actions">',
+    actions,
+    '                      </div>',
+    '                    </div>',
+    '                  </details>\n',
+  ].join('\n');
+  return input.slice(0, start) + folded + input.slice(end + endTag.length);
+};
+
+const patchPublicProjectsFold = (code) => foldProjectCard(code);
+const patchPublicWeeklyFold = (code) => foldWeeklyDays(code);
+const patchPublicLearnCardsFold = (code) => foldLearnCard(code);
 
 export const PUBLIC_VIEW_PATCHES = Object.freeze([
   target('src/views/TodayView.jsx', 'TodayView.jsx', patchPublicTodayView, has('data-empty-action="tasks"')),
   target('src/views/TasksView.jsx', 'TasksView.jsx', patchPublicTasksView, (code) => has('data-task-add-toggle')(code) && has('data-task-form-error')(code)),
   target('src/data/settings.js', 'settings.js', patchPublicReminderSettings, has('browserNotificationsEnabled')),
   target('src/lib/reminders.js', 'reminders.js', patchPublicReminders, (code) => has('browserNotificationsEnabled')(code) && has('loadReminders')(code)),
+  target('src/hooks/useReminders.js', 'useReminders.js', patchPublicUseReminders, (code) => has('findDueReminderItems')(code) && has('getNotificationPipeline')(code)),
   target('src/components/learn/StudyTimer.jsx', 'StudyTimer.jsx', patchPublicStudyTimer, (code) => has('advanceFocusSession')(code) && has('data-timer-block-notice')(code)),
   target('src/views/ProjectsView.jsx', 'ProjectsView.jsx', (code) => patchPublicProjectsFold(patchPublicProjectsView(code)), has('data-project-form') && has('dc-project-fold')),
   target('src/views/WeeklyView.jsx', 'WeeklyView.jsx', (code) => patchPublicWeeklyFold(patchPublicWeeklyView(code)), (code) => !String(code).includes('data-weekly-bars') && String(code).includes('<TopicWeeklySummary') && has('dc-weekly-days')(code)),

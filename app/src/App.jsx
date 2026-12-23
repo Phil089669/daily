@@ -2,9 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { ArchiveRestore, CheckCircle2, Sparkles, TriangleAlert, WifiOff, X } from 'lucide-react';
 import BottomNav from './BottomNav.jsx';
 import ConfirmDialog from '../../src/components/ConfirmDialog.jsx';
-import IntroSlides from './IntroSlides.jsx';
 import ReminderToast from '../../src/components/ReminderToast.jsx';
-import ShareImportModal from '../../src/components/learn/ShareImportModal.jsx';
 import Topbar from '../../src/components/Topbar.jsx';
 import ViewLoading from '../../src/components/ViewLoading.jsx';
 import useMobileViewport from '../../src/hooks/useMobileViewport.js';
@@ -51,10 +49,6 @@ import {
 } from './modules.js';
 import { buildNavItems, moduleTitle } from './moduleUi.jsx';
 import TodayPage from './TodayPage.jsx';
-import PhotoTimetableButton from './PhotoTimetable.jsx';
-import PhotoExamButton from './PhotoExam.jsx';
-import PublicMaterialAddModal from './PublicMaterialAddModal.jsx';
-import StudyPlanPractice from './StudyPlanPractice.jsx';
 import {
   completeStudyPlanEntry,
   isStudyPlanTask,
@@ -62,10 +56,8 @@ import {
   setStudyPlanSkipDate,
 } from './studyPlan.js';
 import { readinessTopicKey } from './readiness.js';
-import { savePracticeRound } from './practiceRound.js';
 import { recordTopicHistory } from './topicHistory.js';
 import { applyTimetableRows } from '../../src/lib/photoImport.js';
-import { mergeIcsPlan } from './icsImport.js';
 import { legalHref } from './legal.js';
 import {
   AUTO_BACKUP_DELETE_ERROR,
@@ -78,6 +70,12 @@ import {
 import { paymentPreviewAvailable } from './payment.js';
 
 // Areas other than the home page load on first open, so the start stays small.
+const IntroSlides = lazy(() => import('./IntroSlides.jsx'));
+const ShareImportModal = lazy(() => import('../../src/components/learn/ShareImportModal.jsx'));
+const PhotoTimetableButton = lazy(() => import('./PhotoTimetable.jsx'));
+const PhotoExamButton = lazy(() => import('./PhotoExam.jsx'));
+const PublicMaterialAddModal = lazy(() => import('./PublicMaterialAddModal.jsx'));
+const StudyPlanPractice = lazy(() => import('./StudyPlanPractice.jsx'));
 const SetupWizard = lazy(() => import('./PublicSetupWizard.jsx'));
 const Timetable = lazy(() => import('../../src/views/Timetable.jsx'));
 const TasksView = lazy(() => import('../../src/views/TasksView.jsx'));
@@ -104,6 +102,14 @@ function readShareCodeFromLocation() {
     return typeof code === 'string' ? code.slice(0, 80000) : '';
   } catch {
     return '';
+  }
+}
+
+function readIntroSeen() {
+  try {
+    return window.localStorage.getItem(INTRO_STORAGE_KEY) === '1';
+  } catch {
+    return false;
   }
 }
 
@@ -136,8 +142,9 @@ export default function App() {
   const [view, setView] = useState('today');
   const [navDir, setNavDir] = useState('next');
   const [showIntro, setShowIntro] = useState(
-    () => state.meta.onboardingDone === true && state.meta.tourDone === false,
+    () => state.meta.onboardingDone === true && state.meta.tourDone === false && !readIntroSeen(),
   );
+  const [calendarImportOpen, setCalendarImportOpen] = useState(false);
   const [learnTab, setLearnTab] = useState('subjects');
   const [examOpen, setExamOpen] = useState(false);
   const [examInitialSubjectId, setExamInitialSubjectId] = useState('');
@@ -563,8 +570,9 @@ export default function App() {
   // A graded "Jetzt üben" round counts as a real trainer result for exam
   // readiness and the grade history. If it belongs to a plan unit, that unit
   // is checked off in the same update so a later plan rebuild keeps it done.
-  const assessPracticeTask = (entry, attempt) => {
+  const assessPracticeTask = async (entry, attempt) => {
     if (!entry || !attempt) return;
+    const { savePracticeRound } = await import('./practiceRound.js');
     mutate((previous) => {
       const now = nowIso();
       const learning = savePracticeRound(previous.learning, {
@@ -795,7 +803,7 @@ export default function App() {
     }
     setLearnTab('subjects');
     setView('today');
-    setShowIntro(true);
+    setShowIntro(!readIntroSeen());
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
@@ -810,6 +818,31 @@ export default function App() {
     window.requestAnimationFrame(() => {
       document.getElementById('main')?.focus({ preventScroll: true });
     });
+  };
+
+  const saveIntroProfile = ({ name = '', grade = '' } = {}) => {
+    mutate((previous) => ({
+      meta: {
+        ...previous.meta,
+        ...normalizePublicProfileFields({ ...previous.meta, grade }),
+        ownerName: normalizeFirstName(name),
+      },
+    }));
+  };
+
+  const openCalendarFromIntro = () => {
+    finishIntro();
+    if (!selectedModules.includes('calendar')) {
+      mutate((previous) => ({
+        meta: {
+          ...previous.meta,
+          modules: normalizeModules([...(previous.meta.modules || selectedModules), 'calendar']),
+        },
+      }));
+    }
+    setCalendarImportOpen(true);
+    setView('calendar');
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const changeOwnerName = (name) => {
@@ -926,6 +959,11 @@ export default function App() {
     }));
   };
 
+  const addFirstTask = (title) => {
+    addTask({ title, dueDate: selectedDate, priority: 'normal' });
+    finishIntro();
+  };
+
   const saveDayClosure = (date, draft) => {
     const now = nowIso();
     mutate((previous) => {
@@ -1038,7 +1076,8 @@ export default function App() {
   };
 
   // Confirmed ICS preview plan; only chosen, non-duplicate entries are saved.
-  const applyIcsImport = (plan, selection) => {
+  const applyIcsImport = async (plan, selection) => {
+    const { mergeIcsPlan } = await import('./icsImport.js');
     const outcome = mergeIcsPlan(state, plan, selection, nowIso());
     mutate(outcome.changes);
     return outcome;
@@ -1270,11 +1309,26 @@ export default function App() {
 
   if (showIntro) {
     return (
-      <IntroSlides
-        onDone={finishIntro}
-        role={activeRole}
-        modules={selectedModules}
-      />
+      <div className="dc-setup-root">
+        <Suspense
+          fallback={
+            <div className="view-loading setup-loading" role="status">
+              Einführung wird geladen …
+            </div>
+          }
+        >
+          <IntroSlides
+            onDone={finishIntro}
+            onSaveProfile={saveIntroProfile}
+            onOpenCalendar={openCalendarFromIntro}
+            onAddFirstTask={addFirstTask}
+            initialName={state.meta.ownerName || ''}
+            initialGrade={state.meta.grade || ''}
+            role={activeRole}
+            modules={selectedModules}
+          />
+        </Suspense>
+      </div>
     );
   }
 
@@ -1621,6 +1675,8 @@ export default function App() {
                 onDeleteEvent={deleteEvent}
                 onImportIcs={applyIcsImport}
                 requestConfirm={setConfirm}
+                openIcsImport={calendarImportOpen}
+                onIcsImportOpened={() => setCalendarImportOpen(false)}
               />
             ) : null}
 
@@ -1727,27 +1783,29 @@ export default function App() {
       <ReminderToast reminders={activeReminders} onDismiss={dismissReminder} />
 
       {IS_PUBLIC_APP && planPractice ? (
-        <StudyPlanPractice
-          key={planPractice.sessionKey || planPractice.entryId || planPractice.topic || 'practice'}
-          entry={planPractice}
-          state={state}
-          today={today}
-          quota={quota}
-          onAssess={assessPracticeTask}
-          onRunAiAction={runAiAction}
-          onComplete={completePracticeTask}
-          onClose={() => setPlanPractice(null)}
-          onPracticeNext={openReadinessPractice}
-          onCards={selectedModules.includes('cards') ? openReadinessCards : undefined}
-          onOpenSettings={() => {
-            setPlanPractice(null);
-            navigate('settings');
-          }}
-          onOpenPlans={() => {
-            setPlanPractice(null);
-            navigate('plans');
-          }}
-        />
+        <Suspense fallback={null}>
+          <StudyPlanPractice
+            key={planPractice.sessionKey || planPractice.entryId || planPractice.topic || 'practice'}
+            entry={planPractice}
+            state={state}
+            today={today}
+            quota={quota}
+            onAssess={assessPracticeTask}
+            onRunAiAction={runAiAction}
+            onComplete={completePracticeTask}
+            onClose={() => setPlanPractice(null)}
+            onPracticeNext={openReadinessPractice}
+            onCards={selectedModules.includes('cards') ? openReadinessCards : undefined}
+            onOpenSettings={() => {
+              setPlanPractice(null);
+              navigate('settings');
+            }}
+            onOpenPlans={() => {
+              setPlanPractice(null);
+              navigate('plans');
+            }}
+          />
+        </Suspense>
       ) : null}
 
       {IS_PUBLIC_APP && readinessCards ? (
@@ -1764,13 +1822,15 @@ export default function App() {
       ) : null}
 
       {shareImportCode ? (
-        <ShareImportModal
-          initialCode={shareImportCode}
-          learning={state.learning}
-          mutate={mutate}
-          onImported={handleShareImported}
-          onClose={closeShareImport}
-        />
+        <Suspense fallback={null}>
+          <ShareImportModal
+            initialCode={shareImportCode}
+            learning={state.learning}
+            mutate={mutate}
+            onImported={handleShareImported}
+            onClose={closeShareImport}
+          />
+        </Suspense>
       ) : null}
 
       {confirm ? (

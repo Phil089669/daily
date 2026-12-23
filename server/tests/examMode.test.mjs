@@ -557,7 +557,8 @@ test('Prüfungsmodus: Oberfläche, Datenschutz-Hinweis und Einstieg im Lernberei
   const ui = source('app/src/ExamMode.jsx');
   const entry = source('app/src/ExamModeEntry.jsx');
   const app = source('app/src/App.jsx');
-  const settings = source('app/src/PublicSettingsView.jsx');
+  const settings =
+    source('app/src/PublicSettingsView.jsx') + source('app/src/settings/LegalSection.jsx');
   const legal = source('app/public/rechtliches/datenschutz/index.html');
   const css = source('app/src/public.css');
 

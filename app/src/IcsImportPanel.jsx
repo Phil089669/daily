@@ -79,9 +79,22 @@ function PreviewGroup({ group, title, count, checked, onToggle, items, renderMet
  * Public calendar import. Reads an ICS file or link in the browser, shows a
  * preview with new/duplicate entries and only then writes into local state.
  */
-export default function IcsImportPanel({ state, today, onImport }) {
+export default function IcsImportPanel({
+  state,
+  today,
+  onImport,
+  open: controlledOpen,
+  onOpenChange,
+  defaultOpen = false,
+}) {
   const fileRef = useRef(null);
   const abortRef = useRef(null);
+  const [localOpen, setLocalOpen] = useState(Boolean(defaultOpen));
+  const isOpen = controlledOpen === undefined ? localOpen : Boolean(controlledOpen);
+  const setOpen = (next) => {
+    if (controlledOpen === undefined) setLocalOpen(next);
+    onOpenChange?.(next);
+  };
   const [fileLabel, setFileLabel] = useState('');
   const [url, setUrl] = useState('');
   const [busy, setBusy] = useState('');
@@ -199,7 +212,7 @@ export default function IcsImportPanel({ state, today, onImport }) {
     }
   };
 
-  const apply = () => {
+  const apply = async () => {
     if (!plan) return;
     const hasSelection =
       (include.events && plan.counts.events.new > 0) ||
@@ -209,7 +222,15 @@ export default function IcsImportPanel({ state, today, onImport }) {
       setError('Wähle mindestens einen Bereich mit neuen Einträgen aus.');
       return;
     }
-    const outcome = onImport?.(plan, include);
+    setBusy('apply');
+    let outcome = null;
+    try {
+      outcome = await onImport?.(plan, include);
+    } catch {
+      outcome = null;
+    } finally {
+      setBusy('');
+    }
     if (!outcome?.summary) {
       setError('Der Import konnte nicht gespeichert werden.');
       return;
@@ -229,7 +250,12 @@ export default function IcsImportPanel({ state, today, onImport }) {
   };
 
   return (
-    <details className="dc-fold dc-ics glass" data-ics-import>
+    <details
+      className="dc-fold dc-ics glass"
+      data-ics-import
+      open={isOpen}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
       <summary>
         <span className="dc-fold__title">
           <CalendarPlus size={18} aria-hidden="true" />
@@ -372,7 +398,7 @@ export default function IcsImportPanel({ state, today, onImport }) {
                 type="button"
                 className="btn btn--primary btn--sm"
                 onClick={apply}
-                disabled={plan.totalNew === 0}
+                disabled={plan.totalNew === 0 || busy === 'apply'}
                 data-ics-apply
               >
                 <Upload size={15} aria-hidden="true" />

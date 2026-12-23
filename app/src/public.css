@@ -2149,6 +2149,76 @@ html[data-design='dayclear'] .dc-intro__next {
   text-transform: uppercase;
 }
 
+.dc-intro__form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.dc-intro__field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.dc-intro__field > span {
+  color: #9aa2ae;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+}
+
+.dc-intro__field input,
+.dc-intro__field select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #f2f4f7;
+  font: inherit;
+  font-size: 15px;
+  outline: none;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.dc-intro__field input::placeholder {
+  color: #7b828d;
+}
+
+.dc-intro__field input:focus,
+.dc-intro__field select:focus {
+  border-color: rgba(255, 255, 255, 0.36);
+  box-shadow: 0 0 0 3px rgba(210, 219, 231, 0.1);
+}
+
+.dc-intro__field select option {
+  background: #14161a;
+  color: #f2f4f7;
+}
+
+.dc-intro__action-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.dc-intro__action {
+  min-height: 46px;
+  border-radius: 13px;
+}
+
+.dc-intro__action-hint {
+  margin: 0;
+  color: #858c97;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 @media (max-height: 700px) {
   .dc-intro__slide {
     padding: 14px 0;
