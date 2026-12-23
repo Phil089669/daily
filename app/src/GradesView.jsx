@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import CardHead from '../../src/components/CardHead.jsx';
 import { formatShortDate } from '../../src/lib/dates.js';
+import { formatGermanDate, formatGermanDateInput, parseGermanDate } from './gradeDate.js';
 
 export const GRADE_OPTIONS = [
   { label: '1+', value: 0.75 },
@@ -66,7 +67,7 @@ export default function GradesView({ state, today, mutate, requestConfirm }) {
   const [subject, setSubject] = useState('');
   const [grade, setGrade] = useState('2');
   const [weight, setWeight] = useState('1');
-  const [date, setDate] = useState(today || '');
+  const [dateText, setDateText] = useState(() => formatGermanDate(today));
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
@@ -100,7 +101,7 @@ export default function GradesView({ state, today, mutate, requestConfirm }) {
       subject: cleanSubject,
       grade,
       weight: Math.max(1, Math.min(5, Number(weight) || 1)),
-      date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : today || '',
+      date: parseGermanDate(dateText) || today || '',
       note: note.trim().slice(0, 200),
       createdAt: now,
       updatedAt: now,
@@ -253,9 +254,13 @@ export default function GradesView({ state, today, mutate, requestConfirm }) {
                 <label htmlFor="grade-date-input">Datum (optional)</label>
                 <input
                   id="grade-date-input"
-                  type="date"
-                  value={date}
-                  onChange={(event) => setDate(event.target.value)}
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  placeholder="TT.MM.JJJJ"
+                  maxLength={10}
+                  value={dateText}
+                  onChange={(event) => setDateText(formatGermanDateInput(event.target.value))}
                 />
               </div>
               <div className="field grades-form__note">

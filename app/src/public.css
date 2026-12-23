@@ -1610,9 +1610,12 @@ html[data-design='dayclear'] .setup {
 
 .dc-intro__top {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: space-between;
   min-height: 48px;
+  position: relative;
+  z-index: 1;
 }
 
 .dc-wordmark {
@@ -1666,10 +1669,9 @@ html[data-design='dayclear'] .setup {
 
 .dc-intro__slide {
   display: flex;
-  flex: 1;
+  flex: 1 0 auto;
   flex-direction: column;
   justify-content: center;
-  min-height: 0;
   padding: 26px 0;
 }
 
@@ -1815,6 +1817,7 @@ html[data-design='dayclear'] .setup {
 
 .dc-intro__footer {
   display: flex;
+  flex: 0 0 auto;
   flex-direction: column;
   gap: 14px;
   padding-top: 18px;
@@ -1915,12 +1918,20 @@ html[data-design='dayclear'] .dc-intro__next {
   padding: 0 14px;
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 13px;
-  background: rgba(255, 255, 255, 0.05);
+  background-color: rgba(255, 255, 255, 0.05);
   color: #f2f4f7;
   font: inherit;
   font-size: 15px;
   outline: none;
   transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.dc-intro__field select {
+  padding-right: 38px;
+  background-repeat: no-repeat;
+  background-position: right 13px center;
+  background-size: 14px 14px;
+  cursor: pointer;
 }
 
 .dc-intro__field input::placeholder {

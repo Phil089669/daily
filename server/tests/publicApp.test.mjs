@@ -2264,3 +2264,42 @@ test('Fünfter Durchgang: Einstellungen sind in klare Teile zerlegt, ohne doppel
   assert.match(patch, /const foldWeeklyDays =/);
   assert.match(patch, /const foldLearnCard =/);
 });
+
+test('Achter Durchgang: Einführung überdeckt nichts, Notendatum bleibt deutsch', async () => {
+  const css = round3Source('app/src/public.css');
+  const introSlide = css.slice(css.indexOf('.dc-intro__slide {'), css.indexOf('.dc-intro__slide--next'));
+  assert.match(introSlide, /flex: 1 0 auto;/);
+  assert.doesNotMatch(introSlide, /min-height: 0;/);
+  const introTop = css.slice(css.indexOf('.dc-intro__top {'), css.indexOf('.dc-wordmark {'));
+  assert.match(introTop, /flex: 0 0 auto;/);
+  assert.match(introTop, /z-index: 1;/);
+  const introField = css.slice(css.indexOf('.dc-intro__field input,'), css.indexOf('.dc-intro__field select:focus'));
+  assert.match(introField, /background-color: rgba\(255, 255, 255, 0\.05\);/);
+  assert.doesNotMatch(introField, /\n  background: rgba\(/, 'Der Shorthand darf die Pfeilwiederholung nicht zurücksetzen.');
+  const introSelect = css.slice(css.indexOf('.dc-intro__field select {'), css.indexOf('.dc-intro__field input::placeholder'));
+  assert.match(introSelect, /padding-right: 38px;/);
+  assert.match(introSelect, /background-repeat: no-repeat;/);
+  assert.match(introSelect, /background-position: right 13px center;/);
+
+  const { formatGermanDate, formatGermanDateInput, parseGermanDate } = await import(
+    '../../app/src/gradeDate.js'
+  );
+  assert.equal(formatGermanDate('2026-12-23'), '23.12.2026');
+  assert.equal(formatGermanDate(''), '');
+  assert.equal(formatGermanDate('2026-02-30'), '');
+  assert.equal(formatGermanDateInput('23122026'), '23.12.2026');
+  assert.equal(formatGermanDateInput('23.12.2026'), '23.12.2026');
+  assert.equal(parseGermanDate('23.12.2026'), '2026-12-23');
+  assert.equal(parseGermanDate('23122026'), '2026-12-23');
+  assert.equal(parseGermanDate('31.02.2026'), '');
+  assert.equal(parseGermanDate('12/23/2026'), '');
+  assert.equal(parseGermanDate('23.12.2026'), '2026-12-23');
+
+  const grades = round3Source('app/src/GradesView.jsx');
+  assert.match(grades, /formatGermanDate\(today\)/);
+  assert.match(grades, /parseGermanDate\(dateText\)/);
+  assert.match(grades, /id="grade-date-input"[\s\S]{0,260}type="text"/);
+  assert.doesNotMatch(grades, /id="grade-date-input"[\s\S]{0,120}type="date"/);
+  assert.match(grades, /placeholder="TT\.MM\.JJJJ"/);
+  assert.match(grades, /inputMode="numeric"/);
+});
