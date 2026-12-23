@@ -93,6 +93,19 @@ export function TopicOverview({ learning, today }) {
     }
   };
   return (
+    <details className="dc-fold dc-topic-overview glass" name="dc-learn-panel" data-topic-overview-details>
+      <summary>
+        <span className="dc-fold__title">
+          <CalendarDays size={16} aria-hidden="true" />
+          <strong>Stoffliste insgesamt</strong>
+        </span>
+        <span className="dc-fold__meta">
+          {progress.hasTopics
+            ? `${progress.safe} von ${progress.total} sicher · ${progress.percent} %`
+            : 'Noch keine Themen · Stand eintragen'}
+        </span>
+        <ArrowDown className="dc-fold__chevron" size={16} aria-hidden="true" />
+      </summary>
     <section className="glass topic-overview" aria-labelledby="topic-overview-title" data-topic-overview>
       <div className="topic-overview__ring" data-topic-overview-ring>
         <GradeRing
@@ -135,6 +148,7 @@ export function TopicOverview({ learning, today }) {
         )}
       </div>
     </section>
+    </details>
   );
 }
 
@@ -327,6 +341,23 @@ export default function SubjectTopics({
   };
 
   return (
+    <details
+      className="dc-fold dc-subject-topics"
+      name="dc-learn-panel"
+      data-subject-topics={subjectId}
+    >
+      <summary>
+        <span className="dc-fold__title">
+          <CalendarDays size={16} aria-hidden="true" />
+          <strong>Themen</strong>
+        </span>
+        <span className="dc-fold__meta">
+          {progress.hasTopics
+            ? `${progress.safe}/${progress.total} sicher · ${topics.length} Themen`
+            : 'Noch keine Themen'}
+        </span>
+        <ArrowDown className="dc-fold__chevron" size={16} aria-hidden="true" />
+      </summary>
     <section className="topic-list" aria-labelledby={listTitleId} data-topic-list={subjectId}>
       <div className="topic-list__head">
         <div className="topic-list__copy">
@@ -575,6 +606,15 @@ export default function SubjectTopics({
       )}
 
       {topics.length ? (
+        <details className="dc-fold dc-topic-week" name="dc-learn-week" data-topic-week-details={subjectId}>
+          <summary>
+            <span className="dc-fold__title">
+              <CalendarDays size={15} aria-hidden="true" />
+              <strong>Wochenplan</strong>
+            </span>
+            <span className="dc-fold__meta">Die nächsten 7 Tage – schwache Themen zuerst</span>
+            <ArrowDown className="dc-fold__chevron" size={15} aria-hidden="true" />
+          </summary>
         <section className="topic-week" aria-labelledby={weekTitleId} data-topic-week={subjectId}>
           <div className="topic-week__head">
             <h5 id={weekTitleId}>
@@ -622,6 +662,7 @@ export default function SubjectTopics({
             </p>
           ) : null}
         </section>
+        </details>
       ) : null}
 
       {importOpen ? (
@@ -641,5 +682,6 @@ export default function SubjectTopics({
         />
       ) : null}
     </section>
+    </details>
   );
 }

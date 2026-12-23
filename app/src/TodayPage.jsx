@@ -1,5 +1,6 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
+  ArrowLeft,
   ArrowRight,
   BookOpen,
   CalendarDays,
@@ -86,7 +87,9 @@ export default function TodayPage({
   onPracticeReadiness,
   onOpenCards,
   onOpenMock,
+  initialMoreView = '',
 }) {
+  const [moreView, setMoreView] = useState(initialMoreView);
   const dayKey = selectedDate || today;
   const readiness = useMemo(
     () => (showLearning ? buildReadinessReport(state, today) : null),
@@ -241,6 +244,108 @@ export default function TodayPage({
       hideRecommendations
     />
   ) : null;
+
+  const weekAheadSlot = week ? (
+    <WeekAhead
+      state={state}
+      today={today}
+      showLearning={showLearning}
+      showTasks={showTasks}
+      recommendations={readiness?.recommendations || []}
+      onOpenExams={showLearning ? () => onNavigate?.('learn', 'exams') : undefined}
+      onOpenTopics={showLearning ? () => onNavigate?.('learn', 'subjects') : undefined}
+      onOpenTasks={showTasks ? () => onNavigate?.('tasks') : undefined}
+      onOpenPlan={showLearning ? onOpenPlan : undefined}
+      onSkipToday={showLearning ? onSkipToday : undefined}
+      onPracticeTask={onPractice}
+      onOpenExam={onOpenExam}
+      onToggleTask={showTasks ? onToggleTask : undefined}
+      onPracticeReadiness={onPracticeReadiness}
+      onOpenCards={hasCards ? onOpenCards : undefined}
+      onOpenMock={hasTrainer ? onOpenMock : undefined}
+    />
+  ) : null;
+
+  const todayViewSlot = (
+    <>
+      <DayGlance
+        state={state}
+        today={today}
+        showLearning={showLearning}
+        showTasks={showTasks}
+        showTimetable={showTimetable}
+      />
+      <TodayView
+        state={sharedState}
+        selectedDate={selectedDate}
+        today={today}
+        onSetPriority={onSetPriority}
+        onToggleTask={onToggleTask}
+        onDeleteTask={onDeleteTask}
+        onAddEvent={onAddEvent}
+        onDeleteEvent={onDeleteEvent}
+        onSaveDayClosure={onSaveDayClosure}
+        onNavigate={onNavigate}
+        showTrading={false}
+        showLearning={showLearning}
+        showTimetable={showTimetable}
+        showClosureCard={showClosureCard}
+        showWeeklyLink={showWeeklyLink}
+        showTasks={showTasks}
+        showProjects={showProjects}
+        showTrainerPlan={showTrainerPlan}
+        hideWeekAheadOverlaps
+        weekAheadSlot={null}
+        afterWeekSlot={null}
+      />
+    </>
+  );
+
+  const subTitle =
+    moreView === 'exam'
+      ? 'Prüfungstag & Countdown'
+      : moreView === 'week'
+        ? 'Was diese Woche ansteht'
+        : moreView === 'readiness'
+          ? 'Prüfungsreife'
+          : 'Tagesübersicht, Termine & Projekte';
+
+  const backToToday = () => {
+    setMoreView('');
+    window.requestAnimationFrame(() => {
+      document.querySelector('[data-today-top]')?.scrollIntoView({ block: 'start' });
+    });
+  };
+
+  const openMore = (view) => {
+    setMoreView(view);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  if (moreView) {
+    return (
+      <div className="dc-today-sub" data-today-sub={moreView}>
+        <div className="dc-today-sub__head glass">
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm"
+            onClick={backToToday}
+            data-today-back
+          >
+            <ArrowLeft size={15} aria-hidden="true" />
+            Zurück zu Heute
+          </button>
+          <h2>{subTitle}</h2>
+        </div>
+        <div className="dc-today-sub__body">
+          {moreView === 'exam' ? examDaySlot : null}
+          {moreView === 'week' ? weekAheadSlot : null}
+          {moreView === 'readiness' ? studyReadinessSlot : null}
+          {moreView === 'overview' ? todayViewSlot : null}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>
@@ -461,7 +566,7 @@ export default function TodayPage({
       </section>
 
       {showLearning || showTasks ? (
-        <details className="dc-today-more glass" data-today-details="learning">
+        <details className="dc-today-more glass" name="dc-today-details" data-today-details="learning">
           <summary>
             <span className="dc-today-more__title">
               <CalendarDays size={18} aria-hidden="true" />
@@ -472,34 +577,57 @@ export default function TodayPage({
             </span>
             <ChevronDown className="dc-today-more__chevron" size={18} aria-hidden="true" />
           </summary>
-          <div className="dc-today-more__body">
-            {examDaySlot}
-            {week ? (
-              <WeekAhead
-                state={state}
-                today={today}
-                showLearning={showLearning}
-                showTasks={showTasks}
-                recommendations={readiness?.recommendations || []}
-                onOpenExams={showLearning ? () => onNavigate?.('learn', 'exams') : undefined}
-                onOpenTopics={showLearning ? () => onNavigate?.('learn', 'subjects') : undefined}
-                onOpenTasks={showTasks ? () => onNavigate?.('tasks') : undefined}
-                onOpenPlan={showLearning ? onOpenPlan : undefined}
-                onSkipToday={showLearning ? onSkipToday : undefined}
-                onPracticeTask={onPractice}
-                onOpenExam={onOpenExam}
-                onToggleTask={showTasks ? onToggleTask : undefined}
-                onPracticeReadiness={onPracticeReadiness}
-                onOpenCards={hasCards ? onOpenCards : undefined}
-                onOpenMock={hasTrainer ? onOpenMock : undefined}
-              />
+          <div className="dc-today-more__body dc-today-more__tiles">
+            {showLearning ? (
+              <button
+                type="button"
+                className="dc-more-tile glass tone-violet"
+                onClick={() => openMore('exam')}
+                data-today-tile="exam"
+              >
+                <GraduationCap size={18} aria-hidden="true" />
+                <span>
+                  <strong>Prüfungstag &amp; Countdown</strong>
+                  <small>Nächste Prüfung, Checkliste am Prüfungstag</small>
+                </span>
+                <ArrowRight size={16} aria-hidden="true" />
+              </button>
             ) : null}
-            {studyReadinessSlot}
+            {week ? (
+              <button
+                type="button"
+                className="dc-more-tile glass tone-blue"
+                onClick={() => openMore('week')}
+                data-today-tile="week"
+              >
+                <CalendarDays size={18} aria-hidden="true" />
+                <span>
+                  <strong>Was diese Woche ansteht</strong>
+                  <small>Prüfungen, offene Themen, Aufgaben und Lernplan</small>
+                </span>
+                <ArrowRight size={16} aria-hidden="true" />
+              </button>
+            ) : null}
+            {showLearning ? (
+              <button
+                type="button"
+                className="dc-more-tile glass tone-teal"
+                onClick={() => openMore('readiness')}
+                data-today-tile="readiness"
+              >
+                <BookOpen size={18} aria-hidden="true" />
+                <span>
+                  <strong>Prüfungsreife</strong>
+                  <small>Einschätzung je Fach, Abstand und nächste Schritte</small>
+                </span>
+                <ArrowRight size={16} aria-hidden="true" />
+              </button>
+            ) : null}
           </div>
         </details>
       ) : null}
 
-      <details className="dc-today-more glass" data-today-details="overview">
+      <details className="dc-today-more glass" name="dc-today-details" data-today-details="overview">
         <summary>
           <span className="dc-today-more__title">
             <ListTodo size={18} aria-hidden="true" />
@@ -510,37 +638,20 @@ export default function TodayPage({
           </span>
           <ChevronDown className="dc-today-more__chevron" size={18} aria-hidden="true" />
         </summary>
-        <div className="dc-today-more__body">
-          <DayGlance
-            state={state}
-            today={today}
-            showLearning={showLearning}
-            showTasks={showTasks}
-            showTimetable={showTimetable}
-          />
-          <TodayView
-            state={sharedState}
-            selectedDate={selectedDate}
-            today={today}
-            onSetPriority={onSetPriority}
-            onToggleTask={onToggleTask}
-            onDeleteTask={onDeleteTask}
-            onAddEvent={onAddEvent}
-            onDeleteEvent={onDeleteEvent}
-            onSaveDayClosure={onSaveDayClosure}
-            onNavigate={onNavigate}
-            showTrading={false}
-            showLearning={showLearning}
-            showTimetable={showTimetable}
-            showClosureCard={showClosureCard}
-            showWeeklyLink={showWeeklyLink}
-            showTasks={showTasks}
-            showProjects={showProjects}
-            showTrainerPlan={showTrainerPlan}
-            hideWeekAheadOverlaps
-            weekAheadSlot={null}
-            afterWeekSlot={null}
-          />
+        <div className="dc-today-more__body dc-today-more__tiles">
+          <button
+            type="button"
+            className="dc-more-tile glass tone-amber"
+            onClick={() => openMore('overview')}
+            data-today-tile="overview"
+          >
+            <ListTodo size={18} aria-hidden="true" />
+            <span>
+              <strong>Tagesübersicht, Termine &amp; Projekte</strong>
+              <small>Tagesziel, Top 3, Aufgaben, Termine, Tagesabschluss, Serie, Projekte</small>
+            </span>
+            <ArrowRight size={16} aria-hidden="true" />
+          </button>
         </div>
       </details>
     </>

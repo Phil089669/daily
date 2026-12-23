@@ -1094,8 +1094,10 @@ export default function PublicSettingsView({
             <p>
               Deine gewählten Bereiche: {formatModuleList(moduleLabels(selectedModules))}. Dazu
               Profil, Erinnerungen, Sicherung und optionale KI. Du kannst Rolle und Module unter
-              „Bereiche“ jederzeit ändern. ICS- und WebUntis-Import gibt es nur in der PC-App; in
-              Dayclear trägst du Stundenplan und Termine von Hand ein.
+              „Bereiche“ jederzeit ändern. Termine, Klausuren und Stundenplan kannst du in Dayclear
+              unter Kalender als ICS-Datei oder ICS-Link importieren (Vorschau vor dem Übernehmen,
+              alles auf dem Gerät). Eine direkte WebUntis-Anmeldung mit Zugangsdaten gibt es nur in
+              der PC-App, nicht in Dayclear.
             </p>
           </div>
         </div>

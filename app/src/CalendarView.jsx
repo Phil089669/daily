@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import {
   CalendarDays,
+  ChevronDown,
   Clock,
   Plus,
   Trash2,
   X,
 } from 'lucide-react';
 import CardHead from '../../src/components/CardHead.jsx';
+import IcsImportPanel from './IcsImportPanel.jsx';
 import {
   formatLongDate,
   formatShortDate,
@@ -27,6 +29,7 @@ export default function CalendarView({
   selectedDate,
   onAddEvent,
   onDeleteEvent,
+  onImportIcs,
   requestConfirm,
 }) {
   const [formOpen, setFormOpen] = useState(false);
@@ -130,6 +133,11 @@ export default function CalendarView({
               <Clock size={12} aria-hidden="true" />
               {eventTime(entry)}
             </span>
+            {entry.source === 'ics-import' ? (
+              <span className="dc-import-tag" data-calendar-origin="ics">
+                aus Kalender importiert
+              </span>
+            ) : null}
           </div>
           <p className="calendar-event__meta">
             {formatWeekdayDate(entry.date)} · {formatShortDate(entry.date)}
@@ -168,6 +176,8 @@ export default function CalendarView({
           <CalendarDays size={22} />
         </span>
       </section>
+
+      <IcsImportPanel state={state} today={today} onImport={onImportIcs} />
 
       {feedback ? (
         <p className="settings-permission-note" role="status">
@@ -319,29 +329,34 @@ export default function CalendarView({
       </section>
 
       {past.length > 0 ? (
-        <section className="card glass calendar-list-card" aria-labelledby="calendar-past-title">
-          <CardHead
-            icon={Clock}
-            tone="violet"
-            titleId="calendar-past-title"
-            title="Vergangene Termine"
-            subtitle={`${past.length} ${past.length === 1 ? 'Termin' : 'Termine'}.`}
-          />
-          <ul className="calendar-list">
-            {(showAllPast ? past : past.slice(0, 30)).map(renderEvent)}
-          </ul>
-          {past.length > 30 ? (
-            <div className="calendar-past-more">
-              <button
-                type="button"
-                className="btn btn--ghost btn--sm"
-                onClick={() => setShowAllPast((value) => !value)}
-              >
-                {showAllPast ? 'Weniger anzeigen' : `Alle ${past.length} vergangenen Termine anzeigen`}
-              </button>
-            </div>
-          ) : null}
-        </section>
+        <details className="dc-fold dc-calendar-past" data-calendar-past>
+          <summary>
+            <span className="dc-fold__title">
+              <Clock size={16} aria-hidden="true" />
+              <strong>Vergangene Termine</strong>
+            </span>
+            <span className="dc-fold__meta">
+              {past.length} {past.length === 1 ? 'Termin' : 'Termine'}
+            </span>
+            <ChevronDown className="dc-fold__chevron" size={16} aria-hidden="true" />
+          </summary>
+          <div className="dc-calendar-past__body">
+            <ul className="calendar-list">
+              {(showAllPast ? past : past.slice(0, 30)).map(renderEvent)}
+            </ul>
+            {past.length > 30 ? (
+              <div className="calendar-past-more">
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--sm"
+                  onClick={() => setShowAllPast((value) => !value)}
+                >
+                  {showAllPast ? 'Weniger anzeigen' : `Alle ${past.length} vergangenen Termine anzeigen`}
+                </button>
+              </div>
+            ) : null}
+          </div>
+        </details>
       ) : null}
     </div>
   );

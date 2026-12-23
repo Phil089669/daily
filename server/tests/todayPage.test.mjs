@@ -327,7 +327,7 @@ function makeState() {
   };
 }
 
-test('Heute gerendert: jede Prüfung, jedes Thema und jede Aufgabe steht genau einmal auf der Seite', async () => {
+test('Heute gerendert: drei Karten, Kacheln und Unteransichten halten Prüfungen, Themen, Aufgaben und Termine erreichbar', async () => {
   const savedGlobals = {
     document: globalThis.document,
     localStorage: globalThis.localStorage,
@@ -349,46 +349,73 @@ test('Heute gerendert: jede Prüfung, jedes Thema und jede Aufgabe steht genau e
     assert.equal(typeof TodayPage, 'function');
     const state = makeState();
     const sharedState = { ...state, tasks: state.tasks.filter((task) => !task.planId) };
-    container = documentShim.createElement('div');
     const noop = () => {};
-    render(
-      h(TodayPage, {
-        state,
-        sharedState,
-        today: TODAY,
-        selectedDate: TODAY,
-        showLearning: true,
-        showTimetable: true,
-        showClosureCard: true,
-        showWeeklyLink: true,
-        showTasks: true,
-        showProjects: true,
-        showTrainerPlan: true,
-        hasCards: true,
-        hasTrainer: true,
-        mutate: noop,
-        onSetPriority: noop,
-        onToggleTask: noop,
-        onDeleteTask: noop,
-        onAddEvent: noop,
-        onDeleteEvent: noop,
-        onSaveDayClosure: noop,
-        onNavigate: noop,
-        onOpenPlan: noop,
-        onPractice: noop,
-        onOpenExam: noop,
-        onSkipToday: noop,
-        onPracticeReadiness: noop,
-        onOpenCards: noop,
-        onOpenMock: noop,
-      }),
-      container,
-    );
+    const baseProps = {
+      state,
+      sharedState,
+      today: TODAY,
+      selectedDate: TODAY,
+      showLearning: true,
+      showTimetable: true,
+      showClosureCard: true,
+      showWeeklyLink: true,
+      showTasks: true,
+      showProjects: true,
+      showTrainerPlan: true,
+      hasCards: true,
+      hasTrainer: true,
+      mutate: noop,
+      onSetPriority: noop,
+      onToggleTask: noop,
+      onDeleteTask: noop,
+      onAddEvent: noop,
+      onDeleteEvent: noop,
+      onSaveDayClosure: noop,
+      onNavigate: noop,
+      onOpenPlan: noop,
+      onPractice: noop,
+      onOpenExam: noop,
+      onSkipToday: noop,
+      onPracticeReadiness: noop,
+      onOpenCards: noop,
+      onOpenMock: noop,
+    };
+    container = documentShim.createElement('div');
+    render(h(TodayPage, baseProps), container);
     const text = container.textContent.replace(/\s+/g, ' ').trim();
     assert.ok(text.length > 200, 'Die Seite muss tatsächlich gerendert sein.');
 
-    // Every entry from "Was steht diese Woche an" (exams, topics, tasks), the
-    // later-exam line and today's event must appear exactly once on the page.
+    // The start page itself only holds the three essentials and the tile list.
+    for (const tileLabel of [
+      'Prüfungstag & Countdown',
+      'Was diese Woche ansteht',
+      'Prüfungsreife',
+      'Tagesübersicht, Termine & Projekte',
+    ]) {
+      assert.ok(
+        text.includes(tileLabel),
+        `Kachel "${tileLabel}" muss auf der Heute-Startseite stehen.`,
+      );
+    }
+    assert.equal(text.includes('Der nächste Eintrag steht oben.'), false);
+
+    // The old duplicate learning/task blocks and the second recommendation list
+    // must not be rendered any more.
+    assert.equal(countOccurrences(text, 'Was jetzt am meisten bringt'), 0);
+    assert.equal(countOccurrences(text, 'Offene Aufgaben'), 0);
+    assert.equal(countOccurrences(text, 'Heutiges Lernen'), 0);
+
+    // Week subview: every exam, topic and task from "Was steht diese Woche an"
+    // is rendered there; the overview subview keeps the day agenda once.
+    const collectNodes = (node, out = []) => {
+      out.push(node);
+      for (const child of node.childNodes || []) collectNodes(child, out);
+      return out;
+    };
+    const weekBox = documentShim.createElement('div');
+    render(h(TodayPage, { ...baseProps, initialMoreView: 'week' }), weekBox);
+    const weekText = weekBox.textContent.replace(/\s+/g, ' ').trim();
+    assert.ok(weekText.includes('Zurück zu Heute'), 'Unteransicht braucht einen Zurück-Weg.');
     const uniqueEntries = [
       'Klausur Analysis',
       'Test Wahrscheinlichkeit',
@@ -397,23 +424,25 @@ test('Heute gerendert: jede Prüfung, jedes Thema und jede Aufgabe steht genau e
       'Gedichtanalyse',
       'Atlas Kapitel lesen',
       'Vokabeln wiederholen',
-      'Zahnarzt Termin',
     ];
     for (const entry of uniqueEntries) {
       assert.ok(
-        countOccurrences(text, entry) >= 1,
-        `"${entry}" muss auf der gerenderten Heute-Seite stehen (gefunden: ${countOccurrences(text, entry)}).`,
+        countOccurrences(weekText, entry) >= 1,
+        `"${entry}" muss in der Wochen-Unteransicht stehen (gefunden: ${countOccurrences(weekText, entry)}).`,
       );
     }
-
-    // The next entry stays in the top tile; the list below only holds the rest.
-    assert.equal(countOccurrences(text, 'Der nächste Eintrag steht oben.'), 1);
-
-    // The old duplicate learning/task blocks and the second recommendation list
-    // must not be rendered any more.
-    assert.equal(countOccurrences(text, 'Was jetzt am meisten bringt'), 0);
-    assert.equal(countOccurrences(text, 'Offene Aufgaben'), 0);
-    assert.equal(countOccurrences(text, 'Heutiges Lernen'), 0);
+    const weekNodes = collectNodes(weekBox);
+    assert.ok(
+      weekNodes.some((node) => node.attributes['data-today-sub'] === 'week'),
+      'Wochen-Unteransicht braucht data-today-sub="week".',
+    );
+    const overviewBox = documentShim.createElement('div');
+    render(h(TodayPage, { ...baseProps, initialMoreView: 'overview' }), overviewBox);
+    const overviewText = overviewBox.textContent.replace(/\s+/g, ' ').trim();
+    assert.ok(overviewText.includes('Zahnarzt Termin'), 'Heutiger Termin fehlt in der Tagesübersicht.');
+    assert.ok(overviewText.includes('Nächste Termine'), 'Terminbereich fehlt in der Tagesübersicht.');
+    render(null, weekBox);
+    render(null, overviewBox);
 
     // DOM: the top area and three essentials are real elements; both secondary
     // details sections exist and are closed by default (no open attribute).
@@ -435,21 +464,20 @@ test('Heute gerendert: jede Prüfung, jedes Thema und jede Aufgabe steht genau e
       assert.ok(details.childNodes.some((child) => child.localName === 'summary'), 'Jeder Einklappbereich braucht eine Zusammenfassung');
     }
 
-    // New order: the three essentials are open at the top, the week overview and
-    // readiness follow in the collapsed sections below.
+    // New order: the three essentials are open at the top, then the two closed
+    // tile sections (learning subviews first, day overview second).
     const topIndex = text.indexOf('Heute wichtig');
     const examIndex = text.indexOf('Nächste Prüfung');
     const tasksIndex = text.indexOf('Heute fällige Aufgaben');
     const learnIndex = text.indexOf('Lernvorschlag');
-    const weekIndex = text.indexOf(WEEK_MARKER);
-    const restIndex = text.lastIndexOf(REST_MARKER);
     assert.ok(topIndex >= 0, 'Heute wichtig fehlt');
     assert.ok(examIndex > topIndex, 'Nächste Prüfung fehlt oben');
     assert.ok(tasksIndex > examIndex, 'Heute fällige Aufgaben fehlen oben');
     assert.ok(learnIndex > tasksIndex, 'Lernvorschlag fehlt oben');
-    assert.ok(text.indexOf('Lernstand, Woche & Rückblick') > learnIndex, 'Einklappbarer Lernbereich fehlt unten');
-    assert.ok(weekIndex > learnIndex, `${WEEK_MARKER} muss nach den drei Karten folgen`);
-    assert.ok(restIndex > weekIndex, `${REST_MARKER} muss nach der Wochenübersicht folgen`);
+    const learningFold = text.indexOf('Lernstand, Woche & Rückblick');
+    const overviewFold = text.indexOf('Tagesübersicht, Termine & Projekte', learningFold);
+    assert.ok(learningFold > learnIndex, 'Einklappbarer Lernbereich fehlt unten');
+    assert.ok(overviewFold > learningFold, 'Tagesübersicht muss nach dem Lernbereich folgen');
 
     // Task provenance: every generated task shows subject, grade, topic and
     // the exact AI label; missing values are named honestly.

@@ -23,14 +23,19 @@ function dueLabel(date, today) {
 
 function Group({ kind, title, icon: Icon, items, emptyText, moreLabel, onOpen, children }) {
   return (
-    <section className="dc-week-ahead__group" data-week-ahead-group={kind} aria-label={title}>
-      <header className="dc-week-ahead__group-head">
+    <details
+      className="dc-fold dc-week-ahead__group"
+      name="dc-week-groups"
+      data-week-ahead-group={kind}
+      aria-label={title}
+    >
+      <summary className="dc-week-ahead__group-head">
         <h3>
           <Icon size={15} aria-hidden="true" />
           {title}
         </h3>
         <span className="learn-pill">{items.length}</span>
-      </header>
+      </summary>
       {items.length ? (
         <ul className="dc-week-ahead__list">
           {items.slice(0, GROUP_LIMIT).map((item) => (
@@ -53,7 +58,7 @@ function Group({ kind, title, icon: Icon, items, emptyText, moreLabel, onOpen, c
           <ArrowRight size={14} aria-hidden="true" />
         </button>
       ) : null}
-    </section>
+    </details>
   );
 }
 

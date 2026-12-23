@@ -65,11 +65,35 @@ const patchPublicTodayView = patch([
   ],
   [
     '          {showTasks ? (\n          <section className="card glass">\n            <CardHead\n              icon={ListTodo}',
-    '          {showTasks && !hideWeekAheadOverlaps ? (\n          <section className="card glass">\n            <CardHead\n              icon={ListTodo}',
+    '          {showTasks && !hideWeekAheadOverlaps ? (\n          <details className="dc-fold dc-today-panel" name="dc-today-view" data-today-view-panel="tasks">\n            <summary>\n              <span className="dc-fold__title"><strong>Offene Aufgaben</strong></span>\n              <span className="dc-fold__meta">Fällig bis einschließlich diesem Tag</span>\n              <span className="dc-fold__chevron" aria-hidden="true">›</span>\n            </summary>\n          <section className="card glass">\n            <CardHead\n              icon={ListTodo}',
+  ],
+  [
+    '      <section className="today-tiles" aria-label="Überblick für heute">',
+    '      <details className="dc-fold dc-today-panel" name="dc-today-view" data-today-view-panel="tiles">\n        <summary>\n          <span className="dc-fold__title"><strong>Übersichtskarten</strong></span>\n          <span className="dc-fold__meta">Prüfung, Nächstes, Lernen, Aufgaben</span>\n          <span className="dc-fold__chevron" aria-hidden="true">›</span>\n        </summary>\n      <section className="today-tiles" aria-label="Überblick für heute">',
   ],
   [
     '      </section>\n\n      <div className="today-grid">',
-    '      </section>\n\n      {weekAheadSlot}\n      {afterWeekSlot}\n\n      <div className="today-grid">',
+    '      </section>\n      </details>\n\n      {weekAheadSlot}\n      {afterWeekSlot}\n\n      <div className="today-grid">',
+  ],
+  [
+    '          <section className="card glass">\n            <CardHead\n              icon={Flag}',
+    '          <details className="dc-fold dc-today-panel" name="dc-today-view" data-today-view-panel="top3">\n            <summary>\n              <span className="dc-fold__title"><strong>Top 3 für heute</strong></span>\n              <span className="dc-fold__meta">Deine drei wichtigsten Vorhaben</span>\n              <span className="dc-fold__chevron" aria-hidden="true">›</span>\n            </summary>\n          <section className="card glass">\n            <CardHead\n              icon={Flag}',
+  ],
+  [
+    '            </div>\n          </section>\n\n          {showTasks',
+    '            </div>\n          </section>\n          </details>\n\n          {showTasks',
+  ],
+  [
+    '          </section>\n          ) : null}\n        </div>\n\n        <div className="today-col">\n          <section className="card glass" ref={eventsSectionRef}>',
+    '          </section>\n          </details>\n          ) : null}\n        </div>\n\n        <div className="today-col">\n          <details className="dc-fold dc-today-panel" name="dc-today-view" data-today-view-panel="events">\n            <summary>\n              <span className="dc-fold__title"><strong>Nächste Termine &amp; Termin hinzufügen</strong></span>\n              <span className="dc-fold__meta">Agenda des Tages und neuer Termin</span>\n              <span className="dc-fold__chevron" aria-hidden="true">›</span>\n            </summary>\n          <section className="card glass" ref={eventsSectionRef}>',
+  ],
+  [
+    '          </section>\n\n          {showProjects ? (\n          <section className="card glass">\n            <CardHead\n              icon={FolderKanban}',
+    '          </section>\n          </details>\n\n          {showProjects ? (\n          <details className="dc-fold dc-today-panel" name="dc-today-view" data-today-view-panel="projects">\n            <summary>\n              <span className="dc-fold__title"><strong>Projekte im Blick</strong></span>\n              <span className="dc-fold__meta">Aktive Projekte und ihr Fortschritt</span>\n              <span className="dc-fold__chevron" aria-hidden="true">›</span>\n            </summary>\n          <section className="card glass">\n            <CardHead\n              icon={FolderKanban}',
+  ],
+  [
+    '          </section>\n          ) : null}\n        </div>\n      </div>\n    </div>\n  );\n}',
+    '          </section>\n          </details>\n          ) : null}\n        </div>\n      </div>\n    </div>\n  );\n}',
   ],
   ['<form className="event-form" onSubmit={handleEventSubmit}>', '<form className="event-form" onSubmit={handleEventSubmit} noValidate>'],
   [
@@ -91,6 +115,14 @@ const patchPublicTodayView = patch([
   [
     '                text="Lege unter „Projekte“ dein erstes Vorhaben an."\n              />',
     `                text="Lege unter „Projekte“ dein erstes Vorhaben an."\n              ${plusButton('projects', 15, 'Projekt anlegen', "() => onNavigate('projects')")}`,
+  ],
+  [
+    "      {showClosure ? (\n        <section className=\"card glass day-closure\" aria-labelledby=\"day-closure-title\">",
+    "      {showClosure ? (\n        <details className=\"dc-fold dc-today-closure\" name=\"dc-today-overview-panels\" data-today-overview-panel=\"closure\">\n          <summary>\n            <span className=\"dc-fold__title\"><strong>Tagesabschluss</strong></span>\n            <span className=\"dc-fold__meta\">{todayClosure ? 'Für heute abgeschlossen.' : 'Freiwillig. Zwei Minuten für heute.'}</span>\n            <span className=\"dc-fold__chevron\" aria-hidden=\"true\">›</span>\n          </summary>\n        <section className=\"card glass day-closure\" aria-labelledby=\"day-closure-title\">",
+  ],
+  [
+    "        </section>\n      ) : null}\n\n      <section\n        className=\"today-streak glass tone-amber\"\n        aria-label={`Serie: ${streakTitle}. ${streakNote}`}\n      >",
+    "        </section>\n        </details>\n      ) : null}\n\n      <section\n        className=\"today-streak glass tone-amber\"\n        aria-label={`Serie: ${streakTitle}. ${streakNote}`}\n      >",
   ],
 ]);
 
@@ -226,6 +258,10 @@ const patchPublicLearning = patch([
     '    trainerAttempts,\n    trainerReviews,\n    topicHistory: normalizeTopicHistory(raw.topicHistory, subjects.map((subject) => subject.id)),\n  };',
   ],
   [
+    "      source: 'local',\n      externalId: null,\n    });\n  }\n\n  const materials = [];",
+    "      source: item.source === 'ics-import' ? 'ics-import' : 'local',\n      externalId: cleanLine(item.externalId, 160) || null,\n    });\n  }\n\n  const materials = [];",
+  ],
+  [
     "      completedAt: item.completedAt || item.createdAt || '',\n    };\n    trainerAttempts.push({",
     "      completedAt: item.completedAt || item.createdAt || '',\n      ...(['ai', 'stored', 'local'].includes(item.origin) ? { origin: item.origin } : {}),\n      ...(item.gradingMode === 'local' || item.gradingMode === 'ai' ? { gradingMode: item.gradingMode } : {}),\n    };\n    trainerAttempts.push({",
   ],
@@ -282,6 +318,14 @@ const patchPublicLearnView = patch([
     "      'Alle KI-Aktionen für diesen Monat sind aufgebraucht. Eigene Karten, gespeicherte Materialien und das Wiederholen gehen weiter. Neue Aktionen gibt es im nächsten Monat oder mit Dayclear Pro.';",
     "      'Alle KI-Aktionen für diesen Monat sind aufgebraucht. Eigene Karten, gespeicherte Materialien und das Wiederholen gehen weiter. Neue Aktionen gibt es im nächsten Monat.';",
   ],
+  [
+    '      <section className="learn-overview glass" aria-labelledby="learn-overview-title">',
+    '      <details className="dc-fold dc-learn-overview" data-learn-overview>\n        <summary>\n          <span className="dc-fold__title"><strong>Überblick: Nächste Arbeiten &amp; Stoff</strong></span>\n          <span className="dc-fold__meta">Nächste Arbeiten, offene Themen, Materialien und Lernplan</span>\n          <span className="dc-fold__chevron" aria-hidden="true">›</span>\n        </summary>\n      <section className="learn-overview glass" aria-labelledby="learn-overview-title">',
+  ],
+  [
+    '        </div>\n      </section>\n\n      {showStart ? (',
+    '        </div>\n      </section>\n      </details>\n\n      {showStart ? (',
+  ],
 ]);
 
 // No Pro upsell links inside public learning views. The only place that may
@@ -337,6 +381,60 @@ const patchPublicLearnTrainer = patch([
   [
     '                <span className="ai-action-stack ai-action-stack--toolbar">\n                  <button\n                    type="button"\n                    className="btn btn--soft"\n                    disabled={needsAiDisabled}',
     '                <span className="ai-action-stack ai-action-stack--toolbar">\n                  <button\n                    type="button"\n                    className="btn btn--ghost"\n                    data-open-exam\n                    onClick={() => onOpenExam && onOpenExam()}\n                  >\n                    <GraduationCap size={16} aria-hidden="true" />\n                    Prüfung schreiben\n                  </button>\n                </span>\n                <span className="ai-action-stack ai-action-stack--toolbar">\n                  <button\n                    type="button"\n                    className="btn btn--soft"\n                    disabled={needsAiDisabled}',
+  ],
+  [
+    '          {todayEntries.length > 0 || subjectHasPlan ? (\n            <section className="glass panel-pad learn-today" aria-labelledby="trainer-today-title">',
+    '          {todayEntries.length > 0 || subjectHasPlan ? (\n            <details className="dc-fold dc-trainer-panel" name="dc-trainer-panels" data-trainer-panel="today">\n              <summary>\n                <span className="dc-fold__title"><strong>Heute dran</strong></span>\n                <span className="dc-fold__meta">Lernplan-Einheiten für heute</span>\n                <span className="dc-fold__chevron" aria-hidden="true">›</span>\n              </summary>\n            <section className="glass panel-pad learn-today" aria-labelledby="trainer-today-title">',
+  ],
+  [
+    '            </section>\n          ) : null}\n\n          <section className="glass panel-pad learn-package" aria-labelledby="trainer-package-title">',
+    '            </section>\n            </details>\n          ) : null}\n\n          <details className="dc-fold dc-trainer-panel" name="dc-trainer-panels" data-trainer-panel="package">\n            <summary>\n              <span className="dc-fold__title"><strong>Themenpaket</strong></span>\n              <span className="dc-fold__meta">Fertige Themen für Klasse 10, direkt in der App</span>\n              <span className="dc-fold__chevron" aria-hidden="true">›</span>\n            </summary>\n          <section className="glass panel-pad learn-package" aria-labelledby="trainer-package-title">',
+  ],
+  [
+    '          </section>\n\n          <div className="learn-trainer-grid">',
+    '          </section>\n          </details>\n\n          <details className="dc-fold dc-trainer-panel" name="dc-trainer-panels" data-trainer-panel="progress">\n            <summary>\n              <span className="dc-fold__title"><strong>Fortschritt &amp; Wiederholung</strong></span>\n              <span className="dc-fold__meta">Zahlen, was sitzt und was du wiederholen solltest</span>\n              <span className="dc-fold__chevron" aria-hidden="true">›</span>\n            </summary>\n          <div className="learn-trainer-grid">',
+  ],
+  [
+    '          </div>\n\n          <section className="glass panel-pad" aria-labelledby="trainer-topics-title">',
+    '          </div>\n          </details>\n\n          <details className="dc-fold dc-trainer-panel" name="dc-trainer-panels" data-trainer-panel="topics">\n            <summary>\n              <span className="dc-fold__title"><strong>Themen &amp; Üben</strong></span>\n              <span className="dc-fold__meta">Themen anlegen, aus Materialien übernehmen und üben</span>\n              <span className="dc-fold__chevron" aria-hidden="true">›</span>\n            </summary>\n          <section className="glass panel-pad" aria-labelledby="trainer-topics-title">',
+  ],
+  [
+    '          </section>\n\n          <section className="glass panel-pad" aria-labelledby="trainer-cards-title">',
+    '          </section>\n          </details>\n\n          <details className="dc-fold dc-trainer-panel" name="dc-trainer-panels" data-trainer-panel="solutions">\n            <summary>\n              <span className="dc-fold__title"><strong>Karten &amp; Musterlösungen</strong></span>\n              <span className="dc-fold__meta">Fällige Karten üben und gespeicherte Lösungen lesen</span>\n              <span className="dc-fold__chevron" aria-hidden="true">›</span>\n            </summary>\n          <section className="glass panel-pad" aria-labelledby="trainer-cards-title">',
+  ],
+  [
+    '          </section>\n        </>\n      ) : null}',
+    '          </section>\n          </details>\n        </>\n      ) : null}',
+  ],
+]);
+
+// LearnExams.jsx: imported ICS exams carry their origin label; the public
+// empty state points to the calendar import.
+const patchPublicLearnExams = patch([
+  [
+    '          ) : null}\n          <span className="learn-pill">{examTypeLabel(exam.type)}</span>\n          {past ? <span className="learn-pill">Vorbei</span> : null}',
+    '          ) : null}\n          <span className="learn-pill">{examTypeLabel(exam.type)}</span>\n          {exam.source === \'ics-import\' ? (\n            <span className="learn-pill tone-sky" data-exam-origin="ics">aus Kalender importiert</span>\n          ) : null}\n          {past ? <span className="learn-pill">Vorbei</span> : null}',
+  ],
+  [
+    "                ? 'Trage Klassenarbeiten, Tests, mündliche Prüfungen und Präsentationen mit Datum ein. Du kannst beliebig viele Termine anlegen.'",
+    "                ? 'Trage Klassenarbeiten, Tests, mündliche Prüfungen und Präsentationen mit Datum ein. Termine, Klausuren und Stundenplan kannst du auch im Kalender als ICS-Datei oder Link importieren.'",
+  ],
+]);
+
+// Timetable.jsx: imported ICS lessons show their origin, and the timetable
+// points to the calendar import without adding another long panel.
+const patchPublicTimetable = patch([
+  [
+    '  photoImport = null,\n  onDeleteTimetableWeek,\n}) {',
+    '  photoImport = null,\n  onDeleteTimetableWeek,\n  onNavigate = null,\n}) {',
+  ],
+  [
+    '      </section>\n\n      <div className="day-tabs" role="group" aria-label="Wochentag wählen">',
+    '      </section>\n\n      <div className="dc-calendar-hint glass" data-timetable-import-hint>\n        <CalendarDays size={16} aria-hidden="true" />\n        <p>\n          Termine, Klausuren und Stundenplan aus WebUntis oder jeder Kalender-App lädst du im\n          Kalender unter „Kalender importieren“ als ICS-Datei oder Link – mit Vorschau und Herkunft\n          „aus Kalender importiert“.{\' \'}\n          {onNavigate ? (\n            <button type="button" className="text-link" onClick={() => onNavigate(\'calendar\')}>\n              Zum Kalender\n            </button>\n          ) : null}\n        </p>\n      </div>\n\n      <div className="day-tabs" role="group" aria-label="Wochentag wählen">',
+  ],
+  [
+    '                        <span className="lesson__subject">{lesson.subject}</span>\n                        {lesson.room ? (',
+    '                        <span className="lesson__subject">{lesson.subject}</span>\n                        {lesson.source === \'ics-import\' ? (\n                          <em className="dc-import-tag" data-timetable-origin="ics">aus Kalender importiert</em>\n                        ) : null}\n                        {lesson.room ? (',
   ],
 ]);
 
@@ -476,6 +574,36 @@ const patchPublicLearnMaterials = patch([
   ],
 ]);
 
+// LearnMethods.jsx (public-only): method cards become exclusive folds so the
+// page stays below 2.000 px on a 390 px viewport without losing any content.
+const patchPublicLearnMethods = patch([
+  [
+    "      <div className=\"learn-methods-grid\">\n        {LEARNING_METHODS.map((method) => {\n          const active = recommendation.methodId === method.id;\n          return (\n            <article\n              key={method.id}\n              className={`glass learn-method-card${active ? ' is-recommended' : ''}`}\n            >\n              <div className=\"learn-method-card__head\">\n                <div>\n                  <h3>{method.title}</h3>\n                  <p className=\"learn-quiet\">{method.lead}</p>\n                </div>\n                <span className=\"learn-pill\">{method.duration}</span>\n              </div>\n              {active ? (\n                <span className=\"learn-pill tone-teal learn-method-card__badge\">\n                  Für heute empfohlen\n                </span>\n              ) : null}\n              <ol className=\"learn-method-card__steps\">\n                {method.steps.map((step) => (\n                  <li key={step}>{step}</li>\n                ))}\n              </ol>\n              <p className=\"learn-method-card__tip\">\n                <Clock size={14} aria-hidden=\"true\" />\n                <span>{method.tip}</span>\n              </p>\n            </article>\n          );\n        })}\n      </div>",
+    "      <div className=\"learn-methods-grid\">\n        {LEARNING_METHODS.map((method) => {\n          const active = recommendation.methodId === method.id;\n          return (\n            <details\n              key={method.id}\n              name=\"dc-method-cards\"\n              data-method-card={method.id}\n              className={`dc-fold learn-method-card${active ? ' is-recommended' : ''}`}\n            >\n              <summary>\n                <span className=\"dc-fold__title\">\n                  <h3>{method.title}</h3>\n                </span>\n                {active ? (\n                  <span className=\"learn-pill tone-teal learn-method-card__badge\">\n                    Für heute empfohlen\n                  </span>\n                ) : null}\n                <span className=\"learn-pill\">{method.duration}</span>\n                <span className=\"dc-fold__chevron\" aria-hidden=\"true\">›</span>\n                <span className=\"dc-fold__meta\">{method.lead}</span>\n              </summary>\n              <div className=\"dc-method-card__body\">\n                <ol className=\"learn-method-card__steps\">\n                  {method.steps.map((step) => (\n                    <li key={step}>{step}</li>\n                  ))}\n                </ol>\n                <p className=\"learn-method-card__tip\">\n                  <Clock size={14} aria-hidden=\"true\" />\n                  <span>{method.tip}</span>\n                </p>\n              </div>\n            </details>\n          );\n        })}\n      </div>",
+  ],
+]);
+
+// LearnProgress.jsx (public-only): history, per-subject cards and their exams
+// become exclusive folds so the progress page stays below 2.000 px.
+const patchPublicLearnProgress = patch([
+  [
+    "      <section className=\"glass panel-pad\" aria-labelledby=\"learn-history-title\">\n        <div className=\"learn-section-head\">\n          <div>\n            <h2 id=\"learn-history-title\" className=\"learn-section-title\">\n              Verlauf der letzten 14 Tage\n            </h2>\n            <p className=\"learn-quiet\">\n              Ehrlich gezählt: {activeDays.length} von 14 Tagen mit Eintrag. Tage ohne Lernen,\n              Karten, Quiz oder Probeklausur bleiben leer.\n            </p>\n          </div>\n        </div>\n\n        <div className=\"learn-history\" role=\"img\" aria-label=\"Lernzeit und Aktivität der letzten 14 Tage\">",
+    "      <details className=\"dc-fold dc-progress-history\" name=\"dc-progress-panels\" data-progress-panel=\"history\">\n        <summary>\n          <span className=\"dc-fold__title\">\n            <strong>Verlauf der letzten 14 Tage</strong>\n          </span>\n          <span className=\"dc-fold__meta\">\n            Ehrlich gezählt: {activeDays.length} von 14 Tagen mit Eintrag. Tage ohne Lernen,\n            Karten, Quiz oder Probeklausur bleiben leer.\n          </span>\n          <span className=\"dc-fold__chevron\" aria-hidden=\"true\">›</span>\n        </summary>\n        <section className=\"glass panel-pad dc-progress-history__inner\" aria-label=\"Verlauf der letzten 14 Tage\">\n        <div className=\"learn-history\" role=\"img\" aria-label=\"Lernzeit und Aktivität der letzten 14 Tage\">",
+  ],
+  [
+    "        <p className=\"learn-quiet learn-history__legend\">\n          Balkenhöhe: erfasste Lernzeit. Q = Quiz, P = Probeklausur, K = Kartenbewertungen. Es werden\n          keine Werte geschätzt oder aufgefüllt.\n        </p>\n      </section>\n\n      {!hasActivity ? (",
+    "        <p className=\"learn-quiet learn-history__legend\">\n          Balkenhöhe: erfasste Lernzeit. Q = Quiz, P = Probeklausur, K = Kartenbewertungen. Es werden\n          keine Werte geschätzt oder aufgefüllt.\n        </p>\n        </section>\n      </details>\n\n      {!hasActivity ? (",
+  ],
+  [
+    "            <section\n              key={entry.subject.id}\n              className=\"glass panel-pad learn-progress-subject\"\n              aria-labelledby={`progress-${entry.subject.id}`}\n            >\n              <div className=\"learn-progress-subject__head\">\n                <div>\n                  <SubjectBadge subject={entry.subject} />\n                  <h3 id={`progress-${entry.subject.id}`}>{entry.subject.name}</h3>\n                </div>\n                <span className=\"learn-pill\">\n                  <Timer size={12} aria-hidden=\"true\" />\n                  {formatStudyTime(entry.studySeconds)}\n                </span>\n              </div>\n\n              <div className=\"learn-progress-subject__summary\">",
+    "            <details\n              key={entry.subject.id}\n              name=\"dc-progress-panels\"\n              data-progress-panel={entry.subject.id}\n              className=\"dc-fold learn-progress-subject\"\n            >\n              <summary className=\"learn-progress-subject__head\">\n                <span className=\"dc-fold__title\">\n                  <SubjectBadge subject={entry.subject} />\n                  <h3 id={`progress-${entry.subject.id}`}>{entry.subject.name}</h3>\n                </span>\n                <span className=\"learn-pill\">\n                  <Timer size={12} aria-hidden=\"true\" />\n                  {formatStudyTime(entry.studySeconds)}\n                </span>\n                <span className=\"dc-fold__chevron\" aria-hidden=\"true\">›</span>\n                <span className=\"dc-fold__meta\">\n                  {entry.quiz.pct !== null ? `Quiz ${entry.quiz.pct} %` : 'Noch kein Quiz'} ·{' '}\n                  {entry.mock.pct !== null\n                    ? `Probeklausur ${entry.mock.pct} %`\n                    : 'Noch keine Probeklausur'}\n                </span>\n              </summary>\n              <div className=\"learn-progress-subject__body\">\n\n              <div className=\"learn-progress-subject__summary\">",
+  ],
+  [
+    "              ) : (\n                <p className=\"learn-quiet\">Für dieses Fach ist noch keine Arbeit eingetragen.</p>\n              )}\n            </section>\n          ))}",
+    "              ) : (\n                <p className=\"learn-quiet\">Für dieses Fach ist noch keine Arbeit eingetragen.</p>\n              )}\n              </div>\n            </details>\n          ))}",
+  ],
+]);
+
 export const PUBLIC_VIEW_PATCHES = Object.freeze([
   target('src/views/TodayView.jsx', 'TodayView.jsx', patchPublicTodayView, has('data-empty-action="tasks"')),
   target('src/views/TasksView.jsx', 'TasksView.jsx', patchPublicTasksView, has('data-task-form-error')),
@@ -491,11 +619,15 @@ export const PUBLIC_VIEW_PATCHES = Object.freeze([
   target('src/components/learn/LearnMaterials.jsx', 'LearnMaterials.jsx', (code) => stripProPromos(patchPublicLearnMaterials(code)), has('onPracticeStatus: setFeedback')),
   target('src/components/learn/LearnCards.jsx', 'LearnCards.jsx', (code) => stripProPromos(patch([[LEARNCARDS_QUOTA_HINT_OLD, LEARNCARDS_QUOTA_HINT_NEW]])(code)), (code) => /\) : quotaBlocked \? \(\s*<p>\s*Alle KI-Aktionen[\s\S]*?\) : !ai\.hasKey \? \(/.test(String(code))),
   target('src/components/learn/LearnQuiz.jsx', 'LearnQuiz.jsx', (code) => stripProPromos(patch([[LEARNQUIZ_QUOTA_HINT_OLD, LEARNQUIZ_QUOTA_HINT_NEW]])(code)), (code) => /\) : quotaBlocked \? \(\s*<p>\s*Alle KI-Aktionen[\s\S]*?\) : !ai\.hasKey \? \(/.test(String(code))),
-  target('src/components/learn/LearnTrainer.jsx', 'LearnTrainer.jsx', (code) => stripProPromos(patchPublicLearnTrainer(code)), has('data-open-exam')),
+  target('src/components/learn/LearnTrainer.jsx', 'LearnTrainer.jsx', (code) => stripProPromos(patchPublicLearnTrainer(code)), has('data-trainer-panel="progress"')),
+  target('src/components/learn/LearnMethods.jsx', 'LearnMethods.jsx', patchPublicLearnMethods, has('data-method-card={method.id}')),
+  target('src/components/learn/LearnProgress.jsx', 'LearnProgress.jsx', patchPublicLearnProgress, (code) => has('dc-progress-history')(code) && has('data-progress-panel={entry.subject.id}')(code)),
   target('src/components/learn/LearnNotes.jsx', 'LearnNotes.jsx', patchNoProPromos, (code) => !String(code).includes('Dayclear Pro ansehen')),
   target('src/components/learn/LearnMockExam.jsx', 'LearnMockExam.jsx', patchNoProPromos, (code) => !String(code).includes('Dayclear Pro ansehen')),
   target('src/components/learn/LearnLibrary.jsx', 'LearnLibrary.jsx', patchPublicLearnLibraryLead, has('gesamt belegt')),
-  target('src/views/LearnView.jsx', 'LearnView.jsx', (code) => stripProPromos(patchPublicLearnView(code)), (code) => /<LearnSubjects\b(?:(?!\/>)[\s\S])*?onAiState=\{applyAiState\}/.test(String(code))),
+  target('src/views/LearnView.jsx', 'LearnView.jsx', (code) => stripProPromos(patchPublicLearnView(code)), (code) => /<LearnSubjects\b(?:(?!\/>)[\s\S])*?onAiState=\{applyAiState\}/.test(String(code)) && has('data-learn-overview')(code)),
+  target('src/components/learn/LearnExams.jsx', 'LearnExams.jsx', patchPublicLearnExams, has('data-exam-origin="ics"')),
+  target('src/views/Timetable.jsx', 'Timetable.jsx', patchPublicTimetable, has('data-timetable-import-hint')),
   target('src/components/learn/GradeUi.jsx', 'GradeUi.jsx', patchPublicGradeRing, has("ariaLabel = ''")),
   target('src/lib/browserAi.js', 'browserAi.js', patchPublicBrowserAi, has('async function proposeTopics(body)')),
   target('src/lib/aiApi.js', 'aiApi.js', patchPublicAiApi, has('proposeTopics: (payload)')),

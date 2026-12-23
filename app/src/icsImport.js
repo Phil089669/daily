@@ -1,0 +1,1027 @@
+/**
+ * Public-only ICS calendar import.
+ *
+ * Reads calendars exported by WebUntis or any calendar app, plans a preview
+ * (events, exams, weekly timetable lessons) with duplicate detection and
+ * merges the chosen parts into the local Dayclear state. No network, no
+ * server, no WebUntis credentials: the file or link is read in the browser.
+ */
+
+export const ICS_SOURCE = 'ics-import';
+export const ICS_SOURCE_LABEL = 'aus Kalender importiert';
+
+const EXAM_RE =
+  /\b(klausur|klassenarbeit|schularbeit|schulaufgabe|pruefung|prüfung|test|kurztest|examen|leistungskontrolle|lernkontrolle|kurzarbeit|abitur|matura|steop)\b/i;
+const SUBJECT_WORK_RE =
+  /(?:^|[\s\-–:])(?:mathe|mathematik|deutsch|englisch|physik|chemie|biologie|bio|geschichte|erdkunde|politik|wirtschaft|recht|religion|kunst|musik|sport|französisch|franzoesisch|spanisch|latein|informatik)[\wäöüß]*[\s\-–:]*arbeit\b/i;
+const TIMETABLE_RE = /\b(stundenplan|unterricht|timetable|lesson|stunde|doppelstunde|fach|lehrer|raum)\b/i;
+const ROOM_RE = /\braum\s*[:\-]?\s*([A-Za-z0-9ÄÖÜäöüß.\-]{1,20})/i;
+
+const SUBJECT_KEYWORDS = [
+  ['Mathematik', /\b(mathematik|mathe)\b/i],
+  ['Deutsch', /\bdeutsch\b/i],
+  ['Englisch', /\benglisch\b/i],
+  ['Physik', /\bphysik\b/i],
+  ['Chemie', /\bchemie\b/i],
+  ['Biologie', /\b(biologie|bio)\b/i],
+  ['Geschichte', /\bgeschichte\b/i],
+  ['Erdkunde', /\b(erdkunde|geografie|geographie)\b/i],
+  ['Politik', /\b(politik|sozialkunde|gemeinschaftskunde)\b/i],
+  ['Informatik', /\binformatik\b/i],
+  ['Französisch', /\b(französisch|franzoesisch|franz)\b/i],
+  ['Spanisch', /\bspanisch\b/i],
+  ['Latein', /\blatein\b/i],
+  ['Kunst', /\bkunst\b/i],
+  ['Musik', /\bmusik\b/i],
+  ['Sport', /\bsport\b/i],
+  ['Religion', /\b(religion|ethik)\b/i],
+  ['Wirtschaft', /\bwirtschaft\b/i],
+  ['Recht', /\brecht\b/i],
+];
+
+const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+const BYDAY_INDEX = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
+const SUBJECT_COLORS = ['blue', 'violet', 'teal', 'amber', 'rose', 'sky'];
+
+// ---------- small date/time helpers (wall clock, no timezone surprises) ----------
+
+function pad(value) {
+  return String(value).padStart(2, '0');
+}
+
+function dateKey(year, month, day) {
+  return `${year}-${pad(month)}-${pad(day)}`;
+}
+
+function addDays(key, days) {
+  const [year, month, day] = String(key).split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day + days));
+  return dateKey(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate());
+}
+
+function weekdayIndex(key) {
+  const [year, month, day] = String(key).split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+}
+
+function dayDiff(fromKey, toKey) {
+  const [y1, m1, d1] = String(fromKey).split('-').map(Number);
+  const [y2, m2, d2] = String(toKey).split('-').map(Number);
+  return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000);
+}
+
+function parseClock(value) {
+  const match = /^(\d{1,2}):(\d{2})/.exec(String(value || ''));
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours > 23 || minutes > 59) return null;
+  return hours * 60 + minutes;
+}
+
+function formatClock(minutes) {
+  if (!Number.isFinite(minutes)) return '';
+  const wrapped = ((minutes % 1440) + 1440) % 1440;
+  return `${pad(Math.floor(wrapped / 60))}:${pad(wrapped % 60)}`;
+}
+
+function addMinutes(clock, minutes) {
+  const base = parseClock(clock);
+  if (base == null) return '';
+  return formatClock(base + minutes);
+}
+
+function minutesBetween(start, end) {
+  const a = parseClock(start);
+  const b = parseClock(end);
+  if (a == null || b == null || b <= a) return 0;
+  return b - a;
+}
+
+// ---------- ICS parser ----------
+
+function unfoldIcs(text) {
+  return String(text || '')
+    .replace(/^\uFEFF/, '')
+    .replace(/\r\n[ \t]/g, '')
+    .replace(/\r[ \t]/g, '')
+    .replace(/\n[ \t]/g, '')
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n');
+}
+
+function splitLine(line) {
+  let quoted = false;
+  for (let index = 0; index < line.length; index += 1) {
+    const char = line[index];
+    if (char === '"') quoted = !quoted;
+    if (char === ':' && !quoted) {
+      const left = line.slice(0, index);
+      const value = line.slice(index + 1);
+      const parts = left.split(';');
+      const name = String(parts[0] || '').trim().toUpperCase();
+      const params = {};
+      for (const raw of parts.slice(1)) {
+        const eq = raw.indexOf('=');
+        if (eq < 0) continue;
+        params[raw.slice(0, eq).trim().toUpperCase()] = raw.slice(eq + 1).trim();
+      }
+      return { name, params, value };
+    }
+  }
+  return null;
+}
+
+function unescapeText(value) {
+  return String(value || '')
+    .replace(/\\n/gi, '\n')
+    .replace(/\\,/g, ',')
+    .replace(/\\;/g, ';')
+    .replace(/\\\\/g, '\\')
+    .trim();
+}
+
+function parseIcsDate(value, params = {}) {
+  const raw = String(value || '').trim();
+  const match = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/i.exec(raw);
+  if (!match) return null;
+  const [, y, mo, d, h = '', mi = '', s = '', z] = match;
+  const year = Number(y);
+  const month = Number(mo);
+  const day = Number(d);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  if (day > new Date(Date.UTC(year, month, 0)).getUTCDate()) return null;
+  if (!h) {
+    return { date: dateKey(year, month, day), start: '', allDay: true, utc: false };
+  }
+  const hours = Number(h);
+  const minutes = Number(mi);
+  const seconds = Number(s || 0);
+  if (hours > 23 || minutes > 59 || seconds > 60) return null;
+  if (z) {
+    const utc = new Date(Date.UTC(year, month - 1, day, hours, minutes, Math.min(seconds, 59)));
+    return {
+      localDate: utc,
+      start: `${pad(utc.getHours())}:${pad(utc.getMinutes())}`,
+      allDay: false,
+      utc: true,
+    };
+  }
+  return {
+    date: dateKey(year, month, day),
+    start: `${pad(hours)}:${pad(minutes)}`,
+    allDay: false,
+    utc: false,
+    tzid: params.TZID || '',
+  };
+}
+
+function normalizeParsedDate(parsed) {
+  if (!parsed) return null;
+  if (parsed.utc && parsed.localDate instanceof Date) {
+    const dt = parsed.localDate;
+    return {
+      date: dateKey(dt.getFullYear(), dt.getMonth() + 1, dt.getDate()),
+      start: `${pad(dt.getHours())}:${pad(dt.getMinutes())}`,
+      allDay: false,
+    };
+  }
+  return {
+    date: parsed.date,
+    start: parsed.start,
+    allDay: parsed.allDay,
+  };
+}
+
+function parseDurationMinutes(value) {
+  const match = /^(-)?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/i.exec(
+    String(value || '').trim(),
+  );
+  if (!match || match[1]) return 0;
+  const [, , weeks = 0, days = 0, hours = 0, minutes = 0, seconds = 0] = match;
+  return (
+    Number(weeks) * 7 * 1440 +
+    Number(days) * 1440 +
+    Number(hours) * 60 +
+    Number(minutes) +
+    Math.round(Number(seconds) / 60)
+  );
+}
+
+function parseRRule(value) {
+  const rule = {};
+  for (const part of String(value || '').split(';')) {
+    const [rawKey, rawValue] = part.split('=');
+    if (!rawKey || !rawValue) continue;
+    const key = rawKey.trim().toUpperCase();
+    const val = rawValue.trim();
+    if (key === 'BYDAY') {
+      rule.BYDAY = val
+        .split(',')
+        .map((entry) => BYDAY_INDEX[entry.slice(-2).toUpperCase()])
+        .filter((entry) => entry != null);
+    } else if (key === 'COUNT' || key === 'INTERVAL') {
+      rule[key] = Math.max(1, Number(val) || 1);
+    } else if (key === 'UNTIL') {
+      const until = normalizeParsedDate(parseIcsDate(val));
+      rule.UNTIL = until ? until.date : '';
+    } else {
+      rule[key] = val.toUpperCase();
+    }
+  }
+  return rule;
+}
+
+function readVevents(text) {
+  const lines = unfoldIcs(text).split('\n');
+  const rawEvents = [];
+  let current = null;
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    const upper = trimmed.toUpperCase();
+    if (upper === 'BEGIN:VEVENT') {
+      current = [];
+      continue;
+    }
+    if (upper === 'END:VEVENT') {
+      if (current) rawEvents.push(current);
+      current = null;
+      continue;
+    }
+    if (current && upper.startsWith('BEGIN:')) {
+      // Nested components such as VALARM are ignored until END.
+      current.push({ nested: true, end: `END:${upper.slice(6)}` });
+      continue;
+    }
+    if (current) {
+      if (current.length && current[current.length - 1]?.nested) {
+        if (upper === current[current.length - 1].end) current.pop();
+        continue;
+      }
+      const parsed = splitLine(trimmed);
+      if (parsed) current.push(parsed);
+    }
+  }
+  return rawEvents;
+}
+
+function eventFromProperties(props) {
+  const fields = {
+    uid: '',
+    summary: '',
+    description: '',
+    location: '',
+    categories: [],
+    status: '',
+    rrule: null,
+    exdates: [],
+    recurrenceId: '',
+    start: null,
+    end: null,
+    durationMinutes: 0,
+  };
+  for (const prop of props) {
+    if (!prop.name) continue;
+    const value = prop.value;
+    switch (prop.name) {
+      case 'UID':
+        fields.uid = unescapeText(value);
+        break;
+      case 'SUMMARY':
+        fields.summary = unescapeText(value);
+        break;
+      case 'DESCRIPTION':
+        fields.description = unescapeText(value);
+        break;
+      case 'LOCATION':
+        fields.location = unescapeText(value);
+        break;
+      case 'CATEGORIES':
+        fields.categories.push(
+          ...String(value || '')
+            .split(',')
+            .map((entry) => unescapeText(entry))
+            .filter(Boolean),
+        );
+        break;
+      case 'STATUS':
+        fields.status = String(value || '').trim().toUpperCase();
+        break;
+      case 'RRULE':
+        fields.rrule = parseRRule(value);
+        break;
+      case 'EXDATE':
+        for (const part of String(value || '').split(',')) {
+          const parsed = normalizeParsedDate(parseIcsDate(part.trim(), prop.params));
+          if (parsed) fields.exdates.push(parsed);
+        }
+        break;
+      case 'RECURRENCE-ID':
+        fields.recurrenceId = String(value || '').trim();
+        break;
+      case 'DTSTART': {
+        const parsedStart = parseIcsDate(value, prop.params);
+        fields.start = parsedStart ? { ...parsedStart, params: prop.params } : null;
+        break;
+      }
+      case 'DTEND': {
+        const parsedEnd = parseIcsDate(value, prop.params);
+        fields.end = parsedEnd ? { ...parsedEnd, params: prop.params } : null;
+        break;
+      }
+      case 'DURATION':
+        fields.durationMinutes = parseDurationMinutes(value);
+        break;
+      default:
+        break;
+    }
+  }
+  return fields;
+}
+
+function expandOccurrences(fields, { windowStart, windowEnd }) {
+  const start = normalizeParsedDate(fields.start);
+  if (!start || !start.date) return [];
+  let end = normalizeParsedDate(fields.end);
+  if (!end && fields.durationMinutes > 0 && !start.allDay) {
+    end = {
+      date: start.date,
+      start: addMinutes(start.start, fields.durationMinutes),
+      allDay: false,
+    };
+  }
+  if (start.allDay) {
+    end = { date: fields.end?.date && fields.end.date > start.date ? fields.end.date : start.date, start: '', allDay: true };
+  }
+  const exdateKeys = new Set(fields.exdates.map((entry) => `${entry.date}|${entry.start || ''}`));
+  const exdateDates = new Set(fields.exdates.map((entry) => entry.date));
+  const isExcluded = (date, clock) =>
+    exdateKeys.has(`${date}|${clock || ''}`) || (start.allDay && exdateDates.has(date));
+  const baseEndTime = end && end.date === start.date ? end.start : end?.allDay ? '' : end?.start || '';
+  const multiDayEnd = end && end.date && end.date !== start.date ? end.date : '';
+
+  const makeOccurrence = (date, index) => {
+    if (date < windowStart || date > windowEnd) return null;
+    if (isExcluded(date, start.start)) return null;
+    return {
+      uid: fields.uid || `${fields.summary}-${date}-${start.start}`,
+      externalId: `${fields.uid || fields.summary || 'ics'}:${date}:${start.start || 'all'}:${index}`,
+      title: fields.summary?.trim() || 'Termin',
+      description: fields.description,
+      location: fields.location,
+      categories: fields.categories,
+      date,
+      start: start.start,
+      end: date === start.date ? baseEndTime : end?.allDay ? '' : end?.start || baseEndTime,
+      endDate: date === start.date ? multiDayEnd : '',
+      allDay: start.allDay,
+      recurring: Boolean(fields.rrule),
+      status: fields.status,
+    };
+  };
+
+  const occurrences = [];
+  const rule = fields.rrule;
+  if (!rule) {
+    const occurrence = makeOccurrence(start.date, 0);
+    if (occurrence) occurrences.push(occurrence);
+    return occurrences;
+  }
+
+  const frequency = rule.FREQ || '';
+  const interval = rule.INTERVAL || 1;
+  const maxCount = Math.min(rule.COUNT || 240, 240);
+  const until = rule.UNTIL || '';
+  if (frequency === 'WEEKLY') {
+    const days = rule.BYDAY?.length ? rule.BYDAY : [weekdayIndex(start.date)];
+    const startWeekday = weekdayIndex(start.date);
+    const weekOffset = startWeekday === 0 ? -6 : 1 - startWeekday;
+    let weekStart = addDays(start.date, weekOffset);
+    let index = 0;
+    for (let week = 0; week < 120 && weekStart <= windowEnd; week += 1) {
+      const sortedDays = [...days].sort((a, b) => (a === 0 ? 7 : a) - (b === 0 ? 7 : b));
+      for (const day of sortedDays) {
+        const date = addDays(weekStart, day === 0 ? 6 : day - 1);
+        if (date < start.date) continue;
+        if (until && date > until) return occurrences;
+        if (occurrences.length >= maxCount) return occurrences;
+        const occurrence = makeOccurrence(date, index);
+        index += 1;
+        if (occurrence) occurrences.push(occurrence);
+      }
+      weekStart = addDays(weekStart, 7 * interval);
+    }
+    return occurrences;
+  }
+
+  if (frequency === 'DAILY') {
+    let date = start.date;
+    let index = 0;
+    for (let step = 0; step < 370 && date <= windowEnd; step += 1) {
+      if (until && date > until) break;
+      if (occurrences.length >= maxCount) break;
+      const occurrence = makeOccurrence(date, index);
+      index += 1;
+      if (occurrence) occurrences.push(occurrence);
+      date = addDays(date, interval);
+    }
+    return occurrences;
+  }
+
+  if (frequency === 'MONTHLY' || frequency === 'YEARLY') {
+    const [year, month, day] = start.date.split('-').map(Number);
+    let index = 0;
+    for (let step = 0; step < 60 && occurrences.length < maxCount; step += 1) {
+      const addMonths = frequency === 'YEARLY' ? step * 12 * interval : step * interval;
+      const candidate = new Date(Date.UTC(year, month - 1 + addMonths, 1));
+      const lastDay = new Date(
+        Date.UTC(candidate.getUTCFullYear(), candidate.getUTCMonth() + 1, 0),
+      ).getUTCDate();
+      const date = dateKey(
+        candidate.getUTCFullYear(),
+        candidate.getUTCMonth() + 1,
+        Math.min(day, lastDay),
+      );
+      if (date > windowEnd) break;
+      if (until && date > until) break;
+      const occurrence = makeOccurrence(date, index);
+      index += 1;
+      if (occurrence) occurrences.push(occurrence);
+    }
+    return occurrences;
+  }
+
+  const first = makeOccurrence(start.date, 0);
+  if (first) occurrences.push(first);
+  return occurrences;
+}
+
+function fail(code, message) {
+  return { ok: false, code, message };
+}
+
+/**
+ * Parse an ICS text into calendar occurrences. Never throws for bad input.
+ */
+export function parseIcsCalendar(text, { today = '', windowDays = 400 } = {}) {
+  const source = String(text || '').trim();
+  if (!source) {
+    return fail('empty', 'Die Datei ist leer. Bitte wähle eine ICS-Datei mit Terminen.');
+  }
+  if (!/BEGIN:VCALENDAR/i.test(source)) {
+    return fail(
+      'not-calendar',
+      'Das ist keine gültige ICS-Kalenderdatei. Bitte exportiere den Kalender erneut.',
+    );
+  }
+  if (!/BEGIN:VEVENT/i.test(source)) {
+    return fail('empty-calendar', 'Der Kalender enthält keine Termine.');
+  }
+  const rawEvents = readVevents(source);
+  if (!rawEvents.length) {
+    return fail('empty-calendar', 'Der Kalender enthält keine Termine.');
+  }
+  const todayKey = /^\d{4}-\d{2}-\d{2}$/.test(String(today)) ? today : new Date().toISOString().slice(0, 10);
+  const windowStart = todayKey;
+  const windowEnd = addDays(todayKey, windowDays);
+  let skipped = 0;
+  const occurrences = [];
+  for (const props of rawEvents) {
+    const fields = eventFromProperties(props);
+    if (!fields.start) {
+      skipped += 1;
+      continue;
+    }
+    if (fields.status === 'CANCELLED') {
+      skipped += 1;
+      continue;
+    }
+    const expanded = expandOccurrences(fields, { windowStart, windowEnd });
+    for (const occurrence of expanded) {
+      occurrences.push(occurrence);
+    }
+  }
+  if (!occurrences.length) {
+    return fail(
+      'no-usable',
+      skipped
+        ? 'Im Kalender stehen keine lesbaren Termine mit Datum. Bitte exportiere die Datei erneut.'
+        : 'Im Kalender stehen keine Termine im übernehmbaren Zeitraum.',
+    );
+  }
+  const calendarName = /X-WR-CALNAME:(.+)/i.exec(source)?.[1]?.trim() || '';
+  return {
+    ok: true,
+    calendarName,
+    occurrences,
+    skipped,
+    windowStart,
+    windowEnd,
+  };
+}
+
+// ---------- classification and planning ----------
+
+function normalize(value) {
+  return String(value || '')
+    .toLowerCase()
+    .replace(/ä/g, 'ae')
+    .replace(/ö/g, 'oe')
+    .replace(/ü/g, 'ue')
+    .replace(/ß/g, 'ss')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function hashString(value) {
+  let hash = 2166136261;
+  const input = String(value || '');
+  for (let index = 0; index < input.length; index += 1) {
+    hash ^= input.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(36);
+}
+
+function slugify(value) {
+  return (
+    normalize(value)
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 32) || 'fach'
+  );
+}
+
+function cleanTitle(value) {
+  return String(value || '')
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s\-–:]+|[\s\-–:]+$/g, '')
+    .slice(0, 110);
+}
+
+function inferExamType(text) {
+  const value = normalize(text);
+  if (/\b(muendlich|muendliche|abfrage|kolloquium)\b/.test(value)) return 'muendlich';
+  if (/\b(praesentation|presentation|referat)\b/.test(value)) return 'praesentation';
+  if (/\b(test|kurztest|quiz|lernkontrolle|kurzarbeit|steop)\b/.test(value)) return 'test';
+  if (/\b(abitur|matura|abschlusspruefung|abschluss)\b/.test(value)) return 'abschlusspruefung';
+  return 'klassenarbeit';
+}
+
+function isExamOccurrence(occ) {
+  const text = `${occ.title} ${occ.description} ${occ.categories.join(' ')}`;
+  return EXAM_RE.test(text) || SUBJECT_WORK_RE.test(text);
+}
+
+function matchSubject(haystack, subjects) {
+  const hay = normalize(haystack);
+  let best = null;
+  for (const subject of subjects) {
+    const name = normalize(subject?.name);
+    if (!name || name.length < 2) continue;
+    if (!hay.includes(name)) continue;
+    if (!best || String(subject.name).length > String(best.name).length) best = subject;
+  }
+  return best;
+}
+
+function inferSubjectName(text, subjects) {
+  const matched = matchSubject(text, subjects);
+  if (matched) return matched.name;
+  for (const [name, pattern] of SUBJECT_KEYWORDS) {
+    if (pattern.test(text)) {
+      const existing = subjects.find((subject) => normalize(subject.name) === normalize(name));
+      return existing ? existing.name : name;
+    }
+  }
+  return '';
+}
+
+function extractSubjectName(occ, subjects) {
+  const matched = matchSubject(
+    `${occ.title} ${occ.description} ${occ.location} ${occ.categories.join(' ')}`,
+    subjects,
+  );
+  if (matched) return matched.name;
+  const inferred = inferSubjectName(`${occ.title} ${occ.categories.join(' ')}`, subjects);
+  if (inferred) return inferred;
+  if (occ.categories.length) {
+    const category = occ.categories.find((entry) => !TIMETABLE_RE.test(entry) && !EXAM_RE.test(entry));
+    if (category) return cleanTitle(category).slice(0, 40);
+  }
+  const cleaned = cleanTitle(
+    occ.title
+      .replace(EXAM_RE, '')
+      .replace(/\b(klausur|klassenarbeit|test|pruefung|prüfung|arbeit|ueber|über|zum|zur|in|fach)\b/gi, ' ')
+      .replace(/[()[\]]/g, ' '),
+  );
+  return cleaned.slice(0, 40) || 'Allgemein';
+}
+
+function extractExamTitle(occ) {
+  return cleanTitle(occ.title.replace(/\s+/g, ' ')) || 'Klassenarbeit';
+}
+
+function extractTimetableSubject(occ, subjects) {
+  const matched = matchSubject(`${occ.title} ${occ.description} ${occ.categories.join(' ')}`, subjects);
+  if (matched) return matched.name;
+  const inferred = inferSubjectName(`${occ.title} ${occ.description}`, subjects);
+  if (inferred) return inferred;
+  const cleaned = cleanTitle(
+    occ.title
+      .replace(/\b(stundenplan|unterricht|stunde|doppelstunde|vertretung|entfall)\b/gi, ' ')
+      .replace(/\s*[-–:|].*$/, ' ')
+      .replace(/\(.*?\)/g, ' '),
+  );
+  return cleaned.slice(0, 40) || 'Unterricht';
+}
+
+function extractRoom(occ) {
+  const hay = `${occ.location} ${occ.description}`;
+  const match = ROOM_RE.exec(hay);
+  if (match) return cleanTitle(match[1]).slice(0, 20);
+  const location = cleanTitle(occ.location);
+  if (location && location.length <= 20 && !/^\d{5}/.test(location)) return location;
+  return '';
+}
+
+function isTimetableOccurrence(occ, subjects) {
+  if (occ.allDay || !/^\d{2}:\d{2}$/.test(occ.start)) return false;
+  const hay = `${occ.description} ${occ.location} ${occ.categories.join(' ')}`;
+  const marker = TIMETABLE_RE.test(hay) || occ.categories.some((entry) => TIMETABLE_RE.test(entry));
+  const subject = matchSubject(`${occ.title} ${occ.description}`, subjects);
+  const duration = minutesBetween(occ.start, occ.end);
+  if (occ.recurring && (subject || marker)) return true;
+  if (marker && duration > 0 && duration <= 240) return true;
+  return false;
+}
+
+function existingEventKey(entry) {
+  return `${entry?.date || ''}|${entry?.start || ''}|${normalize(entry?.title)}`;
+}
+
+function existingExamKey(entry) {
+  return `${entry?.date || ''}|${normalize(String(entry?.title || '').replace(/^Arbeit:\s*/i, ''))}`;
+}
+
+function existingTimetableKey(day, entry) {
+  return `${day}|${entry?.start || ''}|${entry?.end || ''}|${normalize(entry?.subject)}|${normalize(entry?.room)}`;
+}
+
+function noteFromOccurrence(occ) {
+  const parts = [];
+  if (occ.location) parts.push(occ.location);
+  if (occ.description) parts.push(occ.description);
+  return parts.join(' · ').replace(/\s+/g, ' ').trim().slice(0, 400);
+}
+
+/**
+ * Build a preview plan. Does not change any state.
+ */
+export function planIcsImport(calendar, { today = '', state = {}, now = '' } = {}) {
+  if (!calendar?.ok || !Array.isArray(calendar.occurrences)) {
+    return { ok: false, message: calendar?.message || 'Der Kalender konnte nicht gelesen werden.' };
+  }
+  const todayKey = /^\d{4}-\d{2}-\d{2}$/.test(String(today)) ? today : new Date().toISOString().slice(0, 10);
+  const timestamp = now || new Date().toISOString();
+  const learning = state?.learning && typeof state.learning === 'object' ? state.learning : {};
+  const subjects = Array.isArray(learning.subjects) ? learning.subjects : [];
+  const existingEvents = Array.isArray(state?.events) ? state.events : [];
+  const existingExams = Array.isArray(learning.exams) ? learning.exams : [];
+  const timetable = state?.timetable && typeof state.timetable === 'object' ? state.timetable : {};
+
+  const eventKeys = new Set(existingEvents.map(existingEventKey));
+  const existingEventExternal = new Set(
+    existingEvents.map((entry) => entry?.externalId).filter(Boolean),
+  );
+  const examKeys = new Set(existingExams.map(existingExamKey));
+  const timetableKeys = new Set();
+  for (const day of Object.keys(timetable)) {
+    const lessons = Array.isArray(timetable[day]) ? timetable[day] : [];
+    for (const lesson of lessons) timetableKeys.add(existingTimetableKey(day, lesson));
+  }
+
+  const items = { events: [], exams: [], timetable: [] };
+  const seenTimetableKeys = new Set();
+  const subjectsById = new Map(subjects.map((subject) => [subject.id, subject]));
+  const newSubjectMap = new Map();
+  let skipped = Number(calendar.skipped || 0);
+
+  const ensureSubject = (name) => {
+    const wanted = cleanTitle(name) || 'Allgemein';
+    const existing = subjects.find((subject) => normalize(subject.name) === normalize(wanted));
+    if (existing) return { id: existing.id, name: existing.name, isNew: false };
+    const baseId = `subject-ics-${slugify(wanted)}`;
+    let id = baseId;
+    let counter = 2;
+    while (subjectsById.has(id) || newSubjectMap.has(id)) {
+      id = `${baseId}-${counter}`;
+      counter += 1;
+    }
+    const record = { id, name: wanted, isNew: true };
+    newSubjectMap.set(id, record);
+    return record;
+  };
+
+  for (const occ of calendar.occurrences) {
+    if (!occ?.date || !occ.title) {
+      skipped += 1;
+      continue;
+    }
+    const hay = `${occ.title} ${occ.description} ${occ.categories.join(' ')}`;
+    if (isExamOccurrence(occ)) {
+      const title = extractExamTitle(occ);
+      const key = `${occ.date}|${normalize(title)}`;
+      const duplicate = examKeys.has(key);
+      if (!duplicate) examKeys.add(key);
+      const subjectName = inferSubjectName(hay, subjects) || extractSubjectName(occ, subjects);
+      const subject = ensureSubject(subjectName);
+      items.exams.push({
+        kind: 'exam',
+        uid: `exam-${hashString(`${occ.externalId}|${title}`)}`,
+        externalId: occ.externalId,
+        title,
+        date: occ.date,
+        type: inferExamType(hay),
+        note: noteFromOccurrence(occ).slice(0, 600),
+        subjectId: subject.id,
+        subjectName: subject.name,
+        newSubject: subject.isNew,
+        source: ICS_SOURCE,
+        sourceLabel: ICS_SOURCE_LABEL,
+        duplicate,
+        duplicateOf: duplicate ? 'Klausur schon vorhanden' : '',
+        label: title,
+        meta: `${occ.date} · ${subject.name}`,
+      });
+      continue;
+    }
+
+    if (isTimetableOccurrence(occ, subjects)) {
+      const end =
+        occ.end && parseClock(occ.end) > parseClock(occ.start)
+          ? occ.end
+          : addMinutes(occ.start, 45);
+      const subject = extractTimetableSubject(occ, subjects);
+      const room = extractRoom(occ);
+      const day = DAY_KEYS[weekdayIndex(occ.date)];
+      const key = existingTimetableKey(day, { start: occ.start, end, subject, room });
+      // Recurring weekly lessons produce many occurrences; one preview row per weekly slot.
+      if (seenTimetableKeys.has(key)) continue;
+      seenTimetableKeys.add(key);
+      const duplicate = timetableKeys.has(key);
+      if (!duplicate) timetableKeys.add(key);
+      items.timetable.push({
+        kind: 'timetable',
+        uid: `tt-${hashString(`${occ.externalId}|${day}|${occ.start}`)}`,
+        externalId: occ.externalId,
+        day,
+        start: occ.start,
+        end,
+        subject,
+        room,
+        source: ICS_SOURCE,
+        sourceLabel: ICS_SOURCE_LABEL,
+        duplicate,
+        duplicateOf: duplicate ? 'Stunde schon vorhanden' : '',
+        label: subject,
+        meta: `${day.toUpperCase()} ${occ.start}–${end}${room ? ` · Raum ${room}` : ''}`,
+      });
+      continue;
+    }
+
+    const title = cleanTitle(occ.title);
+    const key = existingEventKey({ date: occ.date, start: occ.start || '', title });
+    const externalDuplicate = existingEventExternal.has(occ.externalId);
+    const duplicate = eventKeys.has(key) || externalDuplicate;
+    if (!duplicate) eventKeys.add(key);
+    const note = noteFromOccurrence(occ);
+    items.events.push({
+      kind: 'event',
+      uid: `ev-${hashString(`${occ.externalId}|${title}`)}`,
+      externalId: occ.externalId,
+      title,
+      date: occ.date,
+      start: occ.allDay ? '' : occ.start || '',
+      end: occ.allDay ? '' : occ.end && occ.end !== '24:00' ? occ.end : occ.end === '24:00' ? '23:59' : '',
+      allDay: Boolean(occ.allDay),
+      note,
+      source: ICS_SOURCE,
+      sourceLabel: ICS_SOURCE_LABEL,
+      duplicate,
+      duplicateOf: duplicate ? 'Termin schon vorhanden' : '',
+      label: title,
+      meta: `${occ.date}${occ.allDay ? ' · Ganztägig' : occ.start ? ` · ${occ.start}${occ.end ? `–${occ.end}` : ''}` : ''}`,
+    });
+  }
+
+  // Keep the preview in calendar order, duplicates after new entries per group.
+  const order = (a, b) =>
+    Number(a.duplicate) - Number(b.duplicate) ||
+    String(a.date || '').localeCompare(String(b.date || '')) ||
+    String(a.start || '').localeCompare(String(b.start || ''));
+  items.events.sort(order);
+  items.exams.sort((a, b) => Number(a.duplicate) - Number(b.duplicate) || a.date.localeCompare(b.date) || a.title.localeCompare(b.title, 'de'));
+  const dayOrder = { mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6, sun: 7 };
+  items.timetable.sort(
+    (a, b) =>
+      Number(a.duplicate) - Number(b.duplicate) ||
+      (dayOrder[a.day] || 9) - (dayOrder[b.day] || 9) ||
+      a.start.localeCompare(b.start),
+  );
+
+  const newSubjects = [...newSubjectMap.values()]
+    .filter((subject) => items.exams.some((exam) => !exam.duplicate && exam.subjectId === subject.id))
+    .map((subject, index) => ({
+      ...subject,
+      color: SUBJECT_COLORS[index % SUBJECT_COLORS.length],
+    }));
+  const newSubjectIds = new Set(newSubjects.map((subject) => subject.id));
+  for (const exam of items.exams) exam.newSubject = newSubjectIds.has(exam.subjectId);
+
+  const counts = {
+    events: {
+      new: items.events.filter((item) => !item.duplicate).length,
+      duplicate: items.events.filter((item) => item.duplicate).length,
+    },
+    exams: {
+      new: items.exams.filter((item) => !item.duplicate).length,
+      duplicate: items.exams.filter((item) => item.duplicate).length,
+    },
+    timetable: {
+      new: items.timetable.filter((item) => !item.duplicate).length,
+      duplicate: items.timetable.filter((item) => item.duplicate).length,
+    },
+    subjectsNew: newSubjects.length,
+  };
+  const totalNew = counts.events.new + counts.exams.new + counts.timetable.new;
+
+  return {
+    ok: true,
+    sourceLabel: ICS_SOURCE_LABEL,
+    calendarName: calendar.calendarName || '',
+    today: todayKey,
+    now: timestamp,
+    items,
+    counts,
+    newSubjects,
+    skipped,
+    totalNew,
+    totalDuplicates: counts.events.duplicate + counts.exams.duplicate + counts.timetable.duplicate,
+  };
+}
+
+function uniqueId(base, used) {
+  let id = base;
+  let counter = 2;
+  while (used.has(id)) {
+    id = `${base}-${counter}`;
+    counter += 1;
+  }
+  used.add(id);
+  return id;
+}
+
+/**
+ * Merge the selected preview groups into local state. Pure: returns the
+ * top-level changes object and a short summary for the UI.
+ */
+export function mergeIcsPlan(state, plan, selection = {}, now = '') {
+  const input = state && typeof state === 'object' ? state : {};
+  const learning = input.learning && typeof input.learning === 'object' ? input.learning : {};
+  const existingSubjects = Array.isArray(learning.subjects) ? learning.subjects : [];
+  const existingExams = Array.isArray(learning.exams) ? learning.exams : [];
+  const existingEvents = Array.isArray(input.events) ? input.events : [];
+  const existingTimetable =
+    input.timetable && typeof input.timetable === 'object' ? input.timetable : {};
+  const timestamp = now || plan?.now || new Date().toISOString();
+  const choose = {
+    events: selection.events !== false,
+    exams: selection.exams !== false,
+    timetable: selection.timetable !== false,
+  };
+
+  const usedEventIds = new Set(existingEvents.map((entry) => entry?.id).filter(Boolean));
+  const usedExamIds = new Set(existingExams.map((entry) => entry?.id).filter(Boolean));
+  const usedSubjectIds = new Set(existingSubjects.map((entry) => entry?.id).filter(Boolean));
+  const usedTimetableIds = new Set();
+  for (const day of Object.keys(existingTimetable)) {
+    for (const lesson of Array.isArray(existingTimetable[day]) ? existingTimetable[day] : []) {
+      if (lesson?.id) usedTimetableIds.add(lesson.id);
+    }
+  }
+
+  const addedEvents = [];
+  if (choose.events) {
+    for (const item of plan.items.events || []) {
+      if (item.duplicate) continue;
+      addedEvents.push({
+        id: uniqueId(`ics-${item.uid}`, usedEventIds),
+        title: item.title,
+        date: item.date,
+        start: item.allDay ? '' : item.start || '',
+        end: item.allDay ? '' : item.end || '',
+        allDay: Boolean(item.allDay),
+        note: item.note || '',
+        source: ICS_SOURCE,
+        sourceLabel: ICS_SOURCE_LABEL,
+        externalId: item.externalId || '',
+        importedAt: timestamp,
+      });
+    }
+  }
+
+  const addedSubjectIds = new Set();
+  const addedSubjects = [];
+  const addedExams = [];
+  if (choose.exams) {
+    for (const item of plan.items.exams || []) {
+      if (item.duplicate) continue;
+      if (item.newSubject && !usedSubjectIds.has(item.subjectId)) {
+        const source = (plan.newSubjects || []).find((subject) => subject.id === item.subjectId);
+        if (source) {
+          usedSubjectIds.add(source.id);
+          addedSubjectIds.add(source.id);
+          addedSubjects.push({
+            id: source.id,
+            name: source.name,
+            color: source.color || 'blue',
+            createdAt: timestamp,
+            updatedAt: timestamp,
+          });
+        }
+      }
+      addedExams.push({
+        id: uniqueId(`ics-${item.uid}`, usedExamIds),
+        subjectId: addedSubjectIds.has(item.subjectId) || existingSubjects.some((s) => s.id === item.subjectId)
+          ? item.subjectId
+          : '',
+        title: item.title,
+        date: item.date,
+        type: item.type || 'klassenarbeit',
+        note: item.note || '',
+        source: ICS_SOURCE,
+        sourceLabel: ICS_SOURCE_LABEL,
+        externalId: item.externalId || '',
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      });
+    }
+  }
+
+  const timetable = { ...existingTimetable };
+  let timetableCount = 0;
+  if (choose.timetable) {
+    for (const item of plan.items.timetable || []) {
+      if (item.duplicate || !item.day) continue;
+      const lesson = {
+        id: uniqueId(`ics-${item.uid}`, usedTimetableIds),
+        subject: item.subject,
+        room: item.room || '',
+        start: item.start,
+        end: item.end,
+        source: ICS_SOURCE,
+        sourceLabel: ICS_SOURCE_LABEL,
+        externalId: item.externalId || '',
+        createdAt: timestamp,
+      };
+      timetable[item.day] = [...(Array.isArray(timetable[item.day]) ? timetable[item.day] : []), lesson];
+      timetableCount += 1;
+    }
+  }
+
+  const changes = {
+    events: [...existingEvents, ...addedEvents],
+    timetable,
+    learning: {
+      ...learning,
+      subjects: [...existingSubjects, ...addedSubjects],
+      exams: [...existingExams, ...addedExams],
+    },
+  };
+
+  return {
+    changes,
+    summary: {
+      events: addedEvents.length,
+      exams: addedExams.length,
+      timetable: timetableCount,
+      subjects: addedSubjects.length,
+      skippedDuplicates:
+        (choose.events ? plan.counts?.events?.duplicate || 0 : 0) +
+        (choose.exams ? plan.counts?.exams?.duplicate || 0 : 0) +
+        (choose.timetable ? plan.counts?.timetable?.duplicate || 0 : 0),
+    },
+  };
+}
+
+export const ICS_DAY_LABELS = {
+  mon: 'Montag',
+  tue: 'Dienstag',
+  wed: 'Mittwoch',
+  thu: 'Donnerstag',
+  fri: 'Freitag',
+  sat: 'Samstag',
+  sun: 'Sonntag',
+};

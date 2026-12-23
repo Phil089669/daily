@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, Check, Info, Sparkles } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, Info, Sparkles } from 'lucide-react';
 import {
   AI_PLANS,
   AI_PLAN_BY_ID,
@@ -115,47 +115,56 @@ export default function ProView({ quota, onNavigate, hasLearning = false, paymen
                 className={`pro-plan glass${isCurrent ? ' is-current' : ''}`}
                 data-plan={plan.id}
               >
-                <header className="pro-plan__head">
-                  <h4>{plan.name}</h4>
-                  {isCurrent ? <span className="pill pill--accent">Aktueller Plan</span> : null}
-                </header>
+                <details className="dc-plan-details" name="dc-pro" data-plan-details={plan.id}>
+                  <summary>
+                    <span className="pro-plan__head">
+                      <h4>{plan.name}</h4>
+                      {isCurrent ? <span className="pill pill--accent">Aktueller Plan</span> : null}
+                    </span>
+                    <span className="pro-plan__price">{formatPlanPriceLine(plan)}</span>
+                    <span className="pro-plan__actions">{formatPlanActionLine(plan)}</span>
+                    <span className="dc-plan-details__hint">
+                      {paid ? 'Leistungen und Kauf ansehen' : 'Leistungen ansehen'}
+                      <ChevronDown size={16} aria-hidden="true" />
+                    </span>
+                  </summary>
+                  <div className="pro-plan__body">
+                    <p className="pro-plan__summary">{plan.summary}</p>
 
-                <p className="pro-plan__price">{formatPlanPriceLine(plan)}</p>
-                <p className="pro-plan__actions">{formatPlanActionLine(plan)}</p>
-                <p className="pro-plan__summary">{plan.summary}</p>
+                    <ul className="pro-plan__list">
+                      {plan.includes.map((feature) => (
+                        <li key={feature}>
+                          <Check size={15} aria-hidden="true" />
+                          <span>{feature}</span>
+                        </li>
+                      ))}
+                    </ul>
 
-                <ul className="pro-plan__list">
-                  {plan.includes.map((feature) => (
-                    <li key={feature}>
-                      <Check size={15} aria-hidden="true" />
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                {isCurrent ? (
-                  <button type="button" className="btn btn--soft pro-plan__buy" disabled>
-                    Aktueller Plan
-                  </button>
-                ) : canOpenCheckout && paid ? (
-                  <button
-                    type="button"
-                    className="btn btn--primary pro-plan__buy"
-                    data-open-checkout={plan.id}
-                    onClick={() => setCheckoutPlanId(plan.id)}
-                  >
-                    {PAYMENT_CONNECTED === true ? 'Kaufen' : 'Kaufen – Vorschau'}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="btn btn--soft pro-plan__buy"
-                    disabled
-                    aria-disabled="true"
-                  >
-                    {paid ? 'Kaufen – Bezahlung in Vorbereitung' : 'Plan wechseln – in Vorbereitung'}
-                  </button>
-                )}
+                    {isCurrent ? (
+                      <button type="button" className="btn btn--soft pro-plan__buy" disabled>
+                        Aktueller Plan
+                      </button>
+                    ) : canOpenCheckout && paid ? (
+                      <button
+                        type="button"
+                        className="btn btn--primary pro-plan__buy"
+                        data-open-checkout={plan.id}
+                        onClick={() => setCheckoutPlanId(plan.id)}
+                      >
+                        {PAYMENT_CONNECTED === true ? 'Kaufen' : 'Kaufen – Vorschau'}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn--soft pro-plan__buy"
+                        disabled
+                        aria-disabled="true"
+                      >
+                        {paid ? 'Kaufen – Bezahlung in Vorbereitung' : 'Plan wechseln – in Vorbereitung'}
+                      </button>
+                    )}
+                  </div>
+                </details>
               </article>
             );
           })}
@@ -164,8 +173,12 @@ export default function ProView({ quota, onNavigate, hasLearning = false, paymen
 
       {canOpenCheckout ? <SubscriptionArea currentPlanId={currentPlanId} /> : null}
 
-      <section className="pro-explain glass" aria-labelledby="pro-explain-title">
-        <h3 id="pro-explain-title">Was eine KI-Aktion ist</h3>
+      <details className="dc-fold dc-pro-explain glass" name="dc-pro" data-pro-explain>
+        <summary>
+          <h3 id="pro-explain-title">Was eine KI-Aktion ist</h3>
+          <ChevronDown size={18} aria-hidden="true" />
+        </summary>
+        <div className="dc-pro-explain__body">
         <ul>
           <li>
             <strong>Eine Aktion</strong> ist ein KI-Aufruf: Lernzettel, Karteikarten, Quiz,
@@ -193,7 +206,8 @@ export default function ProView({ quota, onNavigate, hasLearning = false, paymen
             die Kosten deines Anbieters.
           </li>
         </ul>
-      </section>
+        </div>
+      </details>
     </div>
   );
 }

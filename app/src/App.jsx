@@ -65,6 +65,7 @@ import { readinessTopicKey } from './readiness.js';
 import { savePracticeRound } from './practiceRound.js';
 import { recordTopicHistory } from './topicHistory.js';
 import { applyTimetableRows } from '../../src/lib/photoImport.js';
+import { mergeIcsPlan } from './icsImport.js';
 import { legalHref } from './legal.js';
 import {
   AUTO_BACKUP_DELETE_ERROR,
@@ -1036,6 +1037,13 @@ export default function App() {
     }));
   };
 
+  // Confirmed ICS preview plan; only chosen, non-duplicate entries are saved.
+  const applyIcsImport = (plan, selection) => {
+    const outcome = mergeIcsPlan(state, plan, selection, nowIso());
+    mutate(outcome.changes);
+    return outcome;
+  };
+
   // ---------- Projects ----------
 
   const saveProject = (input) => {
@@ -1472,6 +1480,7 @@ export default function App() {
                   />
                 }
                 onDeleteTimetableWeek={deleteTimetableWeek}
+                onNavigate={navigate}
               />
             ) : null}
 
@@ -1610,6 +1619,7 @@ export default function App() {
                 selectedDate={selectedDate}
                 onAddEvent={addEvent}
                 onDeleteEvent={deleteEvent}
+                onImportIcs={applyIcsImport}
                 requestConfirm={setConfirm}
               />
             ) : null}

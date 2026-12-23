@@ -847,17 +847,27 @@ export default function StudyPlanView({
                     ) : null}
 
                     {weak.length ? (
-                      <div className="dc-plan-weak">
-                        <strong>Mehr Zeit für schwache Themen</strong>
-                        <ul>
-                          {weak.map((item) => (
-                            <li key={item.topic}>
-                              <span>{item.topic}</span>
-                              <small>{item.reason}</small>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
+                      <details className="dc-fold dc-plan-weak" name="dc-plan-panels" data-plan-panel="weak">
+                        <summary>
+                          <span className="dc-fold__title">
+                            <strong>Mehr Zeit für schwache Themen</strong>
+                          </span>
+                          <span className="dc-fold__meta">
+                            {weak.length} {weak.length === 1 ? 'Thema' : 'Themen'}
+                          </span>
+                          <span className="dc-fold__chevron" aria-hidden="true">›</span>
+                        </summary>
+                        <div className="dc-plan-weak__body">
+                          <ul>
+                            {weak.map((item) => (
+                              <li key={item.topic}>
+                                <span>{item.topic}</span>
+                                <small>{item.reason}</small>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      </details>
                     ) : null}
 
                     {active ? (
@@ -943,6 +953,14 @@ export default function StudyPlanView({
                     ) : null}
 
                     {active ? (
+                      <details className="dc-fold dc-plan-days-details" name="dc-plan-panels" data-plan-panel="days">
+                        <summary>
+                          <span className="dc-fold__title">
+                            <strong>Die Tage bis zur Prüfung</strong>
+                          </span>
+                          <span className="dc-fold__meta">{visibleDays.length} Tage</span>
+                          <span className="dc-fold__chevron" aria-hidden="true">›</span>
+                        </summary>
                       <div className="dc-plan-days">
                         <h3 className="learn-mini-title">Die Tage bis zur Prüfung</h3>
                         {visibleDays.length ? (
@@ -1024,6 +1042,7 @@ export default function StudyPlanView({
                           <span>{formatPlanDate(plan.examDate)}</span>
                         </div>
                       </div>
+                      </details>
                     ) : (
                       <p className="learn-quiet">
                         Diese Prüfung ist vorbei. Mit „Plan ändern“ kannst du ein neues Datum

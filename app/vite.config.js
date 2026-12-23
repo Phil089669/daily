@@ -128,7 +128,7 @@ function dayclearSecurityCheck() {
         'style-src': ["'self'"],
         'img-src': ["'self'", 'data:', 'blob:'],
         'font-src': ["'self'"],
-        'connect-src': ["'self'", 'https://generativelanguage.googleapis.com'],
+        'connect-src': ["'self'", 'https:', 'https://generativelanguage.googleapis.com'],
         'worker-src': ["'self'"],
         'manifest-src': ["'self'"],
         'media-src': ["'self'", 'blob:'],

@@ -119,7 +119,7 @@ export default function TopicsView({ state, today, mutate, onNavigate, canTrain 
       </section>
 
       <div className="topics-grid">
-        {TOPIC_PACKAGES.map((pkg, index) => {
+        {TOPIC_PACKAGES.map((pkg) => {
           const subject = findSubjectForPackage(learning, pkg);
           const status = subject
             ? packageTopicStatus(trainerTopics, subject.id, pkg)
@@ -127,7 +127,7 @@ export default function TopicsView({ state, today, mutate, onNavigate, canTrain 
           const already = status.present;
           const complete = status.total > 0 && status.missing === 0;
           return (
-            <details key={pkg.id} className="card glass topic-package" open={index < 2}>
+            <details key={pkg.id} name="dc-topic-packages" className="card glass topic-package" data-topic-package={pkg.id}>
               <summary className="topic-package__summary">
                 <span className="icon-tile icon-tile--sm tone-blue" aria-hidden="true">
                   <BookOpenCheck size={16} />

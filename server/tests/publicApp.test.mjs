@@ -378,7 +378,7 @@ test('Dayclear: strenge CSP im HTML, keine Inline-Skripte, kein HTML-Sink', () =
   const policy = csp[1];
   assert.equal(
     policy,
-    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://generativelanguage.googleapis.com; worker-src 'self'; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; child-src 'none'",
+    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https: https://generativelanguage.googleapis.com; worker-src 'self'; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; child-src 'none'",
   );
   for (const rule of [
     "default-src 'self'",
@@ -395,7 +395,7 @@ test('Dayclear: strenge CSP im HTML, keine Inline-Skripte, kein HTML-Sink', () =
     assert.ok(policy.includes(rule), `CSP-Regel fehlt: ${rule}`);
   }
   const connect = /connect-src ([^;]+)/.exec(policy);
-  assert.equal(connect?.[1].trim(), "'self' https://generativelanguage.googleapis.com");
+  assert.equal(connect?.[1].trim(), "'self' https: https://generativelanguage.googleapis.com");
   assert.doesNotMatch(html, /<style[\s>]/i);
   assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)[^>]*>/i);
   assert.doesNotMatch(html, /\son[a-z]+\s*=/i);
@@ -1134,24 +1134,31 @@ test('Sicherung: eigene Notizen und Noten gelten als sicherungswürdige Daten', 
 
 const secondRoundSource = (file) => readFileSync(path.join(process.cwd(), file), 'utf8');
 
-test('Zweiter Durchgang: Heute hält drei Karten oben, klappt den Rest zu und lässt auch den Prüfungstag nicht herausfallen', () => {
+test('Heute: drei Karten oben, Kacheln und Unteransichten halten Prüfungstag, Woche und Tagesübersicht erreichbar', () => {
   const today = secondRoundSource('app/src/TodayPage.jsx');
   assert.match(today, /data-today-top/);
   assert.match(today, /data-today-essentials="exam"/);
   assert.match(today, /data-today-essentials="tasks"/);
   assert.match(today, /data-today-essentials="learning"/);
-  assert.match(today, /<details[^>]*data-today-details="learning"/);
-  assert.match(today, /<details[^>]*data-today-details="overview"/);
+  assert.match(today, /<details[^>]*name="dc-today-details"[^>]*data-today-details="learning"/);
+  assert.match(today, /<details[^>]*name="dc-today-details"[^>]*data-today-details="overview"/);
   assert.doesNotMatch(today, /<details[^>]*data-today-details="(?:learning|overview)"[^>]*\bopen\b/);
+  for (const tile of ['exam', 'week', 'readiness', 'overview']) {
+    assert.ok(today.includes(`data-today-tile="${tile}"`), `Heute-Kachel ${tile} fehlt`);
+  }
+  assert.match(today, /data-today-sub=\{moreView\}/);
+  assert.match(today, /<div className="dc-today-sub" data-today-sub=\{moreView\}>/);
   const learningIndex = today.indexOf('data-today-details="learning"');
-  const examDayIndex = today.indexOf('{examDaySlot}');
   const overviewIndex = today.indexOf('data-today-details="overview"');
-  assert.equal((today.match(/\{examDaySlot\}/g) || []).length, 1, 'Prüfungstag darf nur einmal gerendert werden');
-  assert.ok(learningIndex > 0 && examDayIndex > learningIndex && examDayIndex < overviewIndex, 'Prüfungstag muss im zugeklappten Bereich liegen');
+  assert.ok(learningIndex > 0 && overviewIndex > learningIndex, 'Lern-Kacheln müssen vor der Tagesübersicht stehen');
+  assert.equal((today.match(/\{examDaySlot\}/g) || []).length, 0, 'Prüfungstag darf nicht zusätzlich auf der Startseite stehen');
+  assert.ok(today.includes("moreView === 'exam' ? examDaySlot : null"), 'Prüfungstag muss in der Unteransicht liegen');
+  assert.ok(today.includes("moreView === 'week' ? weekAheadSlot : null"), 'Wochenansicht muss in der Unteransicht liegen');
+  assert.ok(today.includes("moreView === 'overview' ? todayViewSlot : null"), 'Tagesübersicht muss in der Unteransicht liegen');
   for (const key of ['subjects', 'exams', 'materials', 'notes', 'cards', 'quizzes', 'library', 'trainerAttempts', 'plans', 'sessions']) {
     assert.ok(today.includes(`'${key}'`), `Lernstoff-Prüfung muss ${key} berücksichtigen`);
   }
-  assert.match(today, /Prüfungstag, Morgen- und Abendblick/);
+  assert.match(today, /Tagesziel, Top 3, Termine, Tagesabschluss, Serie und Projekte/);
 });
 
 test('Zweiter Durchgang: Einstellungen sind Kacheln mit Unterbereichen und kurzen KI-Tabs', () => {
@@ -1332,4 +1339,641 @@ test('Zweiter Durchgang: TaskOrigin zeigt Fach, Klassenstufe, Thema und Herkunft
   const patchedTrainer = trainer.patch(secondRoundSource('src/components/learn/LearnTrainer.jsx'));
   assert.ok(patchedTrainer.includes("import TaskOrigin from '../../../app/src/TaskOrigin.jsx';"));
   assert.ok((patchedTrainer.match(/<TaskOrigin/g) || []).length >= 3);
+});
+// ---------------------------------------------------------------------------
+// Dritter Detail-Durchgang: ICS-Import und Seitenhöhen (23.12.2026)
+// ---------------------------------------------------------------------------
+
+const round3Source = (file) => readFileSync(path.join(process.cwd(), file), 'utf8');
+const r3Line = (...lines) => lines.join('\r\n');
+const r3Calendar = (events) =>
+  [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Dayclear Tests//DE',
+    'X-WR-CALNAME:Testplan',
+    ...events.flatMap((event) => ['BEGIN:VEVENT', ...event, 'END:VEVENT']),
+    'END:VCALENDAR',
+  ].join('\r\n');
+
+function r3SampleCalendar() {
+  return r3Calendar([
+    [
+      'UID:projekttag-1',
+      'DTSTART;VALUE=DATE:20270108',
+      'DTEND;VALUE=DATE:20270109',
+      'SUMMARY:Projekttag',
+    ],
+    [
+      'UID:klausur-bio-1',
+      'DTSTART:20270111T080000',
+      'DTEND:20270111T100000',
+      'SUMMARY:Klausur Biologie',
+      'CATEGORIES:Klausur',
+      'LOCATION:Raum B105',
+      'DESCRIPTION:Zellbiologie und',
+      '  Genetik wiederholen',
+    ],
+    [
+      'UID:test-mathe-1',
+      'DTSTART:20270113T080000',
+      'DTEND:20270113T090000',
+      'SUMMARY:Test Wahrscheinlichkeit',
+      'CATEGORIES:Test',
+    ],
+    [
+      'UID:elternabend-1',
+      'DTSTART:20270114T180000',
+      'DTEND:20270114T193000',
+      'SUMMARY:Elternabend mit sehr',
+      '  langem Titel',
+      'DESCRIPTION:In der Aula',
+    ],
+    [
+      'UID:fussball-1',
+      'DTSTART:20270106T170000',
+      'DURATION:PT90M',
+      'RRULE:FREQ=WEEKLY;COUNT=4',
+      'SUMMARY:Fußballtraining',
+      'CATEGORIES:Sport',
+    ],
+    [
+      'UID:mathe-tue-1',
+      'DTSTART:20270105T073000',
+      'DTEND:20270105T081500',
+      'RRULE:FREQ=WEEKLY;COUNT=4',
+      'EXDATE:20270112T073000',
+      'SUMMARY:Mathematik',
+      'LOCATION:Raum B105',
+      'DESCRIPTION:Stundenplan',
+    ],
+    [
+      'UID:abgesagt-1',
+      'DTSTART:20270119T120000',
+      'DTEND:20270119T130000',
+      'STATUS:CANCELLED',
+      'SUMMARY:Klausur Chemie (abgesagt)',
+    ],
+    [
+      'UID:alt-1',
+      'DTSTART:20270103T100000',
+      'DTEND:20270103T110000',
+      'SUMMARY:Schon vorbei',
+    ],
+    [
+      'UID:fern-1',
+      'DTSTART:20280601T100000',
+      'DTEND:20280601T110000',
+      'SUMMARY:Zu weit in der Zukunft',
+    ],
+  ]);
+}
+
+test('Dritter Durchgang: ICS-Import fängt leere, kaputte und unbrauchbare Dateien sauber ab', async () => {
+  const { parseIcsCalendar } = await import('../../app/src/icsImport.js');
+  const today = '2027-01-04';
+
+  const empty = parseIcsCalendar('', { today });
+  assert.equal(empty.ok, false);
+  assert.equal(empty.code, 'empty');
+  assert.equal(empty.message, 'Die Datei ist leer. Bitte wähle eine ICS-Datei mit Terminen.');
+  assert.equal(parseIcsCalendar('   \r\n  ', { today }).code, 'empty');
+  assert.equal(parseIcsCalendar(null, { today }).code, 'empty');
+
+  const broken = parseIcsCalendar('Das ist einfach nur Text, kein Kalender.', { today });
+  assert.equal(broken.ok, false);
+  assert.equal(broken.code, 'not-calendar');
+  assert.match(broken.message, /keine gültige ICS-Kalenderdatei/);
+  assert.equal(broken.occurrences, undefined);
+
+  const noEvents = parseIcsCalendar(r3Line('BEGIN:VCALENDAR', 'VERSION:2.0', 'END:VCALENDAR'), { today });
+  assert.equal(noEvents.ok, false);
+  assert.equal(noEvents.code, 'empty-calendar');
+  assert.equal(noEvents.message, 'Der Kalender enthält keine Termine.');
+
+  const noDate = parseIcsCalendar(
+    r3Calendar([['UID:ohne-datum', 'SUMMARY:Termin ohne Datum']]),
+    { today },
+  );
+  assert.equal(noDate.ok, false);
+  assert.equal(noDate.code, 'no-usable');
+  assert.match(noDate.message, /keine lesbaren Termine mit Datum/);
+
+  const invalidDate = parseIcsCalendar(
+    r3Calendar([['UID:kaputt-datum', 'DTSTART:2027-01-05', 'SUMMARY:Kaputtes Datum']]),
+    { today },
+  );
+  assert.equal(invalidDate.ok, false);
+  assert.equal(invalidDate.code, 'no-usable');
+  assert.match(invalidDate.message, /keine lesbaren Termine mit Datum/);
+
+  const impossibleDate = parseIcsCalendar(
+    r3Calendar([['UID:unmoeglich', 'DTSTART:20270231T080000', 'DTEND:20270231T090000', 'SUMMARY:31. Februar']]),
+    { today },
+  );
+  assert.equal(impossibleDate.ok, false);
+  assert.equal(impossibleDate.code, 'no-usable');
+  assert.match(impossibleDate.message, /keine lesbaren Termine mit Datum/, 'Unmögliche Kalenderdaten zählen als übersprungen.');
+
+  const mixed = parseIcsCalendar(
+    r3Calendar([
+      ['UID:kaputt-start', 'DTSTART:kaputt', 'SUMMARY:Kaputter Start'],
+      ['UID:ok-termin', 'DTSTART:20270105T080000', 'DTEND:20270105T090000', 'SUMMARY:Guter Termin'],
+    ]),
+    { today },
+  );
+  assert.equal(mixed.ok, true);
+  assert.equal(mixed.skipped, 1, 'Ein kaputtes DTSTART wird als übersprungen gezählt.');
+  assert.deepEqual(mixed.occurrences.map((entry) => entry.title), ['Guter Termin']);
+
+  const cancelledOnly = parseIcsCalendar(
+    r3Calendar([
+      ['UID:c1', 'DTSTART:20270105T080000', 'DTEND:20270105T090000', 'STATUS:CANCELLED', 'SUMMARY:Klausur Ausfall'],
+    ]),
+    { today },
+  );
+  assert.equal(cancelledOnly.ok, false);
+  assert.equal(cancelledOnly.code, 'no-usable');
+  assert.match(cancelledOnly.message, /keine lesbaren Termine mit Datum/);
+
+  const outside = parseIcsCalendar(
+    r3Calendar([['UID:alt', 'DTSTART:20260101T100000', 'DTEND:20260101T110000', 'SUMMARY:Alt']]),
+    { today },
+  );
+  assert.equal(outside.ok, false);
+  assert.equal(outside.code, 'no-usable');
+  assert.equal(outside.message, 'Im Kalender stehen keine Termine im übernehmbaren Zeitraum.');
+});
+
+test('Dritter Durchgang: ICS-Parser liest Wiederholungen, EXDATE, Dauer, UTC und entfernt Abgesagtes', async () => {
+  const { parseIcsCalendar } = await import('../../app/src/icsImport.js');
+  const parsed = parseIcsCalendar(r3SampleCalendar(), { today: '2027-01-04' });
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.calendarName, 'Testplan');
+  assert.equal(parsed.windowStart, '2027-01-04');
+  assert.equal(parsed.windowEnd, '2028-02-08');
+  assert.equal(parsed.skipped, 1, 'Die abgesagte Klausur wird übersprungen.');
+
+  const titles = parsed.occurrences.map((entry) => entry.title);
+  assert.equal(titles.includes('Klausur Chemie (abgesagt)'), false);
+  assert.equal(titles.includes('Schon vorbei'), false);
+  assert.equal(titles.includes('Zu weit in der Zukunft'), false);
+
+  const football = parsed.occurrences.filter((entry) => entry.title === 'Fußballtraining');
+  assert.deepEqual(
+    football.map((entry) => entry.date),
+    ['2027-01-06', '2027-01-13', '2027-01-20', '2027-01-27'],
+  );
+  assert.ok(football.every((entry) => entry.start === '17:00' && entry.end === '18:30'));
+
+  const math = parsed.occurrences.filter((entry) => entry.title === 'Mathematik');
+  assert.deepEqual(
+    math.map((entry) => entry.date),
+    ['2027-01-05', '2027-01-19', '2027-01-26', '2027-02-02'],
+    'EXDATE entfernt den 12. Januar; COUNT zählt die Treffer im übernehmbaren Fenster.',
+  );
+  assert.ok(math.every((entry) => entry.start === '07:30' && entry.end === '08:15' && entry.recurring));
+
+  const folded = parsed.occurrences.find((entry) => entry.title === 'Elternabend mit sehr langem Titel');
+  assert.ok(folded, 'Gefaltete ICS-Zeilen werden zusammengesetzt.');
+  assert.ok(folded.description.includes('In der Aula'));
+
+  const exam = parsed.occurrences.find((entry) => entry.title === 'Klausur Biologie');
+  assert.ok(exam);
+  assert.equal(exam.date, '2027-01-11');
+  assert.equal(exam.start, '08:00');
+  assert.equal(exam.end, '10:00');
+  assert.ok(exam.description.includes('Zellbiologie und Genetik wiederholen'));
+
+  const allDay = parsed.occurrences.find((entry) => entry.title === 'Projekttag');
+  assert.ok(allDay);
+  assert.equal(allDay.allDay, true);
+  assert.equal(allDay.start, '');
+  assert.equal(allDay.date, '2027-01-08');
+
+  const utc = parseIcsCalendar(
+    r3Calendar([
+      [
+        'UID:utc-1',
+        'DTSTART:20270115T150000Z',
+        'DTEND:20270115T160000Z',
+        'SUMMARY:Sprechstunde',
+      ],
+    ]),
+    { today: '2027-01-04' },
+  );
+  assert.equal(utc.ok, true);
+  const localStart = new Date(Date.UTC(2027, 0, 15, 15, 0, 0));
+  const localEnd = new Date(Date.UTC(2027, 0, 15, 16, 0, 0));
+  const pad = (value) => String(value).padStart(2, '0');
+  const expectedDate = `${localStart.getFullYear()}-${pad(localStart.getMonth() + 1)}-${pad(localStart.getDate())}`;
+  const expectedStart = `${pad(localStart.getHours())}:${pad(localStart.getMinutes())}`;
+  const expectedEnd = `${pad(localEnd.getHours())}:${pad(localEnd.getMinutes())}`;
+  assert.equal(utc.occurrences[0].date, expectedDate);
+  assert.equal(utc.occurrences[0].start, expectedStart);
+  assert.equal(utc.occurrences[0].end, expectedEnd);
+});
+
+test('Dritter Durchgang: ICS-Vorschau erkennt Klausuren, Stundenplan, neue Fächer und Duplikate', async () => {
+  const { ICS_SOURCE, ICS_SOURCE_LABEL, parseIcsCalendar, planIcsImport } = await import(
+    '../../app/src/icsImport.js'
+  );
+  const today = '2027-01-04';
+  const parsed = parseIcsCalendar(r3SampleCalendar(), { today });
+  const state = {
+    events: [
+      { id: 'ev-existing', title: 'Elternabend mit sehr langem Titel', date: '2027-01-14', start: '18:00', end: '19:30' },
+    ],
+    timetable: {},
+    learning: {
+      subjects: [
+        { id: 'subject-math', name: 'Mathematik', color: 'blue' },
+        { id: 'subject-physics', name: 'Physik', color: 'teal' },
+      ],
+      exams: [
+        {
+          id: 'exam-existing',
+          title: 'Arbeit: Test Wahrscheinlichkeit',
+          date: '2027-01-13',
+          subjectId: 'subject-math',
+        },
+      ],
+    },
+  };
+  const plan = planIcsImport(parsed, { today, state, now: '2027-01-04T08:00:00.000Z' });
+  assert.equal(plan.ok, true);
+  assert.equal(plan.sourceLabel, ICS_SOURCE_LABEL);
+  assert.equal(plan.sourceLabel, 'aus Kalender importiert');
+  assert.equal(plan.skipped, 1);
+  assert.equal(plan.today, today);
+
+  assert.equal(plan.items.events.length, 6, 'Projekttag, Elternabend und 4× Fußballtraining.');
+  assert.equal(plan.items.exams.length, 2);
+  assert.equal(plan.items.timetable.length, 1, 'Wiederkehrende Wochenstunden werden zu einem Slot gebündelt.');
+  assert.deepEqual(plan.counts, {
+    events: { new: 5, duplicate: 1 },
+    exams: { new: 1, duplicate: 1 },
+    timetable: { new: 1, duplicate: 0 },
+    subjectsNew: 1,
+  });
+  assert.equal(plan.totalNew, 7);
+  assert.equal(plan.totalDuplicates, 2);
+  assert.equal(plan.newSubjects.length, 1);
+  assert.equal(plan.newSubjects[0].name, 'Biologie');
+  assert.equal(plan.newSubjects[0].id, 'subject-ics-biologie');
+  assert.ok(plan.newSubjects[0].color);
+
+  const bioExam = plan.items.exams.find((item) => !item.duplicate);
+  assert.equal(bioExam.kind, 'exam');
+  assert.equal(bioExam.title, 'Klausur Biologie');
+  assert.equal(bioExam.date, '2027-01-11');
+  assert.equal(bioExam.subjectId, 'subject-ics-biologie');
+  assert.equal(bioExam.subjectName, 'Biologie');
+  assert.equal(bioExam.newSubject, true);
+  assert.equal(bioExam.source, ICS_SOURCE);
+  assert.equal(bioExam.sourceLabel, ICS_SOURCE_LABEL);
+  assert.equal(bioExam.type, 'klassenarbeit');
+  assert.match(bioExam.note, /Raum B105/);
+
+  const duplicateExam = plan.items.exams.find((item) => item.duplicate);
+  assert.equal(duplicateExam.title, 'Test Wahrscheinlichkeit');
+  assert.equal(duplicateExam.duplicateOf, 'Klausur schon vorhanden');
+  assert.equal(duplicateExam.newSubject, false);
+
+  const duplicateEvent = plan.items.events.find((item) => item.duplicate);
+  assert.equal(duplicateEvent.title, 'Elternabend mit sehr langem Titel');
+  assert.equal(duplicateEvent.duplicateOf, 'Termin schon vorhanden');
+
+  const projekttag = plan.items.events.find((item) => item.title === 'Projekttag');
+  assert.equal(projekttag.allDay, true);
+  assert.equal(projekttag.start, '');
+  assert.equal(projekttag.end, '');
+  assert.equal(projekttag.sourceLabel, ICS_SOURCE_LABEL);
+
+  const football = plan.items.events.filter((item) => item.title === 'Fußballtraining');
+  assert.equal(football.length, 4);
+  assert.ok(football.every((item) => item.start === '17:00' && item.end === '18:30' && !item.duplicate));
+
+  const slot = plan.items.timetable[0];
+  assert.equal(slot.kind, 'timetable');
+  assert.equal(slot.day, 'tue');
+  assert.equal(slot.start, '07:30');
+  assert.equal(slot.end, '08:15');
+  assert.equal(slot.subject, 'Mathematik');
+  assert.equal(slot.room, 'B105');
+  assert.equal(slot.duplicate, false);
+  assert.equal(slot.source, ICS_SOURCE);
+  assert.equal(slot.sourceLabel, ICS_SOURCE_LABEL);
+  assert.equal(slot.meta, 'TUE 07:30–08:15 · Raum B105');
+});
+
+test('Dritter Durchgang: ICS-Übernahme speichert nur Neue mit Herkunft, Reimport findet alles doppelt', async () => {
+  const { ICS_SOURCE, ICS_SOURCE_LABEL, parseIcsCalendar, planIcsImport, mergeIcsPlan } = await import(
+    '../../app/src/icsImport.js'
+  );
+  const today = '2027-01-04';
+  const parsed = parseIcsCalendar(r3SampleCalendar(), { today });
+  const state = {
+    events: [
+      { id: 'ev-existing', title: 'Elternabend mit sehr langem Titel', date: '2027-01-14', start: '18:00', end: '19:30' },
+    ],
+    timetable: { mon: [{ id: 'tt-existing', subject: 'Englisch', start: '08:00', end: '08:45', room: 'A1' }] },
+    learning: {
+      subjects: [
+        { id: 'subject-math', name: 'Mathematik', color: 'blue' },
+        { id: 'subject-physics', name: 'Physik', color: 'teal' },
+      ],
+      exams: [
+        { id: 'exam-existing', title: 'Arbeit: Test Wahrscheinlichkeit', date: '2027-01-13', subjectId: 'subject-math' },
+      ],
+    },
+  };
+  const plan = planIcsImport(parsed, { today, state, now: '2027-01-04T08:00:00.000Z' });
+  const before = JSON.stringify(state);
+  const merged = mergeIcsPlan(state, plan, {}, '2027-01-04T08:05:00.000Z');
+  assert.equal(JSON.stringify(state), before, 'mergeIcsPlan darf den Ausgangszustand nicht verändern.');
+  assert.deepEqual(merged.summary, { events: 5, exams: 1, timetable: 1, subjects: 1, skippedDuplicates: 2 });
+
+  const events = merged.changes.events;
+  assert.equal(events.length, 6);
+  assert.ok(events.some((entry) => entry.id === 'ev-existing' && entry.source === undefined));
+  const importedEvents = events.filter((entry) => entry.source === ICS_SOURCE);
+  assert.equal(importedEvents.length, 5);
+  for (const entry of importedEvents) {
+    assert.equal(entry.sourceLabel, ICS_SOURCE_LABEL);
+    assert.ok(entry.externalId);
+    assert.equal(entry.importedAt, '2027-01-04T08:05:00.000Z');
+  }
+  const projekttag = importedEvents.find((entry) => entry.title === 'Projekttag');
+  assert.equal(projekttag.start, '');
+  assert.equal(projekttag.end, '');
+  assert.equal(projekttag.allDay, true);
+
+  const exams = merged.changes.learning.exams;
+  assert.equal(exams.length, 2);
+  assert.ok(exams.some((entry) => entry.id === 'exam-existing'));
+  const importedExam = exams.find((entry) => entry.source === ICS_SOURCE);
+  assert.equal(importedExam.title, 'Klausur Biologie');
+  assert.equal(importedExam.subjectId, 'subject-ics-biologie');
+  assert.equal(importedExam.sourceLabel, ICS_SOURCE_LABEL);
+  assert.equal(importedExam.externalId, 'klausur-bio-1:2027-01-11:08:00:0');
+  assert.equal(importedExam.type, 'klassenarbeit');
+  assert.equal(importedExam.createdAt, '2027-01-04T08:05:00.000Z');
+
+  const subjects = merged.changes.learning.subjects;
+  assert.equal(subjects.length, 3);
+  const bio = subjects.find((entry) => entry.id === 'subject-ics-biologie');
+  assert.equal(bio.name, 'Biologie');
+  assert.equal(bio.createdAt, '2027-01-04T08:05:00.000Z');
+  assert.ok(bio.color);
+
+  const timetable = merged.changes.timetable;
+  assert.equal(timetable.mon.length, 1, 'Bestehende Stunden bleiben erhalten.');
+  assert.equal(timetable.tue.length, 1);
+  const lesson = timetable.tue[0];
+  assert.equal(lesson.subject, 'Mathematik');
+  assert.equal(lesson.room, 'B105');
+  assert.equal(lesson.start, '07:30');
+  assert.equal(lesson.end, '08:15');
+  assert.equal(lesson.source, ICS_SOURCE);
+  assert.equal(lesson.sourceLabel, ICS_SOURCE_LABEL);
+  assert.ok(lesson.externalId);
+
+  // Reimport auf dem aktualisierten Zustand: alles ist doppelt.
+  const nextState = {
+    ...state,
+    events: merged.changes.events,
+    timetable: merged.changes.timetable,
+    learning: merged.changes.learning,
+  };
+  const again = planIcsImport(parsed, { today, state: nextState });
+  assert.equal(again.totalNew, 0);
+  assert.equal(again.totalDuplicates, 9, '6 Termine, 2 Klausuren und 1 Wochenstunde sind bekannt.');
+  assert.equal(again.newSubjects.length, 0);
+  const secondMerge = mergeIcsPlan(nextState, again, {}, '2027-01-04T08:10:00.000Z');
+  assert.deepEqual(secondMerge.summary, { events: 0, exams: 0, timetable: 0, subjects: 0, skippedDuplicates: 9 });
+  assert.equal(secondMerge.changes.events.length, 6);
+  assert.equal(secondMerge.changes.learning.exams.length, 2);
+  assert.equal(secondMerge.changes.timetable.tue.length, 1);
+
+  // Gruppen-Auswahl: nur gewählte Gruppen werden übernommen, neue Fächer nur mit Klausuren.
+  const noEvents = mergeIcsPlan(state, plan, { events: false });
+  assert.equal(noEvents.summary.events, 0);
+  assert.equal(noEvents.summary.exams, 1);
+  assert.equal(noEvents.summary.timetable, 1);
+  assert.equal(noEvents.summary.subjects, 1);
+  assert.equal(noEvents.changes.events.length, 1);
+  assert.equal(noEvents.changes.events[0].id, 'ev-existing');
+
+  const noExams = mergeIcsPlan(state, plan, { exams: false });
+  assert.equal(noExams.summary.exams, 0);
+  assert.equal(noExams.summary.subjects, 0);
+  assert.equal(noExams.summary.events, 5);
+  assert.equal(noExams.summary.timetable, 1);
+  assert.equal(noExams.changes.learning.subjects.length, 2);
+  assert.equal(noExams.changes.learning.exams.length, 1);
+});
+
+test('Dritter Durchgang: ICS-Import bleibt auf dem Gerät und zeigt die Herkunft überall an', async () => {
+  const panel = round3Source('app/src/IcsImportPanel.jsx');
+  const ics = round3Source('app/src/icsImport.js');
+  assert.match(panel, /<details[^>]*data-ics-import/);
+  assert.match(panel, /accept="\.ics,text\/calendar"/);
+  assert.match(panel, /data-ics-file/);
+  assert.match(panel, /data-ics-url/);
+  assert.match(panel, /data-ics-load-link/);
+  assert.match(panel, /data-ics-preview/);
+  assert.match(panel, /data-ics-apply/);
+  assert.match(panel, /data-ics-result/);
+  assert.match(panel, /data-ics-error/);
+  assert.match(panel, /ICS_SOURCE_LABEL/);
+  assert.match(panel, /webcal:/);
+  assert.match(panel, /AbortController/);
+  assert.match(panel, /Kein Server und keine WebUntis-Zugangsdaten/);
+  assert.match(panel, /Doppelte Einträge werden erkannt/);
+  assert.equal((panel.match(/\bfetch\(/g) || []).length, 1, 'Nur der ausdrücklich angeforderte Link-Abruf nutzt fetch.');
+  assert.match(panel, /fetch\(parsedUrl\.href/);
+  assert.doesNotMatch(panel, /XMLHttpRequest|WebSocket|name=["']password|type=["']password/i);
+  assert.equal(panel.includes('webuntis.com'), false, 'Kein Aufruf eines WebUntis-Servers.');
+
+  assert.equal(ics.includes('fetch('), false, 'Der Parser und die Übernahme arbeiten rein lokal.');
+  assert.equal(ics.includes('XMLHttpRequest'), false);
+  assert.equal(ics.includes('localStorage'), false);
+  assert.equal(ics.includes('webuntis.com'), false);
+  assert.ok(ics.includes("export const ICS_SOURCE = 'ics-import';"));
+  assert.ok(ics.includes("export const ICS_SOURCE_LABEL = 'aus Kalender importiert';"));
+
+  const calendar = round3Source('app/src/CalendarView.jsx');
+  assert.match(calendar, /import IcsImportPanel from '\.\/IcsImportPanel\.jsx';/);
+  assert.match(calendar, /<IcsImportPanel state=\{state\} today=\{today\} onImport=\{onImportIcs\} \/>/);
+  assert.match(calendar, /data-calendar-origin="ics"/);
+  assert.ok(calendar.includes('aus Kalender importiert'), 'Kalender zeigt die Herkunft im Klartext.');
+
+  const app = round3Source('app/src/App.jsx');
+  assert.match(app, /import \{ mergeIcsPlan \} from '\.\/icsImport\.js';/);
+  assert.match(app, /const applyIcsImport = \(plan, selection\) => \{/);
+  assert.match(app, /mergeIcsPlan\(state, plan, selection, nowIso\(\)\)/);
+  assert.match(app, /onImportIcs=\{applyIcsImport\}/);
+
+  const settings = round3Source('app/src/PublicSettingsView.jsx');
+  for (const phrase of [
+    'ICS-Datei oder ICS-Link importieren',
+    'Vorschau vor dem Übernehmen',
+    'alles auf dem Gerät',
+    'direkte WebUntis-Anmeldung mit Zugangsdaten',
+    'nur in',
+    'PC-App',
+    'nicht in Dayclear',
+  ]) {
+    assert.ok(settings.includes(phrase), `Rechtliches muss ehrlich erklären: ${phrase}`);
+  }
+
+  const { PUBLIC_VIEW_PATCHES } = await import('../../app/publicViewPatch.js');
+  const patched = (name) => {
+    const entry = PUBLIC_VIEW_PATCHES.find((item) => item.name === name);
+    assert.ok(entry, `Patch ${name} fehlt`);
+    return entry.patch(round3Source(entry.file));
+  };
+  assert.ok(patched('LearnExams.jsx').includes('data-exam-origin="ics"'));
+  assert.ok(patched('LearnExams.jsx').includes("exam.source === 'ics-import'"));
+  const timetable = patched('Timetable.jsx');
+  assert.ok(timetable.includes('data-timetable-import-hint'));
+  assert.ok(timetable.includes('data-timetable-origin="ics"'));
+  assert.ok(timetable.includes("lesson.source === 'ics-import'"));
+  assert.ok(timetable.includes('ICS-Datei oder Link'));
+  const learningPatch = patched('learning.js');
+  assert.ok(learningPatch.includes("source: item.source === 'ics-import' ? 'ics-import' : 'local'"));
+  assert.ok(learningPatch.includes('externalId: cleanLine(item.externalId, 160) || null'));
+
+  const tutorial = round3Source('src/views/Timetable.jsx');
+  assert.ok(tutorial.includes('Stunde hinzufügen'), 'Bestehende Stundenplan-Funktion bleibt erhalten.');
+});
+
+test('Dritter Durchgang: Seitenhöhen – Quell- und CSS-Regression für Kacheln, Klappbereiche und Deckel (Browserwerte siehe Bericht)', async () => {
+  const today = round3Source('app/src/TodayPage.jsx');
+  assert.match(today, /data-today-sub=\{moreView\}/);
+  for (const view of ['exam', 'week', 'readiness', 'overview']) {
+    assert.ok(today.includes(`moreView === '${view}'`), `Heute-Unteransicht ${view} fehlt`);
+  }
+  assert.equal((today.match(/name="dc-today-details"/g) || []).length, 2, 'Heute-Klappbereiche sind exklusiv.');
+  assert.ok(today.includes('data-today-tile="exam"'));
+  assert.ok(today.includes('data-today-tile="week"'));
+  assert.ok(today.includes('data-today-tile="readiness"'));
+  assert.ok(today.includes('data-today-tile="overview"'));
+
+  const week = round3Source('app/src/WeekAhead.jsx');
+  assert.match(week, /className="dc-fold dc-week-ahead__group"/);
+  assert.match(week, /name="dc-week-groups"/);
+  assert.match(week, /data-week-ahead-group=\{kind\}/);
+  assert.doesNotMatch(week, /<details[^>]*\bopen\b/);
+
+  const pro = round3Source('app/src/ProView.jsx');
+  assert.match(pro, /<details className="dc-plan-details" name="dc-pro" data-plan-details=\{plan\.id\}>/);
+  assert.match(pro, /<details className="dc-fold dc-pro-explain glass" name="dc-pro" data-pro-explain>/);
+  assert.ok(pro.includes('AI_PLANS.map((plan) =>'), 'Alle vier Pläne bleiben sichtbar.');
+  assert.doesNotMatch(pro, /<details[^>]*data-plan-details[^>]*\bopen\b/);
+
+  const topics = round3Source('app/src/SubjectTopics.jsx');
+  assert.match(topics, /<details className="dc-fold dc-topic-overview glass" name="dc-learn-panel" data-topic-overview-details>/);
+  assert.match(topics, /className="dc-fold dc-subject-topics"/);
+  assert.match(topics, /name="dc-learn-panel"/);
+  assert.match(topics, /<details className="dc-fold dc-topic-week" name="dc-learn-week" data-topic-week-details=\{subjectId\}>/);
+  assert.match(topics, /TOPIC_STATUS_LABELS/);
+  assert.match(topics, /dc-topic-week/);
+
+  const plan = round3Source('app/src/StudyPlanView.jsx');
+  assert.match(plan, /className="dc-fold dc-plan-weak" name="dc-plan-panels" data-plan-panel="weak"/);
+  assert.match(plan, /className="dc-fold dc-plan-days-details" name="dc-plan-panels" data-plan-panel="days"/);
+  assert.ok(plan.includes('Plan ändern'), 'Lernplan-Funktionen bleiben erhalten.');
+  assert.ok(plan.includes('Heute ausfallen lassen'));
+  assert.ok(plan.includes('Prüfung: {subject?.name'));
+
+  const { PUBLIC_VIEW_PATCHES } = await import('../../app/publicViewPatch.js');
+  const patched = (name) => {
+    const entry = PUBLIC_VIEW_PATCHES.find((item) => item.name === name);
+    assert.ok(entry, `Patch ${name} fehlt`);
+    return entry.patch(round3Source(entry.file));
+  };
+  const trainer = patched('LearnTrainer.jsx');
+  assert.equal((trainer.match(/name="dc-trainer-panels"/g) || []).length, 5, 'Trainer-Panels: heute, Paket, Fortschritt, Themen, Lösungen.');
+  for (const panel of ['today', 'package', 'progress', 'topics', 'solutions']) {
+    assert.ok(trainer.includes(`data-trainer-panel="${panel}"`), `Trainer-Panel ${panel} fehlt`);
+  }
+  assert.ok(trainer.includes('Nächster sinnvoller Schritt') || trainer.includes('Prüfung schreiben'));
+  assert.equal((trainer.match(/<TaskOrigin/g) || []).length >= 3, true, 'Aufgaben-Herkunft bleibt erhalten.');
+
+  const learn = patched('LearnView.jsx');
+  assert.match(learn, /<details className="dc-fold dc-learn-overview" data-learn-overview>/);
+  assert.ok(learn.includes('<LearnSubjects'));
+  assert.ok(learn.includes('data-learn-overview'));
+
+  const methods = patched('LearnMethods.jsx');
+  assert.ok(methods.includes('name="dc-method-cards"'));
+  assert.ok(methods.includes('data-method-card={method.id}'));
+  assert.ok(methods.includes('LEARNING_METHODS.map((method) =>'), 'Alle Lernmethoden bleiben erhalten.');
+  assert.ok(methods.includes('method.steps.map'));
+
+  const progress = patched('LearnProgress.jsx');
+  assert.equal((progress.match(/name="dc-progress-panels"/g) || []).length, 2, 'Verlauf und Fächer sind exklusiv.');
+  assert.ok(progress.includes('data-progress-panel="history"'));
+  assert.ok(progress.includes('data-progress-panel={entry.subject.id}'));
+  assert.ok(progress.includes('learn-progress-stats'), 'Statistik-Karten bleiben erhalten.');
+  assert.ok(progress.includes('learn-history'), '14-Tage-Verlauf bleibt erhalten.');
+  assert.ok(progress.includes('Ohne Fach'));
+
+  const css = round3Source('app/src/public.css');
+  assert.match(css, /details\.dc-fold \{/);
+  assert.match(css, /\.learn-cards-list \{\s*max-height: 460px;\s*overflow-y: auto;/);
+  assert.match(css, /details\.dc-plan-days-details\[open\] > \.dc-plan-days \{\s*max-height: 620px;\s*overflow-y: auto;/);
+  assert.match(css, /\.dc-today-sub:has\(\[data-today-view-panel\]\[open\]\) \.dc-today-sub__head/);
+  assert.match(css, /\.dc-today-sub details\.dc-today-closure > summary/);
+  assert.match(css, /\.dc-today-sub details\.dc-today-closure\[open\] > \.day-closure/);
+  assert.match(css, /\.dc-today-sub:has\(\[data-today-overview-panel\]\[open\]\) \.dc-today-sub__head/);
+  assert.equal(
+    /\.dc-today-sub[^{}]*\.day-closure[^{}]*\{[^}]*display:\s*none/s.test(css) ||
+      /\.dc-today-sub[^{}]*\.today-streak[^{}]*\{[^}]*display:\s*none/s.test(css),
+    false,
+    'Tagesabschluss und Serie dürfen in der Tagesübersicht nicht ausgeblendet werden.',
+  );
+  assert.match(css, /\.projects-grid \{\s*max-height: 1180px;\s*overflow-y: auto;/);
+  assert.match(css, /\.weekly-list \{\s*max-height: 620px;\s*overflow-y: auto;/);
+  assert.match(css, /\.topics-grid \{\s*max-height: 1120px;\s*overflow-y: auto;/);
+  assert.match(css, /\.dc-plan-view:has\(\[data-plan-panel\]\[open\]\) \.dc-plan__top/);
+  assert.match(css, /\.pro-view:has\(details\[data-plan-details\]\[open\]\) \.pro-hero/);
+  assert.match(css, /\.learn-trainer:has\(\.dc-trainer-panel\[open\]\) \.learn-trainer-hero/);
+  assert.match(css, /\.learn-view:has\(\.dc-learn-overview\[open\]\) \.learn-tabs/);
+  assert.match(css, /\.learn-view:has\(\.dc-topic-overview\[open\]\) \.learn-tabs/);
+  assert.match(css, /\.learn-view:has\(\.dc-subject-topics\[open\]\) \.learn-tabs/);
+  assert.match(css, /\.learn-panel:has\(\[data-progress-panel\]\[open\]\) \.learn-progress-stats/);
+  assert.match(css, /\.dc-today-sub:has\(\.dc-week-ahead__group\[open\]\) \.dc-today-sub__head/);
+  assert.match(css, /\.dc-week-ahead__groups:has\(\[data-week-ahead-group\]\[open\]\)/);
+  assert.match(css, /\.dc-today-sub__body \{/);
+  assert.ok(
+    (css.match(/overflow-y: auto/g) || []).length >= 3,
+    'Lange Listen bleiben in gedeckelten Scrollbereichen erreichbar.',
+  );
+
+  // Tagesabschluss bleibt als sichtbarer Klappbereich, die Serie bleibt sichtbar.
+  const patchedTodayView = patched('TodayView.jsx');
+  assert.ok(patchedTodayView.includes('data-today-overview-panel="closure"'));
+  assert.ok(patchedTodayView.includes('name="dc-today-overview-panels"'));
+  assert.ok(patchedTodayView.includes('<strong>Tagesabschluss</strong>'));
+  assert.ok(patchedTodayView.includes('today-streak glass tone-amber'));
+  assert.ok(patchedTodayView.includes('StreakNote') || patchedTodayView.includes('streakNote'));
+  assert.equal(patchedTodayView.includes('<details className="dc-fold dc-today-closure"'), true);
+  const todayView = round3Source('src/views/TodayView.jsx');
+  assert.ok(todayView.includes('day-closure'));
+  assert.ok(todayView.includes('today-streak'));
+  const topicsView = round3Source('app/src/TopicsView.jsx');
+  assert.match(topicsView, /<details key=\{pkg\.id\} name="dc-topic-packages" className="card glass topic-package" data-topic-package=\{pkg\.id\}>/);
+  assert.doesNotMatch(topicsView, /<details[^>]*topic-package[^>]*\bopen=/);
+  assert.ok(topicsView.includes('TOPIC_PACKAGES.map'), 'Alle 18 Themenpakete bleiben erhalten.');
+  const projectsView = round3Source('src/views/ProjectsView.jsx');
+  assert.ok(projectsView.includes('projects-grid'));
+  const weeklyView = round3Source('src/views/WeeklyView.jsx');
+  assert.ok(weeklyView.includes('weekly-list'));
+  const planSource = round3Source('app/src/StudyPlanView.jsx');
+  assert.ok(planSource.includes('dc-plan-today'));
+  assert.ok(planSource.includes('dc-plan-readiness'));
+  assert.ok(planSource.includes('dc-plan-reset') || planSource.includes('Plan ändern'));
 });
