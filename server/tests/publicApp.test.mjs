@@ -19,15 +19,16 @@ import {
   migrateDayclearStorage,
 } from '../../src/lib/appVariant.js';
 import { createEmptyState } from '../../src/data/sampleData.js';
-import { normalizeLearning } from '../../src/lib/learning.js';
 import {
   COMMON_SUBJECTS,
   PUBLIC_GRADES,
   PUBLIC_GRADUATIONS,
   PUBLIC_SCHOOL_TYPES,
   PUBLIC_STATES,
-  buildPublicSetupChanges,
+  isPublicExamType,
   normalizePublicProfileFields,
+  publicExamTitle,
+  validatePublicExams,
   withPublicProfile,
 } from '../../app/src/publicSetup.js';
 import {
@@ -140,103 +141,31 @@ test('Öffentliche Einrichtung: Klasse 5 bis 13, optionale Angaben und Abschluss
   });
 });
 
-test('Öffentliche Einrichtung: freie Fächer und beliebig viele Prüfungstermine', () => {
+test('Öffentliche Einrichtung: Prüfungszeilen werden geprüft und Titel einheitlich gebildet', () => {
+  const today = '2026-12-23';
+  assert.equal(validatePublicExams([], today), '');
+  assert.equal(validatePublicExams([{ subject: '', date: '' }], today), '');
+  assert.equal(validatePublicExams([{ subject: 'Mathematik', date: '2027-01-12' }], today), '');
+  assert.match(validatePublicExams([{ subject: '', date: '2027-01-12' }], today), /Fach/);
+  assert.match(
+    validatePublicExams([{ subject: 'Mathematik', date: '2027-02-30' }], today),
+    /gültiges Datum/,
+  );
+  assert.match(
+    validatePublicExams([{ subject: 'Mathematik', date: '2026-12-01' }], today),
+    /heute oder später/,
+  );
+  assert.equal(isPublicExamType('abschlusspruefung'), true);
+  assert.equal(isPublicExamType('test'), true);
+  assert.equal(isPublicExamType('unbekannt'), false);
+  assert.equal(publicExamTitle('abschlusspruefung', 'Mathematik'), 'Abschlussprüfung Mathematik');
+  assert.equal(publicExamTitle('test', 'Biologie'), 'Prüfung Biologie');
+
   const empty = withPublicProfile(createEmptyState(new Date(2026, 11, 22, 10)));
   assert.deepEqual(empty.learning.subjects, []);
   assert.deepEqual(empty.learning.exams, []);
   assert.equal(empty.meta.sampleData, false);
   assert.equal(empty.meta.grade, '');
-
-  const examRows = Array.from({ length: 14 }, (_, index) => ({
-    subject: index % 2 === 0 ? 'Mathematik' : 'Darstellen und Gestalten',
-    date: `2027-0${(index % 6) + 2}-${String((index % 20) + 1).padStart(2, '0')}`,
-    type: index === 0 ? 'abschlusspruefung' : 'klassenarbeit',
-  }));
-  let counter = 0;
-  const makeId = (prefix) => `${prefix}-${++counter}`;
-  const now = new Date(2026, 11, 22, 10);
-  const existing = createEmptyState(now);
-  existing.learning = normalizeLearning({
-    subjects: [
-      {
-        id: 'subject-existing',
-        name: 'Mathematik',
-        color: 'blue',
-        icon: 'calculator',
-        createdAt: now.toISOString(),
-        updatedAt: now.toISOString(),
-      },
-    ],
-    exams: [
-      {
-        id: 'exam-existing',
-        title: 'Klassenarbeit Mathematik',
-        subjectId: 'subject-existing',
-        date: '2027-01-12',
-        type: 'klassenarbeit',
-        note: '',
-        createdAt: now.toISOString(),
-        updatedAt: now.toISOString(),
-      },
-    ],
-  });
-
-  const changes = buildPublicSetupChanges(
-    existing,
-    {
-      name: 'Alex',
-      grade: '7',
-      schoolState: 'Hessen',
-      schoolType: 'Realschule',
-      graduation: 'realschule',
-      subjectNames: ['Mathematik', 'Französisch', 'Darstellen und Gestalten'],
-      exams: examRows,
-    },
-    { now, makeId },
-  );
-
-  assert.equal(changes.meta.ownerName, 'Alex');
-  assert.equal(changes.meta.onboardingDone, true);
-  assert.equal(changes.meta.grade, '7');
-  assert.equal(changes.meta.schoolState, 'Hessen');
-  assert.equal(changes.meta.schoolType, 'Realschule');
-  assert.equal(changes.meta.graduation, 'realschule');
-  assert.equal(changes.learning.subjects.length, 3);
-  assert.equal(changes.learning.subjects[0].id, 'subject-existing');
-  assert.ok(changes.learning.subjects.some((subject) => subject.name === 'Französisch'));
-  assert.ok(changes.learning.subjects.some((subject) => subject.name === 'Darstellen und Gestalten'));
-  assert.equal(changes.learning.exams.length, 15);
-  assert.equal(changes.learning.exams[0].id, 'exam-existing');
-  assert.equal(changes.learning.exams[1].title, 'Abschlussprüfung Mathematik');
-  assert.equal(changes.learning.exams[1].type, 'abschlusspruefung');
-  assert.equal(changes.learning.exams[2].title, 'Prüfung Darstellen und Gestalten');
-  assert.equal(changes.learning.exams[2].type, 'klassenarbeit');
-  assert.equal(changes.learning.exams[2].subjectId, changes.learning.subjects[2].id);
-});
-
-test('Öffentliche Einrichtung: leere oder ungültige Prüfungszeilen werden übersprungen', () => {
-  const now = new Date(2026, 11, 22, 10);
-  const state = createEmptyState(now);
-  const changes = buildPublicSetupChanges(
-    state,
-    {
-      name: '   ',
-      grade: '13',
-      subjectNames: ['Biologie', 'Biologie'],
-      exams: [
-        { subject: '', date: '', type: 'klassenarbeit' },
-        { subject: 'Biologie', date: '2027-02-30', type: 'test' },
-        { subject: 'Biologie', date: '2027-03-04', type: 'unbekannt' },
-      ],
-    },
-    { now },
-  );
-  assert.equal(changes.meta.ownerName, '');
-  assert.equal(changes.meta.grade, '13');
-  assert.equal(changes.learning.subjects.length, 1);
-  assert.equal(changes.learning.exams.length, 1);
-  assert.equal(changes.learning.exams[0].title, 'Prüfung Biologie');
-  assert.equal(changes.learning.exams[0].type, 'klassenarbeit');
 });
 
 test('Öffentliche App: eigenes Sicherungsformat getrennt von privat', () => {
@@ -968,49 +897,34 @@ test('Leisten-Reihenfolge: gewählte Module in gespeicherter Reihenfolge, Einste
   ]);
 });
 
-test('Einrichtung: Rolle, Module und Tour-Status werden gespeichert, Schüler behalten ihren Weg', () => {
-  const now = new Date(2026, 11, 22, 10);
-  const makeId = (prefix) => `${prefix}-1`;
-  const schueler = buildPublicSetupChanges(
-    { meta: {}, learning: normalizeLearning({}) },
-    {
-      name: 'Mia',
-      role: 'schueler',
-      modules: rolePreset('schueler'),
-      grade: '9',
-      subjectNames: ['Mathematik'],
-      exams: [{ subject: 'Mathematik', date: '2027-01-12', type: 'klassenarbeit' }],
-    },
-    { now, makeId },
-  );
-  assert.equal(schueler.meta.role, 'schueler');
-  assert.deepEqual(schueler.meta.modules, rolePreset('schueler'));
-  assert.equal(schueler.meta.tourDone, false);
-  assert.equal(schueler.meta.grade, '9');
-  assert.equal(schueler.learning.subjects.length, 1);
-  assert.equal(schueler.learning.exams.length, 1);
+test('Einrichtung: gespeicherte Rolle und Module bleiben erhalten, alte Daten bleiben Schüler', () => {
+  const schueler = resolvePublicAccess({
+    ownerName: 'Mia',
+    onboardingDone: true,
+    tourDone: true,
+    role: 'schueler',
+    modules: rolePreset('schueler'),
+    grade: '9',
+  });
+  assert.equal(schueler.role, 'schueler');
+  assert.deepEqual(schueler.modules, rolePreset('schueler'));
+  assert.equal(schueler.tourDone, true);
+  assert.equal(normalizePublicProfileFields({ grade: '9' }).grade, '9');
+  // Unknown modules keep the stored valid modules; unknown roles fall back to Schueler.
+  assert.deepEqual(resolvePublicAccess({ role: 'quatsch', modules: ['today', 'learn'] }).modules, [
+    'today',
+    'learn',
+  ]);
 
-  const beruf = buildPublicSetupChanges(
-    { meta: {}, learning: normalizeLearning({}) },
-    {
-      name: 'Sam',
-      role: 'beruf',
-      modules: rolePreset('beruf'),
-      grade: '',
-      schoolState: '',
-      schoolType: '',
-      graduation: '',
-      subjectNames: [],
-      exams: [],
-    },
-    { now, makeId },
-  );
-  assert.equal(beruf.meta.role, 'beruf');
-  assert.deepEqual(beruf.meta.modules, rolePreset('beruf'));
-  assert.equal(beruf.meta.tourDone, false);
-  assert.equal(beruf.meta.grade, '');
-  assert.equal(beruf.learning.subjects.length, 0);
-  assert.equal(beruf.learning.exams.length, 0);
+  const beruf = resolvePublicAccess({
+    ownerName: 'Sam',
+    onboardingDone: true,
+    tourDone: true,
+    role: 'beruf',
+    modules: rolePreset('beruf'),
+  });
+  assert.equal(beruf.role, 'beruf');
+  assert.deepEqual(beruf.modules, rolePreset('beruf'));
 
   const legacy = resolvePublicAccess({ ownerName: 'Alt', onboardingDone: true });
   assert.equal(legacy.role, 'schueler');
@@ -2082,6 +1996,11 @@ test('Vierter Durchgang: Fokus-Timer, Browser-Hinweise, Aufgabenformular und Kla
   assert.ok(timer.includes("addEventListener('focus'"));
   assert.ok(timer.includes('data-timer-block-notice'));
   assert.ok(timer.includes('notifiedBlockRef.current !== message.key'));
+  assert.match(
+    timer,
+    /const pauseSession = \(\) => \{[\s\S]{0,900}focusBlockMessage\(advanced\)[\s\S]{0,600}getNotificationPipeline\(\)\.dispatch\(\[message\]\)/,
+    'Pause genau an der Blockgrenze meldet den fertigen Block weiter.',
+  );
 
   const settingsData = patched('settings.js');
   assert.match(settingsData, /browserNotificationsEnabled: true/);

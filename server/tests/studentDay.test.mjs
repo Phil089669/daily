@@ -1,4 +1,5 @@
 import { readAppSource } from './appSource.mjs';
+import { readMaterialSource } from './materialSource.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -155,7 +156,7 @@ test('Tagesdurchgang: Lernbereich hält beim Tab-Wechsel genug Höhe für den Sc
 });
 
 test('Tagesdurchgang: Materialdialog ordnet Fach und Arbeit auf schmalen Geräten untereinander an', () => {
-  const modal = source('app/src/PublicMaterialAddModal.jsx');
+  const modal = readMaterialSource();
   assert.ok(modal.includes('<div className="form-row dc-material-meta-row">'));
   const css = source('app/src/public.css');
   assert.match(
@@ -263,7 +264,7 @@ test('Detail-Durchgang: erschöpftes KI-Kontingent wird vor fehlendem Schlüssel
 });
 
 test('Detail-Durchgang: Materialdialog nennt KI-Kosten früh und kürzt den Platzhalter', () => {
-  const modal = source('app/src/PublicMaterialAddModal.jsx');
+  const modal = readMaterialSource();
   assert.ok(modal.includes('data-material-ai-note'));
   assert.ok(
     modal.includes(

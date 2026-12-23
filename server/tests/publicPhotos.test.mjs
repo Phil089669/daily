@@ -1,4 +1,5 @@
 import { readAppSource } from './appSource.mjs';
+import { readMaterialSource } from './materialSource.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -65,7 +66,6 @@ import {
   prepareIntakeFile,
   readPdfPages,
 } from '../../src/lib/publicFileReader.js';
-import { buildPublicSetupChanges } from '../../app/src/publicSetup.js';
 import { createEmptyState } from '../../src/data/sampleData.js';
 
 const root = process.cwd();
@@ -566,74 +566,6 @@ test('Prüfungs-Antwort: Termin und Fach werden gelesen, unklare Felder markiert
   assert.deepEqual(normalizeExamPhoto({ exams: [] }, { today }), { error: NO_EXAM_MESSAGE });
   assert.deepEqual(normalizeExamPhoto(null, { today }), { error: NO_EXAM_MESSAGE });
   assert.match(INCOMPLETE_EXAM_MESSAGE, /markierten Pflichtfelder/);
-});
-
-test('Einrichtung: bestätigte Stundenplan-Zeilen und Prüfungstermine landen im Zustand', () => {
-  const now = new Date('2026-12-22T10:00:00Z');
-  const previous = createEmptyState(now);
-  let counter = 0;
-  const makeId = (prefix) => `${prefix}-${++counter}`;
-  const result = buildPublicSetupChanges(
-    previous,
-    {
-      name: '  Phil  ',
-      role: 'schueler',
-      modules: ['today', 'timetable', 'learn'],
-      grade: '9',
-      schoolState: 'Bayern',
-      schoolType: 'Gymnasium',
-      graduation: 'abitur',
-      subjectNames: ['Mathematik'],
-      exams: [
-        { subject: 'Mathematik', date: '2027-01-14', type: 'test' },
-        { subject: '', date: '', type: 'klassenarbeit' },
-      ],
-      timetable: [
-        { day: 'mon', start: '08:00', end: '08:45', subject: 'Mathematik', room: 'R 204', week: 'every' },
-        { day: 'mon', start: '08:00', end: '08:45', subject: 'Mathematik', room: 'R 204', week: 'every' },
-        { day: 'tue', start: '09:45', end: '10:30', subject: 'Physik', room: '', week: 'A' },
-      ],
-      remindersEnabled: false,
-    },
-    { now, makeId },
-  );
-  assert.equal(result.meta.ownerName, 'Phil');
-  assert.equal(result.meta.onboardingDone, true);
-  assert.equal(result.meta.role, 'schueler');
-  assert.ok(result.meta.modules.includes('timetable'));
-  assert.equal(result.learning.subjects.length, 1);
-  assert.equal(result.learning.subjects[0].name, 'Mathematik');
-  assert.equal(result.learning.exams.length, 1);
-  assert.equal(result.learning.exams[0].title, 'Prüfung Mathematik');
-  assert.equal(result.learning.exams[0].type, 'test');
-  assert.equal(result.learning.exams[0].date, '2027-01-14');
-  assert.equal(result.timetable.mon.length, 1, 'doppelte Zeile wird nur einmal gespeichert');
-  assert.equal(result.timetable.mon[0].subject, 'Mathematik');
-  assert.equal(result.timetableWeeks.length, 1);
-  assert.equal(result.timetableWeeks[0].week, 'A');
-  assert.equal(result.timetableWeeks[0].day, 'tue');
-  assert.equal(result.timetableWeeks[0].subject, 'Physik');
-
-  // An incomplete timetable row blocks only the timetable, not the whole setup.
-  const invalid = buildPublicSetupChanges(
-    previous,
-    {
-      name: 'Phil',
-      role: 'schueler',
-      modules: ['today', 'timetable'],
-      subjectNames: [],
-      exams: [],
-      timetable: [{ day: 'mon', start: '08:00', end: '', subject: 'Mathe', week: 'every' }],
-    },
-    { now, makeId },
-  );
-  assert.equal(invalid.timetable, undefined);
-  assert.equal(invalid.timetableWeeks, undefined);
-  assert.equal(invalid.meta.onboardingDone, true);
-
-  // Without photo: no timetableRows means existing timetable stays untouched.
-  const noPhoto = buildPublicSetupChanges(previous, { name: 'Phil', role: 'schueler', modules: ['today'] }, { now, makeId });
-  assert.equal(noPhoto.timetable, undefined);
 });
 
 test('Datenschutz: public Speicher behält Wochen, Sicherung enthält keine Fotos', () => {
@@ -1428,7 +1360,7 @@ test('HEIC/PDF/Batch-Oberfläche: Dateitypen, Seiten, Kosten, 44 px und Datensch
   const reader = source('src/lib/publicFileReader.js');
   const timetable = source('app/src/PhotoTimetable.jsx');
   const exam = source('app/src/PhotoExam.jsx');
-  const materialModal = source('app/src/PublicMaterialAddModal.jsx');
+  const materialModal = readMaterialSource();
   const learnMaterials = source('src/components/learn/LearnMaterials.jsx');
   const publicApp = readAppSource();
   const learnView = source('src/views/LearnView.jsx');
@@ -1498,7 +1430,7 @@ test('HEIC/PDF/Batch-Oberfläche: Dateitypen, Seiten, Kosten, 44 px und Datensch
   assert.match(materialModal, /lokal auf diesem Gerät kostenlos und ohne Schlüssel; mit KI-Schlüssel kostet die KI-Erkennung 1 Aktion pro Datei\. Speichern kostet keine Aktion\./);
   assert.match(materialModal, /Deine Daten sind bei uns sicher\./);
   assert.doesNotMatch(materialModal, /Das Gerät wandelt|auf diesem Gerät in Bilder|Die KI arbeitet direkt hier|Google|Gemini/i);
-  assert.match(materialModal, /Seite \{index \+ 1\} von \{file\.pages\.length\}/);
+  assert.match(materialModal, /Seite \$\{pageNumber\} von \$\{pageCount\}/);
   assert.doesNotMatch(materialModal, /localStorage[^\n]*foto/i);
 
   // The private material dialog stays in place; public switches to the new dialog only for the public app.

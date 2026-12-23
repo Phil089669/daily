@@ -253,7 +253,8 @@ test('Rechtliches: verlinkt in App-Fuß, Startbereich und Bezahlbereich, Checkou
   assert.match(source('app/src/main.jsx'), /window\.location\.replace\(legalTarget\)/);
 
   assert.match(css, /\.app-footer\s*\{/);
-  assert.match(css, /\.setup-legal\s*\{/);
+  assert.doesNotMatch(css, /\.setup-[a-z]/, 'Alte Wizard-Styles sind entfernt.');
+  assert.match(css, /\.dc-setup-root\s*\{/);
   assert.match(css, /\.dc-intro__legal\s*\{/);
   assert.match(css, /\.checkout-legal\s*\{/);
 

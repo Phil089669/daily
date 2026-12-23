@@ -489,3 +489,16 @@ test('all-day entries stay current in the agenda but never hijack now or next', 
   assert.equal(empty.item, null);
   assert.equal(empty.mode, 'none');
 });
+
+test('Siebter Durchgang: öffentliche System-Hinweise nutzen vorhandene Dayclear-Icons', async () => {
+  const { readFileSync, existsSync } = await import('node:fs');
+  const patchSource = readFileSync('app/publicViewPatch.js', 'utf8');
+  const shared = readFileSync('src/lib/reminders.js', 'utf8');
+  assert.match(shared, /icon: 'icons\/tagesklar-icon-192\.png'/);
+  assert.ok(patchSource.includes("icon: 'icons/dayclear-icon-192.png'"));
+  assert.ok(patchSource.includes("badge: 'icons/dayclear-icon-192.png'"));
+  assert.ok(existsSync('app/public/icons/dayclear-icon-192.png'));
+  assert.equal(existsSync('public/icons/tagesklar-icon-192.png'), true);
+  const built = existsSync('dist/app/icons/dayclear-icon-192.png');
+  if (built) assert.equal(existsSync('dist/app/icons/tagesklar-icon-192.png'), false);
+});

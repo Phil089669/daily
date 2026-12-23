@@ -93,6 +93,12 @@ export default function IntroSlides({
     go(index + 1, 'next');
   };
 
+  const skipIntro = () => {
+    // Whatever was typed on step 1 stays saved when leaving early.
+    persistProfile();
+    onDone();
+  };
+
   const handleOpenCalendar = () => {
     if (onOpenCalendar) onOpenCalendar();
     else onDone();
@@ -177,7 +183,7 @@ export default function IntroSlides({
             <span className="dc-wordmark__mark" aria-hidden="true" />
             Dayclear
           </span>
-          <button type="button" className="dc-intro__skip" onClick={onDone}>
+          <button type="button" className="dc-intro__skip" onClick={skipIntro}>
             Überspringen
           </button>
         </header>

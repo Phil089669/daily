@@ -642,6 +642,10 @@ const patchPublicReminders = patch([
     "import { loadReminders, normalizeReminders } from '../data/settings.js';",
   ],
   [
+    "      icon: 'icons/tagesklar-icon-192.png',\n      badge: 'icons/tagesklar-icon-192.png',",
+    "      // Public builds ship Dayclear icons only.\n      icon: 'icons/dayclear-icon-192.png',\n      badge: 'icons/dayclear-icon-192.png',",
+  ],
+  [
     "export function notificationPermission() {\n  if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported';\n  return window.Notification.permission;",
     "export function notificationPermission() {\n  if (typeof window === 'undefined' || !window.Notification) return 'unsupported';\n  return window.Notification.permission || 'default';",
   ],
@@ -698,7 +702,7 @@ const patchPublicStudyTimer = patch([
   ],
   [
     "  const pauseSession = () => {\n    setClock(Date.now());\n    setSession((previous) => {\n      if (!previous || !previous.running) return previous;\n      const elapsed = previous.phaseBaseMs + Math.max(0, Date.now() - previous.phaseStartedAt);\n      return { ...previous, running: false, phaseBaseMs: elapsed, phaseStartedAt: null };\n    });\n  };",
-    "  const pauseSession = () => {\n    const now = Date.now();\n    setClock(now);\n    setSession((previous) => {\n      if (!previous || !previous.running) return previous;\n      const current = advanceFocusSession(previous, now).session;\n      const elapsed =\n        current.phaseBaseMs + Math.max(0, now - Number(current.phaseStartedAt || now));\n      return { ...current, running: false, phaseBaseMs: elapsed, phaseStartedAt: null };\n    });\n  };",
+    "  const pauseSession = () => {\n    const now = Date.now();\n    setClock(now);\n    if (session?.running) {\n      const advanced = advanceFocusSession(session, now);\n      const message = focusBlockMessage(advanced);\n      if (message && notifiedBlockRef.current !== message.key) {\n        notifiedBlockRef.current = message.key;\n        setBlockNotice(message.meta);\n        getNotificationPipeline().dispatch([message]);\n      }\n    }\n    setSession((previous) => {\n      if (!previous || !previous.running) return previous;\n      const current = advanceFocusSession(previous, now).session;\n      const elapsed =\n        current.phaseBaseMs + Math.max(0, now - Number(current.phaseStartedAt || now));\n      return { ...current, running: false, phaseBaseMs: elapsed, phaseStartedAt: null };\n    });\n  };",
   ],
   [
     "  const skipBreak = () => {\n    const now = Date.now();\n    setClock(now);\n    setSession((previous) => {\n      if (!previous || previous.phase !== 'break') return previous;\n      const elapsed = previous.phaseBaseMs + (previous.running ? Math.max(0, now - previous.phaseStartedAt) : 0);\n      return {\n        ...previous,\n        phase: 'focus',\n        completedBreakMs: previous.completedBreakMs + elapsed,\n        phaseBaseMs: 0,\n        phaseStartedAt: previous.running ? now : null,\n        running: previous.running,\n      };\n    });\n  };",

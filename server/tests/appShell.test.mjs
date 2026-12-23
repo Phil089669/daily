@@ -19,6 +19,7 @@ test('Sechster Durchgang: Ein Weg beim ersten Start – Wizard entfernt, Profil 
   assert.equal(app.includes('SetupWizard'), false);
   assert.equal(app.includes('finishSetup'), false);
   assert.equal(app.includes('buildPublicSetupChanges'), false);
+  assert.equal(source('app/src/publicSetup.js').includes('buildPublicSetupChanges'), false);
   assert.doesNotMatch(app, /if \(!state\.meta\.onboardingDone\)\s*\{/, 'kein Wizard-Gate vor der App');
 
   // Fresh users see the intro; existing users see it only while their tour is open.
@@ -55,6 +56,8 @@ test('Sechster Durchgang: Ein Weg beim ersten Start – Wizard entfernt, Profil 
   assert.equal((intro.match(/id="dc-intro-grade"/g) || []).length, 1);
   assert.equal((intro.match(/index: '0[1-3]'/g) || []).length, 3);
   assert.match(app, /<IntroSlides[\s\S]{0,500}onSaveProfile=\{saveIntroProfile\}/);
+  assert.match(intro, /const skipIntro = \(\) => \{[\s\S]{0,100}persistProfile\(\);[\s\S]{0,40}onDone\(\);/);
+  assert.match(intro, /className="dc-intro__skip" onClick=\{skipIntro\}/);
   assert.doesNotMatch(source('app/src/app/onboarding.js'), /window\.localStorage\.setItem\((?!INTRO_STORAGE_KEY)/);
 });
 

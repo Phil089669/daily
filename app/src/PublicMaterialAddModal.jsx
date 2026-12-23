@@ -1,15 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
-import {
-  ImagePlus,
-  Info,
-  NotebookPen,
-  RefreshCw,
-  ScanText,
-  Sparkles,
-} from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ImagePlus, Info, NotebookPen } from 'lucide-react';
 import Modal from '../../src/components/Modal.jsx';
-import { AiCost } from '../../src/components/AiPlanUi.jsx';
-import { aiApi } from '../../src/lib/aiApi.js';
 import { learnApi } from '../../src/lib/learnApi.js';
 import { cleanAndNotify } from '../../src/lib/cleanInput.js';
 import {
@@ -17,40 +8,36 @@ import {
   findDuplicateFileMaterial,
   findDuplicateMaterial,
 } from '../../src/lib/library.js';
-import { formatWeekdayDate } from '../../src/lib/dates.js';
-import { examDisplayTitle, getAllExams } from '../../src/lib/learning.js';
+import { getAllExams } from '../../src/lib/learning.js';
 import { PHOTO_PRIVACY_NOTE } from '../../src/lib/photoImport.js';
 import {
   baseNameFromFile,
-  batchCostLabel,
   materialPageTitle,
   quotaShortageMessage,
 } from '../../src/lib/fileIntake.js';
-import { PhotoAiError, PhotoAiNotice } from './photoUi.jsx';
+import { PhotoAiNotice } from './photoUi.jsx';
 import { PublicIntakePicker, usePublicIntake } from './PublicFilePicker.jsx';
-import TopicProposalList from './TopicProposalList.jsx';
+import { selectedProposalTitles } from './topicImport.js';
+import { MATERIAL_PRACTICE_AI_COST } from './materialPractice.js';
+import { useMaterialRecognition } from './material/useMaterialRecognition.js';
+import MaterialRecognitionSection from './material/MaterialRecognitionSection.jsx';
+import MaterialTopicSection from './material/MaterialTopicSection.jsx';
+import MaterialFields from './material/MaterialFields.jsx';
+import { useMaterialTopics } from './material/useMaterialTopics.js';
 import {
-  buildTopicProposal,
-  selectedProposalTitles,
-  toggleProposalItem,
-  updateProposalTitle,
-} from './topicImport.js';
-import {
-  MATERIAL_PRACTICE_AI_COST,
-  applyMaterialPractice,
-  buildMaterialPracticeTopic,
-  materialPracticeSources,
-} from './materialPractice.js';
-import { disposeLocalOcr, localOcrProgressText, recognizeImageText } from './localOcr.js';
-
-const MAX_TEXT = 30000;
+  MAX_TEXT,
+  discardedPageCount,
+  recognizedChars,
+  recognizedTextOf,
+} from './material/texts.js';
 
 /**
  * Public-only "Material hinzufügen" dialog. Photos (JPG, PNG, WebP, HEIC) and
  * PDFs (also several at once, also by drag and drop) are converted to JPEG
- * pages on the device, can be read by the AI once per file, and are saved
- * locally together with the previewed text. A multi-page PDF becomes one
- * image material per page.
+ * pages on the device, can be read by the AI once per file or locally in the
+ * browser, and are saved locally together with the previewed text. A
+ * multi-page PDF becomes one image material per page; each page can be edited,
+ * kept or discarded before saving.
  */
 export default function PublicMaterialAddModal({
   state,
@@ -79,15 +66,9 @@ export default function PublicMaterialAddModal({
   const [readProgress, setReadProgress] = useState(null);
   const [aiError, setAiError] = useState(null);
   const [localError, setLocalError] = useState(null);
-  const localOcrUsedRef = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [duplicate, setDuplicate] = useState(null);
-  const [topicProposal, setTopicProposal] = useState(null);
-  const [topicBusy, setTopicBusy] = useState(false);
-  const [topicError, setTopicError] = useState(null);
-  const [topicNotice, setTopicNotice] = useState('');
-  const [autoPractice, setAutoPractice] = useState(true);
 
   const exams = getAllExams(state);
   const examOptions = subjectId
@@ -108,6 +89,32 @@ export default function PublicMaterialAddModal({
     pendingCount > 0 && aiReady && quota && quota.remaining < pendingCount
       ? quotaShortageMessage(pendingCount, quota.remaining)
       : '';
+
+  const {
+    localOcrStarted,
+    localNetwork,
+    recognizeAll,
+    recognizeLocalAll,
+    updateRecognizedText,
+    setPageIncluded,
+  } = useMaterialRecognition({
+    readyFiles,
+    texts,
+    setTexts,
+    hasKey,
+    quotaBlocked,
+    quota,
+    intakePreparing: intake.preparing,
+    recognizing,
+    setRecognizing,
+    setRecognizingMode,
+    setReadProgress,
+    setAiError,
+    setLocalError,
+    onRunAiAction,
+    onAiState,
+  });
+
   const canRecognize =
     aiReady &&
     !shortfall &&
@@ -116,20 +123,48 @@ export default function PublicMaterialAddModal({
     !recognizing &&
     !busy;
   const canRecognizeLocal =
-    pendingCount > 0 && !intake.preparing && !recognizing && !busy;
+    pendingCount > 0 &&
+    !intake.preparing &&
+    !recognizing &&
+    !busy &&
+    localNetwork.ok;
   const sourceText =
     mode === 'text'
       ? text.trim()
       : doneFiles
-          .flatMap((file) =>
-            (texts[file.id]?.pageTexts || [])
-              .map((pageText) => String(pageText.text || '').trim())
-              .filter(Boolean),
-          )
+          .map((file) => recognizedTextOf(texts[file.id]))
+          .filter(Boolean)
           .join('\n\n')
           .trim();
   const hasSourceText = Boolean(sourceText);
   const selectedSubject = learning.subjects.find((subject) => subject.id === subjectId) || null;
+  const {
+    topicProposal,
+    setTopicProposal,
+    topicBusy,
+    topicError,
+    setTopicError,
+    topicNotice,
+    setTopicNotice,
+    autoPractice,
+    setAutoPractice,
+    suggestTopics,
+    runPracticeForRecords,
+  } = useMaterialTopics({
+    mode,
+    subjectId,
+    sourceText,
+    aiReady,
+    hasKey,
+    quotaBlocked,
+    selectedSubject,
+    learning,
+    exams,
+    onRunAiAction,
+    onAiState,
+    onPracticeStatus,
+    mutate,
+  });
   const selectedTopics = topicProposal ? selectedProposalTitles(topicProposal.items) : [];
   const remainingActions =
     quota && Number.isFinite(quota.remaining) ? quota.remaining : null;
@@ -141,25 +176,11 @@ export default function PublicMaterialAddModal({
   const autoPracticeOn = Boolean(topicProposal && autoPractice && canAutoPractice);
   const autoPracticeSubmit = autoPracticeOn;
 
-  useEffect(
-    () => () => {
-      if (localOcrUsedRef.current) void disposeLocalOcr();
-    },
-    [],
-  );
-
   useEffect(() => {
     if (titleTouched) return;
     if (readyFiles.length === 1) setTitle(baseNameFromFile(readyFiles[0].name));
     else setTitle('');
   }, [readyFiles, titleTouched]);
-
-  // A changed source invalidates an old topic proposal.
-  useEffect(() => {
-    setTopicProposal(null);
-    setTopicError(null);
-    setTopicNotice('');
-  }, [mode, subjectId, sourceText]);
 
   const goTo = (view) => {
     onClose();
@@ -181,353 +202,21 @@ export default function PublicMaterialAddModal({
     }
   };
 
-  const recognizeAll = async () => {
-    if (recognizing || intake.preparing) return;
-    if (!hasKey) {
-      setAiError({
-        message:
-          'Für die Text-Erkennung fehlt ein KI-Schlüssel. Du kannst die Bilder trotzdem speichern und den Text später von Hand einfügen.',
-        code: 'missing_key',
-      });
-      return;
-    }
-    if (quotaBlocked) {
-      setAiError({
-        message:
-          'Alle KI-Aktionen für diesen Monat sind aufgebraucht. Du kannst die Bilder trotzdem speichern und den Text von Hand einfügen.',
-        code: 'quota_exhausted',
-      });
-      return;
-    }
-    const pending = readyFiles.filter((file) => texts[file.id]?.status !== 'done');
-    if (!pending.length) return;
-    if (quota && Number.isFinite(quota.remaining) && quota.remaining < pending.length) {
-      setAiError({
-        message: quotaShortageMessage(pending.length, quota.remaining),
-        code: 'quota_exhausted',
-      });
-      return;
-    }
-    setRecognizing(true);
-    setRecognizingMode('ai');
-    setAiError(null);
-    setLocalError(null);
-    const nextTexts = { ...texts };
-    let fatal = null;
-    try {
-      for (let fileIndex = 0; fileIndex < pending.length; fileIndex += 1) {
-        const file = pending[fileIndex];
-        setReadProgress({
-          fileName: file.name,
-          fileIndex: fileIndex + 1,
-          fileCount: pending.length,
-          page: 1,
-          pages: file.pages.length,
-          stage: 'start',
-        });
-        const task = async () => {
-          const pageTexts = [];
-          for (let pageIndex = 0; pageIndex < file.pages.length; pageIndex += 1) {
-            const page = file.pages[pageIndex];
-            setReadProgress({
-              fileName: file.name,
-              fileIndex: fileIndex + 1,
-              fileCount: pending.length,
-              page: pageIndex + 1,
-              pages: file.pages.length,
-              stage: 'reading',
-            });
-            const pageName =
-              file.pages.length > 1
-                ? `${file.name} – Seite ${pageIndex + 1} von ${file.pages.length}`
-                : file.name;
-            try {
-              const data = await aiApi.extractPhotoText({
-                mime: page.mime,
-                base64: page.dataBase64,
-                fileName: pageName,
-              });
-              if (data?.state) onAiState?.(data.state);
-              const cleanText = String(data?.text || '').trim().slice(0, MAX_TEXT);
-              pageTexts.push({ text: cleanText, empty: !cleanText });
-            } catch (err) {
-              if (err?.data?.state) onAiState?.(err.data.state);
-              if (err?.code === 'empty_ai_result') {
-                pageTexts.push({ text: '', empty: true });
-                continue;
-              }
-              throw err;
-            }
-          }
-          if (!pageTexts.some((entry) => entry.text)) {
-            const emptyError = new Error(
-              file.pages.length > 1
-                ? 'Auf den Seiten dieses PDFs wurde kein lesbarer Text erkannt. Du kannst die Bilder trotzdem speichern und den Text von Hand einfügen.'
-                : 'Auf dem Foto wurde kein lesbarer Text erkannt. Du kannst es trotzdem speichern und den Text von Hand einfügen.',
-            );
-            emptyError.code = 'empty_ai_result';
-            throw emptyError;
-          }
-          return pageTexts;
-        };
-        try {
-          const pageTexts = await (onRunAiAction ? onRunAiAction('extract', task) : task());
-          nextTexts[file.id] = { status: 'done', source: 'ai', pageTexts };
-        } catch (err) {
-          if (err?.data?.state) onAiState?.(err.data.state);
-          nextTexts[file.id] = {
-            status: 'error',
-            pageTexts: [],
-            error:
-              err?.message ||
-              'Der Text konnte nicht erkannt werden. Bitte versuche es noch einmal oder füge den Text von Hand ein.',
-            code: err?.code || 'error',
-          };
-          if (
-            ['missing_key', 'invalid_key', 'quota_exhausted', 'limit_reached', 'offline', 'network'].includes(
-              err?.code,
-            )
-          ) {
-            fatal = err;
-          }
-        }
-        setTexts({ ...nextTexts });
-        if (fatal) break;
-      }
-    } finally {
-      setRecognizing(false);
-      setRecognizingMode('');
-      setReadProgress(null);
-    }
-  };
-
-  // Local text recognition on this device: no key, no AI action, no upload of
-  // the image. Edited text stays editable before anything is saved.
-  const recognizeLocalAll = async () => {
-    if (recognizing || intake.preparing) return;
-    const pending = readyFiles.filter((file) => texts[file.id]?.status !== 'done');
-    if (!pending.length) return;
-    setRecognizing(true);
-    setRecognizingMode('local');
-    setAiError(null);
-    setLocalError(null);
-    localOcrUsedRef.current = true;
-    const nextTexts = { ...texts };
-    let fatal = null;
-    try {
-      for (let fileIndex = 0; fileIndex < pending.length; fileIndex += 1) {
-        const file = pending[fileIndex];
-        const pageTexts = [];
-        try {
-          for (let pageIndex = 0; pageIndex < file.pages.length; pageIndex += 1) {
-            const page = file.pages[pageIndex];
-            setReadProgress({
-              fileName: file.name,
-              fileIndex: fileIndex + 1,
-              fileCount: pending.length,
-              page: pageIndex + 1,
-              pages: file.pages.length,
-              stage: 'reading',
-              mode: 'local',
-              text: 'Lokale Texterkennung wird geladen …',
-            });
-            const result = await recognizeImageText(`data:${page.mime};base64,${page.dataBase64}`, {
-              onProgress: (message) => {
-                const text = localOcrProgressText(message?.status, message?.progress);
-                setReadProgress((previous) =>
-                  previous && previous.mode === 'local' ? { ...previous, text } : previous,
-                );
-              },
-            });
-            pageTexts.push({ text: result.text, empty: result.empty });
-          }
-          if (!pageTexts.some((entry) => entry.text)) {
-            const emptyError = new Error(
-              file.pages.length > 1
-                ? 'Auf den Seiten dieses PDFs wurde lokal kein lesbarer Text erkannt. Du kannst die Bilder trotzdem speichern und den Text von Hand einfügen.'
-                : 'Auf dem Foto wurde lokal kein lesbarer Text erkannt. Du kannst es trotzdem speichern und den Text von Hand einfügen.',
-            );
-            emptyError.code = 'empty_local_result';
-            throw emptyError;
-          }
-          nextTexts[file.id] = { status: 'done', source: 'local', pageTexts };
-        } catch (err) {
-          nextTexts[file.id] = {
-            status: 'error',
-            pageTexts: [],
-            error:
-              err?.message ||
-              'Der Text konnte lokal nicht erkannt werden. Bitte versuche es noch einmal oder füge den Text von Hand ein.',
-            code: err?.code || 'error',
-          };
-          if (err?.code === 'ocr_unavailable') fatal = err;
-        }
-        setTexts({ ...nextTexts });
-        if (fatal) {
-          setLocalError({ message: fatal.message, code: fatal.code });
-          break;
-        }
-      }
-    } finally {
-      setRecognizing(false);
-      setRecognizingMode('');
-      setReadProgress(null);
-    }
-  };
-
-  const updateRecognizedText = (fileId, pageIndex, value) => {
-    setTexts((previous) => {
-      const current = previous[fileId];
-      if (!current || current.status !== 'done') return previous;
-      return {
-        ...previous,
-        [fileId]: {
-          ...current,
-          pageTexts: current.pageTexts.map((entry, index) =>
-            index === pageIndex ? { ...entry, text: value, empty: !value.trim() } : entry,
-          ),
-        },
-      };
-    });
+  const handleUpdateText = (fileId, pageIndex, value) => {
+    updateRecognizedText(fileId, pageIndex, value);
     setError('');
     setDuplicate(null);
   };
 
-  const suggestTopics = async () => {
-    setTopicError(null);
-    setTopicNotice('');
-    if (!hasSourceText) {
-      setTopicNotice(
-        mode === 'files'
-          ? 'Erkenne zuerst den Text aus dem Foto oder PDF. Danach kann die KI Themen vorschlagen.'
-          : 'Füge zuerst Text ein. Danach kann die KI Themen vorschlagen.',
-      );
-      return;
-    }
-    if (!aiReady) {
-      setTopicError({
-        message: !hasKey
-          ? 'Für den Themenvorschlag fehlt ein KI-Schlüssel. Du kannst das Material normal speichern.'
-          : 'Für den Themenvorschlag sind gerade keine KI-Aktionen verfügbar. Du kannst das Material normal speichern.',
-        code: !hasKey ? 'missing_key' : quotaBlocked ? 'quota_exhausted' : 'unavailable',
-      });
-      return;
-    }
-    setTopicBusy(true);
-    const task = () =>
-      aiApi.proposeTopics({
-        subjectName: selectedSubject?.name || '',
-        text: sourceText.slice(0, 12000),
-      });
-    try {
-      const data = await (onRunAiAction ? onRunAiAction('topics', task) : task());
-      if (data?.state) onAiState?.(data.state);
-      const built = buildTopicProposal([], data?.result?.topics || []);
-      if (!built.items.length) {
-        setTopicProposal(null);
-        setTopicError({
-          message: built.duplicates
-            ? 'Die KI hat nur doppelte Themen vorgeschlagen. Bitte versuche es noch einmal.'
-            : 'Die KI hat keine Themen erkannt. Bitte prüfe das Material oder füge mehr Text ein.',
-          code: 'empty_ai_result',
-        });
-        return;
-      }
-      setTopicProposal({ ...built, items: built.items });
-      setAutoPractice(true);
-      setTopicNotice(
-        built.mergedDuplicates
-          ? `${built.mergedDuplicates} ${
-              built.mergedDuplicates === 1 ? 'doppelter Vorschlag wurde' : 'doppelte Vorschläge wurden'
-            } zusammengelegt.`
-          : '',
-      );
-    } catch (err) {
-      if (err?.data?.state) onAiState?.(err.data.state);
-      setTopicError({
-        message:
-          err?.message ||
-          'Die KI konnte keine Themen vorschlagen. Bitte versuche es noch einmal.',
-        code: err?.code || 'error',
-      });
-    } finally {
-      setTopicBusy(false);
-    }
+  const handleSetPageIncluded = (fileId, pageIndex, included) => {
+    setPageIncluded(fileId, pageIndex, included);
+    setError('');
+    setDuplicate(null);
   };
 
-  const runPracticeForRecords = async (records, topicsSnapshot) => {
-    const saved = Array.isArray(records) ? records : [];
-    const material = saved.find((record) => record && String(record.text || '').trim());
-    const topics = Array.isArray(topicsSnapshot) ? topicsSnapshot : [];
-    if (!material || !topics.length) return;
-    if (typeof mutate !== 'function') return;
-    const sources = materialPracticeSources(material);
-    if (!sources.length) return;
-    const subject = learning.subjects.find((entry) => entry.id === material.subjectId) || null;
-    const exam = exams.find((entry) => entry.id === material.examId) || null;
-    const examTitle = exam ? examDisplayTitle(exam) : '';
-    const topic = buildMaterialPracticeTopic(topics);
-    onPracticeStatus?.(
-      'Material gespeichert. Karteikarten und Quiz für die gewählten Themen werden erstellt …',
-    );
-    let cardsData = null;
-    let quizData = null;
-    const failures = [];
-    try {
-      const task = () => learnApi.generateCards({ topic, sources });
-      const data = await (onRunAiAction ? onRunAiAction('cards', task) : task());
-      if (data?.state) onAiState?.(data.state);
-      cardsData = data;
-    } catch (err) {
-      if (err?.data?.state) onAiState?.(err.data.state);
-      failures.push(`Karteikarten: ${err?.message || 'Die Karteikarten konnten nicht erstellt werden.'}`);
-    }
-    try {
-      const task = () =>
-        learnApi.generateQuiz({
-          topic,
-          subjectName: subject?.name || '',
-          examTitle,
-          sources,
-        });
-      const data = await (onRunAiAction ? onRunAiAction('quiz', task) : task());
-      if (data?.state) onAiState?.(data.state);
-      quizData = data;
-    } catch (err) {
-      if (err?.data?.state) onAiState?.(err.data.state);
-      failures.push(`Quiz: ${err?.message || 'Das Quiz konnte nicht erstellt werden.'}`);
-    }
-    const cards = cardsData?.result?.cards || [];
-    const questions = quizData?.result?.questions || [];
-    if (!cards.length && !questions.length) {
-      onPracticeStatus?.(
-        `Material gespeichert. Karteikarten und Quiz konnten nicht erstellt werden.${failures.length ? ` ${failures.join(' ')}` : ''}`,
-      );
-      return;
-    }
-    mutate((previous) => ({
-      learning: applyMaterialPractice(previous.learning, {
-        material,
-        subject,
-        examTitle,
-        topics,
-        cards,
-        quiz: questions,
-      }),
-    }));
-    const parts = [];
-    if (cards.length) {
-      parts.push(`${cards.length} ${cards.length === 1 ? 'Karteikarte' : 'Karteikarten'}`);
-    }
-    if (questions.length) {
-      parts.push(`Quiz mit ${questions.length} ${questions.length === 1 ? 'Frage' : 'Fragen'}`);
-    }
-    const topicLabel = topics.length === 1 ? `„${topics[0]}“` : `${topics.length} Themen`;
-    onPracticeStatus?.(
-      `Material gespeichert. ${parts.join(' und ')} für ${topicLabel} erstellt.${
-        failures.length ? ` Nicht geklappt: ${failures.join(' ')}` : ''
-      }`,
-    );
+  const pageDiscarded = (file, pageIndex) => {
+    const textState = texts[file.id];
+    return textState?.status === 'done' && textState.pageTexts[pageIndex]?.included === false;
   };
 
   const submitFiles = async () => {
@@ -538,8 +227,12 @@ export default function PublicMaterialAddModal({
       return;
     }
     const seenPages = new Set();
+    let pagesToSave = 0;
     for (const file of files) {
-      for (const page of file.pages) {
+      for (let pageIndex = 0; pageIndex < file.pages.length; pageIndex += 1) {
+        if (pageDiscarded(file, pageIndex)) continue;
+        pagesToSave += 1;
+        const page = file.pages[pageIndex];
         if (seenPages.has(page.dataBase64)) {
           setError(`„${file.name}“ ist doppelt in der Auswahl. Bitte entferne die doppelte Datei.`);
           return;
@@ -554,6 +247,7 @@ export default function PublicMaterialAddModal({
       const textState = texts[file.id];
       if (textState?.status === 'done') {
         for (const pageText of textState.pageTexts) {
+          if (pageText.included === false) continue;
           const clean = String(pageText.text || '').trim();
           if (!clean) continue;
           const existingText = findDuplicateMaterial(learning, clean);
@@ -563,6 +257,10 @@ export default function PublicMaterialAddModal({
           }
         }
       }
+    }
+    if (pagesToSave === 0) {
+      setError('Bitte übernimm mindestens eine Seite oder wähle eine andere Datei.');
+      return;
     }
     setBusy(true);
     const uploadedIds = [];
@@ -574,6 +272,7 @@ export default function PublicMaterialAddModal({
       for (const file of files) {
         const textState = texts[file.id];
         for (let pageIndex = 0; pageIndex < file.pages.length; pageIndex += 1) {
+          if (pageDiscarded(file, pageIndex)) continue;
           const page = file.pages[pageIndex];
           const data = await learnApi.uploadFile({
             name: page.name,
@@ -674,14 +373,19 @@ export default function PublicMaterialAddModal({
     const result = texts[file.id];
     if (!result) return;
     if (result.status === 'done') {
-      const chars = result.pageTexts.reduce((sum, entry) => sum + (entry.text?.length || 0), 0);
-      const emptyPages = result.pageTexts.filter((entry) => entry.empty).length;
-      fileNotes[file.id] = {
-        tone: 'ok',
-        text: `Text erkannt: ${chars.toLocaleString('de-DE')} Zeichen${
-          emptyPages ? `, ${emptyPages} ${emptyPages === 1 ? 'Seite' : 'Seiten'} ohne Text` : ''
-        }.`,
-      };
+      const chars = recognizedChars(result);
+      const emptyPages = result.pageTexts.filter(
+        (entry) => entry.included !== false && entry.empty,
+      ).length;
+      const discarded = discardedPageCount(result);
+      const parts = [`Text erkannt: ${chars.toLocaleString('de-DE')} Zeichen`];
+      if (emptyPages) {
+        parts.push(`${emptyPages} ${emptyPages === 1 ? 'Seite' : 'Seiten'} ohne Text`);
+      }
+      if (discarded) {
+        parts.push(`${discarded} ${discarded === 1 ? 'Seite' : 'Seiten'} verworfen`);
+      }
+      fileNotes[file.id] = { tone: 'ok', text: `${parts.join(', ')}.` };
     } else if (result.status === 'error') {
       fileNotes[file.id] = { tone: 'error', text: result.error };
     }
@@ -787,362 +491,86 @@ export default function PublicMaterialAddModal({
               />
             ) : null}
             {readyFiles.length > 0 ? (
-              <div className="material-recognize">
-                {shortfall ? (
-                  <PhotoAiError
-                    message={shortfall}
-                    code="quota_exhausted"
-                    onOpenSettings={() => goTo('settings')}
-                    onOpenPlans={() => goTo('plans')}
-                  />
-                ) : null}
-                {pendingCount > 0 && !intake.preparing ? (
-                  <div className="material-recognize__actions">
-                    {aiReady ? (
-                      <span className="ai-action-stack ai-action-stack--toolbar">
-                        <button
-                          type="button"
-                          className="btn btn--soft btn--sm"
-                          onClick={recognizeAll}
-                          disabled={!canRecognize}
-                          data-material-ai-recognize
-                        >
-                          {recognizing && recognizingMode === 'ai' ? (
-                            <RefreshCw size={15} className="learn-spin" aria-hidden="true" />
-                          ) : (
-                            <Sparkles size={15} aria-hidden="true" />
-                          )}
-                          {recognizeLabel}
-                        </button>
-                        <span className="photo-batch-cost" role="status">
-                          {batchCostLabel(pendingCount)}
-                        </span>
-                        <AiCost quota={quota} cost={pendingCount} />
-                      </span>
-                    ) : null}
-                    <span className="ai-action-stack ai-action-stack--toolbar">
-                      <button
-                        type="button"
-                        className={`btn btn--sm ${aiReady ? 'btn--ghost' : 'btn--soft'}`}
-                        onClick={recognizeLocalAll}
-                        disabled={!canRecognizeLocal}
-                        data-material-local-recognize
-                      >
-                        {recognizing && recognizingMode === 'local' ? (
-                          <RefreshCw size={15} className="learn-spin" aria-hidden="true" />
-                        ) : (
-                          <ScanText size={15} aria-hidden="true" />
-                        )}
-                        {localRecognizeLabel}
-                      </button>
-                      <span className="learn-quiet">
-                        Lokal auf diesem Gerät · ohne Schlüssel · 0 Aktionen
-                      </span>
-                    </span>
-                  </div>
-                ) : null}
-                {!hasKey && readyFiles.length > 0 && !ai.loading ? (
-                  <p className="learn-quiet" data-local-ocr-hint>
-                    Die lokale Erkennung liest gedruckten Text direkt auf diesem Gerät – ohne
-                    Schlüssel und ohne Aktion. Mit KI-Schlüssel ist sie bei Handschrift, Formeln
-                    und schlechten Fotos genauer.
-                  </p>
-                ) : null}
-                {recognizing ? (
-                  <p className="learn-quiet photo-read-progress" role="status">
-                    <RefreshCw size={14} className="learn-spin" aria-hidden="true" />
-                    <span>{progressText || 'Text wird gelesen …'}</span>
-                  </p>
-                ) : null}
-                {doneFiles.length > 0 ? (
-                  <div className="photo-texts" aria-label="Erkannter Text">
-                    {doneFiles.map((file) => {
-                      const result = texts[file.id];
-                      const chars = result.pageTexts.reduce(
-                        (sum, entry) => sum + (entry.text?.length || 0),
-                        0,
-                      );
-                      return (
-                        <div
-                          key={file.id}
-                          className="material-recognize__preview photo-text-preview"
-                          data-material-text-editor={file.id}
-                        >
-                          <strong>
-                            {file.name} · Erkannter Text ({chars.toLocaleString('de-DE')} Zeichen)
-                          </strong>
-                          <p className="photo-text-origin">
-                            {result.source === 'local'
-                              ? 'Lokal auf diesem Gerät erkannt. Prüfe den Text und korrigiere Fehler, bevor du speicherst.'
-                              : 'Mit KI erkannt. Prüfe den Text und korrigiere Fehler, bevor du speicherst.'}
-                          </p>
-                          {result.pageTexts.map((entry, index) => (
-                            <div key={index} className="photo-text-page">
-                              {file.pages.length > 1 ? (
-                                <b>
-                                  Seite {index + 1} von {file.pages.length}
-                                </b>
-                              ) : null}
-                              <textarea
-                                className="photo-text-editor"
-                                value={entry.text}
-                                rows={file.pages.length > 1 ? 4 : 6}
-                                maxLength={MAX_TEXT}
-                                aria-label={`Erkannter Text ${file.name}${
-                                  file.pages.length > 1 ? ` Seite ${index + 1}` : ''
-                                }`}
-                                placeholder="Kein Text erkannt. Du kannst hier etwas eintragen oder das Bild ohne Text speichern."
-                                onChange={(event) =>
-                                  updateRecognizedText(file.id, index, event.target.value)
-                                }
-                              />
-                            </div>
-                          ))}
-                          <small>
-                            Der Text ist bearbeitbar und wird so mit dem Material gespeichert.
-                            Speichern kostet keine Aktion.
-                          </small>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : null}
-                {pendingCount === 0 && doneFiles.length > 0 ? (
-                  <p className="learn-quiet" role="status">
-                    Alle Texte erkannt. Prüfe und ergänze den Text oben und speichere dann. Speichern
-                    kostet keine Aktion.
-                  </p>
-                ) : null}
-                {pendingCount > 0 && aiReady && !recognizing ? (
-                  <p className="learn-quiet">
-                    KI-Text-Erkennung: 1 Aktion pro Datei. Lokal erkennen und Speichern kosten keine
-                    Aktion.
-                  </p>
-                ) : null}
-                <PhotoAiError
-                  message={localError?.message}
-                  code={localError?.code}
-                  onOpenSettings={() => goTo('settings')}
-                  onOpenPlans={() => goTo('plans')}
-                />
-                <PhotoAiError
-                  message={aiError?.message}
-                  code={aiError?.code}
-                  onOpenSettings={() => goTo('settings')}
-                  onOpenPlans={() => goTo('plans')}
-                />
-              </div>
+              <MaterialRecognitionSection
+                ai={ai}
+                quota={quota}
+                aiReady={aiReady}
+                hasKey={hasKey}
+                shortfall={shortfall}
+                pendingCount={pendingCount}
+                doneFiles={doneFiles}
+                texts={texts}
+                recognizing={recognizing}
+                recognizingMode={recognizingMode}
+                readProgress={readProgress}
+                progressText={progressText}
+                localError={localError}
+                aiError={aiError}
+                localNetwork={localNetwork}
+                localOcrStarted={localOcrStarted}
+                canRecognize={canRecognize}
+                canRecognizeLocal={canRecognizeLocal}
+                recognizeLabel={recognizeLabel}
+                localRecognizeLabel={localRecognizeLabel}
+                onRecognizeAll={recognizeAll}
+                onRecognizeLocalAll={recognizeLocalAll}
+                onUpdateText={handleUpdateText}
+                onSetPageIncluded={handleSetPageIncluded}
+                onOpenSettings={() => goTo('settings')}
+                onOpenPlans={() => goTo('plans')}
+              />
             ) : null}
           </div>
         ) : null}
 
-        {mode === 'text' ? (
-          <div className="field">
-            <label htmlFor="learn-material-input-text">Text oder Notizen</label>
-            <textarea
-              id="learn-material-input-text"
-              rows={6}
-              value={text}
-              onChange={(event) => {
-                setText(event.target.value);
-                setError('');
-                setDuplicate(null);
-              }}
-              placeholder="Schreibe oder füge hier den Stoff ein, z. B. Merksätze, Formeln oder eine Zusammenfassung."
-              maxLength={MAX_TEXT}
-            />
-            <p className="field__hint">
-              {text.length.toLocaleString('de-DE')} / {MAX_TEXT.toLocaleString('de-DE')} Zeichen
-            </p>
-          </div>
-        ) : null}
+        <MaterialFields
+          mode={mode}
+          text={text}
+          onTextChange={(value) => {
+            setText(value);
+            setError('');
+            setDuplicate(null);
+          }}
+          title={title}
+          onTitleChange={(value) => {
+            setTitle(value);
+            setTitleTouched(true);
+            setError('');
+          }}
+          subjectId={subjectId}
+          onSubjectChange={changeSubject}
+          examId={examId}
+          onExamChange={setExamId}
+          examOptions={examOptions}
+          subjects={learning.subjects}
+        />
 
-        <div className="field">
-          <label htmlFor="learn-material-title">Titel</label>
-          <input
-            id="learn-material-title"
-            type="text"
-            value={title}
-            onChange={(event) => {
-              setTitle(event.target.value);
-              setTitleTouched(true);
-              setError('');
-            }}
-            placeholder={
-              mode === 'files'
-                ? 'Aus Dateiname, wenn leer'
-                : 'z. B. Merkblatt Ableitungen'
-            }
-            maxLength={80}
-            autoComplete="off"
-          />
-        </div>
-
-        <div className="form-row dc-material-meta-row">
-          <div className="field">
-            <label htmlFor="learn-material-subject">Fach</label>
-            <select
-              id="learn-material-subject"
-              value={subjectId}
-              onChange={(event) => changeSubject(event.target.value)}
-            >
-              <option value="">Ohne Fach</option>
-              {learning.subjects.map((subject) => (
-                <option key={subject.id} value={subject.id}>
-                  {subject.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="learn-material-exam">Arbeit (optional)</label>
-            <select
-              id="learn-material-exam"
-              value={examId}
-              onChange={(event) => setExamId(event.target.value)}
-            >
-              <option value="">Keine bestimmte Arbeit</option>
-              {examOptions.map((exam) => (
-                <option key={exam.id} value={exam.id}>
-                  {examDisplayTitle(exam)} · {formatWeekdayDate(exam.date)}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <section
-          className="topic-material-topics"
-          data-material-topics
-          aria-labelledby="material-topics-title"
-        >
-          <div className="topic-material-topics__head">
-            <span className="icon-tile tone-violet" aria-hidden="true">
-              <Sparkles size={17} />
-            </span>
-            <div>
-              <h3 id="material-topics-title">Themen vorschlagen &amp; Lernkarten bauen</h3>
-              <p>
-                Die KI schlägt Themen aus diesem Material vor. Du wählst per Haken, was passt –
-                daraus entstehen Karteikarten und ein Quiz.
-              </p>
-            </div>
-          </div>
-          {!hasSourceText ? (
-            <p className="learn-quiet" data-material-topics-hint>
-              {mode === 'files'
-                ? 'Erkenne zuerst den Text aus dem Foto oder PDF. Danach kann die KI Themen vorschlagen.'
-                : 'Füge zuerst Text ein. Danach kann die KI Themen vorschlagen.'}
-            </p>
-          ) : null}
-          {!topicProposal ? (
-            <>
-              {hasSourceText ? (
-                <div className="topic-material-topics__actions">
-                  <span className="ai-action-stack">
-                    <button
-                      type="button"
-                      className="btn btn--soft btn--sm"
-                      onClick={suggestTopics}
-                      disabled={
-                        !aiReady || !hasSourceText || topicBusy || busy || recognizing || intake.preparing
-                      }
-                      data-material-topics-suggest
-                    >
-                      <Sparkles size={15} aria-hidden="true" />
-                      {topicBusy ? 'Themen werden vorgeschlagen …' : 'Themen vorschlagen'}
-                    </button>
-                    <AiCost quota={quota} />
-                  </span>
-                  <span className="learn-quiet">1 Aktion</span>
-                </div>
-              ) : null}
-              {hasSourceText && !aiReady ? (
-                <p className="learn-quiet">
-                  {!hasKey
-                    ? 'Für den Themenvorschlag fehlt ein KI-Schlüssel. Du kannst das Material normal speichern.'
-                    : 'Für den Themenvorschlag sind gerade keine KI-Aktionen verfügbar. Du kannst das Material normal speichern.'}
-                </p>
-              ) : null}
-            </>
-          ) : (
-            <div className="topic-material-topics__proposal" data-material-topics-proposal>
-              <p className="learn-quiet">
-                Hake an, was zu diesem Material gehört. Titel kannst du anpassen. Erst mit dem
-                Speichern wird etwas angelegt.
-              </p>
-              {topicNotice ? (
-                <p className="topic-proposal__note" role="status" data-material-topics-note>
-                  {topicNotice}
-                </p>
-              ) : null}
-              <TopicProposalList
-                items={topicProposal.items}
-                onToggle={(id) =>
-                  setTopicProposal((previous) =>
-                    previous
-                      ? { ...previous, items: toggleProposalItem(previous.items, id) }
-                      : previous,
-                  )
-                }
-                onRename={(id, value) =>
-                  setTopicProposal((previous) =>
-                    previous
-                      ? { ...previous, items: updateProposalTitle(previous.items, id, value) }
-                      : previous,
-                  )
-                }
-                label="Themenvorschlag für dieses Material"
-                idPrefix="material-proposal"
-              />
-              <label
-                className={`learn-check-item topic-material-topics__auto${
-                  canAutoPractice ? '' : ' is-disabled'
-                }`}
-              >
-                <input
-                  type="checkbox"
-                  checked={autoPracticeOn}
-                  disabled={!canAutoPractice}
-                  onChange={(event) => setAutoPractice(event.target.checked)}
-                  data-material-topics-auto
-                />
-                <span className="learn-check-item__text">
-                  <strong>Karteikarten und Quiz für diese Themen erstellen</strong>
-                  <small>
-                    {selectedTopics.length === 1 ? '1 Thema' : `${selectedTopics.length} Themen`} ·
-                    kostet {MATERIAL_PRACTICE_AI_COST} Aktionen
-                  </small>
-                </span>
-              </label>
-              {!canAutoPractice ? (
-                <p className="learn-quiet" role="status">
-                  {!selectedTopics.length
-                    ? 'Wähle mindestens ein Thema aus, wenn Karteikarten und Quiz entstehen sollen.'
-                    : 'Für Karteikarten und Quiz fehlen KI-Aktionen oder der Schlüssel. Du kannst das Material trotzdem speichern.'}
-                </p>
-              ) : null}
-              <button
-                type="button"
-                className="btn btn--ghost btn--sm"
-                onClick={() => {
-                  setTopicProposal(null);
-                  setTopicError(null);
-                  setTopicNotice('');
-                }}
-                disabled={busy || topicBusy}
-              >
-                Andere Themen vorschlagen
-              </button>
-            </div>
-          )}
-          <PhotoAiError
-            message={topicError?.message}
-            code={topicError?.code}
-            onOpenSettings={() => goTo('settings')}
-            onOpenPlans={() => goTo('plans')}
-          />
-        </section>
+        <MaterialTopicSection
+          hasSourceText={hasSourceText}
+          mode={mode}
+          aiReady={aiReady}
+          hasKey={hasKey}
+          quotaBlocked={quotaBlocked}
+          quota={quota}
+          busy={busy}
+          recognizing={recognizing}
+          intakePreparing={intake.preparing}
+          topicProposal={topicProposal}
+          setTopicProposal={setTopicProposal}
+          topicBusy={topicBusy}
+          topicError={topicError}
+          setTopicError={setTopicError}
+          topicNotice={topicNotice}
+          setTopicNotice={setTopicNotice}
+          autoPractice={autoPractice}
+          setAutoPractice={setAutoPractice}
+          selectedTopics={selectedTopics}
+          canAutoPractice={canAutoPractice}
+          autoPracticeOn={autoPracticeOn}
+          onSuggestTopics={suggestTopics}
+          onOpenSettings={() => goTo('settings')}
+          onOpenPlans={() => goTo('plans')}
+        />
 
         {mode === 'text' ? <p className="learn-quiet">Deine Daten sind bei uns sicher.</p> : null}
 

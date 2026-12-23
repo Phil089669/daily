@@ -743,7 +743,7 @@ test('Prüfungstag: Checkliste und Pause liegen im Zustand und überstehen Siche
   const { createEmptyState } = await import(url('src/data/sampleData.js'));
   const { STORAGE_KEY, prepareImportedState } = await import(url('src/data/store.js'));
   const { buildBackup, validateBackup, applyBackupLocal } = await import(url('src/lib/backup.js'));
-  const { buildPublicSetupChanges } = await import(url('app/src/publicSetup.js'));
+  const { normalizePublicProfileFields } = await import(url('app/src/publicSetup.js'));
 
   let state = createEmptyState(new Date('2026-12-23T08:00:00.000Z'));
   state.meta = { ...state.meta, ownerName: 'Phil', onboardingDone: true };
@@ -755,14 +755,9 @@ test('Prüfungstag: Checkliste und Pause liegen im Zustand und überstehen Siche
   const expected = { checklists: { [TODAY]: ['review', 'bring'] }, closures: ['2026-12-22'] };
   assert.deepEqual(state.meta.examDay, expected);
 
-  // A later setup/profile change keeps the saved exam-day data.
-  const changes = buildPublicSetupChanges(state, {
-    name: 'Phil',
-    role: 'schueler',
-    modules: ['today', 'tasks', 'calendar'],
-    subjectNames: ['Mathematik'],
-  });
-  assert.deepEqual(changes.meta.examDay, expected);
+  // A later profile change keeps the saved exam-day data.
+  const kept = normalizePublicProfileFields(state.meta);
+  assert.deepEqual(kept.examDay, expected);
 
   // Export -> JSON -> import/validate -> restore writes the same values back.
   const sourceStorage = makeStorage();

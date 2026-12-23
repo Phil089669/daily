@@ -1,4 +1,5 @@
 import { readAppSource } from './appSource.mjs';
+import { readMaterialSource } from './materialSource.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -615,7 +616,7 @@ test('Materialien: Vorschlagsliste wird für Karteikarten und Quiz der gewählte
   });
   assert.equal(noText, learning);
 
-  const modal = source('app/src/PublicMaterialAddModal.jsx');
+  const modal = readMaterialSource();
   for (const text of [
     'Themen vorschlagen',
     'Themenvorschlag für dieses Material',
