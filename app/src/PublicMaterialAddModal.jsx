@@ -792,7 +792,7 @@ export default function PublicMaterialAddModal({
           />
         </div>
 
-        <div className="form-row">
+        <div className="form-row dc-material-meta-row">
           <div className="field">
             <label htmlFor="learn-material-subject">Fach</label>
             <select

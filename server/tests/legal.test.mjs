@@ -21,6 +21,7 @@ import './weekAhead.test.mjs';
 import './dayGlance.test.mjs';
 import './todayPage.test.mjs';
 import './autoBackup.test.mjs';
+import './studentDay.test.mjs';
 
 const root = process.cwd();
 const legalDir = path.join(root, 'app/public/rechtliches');

@@ -12148,3 +12148,32 @@ html[data-design='dayclear'] .notice-banner--error > svg {
 html[data-design='dayclear'] .notice-banner--error p {
   color: var(--g-text);
 }
+
+/* Student day: keep the material filter label on one line and give the
+   subject/exam selects the full dialog width on narrow phones. */
+html[data-design='dayclear'] .learn-filter {
+  max-width: 100%;
+}
+
+html[data-design='dayclear'] .learn-filter label {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+html[data-design='dayclear'] .learn-filter select {
+  width: auto;
+  min-width: 160px;
+  max-width: 100%;
+}
+
+@media (max-width: 560px) {
+  html[data-design='dayclear'] .dc-material-meta-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* While a learning tab loads, reserve viewport height below the tabs so the
+   tab-switch scroll target is reachable even before lazy content mounts. */
+html[data-design='dayclear'] .learn-view [role='region'] > .view-loading {
+  min-height: 100vh;
+}

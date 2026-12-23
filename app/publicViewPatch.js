@@ -199,7 +199,11 @@ const patchPublicLearnSubjects = patch([
 const patchPublicLearnView = patch([
   [
     "const LearnMockExam = lazy(() => import('../components/learn/LearnMockExam.jsx'));",
-    "const LearnMockExam = lazy(() => import('../../app/src/PublicMockExam.jsx'));",
+    "import { scrollIntoViewBelowTopbar } from '../../app/src/viewportScroll.js';\nconst LearnMockExam = lazy(() => import('../../app/src/PublicMockExam.jsx'));",
+  ],
+  [
+    "    if (onTabChange) onTabChange(nextTab);\n    window.scrollTo({ top: 0, behavior: 'auto' });\n  };",
+    "    if (onTabChange) onTabChange(nextTab);\n    if (publicScope) {\n      scrollIntoViewBelowTopbar('.learn-tabs', { gap: 8 });\n    } else {\n      window.scrollTo({ top: 0, behavior: 'auto' });\n    }\n  };",
   ],
   [
     '          <LearnSubjects\n            state={state}\n            learning={learning}\n            mutate={mutate}\n            today={today}\n            requestConfirm={requestConfirm}\n          />',

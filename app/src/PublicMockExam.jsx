@@ -22,6 +22,7 @@ import { formatPoints } from '../../src/lib/study.js';
 import { nowIso, normalizeLearning } from '../../src/lib/learning.js';
 import { formatWeekdayDate } from '../../src/lib/dates.js';
 import { TOPIC_STATUS_LABELS, withTopicStatuses } from './topicList.js';
+import { scrollProbeIntoView } from './viewportScroll.js';
 import {
   MOCK_EXAM_DEFAULT_DURATION,
   MOCK_EXAM_MAX_DURATION,
@@ -283,7 +284,7 @@ export default function PublicMockExam({
       setProposalDone(false);
       setProposalMessage('');
       setFeedback('');
-      window.scrollTo?.({ top: 0, behavior: 'auto' });
+      scrollProbeIntoView('[data-probe-running]');
     } catch (error) {
       setSetupError(error?.message || 'Die Probeprüfung konnte nicht gestartet werden.');
     } finally {
@@ -297,6 +298,7 @@ export default function PublicMockExam({
     submittingRef.current = true;
     setGrading(true);
     setSetupError('');
+    scrollProbeIntoView('[data-probe-grading]');
     const answers = snapshot.answers || {};
     const tasks = Array.isArray(snapshot.tasks) ? snapshot.tasks : [];
     const evaluated = new Array(tasks.length).fill(null);
@@ -410,7 +412,7 @@ export default function PublicMockExam({
     setGrading(false);
     submittingRef.current = false;
     setNowMs(Date.now());
-    window.scrollTo?.({ top: 0, behavior: 'auto' });
+    scrollProbeIntoView('[data-probe-result]');
   }
   submitRef.current = submitSession;
 
@@ -491,7 +493,7 @@ export default function PublicMockExam({
       setSourceNote('');
       setSetupError('');
       setFeedback('Probeprüfung abgebrochen. Nichts wurde gespeichert.');
-      window.scrollTo?.({ top: 0, behavior: 'auto' });
+      scrollProbeIntoView('[data-probe-setup]');
     };
     if (requestConfirm) {
       requestConfirm({
@@ -547,7 +549,7 @@ export default function PublicMockExam({
     setSourceNote('');
     setSetupError('');
     setSelectedTopicIds(preselectMockTopics(buildMockExamTopics(learning, subjectId)));
-    window.scrollTo?.({ top: 0, behavior: 'auto' });
+    scrollProbeIntoView('[data-probe-setup]');
   };
 
   // -------------------------------------------------------------------------
