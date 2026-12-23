@@ -149,11 +149,11 @@ const patchPublicTasksView = patch([
   ],
   [
     '    setDueDate(selectedDate);\n    window.requestAnimationFrame(() => titleRef.current?.focus());',
-    '    setDueDate(selectedDate);\n    setFormOpen(false);',
+    "    setDueDate(selectedDate);\n    setFormOpen(false);\n    window.requestAnimationFrame(() =>\n      document.querySelector('[data-task-add-toggle]')?.focus(),\n    );",
   ],
   [
     '          <button type="submit" className="btn btn--primary task-form__submit">\n            <Plus size={18} aria-hidden="true" />\n            Hinzufügen\n          </button>',
-    "          <div className=\"dc-task-form-actions\">\n            <button\n              type=\"button\"\n              className=\"btn btn--ghost\"\n              data-task-form-cancel\n              onClick={() => {\n                setFormOpen(false);\n                setFormError('');\n              }}\n            >\n              Abbrechen\n            </button>\n            <button type=\"submit\" className=\"btn btn--primary task-form__submit\">\n              <Plus size={18} aria-hidden=\"true\" />\n              Hinzufügen\n            </button>\n          </div>",
+    "          <div className=\"dc-task-form-actions\">\n            <button\n              type=\"button\"\n              className=\"btn btn--ghost\"\n              data-task-form-cancel\n              onClick={() => {\n                setFormOpen(false);\n                setFormError('');\n                window.requestAnimationFrame(() =>\n                  document.querySelector('[data-task-add-toggle]')?.focus(),\n                );\n              }}\n            >\n              Abbrechen\n            </button>\n            <button type=\"submit\" className=\"btn btn--primary task-form__submit\">\n              <Plus size={18} aria-hidden=\"true\" />\n              Hinzufügen\n            </button>\n          </div>",
   ],
   [
     '        </div>\n      </form>\n\n      <div className="task-toolbar glass">',
@@ -651,7 +651,7 @@ const patchPublicReminders = patch([
   ],
   [
     "export async function showBrowserNotification(item) {\n  if (typeof window === 'undefined' || !('Notification' in window)) return false;\n  if (window.Notification.permission !== 'granted') return false;",
-    "export async function showBrowserNotification(item) {\n  if (typeof window === 'undefined' || !window.Notification) return false;\n  if (window.Notification.permission !== 'granted') return false;\n  if (loadReminders().browserNotificationsEnabled === false) return false;",
+    "export async function showBrowserNotification(item) {\n  if (typeof window === 'undefined' || !window.Notification) return false;\n  if (!item || (item.kind !== 'task' && item.kind !== 'focus')) return false;\n  if (window.Notification.permission !== 'granted') return false;\n  if (loadReminders().browserNotificationsEnabled === false) return false;",
   ],
 ]);
 

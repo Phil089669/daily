@@ -2041,7 +2041,16 @@ test('Vierter Durchgang: Fokus-Timer, Browser-Hinweise, Aufgabenformular und Kla
   assert.equal(multi.session.phaseBaseMs, 60_000);
   assert.equal(multi.focusBlockMs, 3_000_000);
   const afterBreakMessage = focusBlockMessage(multi);
-  assert.match(afterBreakMessage.meta, /Die Pause ist vorbei – weiter mit Fokus\./);
+  assert.match(
+    afterBreakMessage.meta,
+    /50 Min\. Fokus in 2 Blöcken geschafft\. Die Pause ist vorbei – weiter mit Fokus\./,
+    'Auch nach aufgeholten Blöcken nennt der Sammelhinweis die tatsächliche Minutenzahl.',
+  );
+  const catchingBreak = advanceFocusSession(start, t0 + 58 * 60_000);
+  assert.equal(catchingBreak.focusBlocksCompleted, 2);
+  assert.equal(catchingBreak.session.phase, 'break');
+  const catchingMessage = focusBlockMessage(catchingBreak);
+  assert.match(catchingMessage.meta, /50 Min\. Fokus in 2 Blöcken geschafft\. 2 Min\. Pause läuft\./);
 
   const half = sessionTotals(start, t0 + 10 * 60_000);
   assert.equal(half.focusMs, 600_000);
@@ -2078,6 +2087,10 @@ test('Vierter Durchgang: Fokus-Timer, Browser-Hinweise, Aufgabenformular und Kla
   assert.ok(reminders.includes('!window.Notification'));
   assert.ok(reminders.includes('browserNotificationsEnabled === false'));
   assert.ok(reminders.includes("window.Notification.permission !== 'granted'"));
+  assert.ok(
+    reminders.includes("item.kind !== 'task' && item.kind !== 'focus'"),
+    'System-Hinweise bleiben auf fällige Aufgaben und Fokusblöcke begrenzt.',
+  );
   assert.match(reminders, /export function notificationPermission\(\)/);
   assert.match(reminders, /export async function requestNotificationPermission\(\)/);
 
@@ -2097,6 +2110,11 @@ test('Vierter Durchgang: Fokus-Timer, Browser-Hinweise, Aufgabenformular und Kla
   assert.ok(tasks.includes('id="task-form"'));
   assert.ok(tasks.includes('const [formOpen, setFormOpen] = useState(false)'));
   assert.ok(tasks.includes('setFormOpen(false)'), 'Das Formular schliesst nach dem Hinzufuegen.');
+  assert.equal(
+    (tasks.match(/document\.querySelector\('\[data-task-add-toggle\]'\)\?\.focus\(\)/g) || []).length,
+    2,
+    'Fokus kehrt nach Abbrechen und nach dem Hinzufuegen zum Knopf zurueck.',
+  );
   for (const fieldId of ['task-title', 'task-context', 'task-due', 'task-priority', 'task-repeat']) {
     assert.ok(tasks.includes(`id="${fieldId}"`), `Aufgabenfeld ${fieldId} bleibt erhalten.`);
   }

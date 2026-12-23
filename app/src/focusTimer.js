@@ -102,17 +102,33 @@ export function sessionTotals(session, nowMs) {
   };
 }
 
-/** One calm notification item for a completed focus block, or null. */
+/**
+ * One calm notification item for a completed focus block, or null. If a
+ * background tab catches up over several blocks, the minutes and block count
+ * come from the actual completed state, not from one nominal block.
+ */
 export function focusBlockMessage(advanced) {
   if (!advanced?.focusBlocksCompleted) return null;
   const rhythm = rhythmById(advanced.session?.rhythmId);
-  const inBreak = advanced.session?.phase === 'break';
-  const meta = inBreak
-    ? `${rhythm.focusMinutes} Min. Fokus geschafft. ${rhythm.breakMinutes} Min. Pause läuft.`
-    : `${rhythm.focusMinutes} Min. Fokus geschafft. Die Pause ist vorbei – weiter mit Fokus.`;
-  const completedMinutes = Math.round((Number(advanced.session?.completedFocusMs) || 0) / MINUTE_MS);
+  const session = advanced.session;
+  const inBreak = session?.phase === 'break';
+  const blocks = advanced.focusBlocksCompleted;
+  const completedMinutes = Math.round((Number(session?.completedFocusMs) || 0) / MINUTE_MS);
+  const focusText =
+    blocks > 1
+      ? `${completedMinutes} Min. Fokus in ${blocks} Blöcken geschafft.`
+      : `${completedMinutes} Min. Fokus geschafft.`;
+  let meta;
+  if (inBreak) {
+    const breakLimitMs = rhythm.breakMinutes * MINUTE_MS;
+    const remainingMs = Math.max(0, breakLimitMs - (Number(session?.phaseBaseMs) || 0));
+    const remainingMinutes = Math.max(1, Math.ceil(remainingMs / MINUTE_MS));
+    meta = `${focusText} ${remainingMinutes} Min. Pause läuft.`;
+  } else {
+    meta = `${focusText} Die Pause ist vorbei – weiter mit Fokus.`;
+  }
   return {
-    key: `focus-block-${advanced.session?.startedAtIso || 'session'}-${completedMinutes}`,
+    key: `focus-block-${session?.startedAtIso || 'session'}-${completedMinutes}`,
     kind: 'focus',
     title: 'Fokusblock beendet',
     meta,
