@@ -27,6 +27,19 @@ import {
 } from '../../src/lib/fileIntake.js';
 import { PhotoAiError, PhotoAiNotice } from './photoUi.jsx';
 import { PublicIntakePicker, usePublicIntake } from './PublicFilePicker.jsx';
+import TopicProposalList from './TopicProposalList.jsx';
+import {
+  buildTopicProposal,
+  selectedProposalTitles,
+  toggleProposalItem,
+  updateProposalTitle,
+} from './topicImport.js';
+import {
+  MATERIAL_PRACTICE_AI_COST,
+  applyMaterialPractice,
+  buildMaterialPracticeTopic,
+  materialPracticeSources,
+} from './materialPractice.js';
 
 const MAX_TEXT = 30000;
 
@@ -46,6 +59,8 @@ export default function PublicMaterialAddModal({
   onAiState,
   onNavigate,
   onCreatedMany,
+  mutate,
+  onPracticeStatus,
   onOpenExisting,
   onClose,
 }) {
@@ -63,6 +78,11 @@ export default function PublicMaterialAddModal({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [duplicate, setDuplicate] = useState(null);
+  const [topicProposal, setTopicProposal] = useState(null);
+  const [topicBusy, setTopicBusy] = useState(false);
+  const [topicError, setTopicError] = useState(null);
+  const [topicNotice, setTopicNotice] = useState('');
+  const [autoPractice, setAutoPractice] = useState(true);
 
   const exams = getAllExams(state);
   const examOptions = subjectId
@@ -90,12 +110,42 @@ export default function PublicMaterialAddModal({
     !intake.preparing &&
     !recognizing &&
     !busy;
+  const sourceText =
+    mode === 'text'
+      ? text.trim()
+      : doneFiles
+          .flatMap((file) =>
+            (texts[file.id]?.pageTexts || [])
+              .map((pageText) => String(pageText.text || '').trim())
+              .filter(Boolean),
+          )
+          .join('\n\n')
+          .trim();
+  const hasSourceText = Boolean(sourceText);
+  const selectedSubject = learning.subjects.find((subject) => subject.id === subjectId) || null;
+  const selectedTopics = topicProposal ? selectedProposalTitles(topicProposal.items) : [];
+  const remainingActions =
+    quota && Number.isFinite(quota.remaining) ? quota.remaining : null;
+  const canAutoPractice = Boolean(
+    aiReady &&
+      selectedTopics.length > 0 &&
+      (remainingActions === null || remainingActions >= MATERIAL_PRACTICE_AI_COST),
+  );
+  const autoPracticeOn = Boolean(topicProposal && autoPractice && canAutoPractice);
+  const autoPracticeSubmit = autoPracticeOn;
 
   useEffect(() => {
     if (titleTouched) return;
     if (readyFiles.length === 1) setTitle(baseNameFromFile(readyFiles[0].name));
     else setTitle('');
   }, [readyFiles, titleTouched]);
+
+  // A changed source invalidates an old topic proposal.
+  useEffect(() => {
+    setTopicProposal(null);
+    setTopicError(null);
+    setTopicNotice('');
+  }, [mode, subjectId, sourceText]);
 
   const goTo = (view) => {
     onClose();
@@ -234,7 +284,145 @@ export default function PublicMaterialAddModal({
     }
   };
 
+  const suggestTopics = async () => {
+    setTopicError(null);
+    setTopicNotice('');
+    if (!hasSourceText) {
+      setTopicNotice(
+        mode === 'files'
+          ? 'Erkenne zuerst den Text aus dem Foto oder PDF. Danach kann die KI Themen vorschlagen.'
+          : 'Füge zuerst Text ein. Danach kann die KI Themen vorschlagen.',
+      );
+      return;
+    }
+    if (!aiReady) {
+      setTopicError({
+        message: !hasKey
+          ? 'Für den Themenvorschlag fehlt ein KI-Schlüssel. Du kannst das Material normal speichern.'
+          : 'Für den Themenvorschlag sind gerade keine KI-Aktionen verfügbar. Du kannst das Material normal speichern.',
+        code: !hasKey ? 'missing_key' : quotaBlocked ? 'quota_exhausted' : 'unavailable',
+      });
+      return;
+    }
+    setTopicBusy(true);
+    const task = () =>
+      aiApi.proposeTopics({
+        subjectName: selectedSubject?.name || '',
+        text: sourceText.slice(0, 12000),
+      });
+    try {
+      const data = await (onRunAiAction ? onRunAiAction('topics', task) : task());
+      if (data?.state) onAiState?.(data.state);
+      const built = buildTopicProposal([], data?.result?.topics || []);
+      if (!built.items.length) {
+        setTopicProposal(null);
+        setTopicError({
+          message: built.duplicates
+            ? 'Die KI hat nur doppelte Themen vorgeschlagen. Bitte versuche es noch einmal.'
+            : 'Die KI hat keine Themen erkannt. Bitte prüfe das Material oder füge mehr Text ein.',
+          code: 'empty_ai_result',
+        });
+        return;
+      }
+      setTopicProposal({ ...built, items: built.items });
+      setAutoPractice(true);
+      setTopicNotice(
+        built.mergedDuplicates
+          ? `${built.mergedDuplicates} ${
+              built.mergedDuplicates === 1 ? 'doppelter Vorschlag wurde' : 'doppelte Vorschläge wurden'
+            } zusammengelegt.`
+          : '',
+      );
+    } catch (err) {
+      if (err?.data?.state) onAiState?.(err.data.state);
+      setTopicError({
+        message:
+          err?.message ||
+          'Die KI konnte keine Themen vorschlagen. Bitte versuche es noch einmal.',
+        code: err?.code || 'error',
+      });
+    } finally {
+      setTopicBusy(false);
+    }
+  };
+
+  const runPracticeForRecords = async (records, topicsSnapshot) => {
+    const saved = Array.isArray(records) ? records : [];
+    const material = saved.find((record) => record && String(record.text || '').trim());
+    const topics = Array.isArray(topicsSnapshot) ? topicsSnapshot : [];
+    if (!material || !topics.length) return;
+    if (typeof mutate !== 'function') return;
+    const sources = materialPracticeSources(material);
+    if (!sources.length) return;
+    const subject = learning.subjects.find((entry) => entry.id === material.subjectId) || null;
+    const exam = exams.find((entry) => entry.id === material.examId) || null;
+    const examTitle = exam ? examDisplayTitle(exam) : '';
+    const topic = buildMaterialPracticeTopic(topics);
+    onPracticeStatus?.(
+      'Material gespeichert. Karteikarten und Quiz für die gewählten Themen werden erstellt …',
+    );
+    let cardsData = null;
+    let quizData = null;
+    const failures = [];
+    try {
+      const task = () => learnApi.generateCards({ topic, sources });
+      const data = await (onRunAiAction ? onRunAiAction('cards', task) : task());
+      if (data?.state) onAiState?.(data.state);
+      cardsData = data;
+    } catch (err) {
+      if (err?.data?.state) onAiState?.(err.data.state);
+      failures.push(`Karteikarten: ${err?.message || 'Die Karteikarten konnten nicht erstellt werden.'}`);
+    }
+    try {
+      const task = () =>
+        learnApi.generateQuiz({
+          topic,
+          subjectName: subject?.name || '',
+          examTitle,
+          sources,
+        });
+      const data = await (onRunAiAction ? onRunAiAction('quiz', task) : task());
+      if (data?.state) onAiState?.(data.state);
+      quizData = data;
+    } catch (err) {
+      if (err?.data?.state) onAiState?.(err.data.state);
+      failures.push(`Quiz: ${err?.message || 'Das Quiz konnte nicht erstellt werden.'}`);
+    }
+    const cards = cardsData?.result?.cards || [];
+    const questions = quizData?.result?.questions || [];
+    if (!cards.length && !questions.length) {
+      onPracticeStatus?.(
+        `Material gespeichert. Karteikarten und Quiz konnten nicht erstellt werden.${failures.length ? ` ${failures.join(' ')}` : ''}`,
+      );
+      return;
+    }
+    mutate((previous) => ({
+      learning: applyMaterialPractice(previous.learning, {
+        material,
+        subject,
+        examTitle,
+        topics,
+        cards,
+        quiz: questions,
+      }),
+    }));
+    const parts = [];
+    if (cards.length) {
+      parts.push(`${cards.length} ${cards.length === 1 ? 'Karteikarte' : 'Karteikarten'}`);
+    }
+    if (questions.length) {
+      parts.push(`Quiz mit ${questions.length} ${questions.length === 1 ? 'Frage' : 'Fragen'}`);
+    }
+    const topicLabel = topics.length === 1 ? `„${topics[0]}“` : `${topics.length} Themen`;
+    onPracticeStatus?.(
+      `Material gespeichert. ${parts.join(' und ')} für ${topicLabel} erstellt.${
+        failures.length ? ` Nicht geklappt: ${failures.join(' ')}` : ''
+      }`,
+    );
+  };
+
   const submitFiles = async () => {
+    const practiceTopics = autoPracticeOn ? selectedTopics.slice() : [];
     const files = readyFiles;
     if (!files.length) {
       setError('Bitte wähle zuerst ein Foto oder PDF aus.');
@@ -309,7 +497,10 @@ export default function PublicMaterialAddModal({
           });
         }
       }
-      onCreatedMany(records);
+      const savedRecords = await onCreatedMany(records);
+      if (practiceTopics.length) {
+        void runPracticeForRecords(savedRecords, practiceTopics);
+      }
     } catch (err) {
       for (const fileId of uploadedIds) {
         try {
@@ -347,7 +538,7 @@ export default function PublicMaterialAddModal({
         setDuplicate(existing);
         return;
       }
-      onCreatedMany([
+      const savedRecords = await onCreatedMany([
         {
           title: cleanAndNotify(title, { singleLine: true, maxLength: 80 }) || 'Notiz',
           subjectId,
@@ -361,6 +552,9 @@ export default function PublicMaterialAddModal({
           size: 0,
         },
       ]);
+      if (autoPracticeOn && selectedTopics.length) {
+        void runPracticeForRecords(savedRecords, selectedTopics.slice());
+      }
       return;
     }
     await submitFiles();
@@ -631,6 +825,139 @@ export default function PublicMaterialAddModal({
           </div>
         </div>
 
+        <section
+          className="topic-material-topics"
+          data-material-topics
+          aria-labelledby="material-topics-title"
+        >
+          <div className="topic-material-topics__head">
+            <span className="icon-tile tone-violet" aria-hidden="true">
+              <Sparkles size={17} />
+            </span>
+            <div>
+              <h3 id="material-topics-title">Themen vorschlagen &amp; Lernkarten bauen</h3>
+              <p>
+                Die KI schlägt Themen aus diesem Material vor. Du wählst per Haken, was passt –
+                daraus entstehen Karteikarten und ein Quiz.
+              </p>
+            </div>
+          </div>
+          {!hasSourceText ? (
+            <p className="learn-quiet" data-material-topics-hint>
+              {mode === 'files'
+                ? 'Erkenne zuerst den Text aus dem Foto oder PDF. Danach kann die KI Themen vorschlagen.'
+                : 'Füge zuerst Text ein. Danach kann die KI Themen vorschlagen.'}
+            </p>
+          ) : null}
+          {!topicProposal ? (
+            <>
+              {hasSourceText ? (
+                <div className="topic-material-topics__actions">
+                  <span className="ai-action-stack">
+                    <button
+                      type="button"
+                      className="btn btn--soft btn--sm"
+                      onClick={suggestTopics}
+                      disabled={
+                        !aiReady || !hasSourceText || topicBusy || busy || recognizing || intake.preparing
+                      }
+                      data-material-topics-suggest
+                    >
+                      <Sparkles size={15} aria-hidden="true" />
+                      {topicBusy ? 'Themen werden vorgeschlagen …' : 'Themen vorschlagen'}
+                    </button>
+                    <AiCost quota={quota} />
+                  </span>
+                  <span className="learn-quiet">1 Aktion</span>
+                </div>
+              ) : null}
+              {hasSourceText && !aiReady ? (
+                <p className="learn-quiet">
+                  {!hasKey
+                    ? 'Für den Themenvorschlag fehlt ein KI-Schlüssel. Du kannst das Material normal speichern.'
+                    : 'Für den Themenvorschlag sind gerade keine KI-Aktionen verfügbar. Du kannst das Material normal speichern.'}
+                </p>
+              ) : null}
+            </>
+          ) : (
+            <div className="topic-material-topics__proposal" data-material-topics-proposal>
+              <p className="learn-quiet">
+                Hake an, was zu diesem Material gehört. Titel kannst du anpassen. Erst mit dem
+                Speichern wird etwas angelegt.
+              </p>
+              {topicNotice ? (
+                <p className="topic-proposal__note" role="status" data-material-topics-note>
+                  {topicNotice}
+                </p>
+              ) : null}
+              <TopicProposalList
+                items={topicProposal.items}
+                onToggle={(id) =>
+                  setTopicProposal((previous) =>
+                    previous
+                      ? { ...previous, items: toggleProposalItem(previous.items, id) }
+                      : previous,
+                  )
+                }
+                onRename={(id, value) =>
+                  setTopicProposal((previous) =>
+                    previous
+                      ? { ...previous, items: updateProposalTitle(previous.items, id, value) }
+                      : previous,
+                  )
+                }
+                label="Themenvorschlag für dieses Material"
+                idPrefix="material-proposal"
+              />
+              <label
+                className={`learn-check-item topic-material-topics__auto${
+                  canAutoPractice ? '' : ' is-disabled'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={autoPracticeOn}
+                  disabled={!canAutoPractice}
+                  onChange={(event) => setAutoPractice(event.target.checked)}
+                  data-material-topics-auto
+                />
+                <span className="learn-check-item__text">
+                  <strong>Karteikarten und Quiz für diese Themen erstellen</strong>
+                  <small>
+                    {selectedTopics.length === 1 ? '1 Thema' : `${selectedTopics.length} Themen`} ·
+                    kostet {MATERIAL_PRACTICE_AI_COST} Aktionen
+                  </small>
+                </span>
+              </label>
+              {!canAutoPractice ? (
+                <p className="learn-quiet" role="status">
+                  {!selectedTopics.length
+                    ? 'Wähle mindestens ein Thema aus, wenn Karteikarten und Quiz entstehen sollen.'
+                    : 'Für Karteikarten und Quiz fehlen KI-Aktionen oder der Schlüssel. Du kannst das Material trotzdem speichern.'}
+                </p>
+              ) : null}
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={() => {
+                  setTopicProposal(null);
+                  setTopicError(null);
+                  setTopicNotice('');
+                }}
+                disabled={busy || topicBusy}
+              >
+                Andere Themen vorschlagen
+              </button>
+            </div>
+          )}
+          <PhotoAiError
+            message={topicError?.message}
+            code={topicError?.code}
+            onOpenSettings={() => goTo('settings')}
+            onOpenPlans={() => goTo('plans')}
+          />
+        </section>
+
         {mode === 'text' ? <p className="learn-quiet">Deine Daten sind bei uns sicher.</p> : null}
 
         {duplicate ? (
@@ -672,7 +999,13 @@ export default function PublicMaterialAddModal({
             className="btn btn--primary"
             disabled={busy || intake.preparing || recognizing}
           >
-            {busy ? 'Wird gespeichert …' : 'Material speichern'}
+            {busy
+              ? autoPracticeSubmit
+                ? 'Wird gespeichert und erstellt …'
+                : 'Wird gespeichert …'
+              : autoPracticeSubmit
+                ? 'Speichern + Karten & Quiz'
+                : 'Material speichern'}
           </button>
         </div>
       </form>

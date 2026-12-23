@@ -161,7 +161,7 @@ export function addTopicsToSubject(
   learning,
   subjectId,
   rawInput,
-  { now = new Date().toISOString(), makeId = defaultMakeId } = {},
+  { now = new Date().toISOString(), makeId = defaultMakeId, source = 'manual' } = {},
 ) {
   const current = isObject(learning) ? learning : {};
   const bulkInput = Array.isArray(rawInput)
@@ -230,6 +230,9 @@ export function addTopicsToSubject(
       error: `Es sind höchstens ${TOPIC_LIST_MAX} Themen möglich.`,
     };
   }
+  const safeSource = ['manual', 'note', 'material', 'package'].includes(source)
+    ? source
+    : 'manual';
   const added = pending.map((title) => {
     let id = makeId();
     let guard = 0;
@@ -242,7 +245,7 @@ export function addTopicsToSubject(
       id,
       subjectId,
       title,
-      source: 'manual',
+      source: safeSource,
       status: 'unsure',
       createdAt: now,
       updatedAt: now,

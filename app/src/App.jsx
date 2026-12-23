@@ -67,6 +67,7 @@ import {
 } from './studyPlan.js';
 import { readinessTopicKey } from './readiness.js';
 import { savePracticeRound } from './practiceRound.js';
+import { recordTopicHistory } from './topicHistory.js';
 import { applyTimetableRows } from '../../src/lib/photoImport.js';
 import { legalHref } from './legal.js';
 import { paymentPreviewAvailable } from './payment.js';
@@ -342,15 +343,18 @@ export default function App() {
 
   // Weak results can appear at any time (trainer, quiz, mock exam, exam mode).
   // Rebuild future plan units automatically, keeping completed units and never
-  // planning the same slot twice.
+  // planning the same slot twice. At the same time keep one safe-share value
+  // per day and subject for the rings, curve and weekly summary.
   useEffect(() => {
     if (!IS_PUBLIC_APP || !hasLearningModules(selectedModules)) return;
     setState((previous) => {
       const result = reconcileStudyPlans(previous, today);
-      if (!result.changed) return previous;
+      const learning = recordTopicHistory(result.learning, today);
+      const historyChanged = learning !== result.learning;
+      if (!result.changed && !historyChanged) return previous;
       return {
         ...previous,
-        learning: result.learning,
+        learning,
         tasks: result.tasks,
         meta: { ...previous.meta, updatedAt: nowIso() },
         sync: { ...previous.sync, revision: (previous.sync?.revision || 0) + 1 },

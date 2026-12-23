@@ -3,12 +3,13 @@ import {
   ArrowDown,
   ArrowUp,
   CalendarDays,
+  Camera,
   Pencil,
   Plus,
   Trash2,
   X,
 } from 'lucide-react';
-import { GradeRing } from '../../src/components/learn/GradeUi.jsx';
+import { GradeDelta, GradeRing } from '../../src/components/learn/GradeUi.jsx';
 import {
   TOPIC_STATUS_LABELS,
   TOPIC_TITLE_MAX,
@@ -23,6 +24,8 @@ import {
   topicProgressOverall,
 } from './topicList.js';
 import { buildTopicWeekPlan } from './topicWeek.js';
+import { buildTopicTrend } from './topicHistory.js';
+import TopicImportModal from './TopicImportModal.jsx';
 
 const STATUS_CLASS = { safe: 'is-safe', unsure: 'is-unsure', cannot: 'is-cannot' };
 
@@ -36,11 +39,49 @@ function statusActionText(status) {
   return `Stand: ${current}. Tippen ändert auf ${next}.`;
 }
 
+function TopicTrendBadge({ trend }) {
+  if (!trend) return null;
+  if (!trend.ready) {
+    return (
+      <div
+        className="topic-trend"
+        role="status"
+        data-topic-trend="insufficient"
+        data-topic-trend-label={trend.label || 'Noch zu wenig Daten'}
+      >
+        <GradeDelta
+          compact
+          neutralLabel={trend.label || 'Noch zu wenig Daten'}
+          neutralDetail={trend.detail || 'Zwei Wochen nötig.'}
+        />
+      </div>
+    );
+  }
+  return (
+    <div
+      className="topic-trend"
+      data-topic-trend={trend.direction}
+      data-topic-delta={trend.delta}
+    >
+      <GradeDelta
+        compact
+        comparison={{
+          direction: trend.direction,
+          deltaPercent: trend.delta,
+          label: trend.label,
+          detail: trend.detail,
+        }}
+      />
+    </div>
+  );
+}
+
 /** Overall safe share with the existing grade ring style. */
-export function TopicOverview({ learning }) {
+export function TopicOverview({ learning, today }) {
   const subjects = Array.isArray(learning?.subjects) ? learning.subjects : [];
   if (!subjects.length) return null;
   const progress = topicProgressOverall(learning);
+  const trend = buildTopicTrend(learning, today);
   const firstSubject = subjects[0];
   const focusFirstInput = () => {
     const input = document.getElementById(`topic-input-${firstSubject?.id || ''}`);
@@ -61,6 +102,7 @@ export function TopicOverview({ learning }) {
           animate={false}
           ariaLabel={`Stoffliste insgesamt: ${progress.percent} Prozent sicher`}
         />
+        <TopicTrendBadge trend={trend.overall} />
       </div>
       <div className="topic-overview__copy">
         <span className="pill">
@@ -96,7 +138,18 @@ export function TopicOverview({ learning }) {
   );
 }
 
-export default function SubjectTopics({ subject, learning, mutate, today, requestConfirm }) {
+export default function SubjectTopics({
+  subject,
+  learning,
+  mutate,
+  today,
+  requestConfirm,
+  ai = null,
+  onAiState,
+  quota = null,
+  onRunAiAction,
+  onNavigate,
+}) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const [single, setSingle] = useState('');
   const [bulkOpen, setBulkOpen] = useState(false);
@@ -105,10 +158,13 @@ export default function SubjectTopics({ subject, learning, mutate, today, reques
   const [editTitle, setEditTitle] = useState('');
   const [editError, setEditError] = useState('');
   const [feedback, setFeedback] = useState(null);
+  const [importOpen, setImportOpen] = useState(false);
 
   const subjectId = subject?.id || '';
   const topics = getSubjectTopics(learning, subjectId);
   const progress = topicProgressForSubject(learning, subjectId);
+  const trend = buildTopicTrend(learning, today);
+  const subjectTrend = trend.bySubject[subjectId];
   const week = buildTopicWeekPlan(learning, subjectId, today);
   const singleId = `topic-input-${subjectId}`;
   const bulkId = `topic-bulk-${uid}`;
@@ -254,6 +310,22 @@ export default function SubjectTopics({ subject, learning, mutate, today, reques
     deleteNow(topic);
   };
 
+  const handleImported = (result) => {
+    if (!result) return;
+    if (result.error) {
+      announce('error', result.error);
+      return;
+    }
+    if (result.added?.length) {
+      announce(
+        'status',
+        `${result.added.length} ${result.added.length === 1 ? 'Thema' : 'Themen'} aus dem Vorschlag hinzugefügt${
+          result.duplicates ? `, ${result.duplicates} schon vorhanden` : ''
+        }.`,
+      );
+    }
+  };
+
   return (
     <section className="topic-list" aria-labelledby={listTitleId} data-topic-list={subjectId}>
       <div className="topic-list__head">
@@ -273,8 +345,19 @@ export default function SubjectTopics({ subject, learning, mutate, today, reques
             animate={false}
             ariaLabel={`${subject?.name || 'Fach'}: ${progress.percent} Prozent sicher`}
           />
+          <TopicTrendBadge trend={subjectTrend} />
         </div>
       </div>
+
+      <button
+        type="button"
+        className="btn btn--soft btn--sm topic-import-open"
+        onClick={() => setImportOpen(true)}
+        data-topic-import-open
+      >
+        <Camera size={15} aria-hidden="true" />
+        Themen aus Foto oder Text holen
+      </button>
 
       <form className="topic-add" onSubmit={submitSingle} noValidate data-topic-form="single">
         <label className="topic-add__label" htmlFor={singleId}>
@@ -536,6 +619,23 @@ export default function SubjectTopics({ subject, learning, mutate, today, reques
             </p>
           ) : null}
         </section>
+      ) : null}
+
+      {importOpen ? (
+        <TopicImportModal
+          subject={subject}
+          learning={learning}
+          mutate={mutate}
+          today={today}
+          ai={ai}
+          quota={quota}
+          onAiState={onAiState}
+          onRunAiAction={onRunAiAction}
+          onOpenSettings={onNavigate ? () => { setImportOpen(false); onNavigate('settings'); } : undefined}
+          onOpenPlans={onNavigate ? () => { setImportOpen(false); onNavigate('plans'); } : undefined}
+          onImported={handleImported}
+          onClose={() => setImportOpen(false)}
+        />
       ) : null}
     </section>
   );

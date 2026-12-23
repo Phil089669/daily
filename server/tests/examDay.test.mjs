@@ -851,16 +851,20 @@ test('Detail-Durchgang: öffentliche Patches liefern Laufzeitverhalten für leer
   assert.match(projects, /<form className="form-stack" onSubmit=\{handleSubmit\} noValidate data-project-form>/);
   assert.equal(source('src/views/ProjectsView.jsx').includes('data-project-form'), false);
 
-  // Weekly: duplicate compact bar chart is gone; day-by-day list stays.
+  // Weekly: duplicate compact bar chart is gone; day-by-day list stays and the
+  // topic progress paragraph with the curve is added.
   const weekly = patched['WeeklyView.jsx'];
   assert.equal(weekly.includes('data-weekly-bars'), false);
   assert.equal(weekly.includes('Tag für Tag'), true);
+  assert.ok(weekly.includes('<TopicWeeklySummary state={state} today={today} showLearning={showLearning} />'));
+  assert.ok(weekly.includes("import TopicWeeklySummary from '../../app/src/TopicWeeklySummary.jsx';"));
   assert.equal(source('src/views/WeeklyView.jsx').includes('data-weekly-bars'), true);
 
   // Settings: the price table scroll area is reachable with the keyboard.
   const ai = patched['AiPanel.jsx'];
   assert.ok(ai.includes('tabIndex={0}'));
   assert.ok(ai.includes('aria-label="Preistabelle der KI-Anbieter"'));
+  assert.ok(ai.includes("topics: 'Themenvorschlag'"));
   assert.ok(source('src/components/AiPanel.jsx').includes('aria-label="Preistabelle der KI-Anbieter"') === false);
 
   // Security errors: short English system messages fall back to German. The
@@ -895,7 +899,8 @@ test('Detail-Durchgang: öffentliche Patches liefern Laufzeitverhalten für leer
       learning
         .replace("from './dates.js'", `from '${url('src/lib/dates.js')}'`)
         .replace("from './appVariant.js'", `from '${url('src/lib/appVariant.js')}'`)
-        .replace("from './grades.js'", `from '${url('src/lib/grades.js')}'`),
+        .replace("from './grades.js'", `from '${url('src/lib/grades.js')}'`)
+        .replace("from '../../app/src/topicHistory.js'", `from '${url('app/src/topicHistory.js')}'`),
       'utf8',
     ).toString('base64')}`
   );
@@ -906,6 +911,10 @@ test('Detail-Durchgang: öffentliche Patches liefern Laufzeitverhalten für leer
       { id: 'tt-2', subjectId: 's-math', title: 'Lineare Funktionen', status: 'safe' },
       { id: 'tt-3', subjectId: 's-math', title: 'Ohne Stand' },
     ],
+    topicHistory: {
+      days: [{ date: '2026-12-22', subjects: { 's-math': 50 }, overall: 50 }],
+      weeks: [],
+    },
   });
   assert.deepEqual(
     normalized.trainerTopics.map((entry) => [entry.title, entry.status]),
@@ -915,20 +924,40 @@ test('Detail-Durchgang: öffentliche Patches liefern Laufzeitverhalten für leer
       ['Ohne Stand', 'unsure'],
     ],
   );
+  assert.deepEqual(normalized.topicHistory.days, [
+    { date: '2026-12-22', subjects: { 's-math': 50 }, overall: 50 },
+  ]);
 
   // LearnSubjects shows the topic list, overview ring and weekly plan; the
   // shared GradeRing accepts a topic caption and accessible label.
   const subjects = patched['LearnSubjects.jsx'];
   assert.ok(subjects.includes("import SubjectTopics, { TopicOverview } from '../../../app/src/SubjectTopics.jsx';"));
-  assert.ok(subjects.includes('<TopicOverview learning={learning} />'));
+  assert.ok(subjects.includes('<TopicOverview learning={learning} today={today} />'));
   assert.ok(subjects.includes('<SubjectTopics'));
   assert.ok(subjects.includes('requestConfirm={requestConfirm}'));
+  assert.ok(subjects.includes('onRunAiAction={onRunAiAction}'));
+  assert.ok(subjects.includes('onNavigate={onNavigate}'));
   assert.equal(source('src/components/learn/LearnSubjects.jsx').includes('SubjectTopics'), false);
+  const learnView = patched['LearnView.jsx'];
+  assert.match(learnView, /<LearnSubjects\b(?:(?!\/>)[\s\S])*?ai=\{ai\}(?:(?!\/>)[\s\S])*?onAiState=\{applyAiState\}(?:(?!\/>)[\s\S])*?onRunAiAction=\{onRunAiAction\}(?:(?!\/>)[\s\S])*?onNavigate=\{onNavigate\}[\s\S]*?\/>/);
+  assert.equal(/<LearnSubjects\b(?:(?!\/>)[\s\S])*?onAiState=\{applyAiState\}/.test(source('src/views/LearnView.jsx')), false);
   const gradeUi = patched['GradeUi.jsx'];
   assert.ok(gradeUi.includes("title = '', ariaLabel = ''"));
   assert.ok(gradeUi.includes('ariaLabel ||'));
   assert.ok(gradeUi.includes('{title || (safeGrade'));
+  assert.ok(gradeUi.includes('neutralLabel = \'\', neutralDetail = \'\''));
   assert.equal(source('src/components/learn/GradeUi.jsx').includes('ariaLabel'), false);
+
+  const browserAiCode = patched['browserAi.js'];
+  assert.ok(browserAiCode.includes('async function proposeTopics(body)'));
+  assert.ok(browserAiCode.includes('normalizeTopicProposal'));
+  assert.ok(browserAiCode.includes('return readPhotoJson(input, {'));
+  assert.ok(browserAiCode.includes("kind: 'topics',"));
+  assert.ok(browserAiCode.includes('proposeTopics,'));
+  assert.equal(source('src/lib/browserAi.js').includes('proposeTopics'), false);
+  const aiApiCode = patched['aiApi.js'];
+  assert.ok(aiApiCode.includes('proposeTopics: (payload) => browserCall((service) => service.proposeTopics(payload))'));
+  assert.equal(source('src/lib/aiApi.js').includes('proposeTopics'), false);
 });
 
 test('Prüfungstag: parallele Lernänderungen gehen beim Speichern eines Ergebnisses nicht verloren', async () => {

@@ -40,7 +40,7 @@ function progressTextFor(event) {
  * several at once, via picker, camera or drag and drop onto the page.
  * Converts everything to JPEG pages on the device before anything is sent.
  */
-export function usePublicIntake({ maxFiles = MAX_PUBLIC_FILES } = {}) {
+export function usePublicIntake({ maxFiles = MAX_PUBLIC_FILES, photoOnly = false } = {}) {
   const [files, setFiles] = useState([]);
   const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState('');
@@ -77,6 +77,10 @@ export function usePublicIntake({ maxFiles = MAX_PUBLIC_FILES } = {}) {
       const checked = validateIntakeFiles(list);
       if (checked.error) {
         setError(checked.error);
+        return;
+      }
+      if (photoOnly && checked.items.some((item) => item.pdf || item.kind === 'pdf')) {
+        setError('Bitte wähle ein Foto (JPG, PNG, WebP oder HEIC). PDFs kannst du im Material-Import nutzen.');
         return;
       }
       setError('');
@@ -165,7 +169,7 @@ export function usePublicIntake({ maxFiles = MAX_PUBLIC_FILES } = {}) {
       preparingRef.current = false;
       if (mountedRef.current) setPreparing(false);
     },
-    [maxFiles],
+    [maxFiles, photoOnly],
   );
 
   const pick = useCallback(
@@ -371,6 +375,7 @@ export function PublicIntakePicker({
   hint,
   privacy = PHOTO_PRIVACY_NOTE,
   fileNotes = null,
+  photoOnly = false,
 }) {
   const imageRef = useRef(null);
   const cameraRef = useRef(null);
@@ -425,7 +430,10 @@ export function PublicIntakePicker({
   return (
     <div className={`photo-pick photo-drop${dragging ? ' is-dragging' : ''}`}>
       <p className="photo-pick__hint">
-        {hint || 'Fotos oder PDFs auswählen – mehrere auf einmal oder per Ziehen auf die Seite.'}
+        {hint ||
+          (photoOnly
+            ? 'Foto auswählen – per Dateiauswahl, Kamera oder Ziehen auf die Seite.'
+            : 'Fotos oder PDFs auswählen – mehrere auf einmal oder per Ziehen auf die Seite.')}
       </p>
       <div className="photo-pick__buttons">
         <button
@@ -447,16 +455,28 @@ export function PublicIntakePicker({
           Foto aufnehmen
         </button>
       </div>
-      <input
-        ref={imageRef}
-        className="learn-hidden-input"
-        type="file"
-        accept={PUBLIC_FILE_ACCEPT}
-        multiple
-        onChange={intake.pick}
-        tabIndex={-1}
-        aria-hidden="true"
-      />
+      {photoOnly ? (
+        <input
+          ref={imageRef}
+          className="learn-hidden-input"
+          type="file"
+          accept={PUBLIC_PHOTO_ACCEPT}
+          onChange={intake.pick}
+          tabIndex={-1}
+          aria-hidden="true"
+        />
+      ) : (
+        <input
+          ref={imageRef}
+          className="learn-hidden-input"
+          type="file"
+          accept={PUBLIC_FILE_ACCEPT}
+          multiple
+          onChange={intake.pick}
+          tabIndex={-1}
+          aria-hidden="true"
+        />
+      )}
       <input
         ref={cameraRef}
         className="learn-hidden-input"
@@ -469,8 +489,12 @@ export function PublicIntakePicker({
       />
       <p className={`photo-drop-hint${dragging ? ' is-active' : ''}`} role={dragging ? 'status' : undefined}>
         {dragging
-          ? 'Dateien hier loslassen …'
-          : 'Fotos und PDFs kannst du auch mit der Maus auf die Seite ziehen.'}
+          ? photoOnly
+            ? 'Foto hier loslassen …'
+            : 'Dateien hier loslassen …'
+          : photoOnly
+            ? 'Das Foto kannst du auch mit der Maus auf die Seite ziehen.'
+            : 'Fotos und PDFs kannst du auch mit der Maus auf die Seite ziehen.'}
       </p>
       {intake.error ? (
         <p className="form-error" role="alert">

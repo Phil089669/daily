@@ -448,7 +448,7 @@ test('Stoffliste: UI und Styles sind öffentlich verdrahtet, Deutsch und 44 px',
   ]) {
     assert.ok(logic.includes(message), `Fehlermeldung fehlt: ${message}`);
   }
-  assert.match(component, /import \{ GradeRing \}/);
+  assert.match(component, /import \{ GradeDelta, GradeRing \}/);
   assert.match(component, /data-topic-week/);
   assert.match(component, /aria-expanded=\{bulkOpen\}/);
   assert.match(component, /role=\{feedback\.kind === 'error' \? 'alert' : 'status'\}/);

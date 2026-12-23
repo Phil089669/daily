@@ -68,6 +68,10 @@ const patchPublicProjectsView = patch([
 
 const patchPublicAiPanel = patch([
   ['              <div className="ai-prices__scroll">', '              <div className="ai-prices__scroll" tabIndex={0} role="region" aria-label="Preistabelle der KI-Anbieter">'],
+  [
+    "  extract: 'Text auslesen',\n  notes: 'Lernzettel',",
+    "  extract: 'Text auslesen',\n  topics: 'Themenvorschlag',\n  notes: 'Lernzettel',",
+  ],
 ]);
 
 // Short English system errors fall back to German text.
@@ -77,21 +81,46 @@ const TECHNICAL_NEW = `  const technical =
     /(?:[A-Za-z]:\\\\|\\/(?:Users|home|src|node_modules|var|etc|tmp)\\/|\\bat\\s+[^\\s]+\\s*\\(|(?:TypeError|ReferenceError|SyntaxError|RangeError|EvalError|Error):|stack|node_modules|\\.js:\\d+|v\\d+\\.\\d+\\.\\d+|\\b(?:The requested|The file|Failed to|Unable to|Could not|NotAllowedError|NotFoundError|NetworkError|AbortError|SecurityError|QuotaExceededError|InvalidStateError|DOMException)\\b)/i;`;
 const patchPublicInputErrors = patch([[TECHNICAL_OLD, TECHNICAL_NEW]]);
 
-// WeeklyView: remove the duplicate compact bar chart, keep "Tag für Tag".
+// WeeklyView: remove the duplicate compact bar chart, keep "Tag für Tag",
+// and add the topic progress paragraph with the 14-day curve.
 const WEEKLY_START = '      {IS_PUBLIC_APP ? (\n        <section className="glass weekly-bars"';
 const WEEKLY_END = '      <section className="weekly-days glass" aria-labelledby="weekly-days-title">';
+const patchPublicWeeklyTopic = patch([
+  [
+    "import { IS_PUBLIC_APP } from '../lib/appVariant.js';\n\nconst longWeekday = new Intl.DateTimeFormat('de-DE', { weekday: 'long' });",
+    "import { IS_PUBLIC_APP } from '../lib/appVariant.js';\nimport TopicWeeklySummary from '../../app/src/TopicWeeklySummary.jsx';\n\nconst longWeekday = new Intl.DateTimeFormat('de-DE', { weekday: 'long' });",
+  ],
+  [
+    '        </span>\n      </section>\n\n      {!hasAnyEntry ? (',
+    '        </span>\n      </section>\n\n      <TopicWeeklySummary state={state} today={today} showLearning={showLearning} />\n\n      {!hasAnyEntry ? (',
+  ],
+]);
 const patchPublicWeeklyView = (code) => {
   const input = String(code || '');
-  if (!input.includes('data-weekly-bars')) return input;
-  const start = input.indexOf(WEEKLY_START);
-  const end = input.indexOf(WEEKLY_END, start);
-  return start < 0 || end < 0 ? input : input.slice(0, start) + input.slice(end);
+  let next = input;
+  if (next.includes('data-weekly-bars')) {
+    const start = next.indexOf(WEEKLY_START);
+    const end = next.indexOf(WEEKLY_END, start);
+    if (start >= 0 && end >= 0) next = next.slice(0, start) + next.slice(end);
+  }
+  return patchPublicWeeklyTopic(next);
 };
 
-// learning.js: keep the topic self-assessment while normalising.
+// learning.js: keep the topic self-assessment and the daily topic history
+// while normalising (backup/import keeps both).
 const LEARNING_OLD = "        : 'manual',\n      createdAt: item.createdAt || '',";
 const LEARNING_NEW = "        : 'manual',\n      status: ['safe', 'unsure', 'cannot'].includes(item.status) ? item.status : 'unsure',\n      createdAt: item.createdAt || '',";
-const patchPublicLearning = patch([[LEARNING_OLD, LEARNING_NEW]]);
+const patchPublicLearning = patch([
+  [
+    "import { IS_PUBLIC_APP } from './appVariant.js';\nimport {\n  normalizeGradeHistory,",
+    "import { IS_PUBLIC_APP } from './appVariant.js';\nimport { normalizeTopicHistory } from '../../app/src/topicHistory.js';\nimport {\n  normalizeGradeHistory,",
+  ],
+  [LEARNING_OLD, LEARNING_NEW],
+  [
+    '    trainerAttempts,\n    trainerReviews,\n  };',
+    '    trainerAttempts,\n    trainerReviews,\n    topicHistory: normalizeTopicHistory(raw.topicHistory, subjects.map((subject) => subject.id)),\n  };',
+  ],
+]);
 
 // LearnSubjects.jsx: topic list, overall ring and weekly plan per subject.
 const patchPublicLearnSubjects = patch([
@@ -100,16 +129,29 @@ const patchPublicLearnSubjects = patch([
     "import Modal from '../Modal.jsx';\nimport SubjectTopics, { TopicOverview } from '../../../app/src/SubjectTopics.jsx';\nimport { SubjectGlyph } from './SubjectGlyph.jsx';",
   ],
   [
+    'export default function LearnSubjects({ state, learning, mutate, today, requestConfirm }) {',
+    'export default function LearnSubjects({ state, learning, mutate, today, requestConfirm, ai = null, onAiState, quota = null, onRunAiAction, onNavigate }) {',
+  ],
+  [
     '      </div>\n\n      {learning.subjects.length === 0 ? (',
-    '      </div>\n\n      <TopicOverview learning={learning} />\n\n      {learning.subjects.length === 0 ? (',
+    '      </div>\n\n      <TopicOverview learning={learning} today={today} />\n\n      {learning.subjects.length === 0 ? (',
   ],
   [
     '                  <p className="learn-subject__next is-quiet">Keine kommende Arbeit eingetragen.</p>\n                )}\n              </article>',
-    '                  <p className="learn-subject__next is-quiet">Keine kommende Arbeit eingetragen.</p>\n                )}\n                <SubjectTopics subject={subject} learning={learning} mutate={mutate} today={today} requestConfirm={requestConfirm} />\n              </article>',
+    '                  <p className="learn-subject__next is-quiet">Keine kommende Arbeit eingetragen.</p>\n                )}\n                <SubjectTopics subject={subject} learning={learning} mutate={mutate} today={today} requestConfirm={requestConfirm} ai={ai} onAiState={onAiState} quota={quota} onRunAiAction={onRunAiAction} onNavigate={onNavigate} />\n              </article>',
   ],
 ]);
 
-// GradeUi.jsx: the existing ring can describe topic safety instead of a grade.
+// LearnView.jsx: pass AI state/actions and navigation to the subjects tab.
+const patchPublicLearnView = patch([
+  [
+    '          <LearnSubjects\n            state={state}\n            learning={learning}\n            mutate={mutate}\n            today={today}\n            requestConfirm={requestConfirm}\n          />',
+    '          <LearnSubjects\n            state={state}\n            learning={learning}\n            mutate={mutate}\n            today={today}\n            requestConfirm={requestConfirm}\n            ai={ai}\n            onAiState={applyAiState}\n            quota={quota}\n            onRunAiAction={onRunAiAction}\n            onNavigate={onNavigate}\n          />',
+  ],
+]);
+
+// GradeUi.jsx: the existing ring and delta can describe topic safety instead
+// of a grade, including an honest "Noch zu wenig Daten" neutral state.
 const patchPublicGradeRing = patch([
   [
     "export function GradeRing({ percent = 0, grade = null, label = '', animate = true }) {",
@@ -123,16 +165,121 @@ const patchPublicGradeRing = patch([
     "<strong className=\"grade-ring__grade\">{safeGrade ? `Note ${safeGrade}` : 'Keine Note'}</strong>",
     "<strong className=\"grade-ring__grade\">{title || (safeGrade ? `Note ${safeGrade}` : 'Keine Note')}</strong>",
   ],
+  [
+    'export function GradeDelta({ comparison = null, compact = false }) {',
+    "export function GradeDelta({ comparison = null, compact = false, neutralLabel = '', neutralDetail = '' }) {",
+  ],
+  [
+    '          <strong>Erstes Ergebnis</strong>\n          <span>Noch kein Vergleich.</span>',
+    "          <strong>{neutralLabel || 'Erstes Ergebnis'}</strong>\n          <span>{neutralDetail || 'Noch kein Vergleich.'}</span>",
+  ],
+]);
+
+// browserAi.js: propose topics from a photo or text via the existing provider
+// stack (same key storage, limit check, cost estimate and public data marker).
+const TOPIC_PROPOSAL_PROMPT = `Du hilfst beim Füllen einer Stoffliste. Lies das Foto oder den Text und schlage nur Themen vor, die dort vorkommen. Fasse lange Texte zu kurzen, klaren Schulthemen zusammen. Gib ausschließlich JSON zurück: {"topics":["Thema 1","Thema 2"]}. Erfinde nichts und gib höchstens 40 Themen zurück.`;
+const PROPOSE_TOPICS_FN = `  async function proposeTopics(body) {
+    const input = body && typeof body === 'object' ? body : {};
+    const subjectName = cleanLine(input.subjectName, 80);
+    const text = cleanBlock(input.text, MAX_INPUT_CHARS);
+    const hasPhoto = Boolean(input.base64 || input.mime);
+    if (!hasPhoto && !text) {
+      throw new BrowserAiError(400, 'Bitte wähle ein Foto aus oder füge Text ein.', 'validation');
+    }
+    const system = '${TOPIC_PROPOSAL_PROMPT.replace(/'/g, "\\'")}';
+    if (hasPhoto) {
+      return readPhotoJson(input, {
+        kind: 'topics',
+        system,
+        user: 'Lies die Themen aus diesem Foto (Arbeitsblatt, Heftseite oder Stundenplan) und gib ausschließlich JSON mit dem Feld topics zurück.',
+        normalize: (parsed) => normalizeTopicProposal(parsed),
+        marker: 'KEIN THEMA ERKANNT',
+        emptyMessage: 'Die KI hat keine Themen erkannt. Bitte prüfe das Foto oder füge den Text von Hand ein.',
+        maxTokens: 1500,
+      });
+    }
+    const publicData = 'Fach: ' + (subjectName || 'ohne Fach') + '\\n\\nText:\\n' + text;
+    const publicTask = 'Schlage aus diesem Text ausschließlich Themen für die Stoffliste vor und gib nur JSON mit dem Feld topics zurück.';
+    const run = await runJsonTask({
+      kind: 'topics',
+      system,
+      user: publicData + '\\n\\n' + publicTask,
+      publicTask,
+      publicData,
+      maxTokens: 1500,
+      normalize: normalizeTopicProposal,
+    });
+    return { result: run.result, fileName: '', estimate: run.estimate, state: run.state, provider: run.provider, model: run.model };
+  }
+
+`;
+const BROWSER_AI_ANCHOR = `      marker: EXAM_UNREADABLE_MARK,
+      emptyMessage: NO_EXAM_MESSAGE,
+    });
+  }
+
+  async function createStudyNotes(body) {`;
+const BROWSER_AI_REPLACEMENT = `      marker: EXAM_UNREADABLE_MARK,
+      emptyMessage: NO_EXAM_MESSAGE,
+    });
+  }
+
+${PROPOSE_TOPICS_FN}  async function createStudyNotes(body) {`;
+const patchPublicBrowserAi = patch([
+  [
+    "import { IS_PUBLIC_APP, STORAGE_KEYS } from './appVariant.js';\nimport { inspectJson, parsePublicJson } from './publicInput.js';",
+    "import { IS_PUBLIC_APP, STORAGE_KEYS } from './appVariant.js';\nimport { normalizeTopicProposal } from '../../app/src/topicImport.js';\nimport { inspectJson, parsePublicJson } from './publicInput.js';",
+  ],
+  // Selected topics from a material can be longer than a single subject name.
+  [
+    "  async function createFlashcards(body) {\n    const input = body && typeof body === 'object' ? body : {};\n    const sources = prepareSources(input.sources);\n    const topic = cleanLine(input.topic, 100);",
+    "  async function createFlashcards(body) {\n    const input = body && typeof body === 'object' ? body : {};\n    const sources = prepareSources(input.sources);\n    const topic = cleanLine(input.topic, 300);",
+  ],
+  [
+    "  async function createQuiz(body) {\n    const input = body && typeof body === 'object' ? body : {};\n    const sources = prepareSources(input.sources);\n    const topic = cleanLine(input.topic, 100);\n    const subjectName = cleanLine(input.subjectName, 80);",
+    "  async function createQuiz(body) {\n    const input = body && typeof body === 'object' ? body : {};\n    const sources = prepareSources(input.sources);\n    const topic = cleanLine(input.topic, 300);\n    const subjectName = cleanLine(input.subjectName, 80);",
+  ],
+  [BROWSER_AI_ANCHOR, BROWSER_AI_REPLACEMENT],
+  [
+    '    listModels,\n    generate,\n    extractText,',
+    '    listModels,\n    generate,\n    proposeTopics,\n    extractText,',
+  ],
+]);
+
+// aiApi.js: expose proposeTopics on the hosted (browser AI) client.
+const patchPublicAiApi = patch([
+  [
+    '  generate: (payload) => browserCall((service) => service.generate(payload)),\n  extractPhotoText: (payload) => browserCall((service) => service.extractText(payload)),',
+    '  generate: (payload) => browserCall((service) => service.generate(payload)),\n  proposeTopics: (payload) => browserCall((service) => service.proposeTopics(payload)),\n  extractPhotoText: (payload) => browserCall((service) => service.extractText(payload)),',
+  ],
+]);
+
+// LearnMaterials.jsx (public-only): pass mutate/status through to the material
+// dialog and return the created material records, so the dialog can create
+// flashcards + quiz for the confirmed topics right after saving.
+const patchPublicLearnMaterials = patch([
+  [
+    "  const addMaterials = (inputs) => {\n    const list = Array.isArray(inputs) ? inputs.filter(Boolean) : [];\n    if (!list.length) return;\n    const now = nowIso();\n    mutate((previous) => {\n      const current = normalizeLearning(previous.learning);\n      const records = list.map((input) => ({\n        id: learnId('material'),\n        ...input,\n        createdAt: now,\n        updatedAt: now,\n        source: 'local',\n        externalId: null,\n      }));\n      return { learning: { ...current, materials: [...records, ...current.materials] } };\n    });\n    setAddOpen(false);\n    setFeedback(list.length === 1 ? 'Material hinzugefügt.' : `${list.length} Materialien hinzugefügt.`);\n  };",
+    "  const addMaterials = (inputs) => {\n    const list = Array.isArray(inputs) ? inputs.filter(Boolean) : [];\n    if (!list.length) return [];\n    const now = nowIso();\n    const records = list.map((input) => ({\n      id: learnId('material'),\n      ...input,\n      createdAt: now,\n      updatedAt: now,\n      source: 'local',\n      externalId: null,\n    }));\n    mutate((previous) => {\n      const current = normalizeLearning(previous.learning);\n      return { learning: { ...current, materials: [...records, ...current.materials] } };\n    });\n    setAddOpen(false);\n    setFeedback(list.length === 1 ? 'Material hinzugefügt.' : `${list.length} Materialien hinzugefügt.`);\n    return records;\n  };",
+  ],
+  [
+    "            onCreatedMany: addMaterials,\n            onOpenExisting: openExistingMaterial,",
+    "            onCreatedMany: addMaterials,\n            mutate,\n            onPracticeStatus: setFeedback,\n            onOpenExisting: openExistingMaterial,",
+  ],
 ]);
 
 export const PUBLIC_VIEW_PATCHES = Object.freeze([
   target('src/views/TodayView.jsx', 'TodayView.jsx', patchPublicTodayView, has('data-empty-action="tasks"')),
   target('src/views/TasksView.jsx', 'TasksView.jsx', patchPublicTasksView, has('data-task-form-error')),
   target('src/views/ProjectsView.jsx', 'ProjectsView.jsx', patchPublicProjectsView, has('data-project-form')),
-  target('src/views/WeeklyView.jsx', 'WeeklyView.jsx', patchPublicWeeklyView, (code) => !String(code).includes('data-weekly-bars')),
-  target('src/components/AiPanel.jsx', 'AiPanel.jsx', patchPublicAiPanel, has('aria-label="Preistabelle der KI-Anbieter"')),
+  target('src/views/WeeklyView.jsx', 'WeeklyView.jsx', patchPublicWeeklyView, (code) => !String(code).includes('data-weekly-bars') && String(code).includes('<TopicWeeklySummary')),
+  target('src/components/AiPanel.jsx', 'AiPanel.jsx', patchPublicAiPanel, has("topics: 'Themenvorschlag'")),
   target('src/lib/publicInput.js', 'publicInput.js', patchPublicInputErrors, has('NotAllowedError|NotFoundError|NetworkError')),
-  target('src/lib/learning.js', 'learning.js', patchPublicLearning, has("status: ['safe', 'unsure', 'cannot']")),
-  target('src/components/learn/LearnSubjects.jsx', 'LearnSubjects.jsx', patchPublicLearnSubjects, has("'../../../app/src/SubjectTopics.jsx'")),
+  target('src/lib/learning.js', 'learning.js', patchPublicLearning, has('topicHistory: normalizeTopicHistory')),
+  target('src/components/learn/LearnSubjects.jsx', 'LearnSubjects.jsx', patchPublicLearnSubjects, has('onRunAiAction={onRunAiAction}')),
+  target('src/components/learn/LearnMaterials.jsx', 'LearnMaterials.jsx', patchPublicLearnMaterials, has('onPracticeStatus: setFeedback')),
+  target('src/views/LearnView.jsx', 'LearnView.jsx', patchPublicLearnView, (code) => /<LearnSubjects\b(?:(?!\/>)[\s\S])*?onAiState=\{applyAiState\}/.test(String(code))),
   target('src/components/learn/GradeUi.jsx', 'GradeUi.jsx', patchPublicGradeRing, has("ariaLabel = ''")),
+  target('src/lib/browserAi.js', 'browserAi.js', patchPublicBrowserAi, has('async function proposeTopics(body)')),
+  target('src/lib/aiApi.js', 'aiApi.js', patchPublicAiApi, has('proposeTopics: (payload)')),
 ]);
