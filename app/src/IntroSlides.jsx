@@ -94,16 +94,23 @@ export default function IntroSlides({
   };
 
   const handleOpenCalendar = () => {
-    if (index === 0) persistProfile();
     if (onOpenCalendar) onOpenCalendar();
     else onDone();
   };
 
+  const jumpTo = (nextIndex) => {
+    if (nextIndex === index) return;
+    if (index === 0) persistProfile();
+    go(nextIndex, nextIndex > index ? 'next' : 'prev');
+  };
+
   const handleKeyDown = (event) => {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      onDone();
-    } else if (event.key === 'ArrowRight') {
+    const target = event.target;
+    const editing =
+      target instanceof Element &&
+      Boolean(target.closest('input, select, textarea, [contenteditable="true"]'));
+    if (editing) return;
+    if (event.key === 'ArrowRight') {
       event.preventDefault();
       handleNext();
     } else if (event.key === 'ArrowLeft') {
@@ -338,7 +345,7 @@ export default function IntroSlides({
                 className={`dc-intro__dot${dotIndex === index ? ' is-active' : ''}`}
                 aria-label={`Schritt ${dotIndex + 1}: ${entry.area}`}
                 aria-current={dotIndex === index ? 'step' : undefined}
-                onClick={() => go(dotIndex, dotIndex >= index ? 'next' : 'prev')}
+                onClick={() => jumpTo(dotIndex)}
               />
             ))}
           </div>

@@ -295,9 +295,7 @@ export default function RemindersSection({
         </div>
         {permission === 'denied' ? (
           <p className="settings-note settings-note--inline">
-            Benachrichtigungen sind für diese Seite im Browser blockiert. Du kannst das in den
-            Browser-Einstellungen ändern; innerhalb von Dayclear erscheinen Erinnerungen
-            weiterhin.
+            {notificationNote('denied', 'toggle')}
           </p>
         ) : null}
         {permissionNote ? (
