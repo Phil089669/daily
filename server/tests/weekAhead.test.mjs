@@ -8,6 +8,7 @@ const url = (file) => pathToFileURL(path.join(root, file)).href;
 
 globalThis.__TAGESKLAR_VARIANT__ = 'public';
 const week = await import(url('app/src/weekAhead.js'));
+const planLib = await import(url('app/src/studyPlan.js'));
 
 const NOW = '2026-12-23T08:00:00.000Z';
 const TODAY = '2026-12-23';
@@ -177,4 +178,136 @@ test('Was steht diese Woche an: Duplikate bei Themen und Aufgaben werden zusamme
   assert.equal(built.tasks.length, 1);
   assert.equal(built.tasks[0].title, 'Gleiche Aufgabe');
   assert.equal(built.tasks[0].id, 'same-id');
+  assert.equal(built.topics[0].planTask.id, 't-plan');
+  assert.equal(built.topics[0].planTask.topic, 'quadratische funktionen');
+});
+
+test('Was steht diese Woche an: Empfehlungen werden eingemischt, Plan-Aufgaben wandern an ihr Thema, später Prüfungstermin bleibt sichtbar', () => {
+  const state = makeState({
+    learning: {
+      trainerTopics: [topic('t-quad', 's-math', 'Quadratische Funktionen', 'unsure')],
+      plans: [
+        {
+          id: 'p1',
+          subjectId: 's-math',
+          examId: 'exam-1',
+          examDate: '2026-12-24',
+          topics: ['Quadratische Funktionen'],
+          entries: [],
+        },
+      ],
+    },
+    events: [],
+    tasks: [
+      {
+        id: 'plan-dup',
+        title: 'Lernen: Quadratische Funktionen',
+        dueDate: '2026-12-23',
+        done: false,
+        planId: 'p1',
+        planEntryId: 'entry-1',
+        source: 'study-plan',
+        planKind: 'learn',
+        subjectId: 's-math',
+        subject: 'Mathematik',
+        topic: 'Quadratische Funktionen',
+        minutes: 20,
+      },
+      {
+        id: 'plan-dup-review',
+        title: 'Wiederholen: Quadratische Funktionen',
+        dueDate: '2026-12-25',
+        done: false,
+        planId: 'p1',
+        planEntryId: 'entry-review',
+        source: 'study-plan',
+        planKind: 'review',
+        subjectId: 's-math',
+        subject: 'Mathematik',
+        topic: 'Quadratische Funktionen',
+        minutes: 15,
+        step: 1,
+      },
+      {
+        id: 'plan-other',
+        title: 'Lernen: Satz des Pythagoras',
+        dueDate: '2026-12-24',
+        done: false,
+        planId: 'p1',
+        planEntryId: 'entry-2',
+        source: 'study-plan',
+        planKind: 'learn',
+        subjectId: 's-math',
+        subject: 'Mathematik',
+        topic: 'Satz des Pythagoras',
+        minutes: 20,
+      },
+      {
+        id: 'regular',
+        title: 'Atlas lesen',
+        dueDate: '2026-12-24',
+        done: false,
+        priority: 'normal',
+      },
+    ],
+  });
+  const recommendations = [
+    {
+      key: 's-math|Quadratische Funktionen',
+      subjectId: 's-math',
+      subjectName: 'Mathematik',
+      topic: 'Quadratische Funktionen',
+      reason: 'größter Abstand',
+      status: 'unsure',
+      statusLabel: 'Unsicher',
+    },
+    {
+      key: 's-en|Gedichtanalyse',
+      subjectId: 's-en',
+      subjectName: 'Englisch',
+      topic: 'Gedichtanalyse',
+      reason: 'größter Abstand',
+      status: 'cannot',
+      statusLabel: 'Unsicher',
+    },
+  ];
+  const built = week.buildWeekAhead(state, TODAY, { recommendations });
+  assert.equal(built.topics.length, 2, 'Empfehlung darf kein Thema doppeln.');
+  const quad = built.topics.find((entry) => entry.title === 'Quadratische Funktionen');
+  assert.equal(quad.recommendation.topic, 'Quadratische Funktionen');
+  assert.equal(quad.planTask.id, 'plan-dup');
+  assert.equal(quad.planTask.minutes, 20);
+  // Canonical handoff shape for "Jetzt üben": both ids and the entry kind.
+  assert.equal(quad.planTask.entryId, 'entry-1');
+  assert.equal(quad.planTask.planEntryId, 'entry-1');
+  assert.equal(quad.planTask.kind, 'learn');
+  // Every due plan unit for the same topic stays reachable, not only the first.
+  assert.deepEqual(quad.planTasks.map((task) => task.id), ['plan-dup', 'plan-dup-review']);
+  assert.equal(quad.planTasks[1].kind, 'review');
+  assert.equal(quad.planTasks[1].entryId, 'entry-review');
+  assert.equal(built.tasks.some((task) => task.id === 'plan-dup-review'), false);
+
+  const completed = planLib.completeStudyPlanEntry({
+    learning: state.learning,
+    tasks: state.tasks,
+    planId: quad.planTask.planId,
+    entryId: quad.planTask.entryId,
+  });
+  assert.equal(completed.completed, true);
+  assert.equal(completed.tasks.find((task) => task.id === 'plan-dup').done, true);
+  const poem = built.topics.find((entry) => entry.title === 'Gedichtanalyse');
+  assert.equal(poem.recommended, true);
+  assert.equal(poem.recommended === true && poem.subjectName, 'Englisch');
+
+  assert.equal(built.tasks.some((task) => task.id === 'plan-dup'), false);
+  assert.equal(built.tasks.some((task) => task.id === 'plan-other'), true);
+  assert.equal(built.tasks.some((task) => task.id === 'regular'), true);
+  assert.equal(built.laterExam.title, 'Weit weg');
+  assert.equal(built.laterExam.daysUntil, 13);
+  assert.equal(built.counts.topics, 2);
+
+  const withoutRecommendations = week.buildWeekAhead(state, TODAY);
+  assert.equal(withoutRecommendations.topics.length, 1);
+  assert.equal(withoutRecommendations.topics[0].recommendation, null);
+  assert.equal(withoutRecommendations.topics[0].planTask.id, 'plan-dup');
 });

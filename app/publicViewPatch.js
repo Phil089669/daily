@@ -19,6 +19,58 @@ const plusButton = (action, size, label, onClick) =>
   `>\n                <button type="button" className="btn btn--soft btn--sm" data-empty-action="${action}" onClick={${onClick}}>\n                  <Plus size={${size}} aria-hidden="true" />\n                  ${label}\n                </button>\n              </EmptyState>`;
 
 const patchPublicTodayView = patch([
+  [
+    '  showTrainerPlan = true,\n}) {',
+    '  showTrainerPlan = true,\n  hideWeekAheadOverlaps = false,\n  weekAheadSlot = null,\n  afterWeekSlot = null,\n}) {',
+  ],
+  [
+    '  const nextExam = showLearning ? learningToday.nextExam : null;',
+    '  const nextExam = showLearning && !hideWeekAheadOverlaps ? learningToday.nextExam : null;',
+  ],
+  [
+    '      {showLearning && !nextExam ? (',
+    '      {showLearning && !hideWeekAheadOverlaps && !nextExam ? (',
+  ],
+  [
+    '        {showLearning && nextExam ? (',
+    '        {showLearning && !hideWeekAheadOverlaps && nextExam ? (',
+  ],
+  [
+    '        <article className="today-tile glass tone-teal" aria-labelledby="today-tile-event-title">',
+    '        {!hideWeekAheadOverlaps ? (\n        <article className="today-tile glass tone-teal" aria-labelledby="today-tile-event-title">',
+  ],
+  [
+    '        </article>\n\n        {showLearning ? (\n        <article className="today-tile glass tone-violet" aria-labelledby="today-tile-learn-title">',
+    '        </article>\n        ) : null}\n\n        {showLearning ? (\n        <article className="today-tile glass tone-violet" aria-labelledby="today-tile-learn-title">',
+  ],
+  [
+    '              ) : null}\n            </>\n          ) : (\n            <>\n              <strong className="today-tile__title today-tile__title--soft">',
+    '              ) : null}\n              {hideWeekAheadOverlaps && nextAgenda.editable ? (\n                <button\n                  type="button"\n                  className="text-link today-tile__delete"\n                  onClick={() => onDeleteEvent(nextAgenda.id)}\n                  aria-label={`Termin „${nextAgenda.title}“ löschen`}\n                >\n                  Termin löschen\n                </button>\n              ) : null}\n            </>\n          ) : (\n            <>\n              <strong className="today-tile__title today-tile__title--soft">',
+  ],
+  [
+    '  const nextAgenda = agenda.item;',
+    '  const nextAgenda = agenda.item;\n  const listedDayEvents =\n    hideWeekAheadOverlaps && nextAgenda\n      ? dayEvents.filter((item) => item.id !== nextAgenda.id)\n      : dayEvents;',
+  ],
+  [
+    '            ) : (\n              <ol className="agenda">\n                {dayEvents.map((item) => (',
+    '            ) : listedDayEvents.length === 0 ? (\n              <p className="agenda-note" data-agenda-note>\n                Der nächste Eintrag steht oben.\n              </p>\n            ) : (\n              <ol className="agenda">\n                {listedDayEvents.map((item) => (',
+  ],
+  [
+    '        {showLearning ? (\n        <article className="today-tile glass tone-violet" aria-labelledby="today-tile-learn-title">',
+    '        {showLearning && !hideWeekAheadOverlaps ? (\n        <article className="today-tile glass tone-violet" aria-labelledby="today-tile-learn-title">',
+  ],
+  [
+    '        {showTasks ? (\n        <article className="today-tile glass tone-amber" aria-labelledby="today-tile-tasks-title">',
+    '        {showTasks && !hideWeekAheadOverlaps ? (\n        <article className="today-tile glass tone-amber" aria-labelledby="today-tile-tasks-title">',
+  ],
+  [
+    '          {showTasks ? (\n          <section className="card glass">\n            <CardHead\n              icon={ListTodo}',
+    '          {showTasks && !hideWeekAheadOverlaps ? (\n          <section className="card glass">\n            <CardHead\n              icon={ListTodo}',
+  ],
+  [
+    '      </section>\n\n      <div className="today-grid">',
+    '      </section>\n\n      {weekAheadSlot}\n      {afterWeekSlot}\n\n      <div className="today-grid">',
+  ],
   ['<form className="event-form" onSubmit={handleEventSubmit}>', '<form className="event-form" onSubmit={handleEventSubmit} noValidate>'],
   [
     "    if (eventEnd && eventEnd <= eventStart) {\n      setEventError('Das Ende muss nach dem Beginn liegen.');",

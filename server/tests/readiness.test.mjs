@@ -542,7 +542,10 @@ test('Prüfungsreife-Oberfläche: Ring, Fachzeilen, Wirkungsblock und ehrlicher 
   assert.match(practice, /onAssess/);
 
   const app = source('app/src/App.jsx');
-  assert.match(app, /<StudyReadiness/);
+  const todayPage = source('app/src/TodayPage.jsx');
+  assert.match(app, /<TodayPage/);
+  assert.match(todayPage, /<StudyReadiness/);
+  assert.match(todayPage, /hideRecommendations/);
   assert.match(app, /assessPracticeTask/);
   assert.match(app, /savePracticeRound/);
   assert.match(app, /openReadinessCards/);

@@ -18,6 +18,8 @@ import './topicList.test.mjs';
 import './topicProgress.test.mjs';
 import './mockExam.test.mjs';
 import './weekAhead.test.mjs';
+import './dayGlance.test.mjs';
+import './todayPage.test.mjs';
 
 const root = process.cwd();
 const legalDir = path.join(root, 'app/public/rechtliches');

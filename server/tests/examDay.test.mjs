@@ -203,8 +203,11 @@ test('Prüfungstag: Ansicht ist nur am Prüfungstag sichtbar, nicht davor oder d
   // The start page only renders the block in today's view and gates the
   // exam-day panel on examDayInfo.
   const appSource = source('app/src/App.jsx');
-  assert.match(appSource, /view === 'today'[\s\S]*<ExamDay/);
-  assert.equal((appSource.match(/<ExamDay\b/g) || []).length, 1);
+  const todayPage = source('app/src/TodayPage.jsx');
+  assert.match(appSource, /view === 'today'[\s\S]*<TodayPage/);
+  assert.match(todayPage, /<ExamDay/);
+  assert.match(todayPage, /hideCountdown/);
+  assert.equal((todayPage.match(/<ExamDay\b/g) || []).length, 1);
   const component = source('app/src/ExamDay.jsx');
   assert.match(component, /examDay \? \(/);
   assert.match(component, /data-exam-day/);

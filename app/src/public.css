@@ -11800,3 +11800,203 @@ html[data-design='dayclear'] .topic-week__progress {
     padding: 10px;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Public start page cleanup: actions in the week overview, morning/evening
+   glance and timetable reasons in the study plan
+   -------------------------------------------------------------------------- */
+
+.dc-week-ahead__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.dc-week-ahead__actions .btn {
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 11.5px;
+  white-space: normal;
+  text-align: left;
+}
+
+.dc-week-ahead__actions--topic,
+.dc-week-ahead__actions--task {
+  flex-basis: 100%;
+}
+
+.dc-week-ahead__check {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  margin: 1px 0 0;
+  accent-color: #8fbfae;
+  cursor: pointer;
+}
+
+.dc-week-ahead__item-main span svg {
+  display: inline-block;
+  vertical-align: -1px;
+}
+
+.dc-week-ahead__later {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--g-line, rgba(255, 255, 255, 0.085));
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.025);
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.dc-week-ahead__plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  min-width: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--g-line, rgba(255, 255, 255, 0.085));
+}
+
+.dc-week-ahead__plan p {
+  flex: 1 1 190px;
+  min-width: 0;
+  margin: 0;
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 12.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.dc-week-ahead__plan .dc-week-ahead__actions {
+  flex: 1 1 auto;
+  justify-content: flex-end;
+}
+
+.dc-week-ahead__plan .btn {
+  min-height: 40px;
+}
+
+.dc-glance {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  min-width: 0;
+  margin-bottom: 14px;
+  padding: 12px 12px 12px 14px;
+  border-color: rgba(143, 191, 174, 0.28);
+}
+
+.dc-glance__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: rgba(143, 191, 174, 0.13);
+  color: #a9d6c6;
+}
+
+.dc-glance__copy {
+  display: grid;
+  gap: 3px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.dc-glance__copy strong {
+  color: var(--g-text, #f2f4f7);
+  font-size: 12px;
+  font-weight: 720;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.dc-glance__text,
+.dc-glance__tip {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.dc-glance__text {
+  color: var(--g-text, #f2f4f7);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.dc-glance__tip {
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.dc-glance__dismiss {
+  flex: 0 0 auto;
+  min-width: 36px;
+  min-height: 36px;
+}
+
+.dc-plan-timetable-note {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(143, 191, 174, 0.28);
+  border-radius: 12px;
+  background: rgba(143, 191, 174, 0.08);
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 12.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.dc-plan-timetable-note.is-muted {
+  border-color: var(--g-line, rgba(255, 255, 255, 0.085));
+  background: rgba(255, 255, 255, 0.025);
+  color: var(--g-muted, #969ca7);
+}
+
+.dc-plan-day__reason {
+  margin: 4px 0 0;
+  color: #a9d6c6;
+  font-size: 11.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 420px) {
+  .dc-week-ahead__plan .dc-week-ahead__actions {
+    justify-content: flex-start;
+  }
+
+  .dc-week-ahead__plan .btn,
+  .dc-week-ahead__actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .dc-glance {
+    padding: 11px 10px 11px 12px;
+  }
+}
+
+.today-tile__delete {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 4px 0;
+}
+
+.agenda-note {
+  margin: 4px 0 0;
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 12.5px;
+  line-height: 1.5;
+}

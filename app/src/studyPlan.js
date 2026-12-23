@@ -9,8 +9,11 @@ import {
   addDays,
   dayDiff,
   fromDateKey,
+  relativeDayLabel,
+  weekdayKey,
+  weekdayName,
 } from '../../src/lib/dates.js';
-import { normalizeLearning } from '../../src/lib/learning.js';
+import { getAllExams, normalizeLearning } from '../../src/lib/learning.js';
 import { findTopicPackage } from '../../src/lib/topicPackages.js';
 import { normalizePlanTopics, planTaskTitle } from '../../src/lib/study.js';
 import {
@@ -29,6 +32,113 @@ export const STUDY_PLAN_TASK_SOURCE = 'study-plan';
 export const STUDY_PLAN_REST_TOPIC = 'Alle Themen';
 export const STUDY_PLAN_REVIEW_INTERVALS = [1, 4];
 export const STUDY_PLAN_WEAK_REVIEW_INTERVALS = [1, 2, 4];
+export const STUDY_PLAN_NO_TIMETABLE_NOTE =
+  'Kein Stundenplan vorhanden, deshalb rechnet der Plan ohne Stundenplan.';
+export const STUDY_PLAN_TIMETABLE_NOTE = 'Der Plan folgt deinem Stundenplan.';
+
+const cleanSubjectKey = (value) =>
+  String(value ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+export function isWrittenExamType(type) {
+  const value = String(type || '').toLowerCase();
+  return !/(muendlich|mündlich|oral|praesentation|präsentation)/.test(value);
+}
+
+/** Both existing timetable sources count: weekly timetable and WebUntis lessons. */
+export function hasStudyTimetable(state) {
+  return timetableDataFromState(state).available;
+}
+
+function timetableDataFromState(state) {
+  const rawTimetable =
+    state && typeof state.timetable === 'object' && state.timetable ? state.timetable : {};
+  const regular = {};
+  let hasRegular = false;
+  for (const key of Object.keys(rawTimetable)) {
+    const list = Array.isArray(rawTimetable[key]) ? rawTimetable[key] : [];
+    const lessons = list.filter((lesson) => lesson && cleanSubjectKey(lesson.subject));
+    if (lessons.length) hasRegular = true;
+    regular[key] = lessons;
+  }
+  const schoolLessons = (Array.isArray(state?.schoolLessons) ? state.schoolLessons : []).filter(
+    (lesson) =>
+      lesson &&
+      !lesson.cancelled &&
+      DATE_RE.test(String(lesson.date || '')) &&
+      cleanSubjectKey(lesson.subject),
+  );
+  // Photo-imported A/B or special weeks have no calendar date. If no regular
+  // or WebUntis timetable exists, they are the only timetable source and are
+  // used by weekday as a calm fallback.
+  const weekRows = (Array.isArray(state?.timetableWeeks) ? state.timetableWeeks : []).filter(
+    (lesson) =>
+      lesson &&
+      ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].includes(lesson.day) &&
+      cleanSubjectKey(lesson.subject),
+  );
+  const useWeekRows = !hasRegular && schoolLessons.length === 0 && weekRows.length > 0;
+  return {
+    available: hasRegular || schoolLessons.length > 0 || weekRows.length > 0,
+    regular,
+    schoolLessons,
+    weekRows,
+    useWeekRows,
+  };
+}
+
+function timetableDayFor(timetable, date) {
+  if (!timetable?.available) return { schoolDay: false, subjects: new Set() };
+  const dayKey = weekdayKey(date);
+  const regular = dayKey && Array.isArray(timetable.regular[dayKey]) ? timetable.regular[dayKey] : [];
+  const imported = timetable.schoolLessons.filter((lesson) => lesson.date === date);
+  const photoRows = timetable.useWeekRows
+    ? timetable.weekRows.filter((lesson) => lesson.day === dayKey)
+    : [];
+  const subjects = new Set();
+  for (const lesson of [...regular, ...imported, ...photoRows]) {
+    const key = cleanSubjectKey(lesson.subject);
+    if (key) subjects.add(key);
+  }
+  return { schoolDay: subjects.size > 0, subjects };
+}
+
+function subjectExamInfo(state, { subjectId = '', subjectName = '', examDate = '', examId = '' } = {}) {
+  const blocked = new Set();
+  if (DATE_RE.test(examDate || '')) blocked.add(examDate);
+  if (!state) return { blocked, written: true };
+  const learning = normalizeLearning(state.learning || {});
+  const subject =
+    (learning.subjects || []).find((entry) => entry.id === subjectId) ||
+    (learning.subjects || []).find(
+      (entry) =>
+        subjectName && cleanSubjectKey(entry.name) === cleanSubjectKey(subjectName),
+    ) ||
+    null;
+  const nameKey = cleanSubjectKey(subject?.name || subjectName);
+  const exams = getAllExams({ ...state, learning });
+  const ownExams = exams.filter((exam) => {
+    if (!exam || !DATE_RE.test(String(exam.date || ''))) return false;
+    if (subjectId && exam.subjectId === subjectId) return true;
+    if (examId && (exam.id === examId || exam.refId === examId)) return true;
+    if (!exam.subjectId && nameKey.length >= 3) {
+      const label = cleanSubjectKey(`${exam.title || ''} ${exam.note || ''}`);
+      return label.includes(nameKey);
+    }
+    return false;
+  });
+  for (const exam of ownExams) blocked.add(exam.date);
+  const exact =
+    ownExams.find(
+      (exam) =>
+        (examId && (exam.id === examId || exam.refId === examId)) ||
+        (examDate && exam.date === examDate),
+    ) || null;
+  const next = [...ownExams]
+    .filter((exam) => !examDate || exam.date >= examDate)
+    .sort((a, b) => a.date.localeCompare(b.date))[0] || null;
+  const reference = exact || next;
+  return { blocked, written: reference ? isWrittenExamType(reference.type) : true };
+}
 
 /** Local weekday: Saturday and Sunday get more room than school days. */
 export function isStudyPlanWeekend(dateKey) {
@@ -197,14 +307,36 @@ export function buildStudyPlanEntries({
   planId = 'plan',
   subjectId = '',
   examDate = '',
+  examId = '',
   today = '',
   topics: rawTopics = [],
   skipDates = [],
   weakTopics = [],
   completedEntries = [],
+  state = null,
+  blockedDates = [],
 } = {}) {
-  void subjectId;
   const horizon = planHorizon({ examDate, today, skipDates });
+  const timetable = timetableDataFromState(state);
+  const learning = state ? normalizeLearning(state.learning || {}) : null;
+  const subjectName =
+    learning?.subjects?.find((entry) => entry.id === subjectId)?.name || '';
+  const subjectKey = cleanSubjectKey(subjectName);
+  const examInfo = subjectExamInfo(state, { subjectId, subjectName, examDate, examId });
+  const forbiddenDates = new Set([
+    ...(DATE_RE.test(examDate || '') ? [examDate] : []),
+    ...normalizeDateList(blockedDates),
+    ...examInfo.blocked,
+  ]);
+  const learningDays = horizon.learningDays.filter((date) => !forbiddenDates.has(date));
+  const weekendLearningDays = learningDays.filter(isStudyPlanWeekend).length;
+  const weekdayLearningDays = learningDays.length - weekendLearningDays;
+  const totalLearningCapacity = learningDays.reduce(
+    (sum, date) => sum + studyPlanCapacity(date, horizon.restDate),
+    0,
+  );
+  const restDate = horizon.restDate;
+  const restBlocked = Boolean(restDate && forbiddenDates.has(restDate));
   const baseTopics = normalizePlanTopics(rawTopics);
   const weakKeys = topicWeakKeySet(weakTopics);
   const orderedTopics = baseTopics
@@ -225,12 +357,13 @@ export function buildStudyPlanEntries({
     missingReviews: [],
     weakTopics: orderedTopics.filter((topic) => weakKeys.has(planTopicKey(topic))),
     fitCount: 0,
-    capacity: 0,
-    learningDays: [],
-    weekendLearningDays: 0,
-    weekdayLearningDays: 0,
-    restDate: null,
-    restSkipped: false,
+    capacity: totalLearningCapacity,
+    timetableUsed: timetable.available,
+    learningDays: [...learningDays],
+    weekendLearningDays,
+    weekdayLearningDays,
+    restDate: restBlocked ? null : horizon.restDate,
+    restSkipped: horizon.restSkipped,
     skipped: horizon.skipped,
     shortfall: { unscheduled: orderedTopics, missingReviews: [], complete: orderedTopics.length === 0 },
   };
@@ -279,8 +412,6 @@ export function buildStudyPlanEntries({
   }
 
   const unlearned = orderedTopics.filter((topic) => !learned.has(planTopicKey(topic)));
-  const learningDays = horizon.learningDays;
-  const restDate = horizon.restDate;
 
   const entries = [];
   const dayCounts = new Map();
@@ -291,32 +422,55 @@ export function buildStudyPlanEntries({
     dayCounts.set(entry.date, (dayCounts.get(entry.date) || 0) + 1);
   }
 
-  // Spread the still unlearned topics evenly across the free slots of the
-  // learning days, leaving at least one new topic per later open day.
+  // Spread the still unlearned topics across the learning days. Without a
+  // timetable this keeps the familiar even spread. With a timetable, days
+  // where the subject is in school come first; on free days written exam
+  // subjects come before oral or presentation subjects.
   const freeCapacity = (date) =>
     Math.max(0, studyPlanCapacity(date, restDate) - (dayCounts.get(date) || 0));
   const perDayLearn = new Map();
   let remainingTopics = unlearned.length;
-  for (let index = 0; index < learningDays.length; index += 1) {
-    if (remainingTopics <= 0) break;
-    const date = learningDays[index];
-    const capacity = freeCapacity(date);
-    if (capacity <= 0) {
-      perDayLearn.set(date, 0);
-      continue;
+  if (timetable.available) {
+    const dayPriority = (date) => {
+      const info = timetableDayFor(timetable, date);
+      if (subjectKey && info.subjects.has(subjectKey)) return 0;
+      if (!info.schoolDay) return examInfo.written ? 1 : 3;
+      return 2;
+    };
+    const orderedDays = [...learningDays].sort(
+      (a, b) => dayPriority(a) - dayPriority(b) || a.localeCompare(b),
+    );
+    for (const date of orderedDays) {
+      if (remainingTopics <= 0) break;
+      const capacity = freeCapacity(date);
+      if (capacity <= 0) continue;
+      const take = Math.min(capacity, remainingTopics);
+      perDayLearn.set(date, take);
+      remainingTopics -= take;
     }
-    let openDaysAfter = 0;
-    for (let later = index + 1; later < learningDays.length; later += 1) {
-      if (freeCapacity(learningDays[later]) > 0) openDaysAfter += 1;
+  } else {
+    for (let index = 0; index < learningDays.length; index += 1) {
+      if (remainingTopics <= 0) break;
+      const date = learningDays[index];
+      const capacity = freeCapacity(date);
+      if (capacity <= 0) {
+        perDayLearn.set(date, 0);
+        continue;
+      }
+      let openDaysAfter = 0;
+      for (let later = index + 1; later < learningDays.length; later += 1) {
+        if (freeCapacity(learningDays[later]) > 0) openDaysAfter += 1;
+      }
+      const reserveForLater = Math.min(openDaysAfter, Math.max(0, remainingTopics - 1));
+      let take = Math.min(capacity, Math.max(0, remainingTopics - reserveForLater));
+      if (take === 0 && openDaysAfter === 0) take = Math.min(capacity, remainingTopics);
+      perDayLearn.set(date, take);
+      remainingTopics -= take;
     }
-    const reserveForLater = Math.min(openDaysAfter, Math.max(0, remainingTopics - 1));
-    let take = Math.min(capacity, Math.max(0, remainingTopics - reserveForLater));
-    if (take === 0 && openDaysAfter === 0) take = Math.min(capacity, remainingTopics);
-    perDayLearn.set(date, take);
-    remainingTopics -= take;
   }
 
   const addEntry = (date, kind, topic, step = 0) => {
+    if (forbiddenDates.has(date)) return false;
     const capacity = studyPlanCapacity(date, restDate);
     if ((dayCounts.get(date) || 0) >= capacity) return false;
     const key = planTopicKey(topic);
@@ -397,7 +551,7 @@ export function buildStudyPlanEntries({
     }
   }
 
-  if (restDate && !horizon.restSkipped) {
+  if (restDate && !restBlocked && !horizon.restSkipped) {
     reviewsToday.clear();
     if (orderedTopics.length > 0 && !doneFinal) {
       addEntry(restDate, 'final', STUDY_PLAN_REST_TOPIC);
@@ -445,10 +599,11 @@ export function buildStudyPlanEntries({
     missingReviews,
     weakTopics: orderedTopics.filter((topic) => weakKeys.has(planTopicKey(topic))),
     fitCount: scheduledTopics.length,
-    capacity: horizon.totalLearningCapacity,
+    capacity: totalLearningCapacity,
+    timetableUsed: timetable.available,
     learningDays,
-    weekendLearningDays: horizon.weekendLearningDays,
-    weekdayLearningDays: horizon.weekdayLearningDays,
+    weekendLearningDays,
+    weekdayLearningDays,
     restDate,
     restSkipped: horizon.restSkipped,
     skipped: horizon.skipped,
@@ -1029,6 +1184,7 @@ export function rebuildStudyPlanData({
   plan,
   today,
   now = new Date().toISOString(),
+  sourceState = null,
 }) {
   const rawLearning = learning && typeof learning === 'object' ? learning : {};
   const currentLearning = withTopicStatuses(
@@ -1080,15 +1236,20 @@ export function rebuildStudyPlanData({
     const status = topicStatusFor(currentLearning, sourcePlan.subjectId, topic);
     return isWeakTopicStatus(status) || findScoreForTopic(weakScores, topic)?.weak === true;
   });
+  const timetableSource = sourceState
+    ? { ...sourceState, learning: currentLearning, tasks: currentTasks }
+    : null;
   const result = buildStudyPlanEntries({
     planId,
     subjectId: sourcePlan.subjectId || '',
+    examId: sourcePlan.examId || '',
     examDate: sourcePlan.examDate,
     today,
     topics: sourcePlan.topics,
     skipDates: sourcePlan.skipDates,
     weakTopics,
     completedEntries: doneEntries,
+    state: timetableSource,
   });
   const doneEntryIdSet = new Set(doneEntries.map((entry) => entry.id));
   const finalEntries = sortEntries([
@@ -1164,6 +1325,7 @@ export function reconcileStudyPlans(state, today) {
       tasks: nextTasks,
       plan,
       today,
+      sourceState: { ...state, learning: nextLearning, tasks: nextTasks },
     });
     if (result.changed) {
       changed = true;
@@ -1239,6 +1401,7 @@ export function saveStudyPlanDraft({ state, draft, today, now = new Date().toISO
       plan: basePlan,
       today,
       now,
+      sourceState: { ...state, learning: nextLearning, tasks: nextTasks },
     });
     nextLearning = result.learning;
     nextTasks = result.tasks;
@@ -1277,6 +1440,7 @@ export function setStudyPlanSkipDate({
       plan: updated,
       today,
       now,
+      sourceState: { ...state, learning: nextLearning, tasks: nextTasks },
     });
     nextLearning = result.learning;
     nextTasks = result.tasks;
@@ -1425,11 +1589,23 @@ export function todayStudyTasks(state, today) {
 }
 
 /** Calendar rows for the plan overview from today to the exam date. */
-export function studyPlanCalendar(plan, today) {
+export function studyPlanCalendar(plan, today, options = {}) {
   if (!plan || !DATE_RE.test(plan.examDate || '') || plan.examDate < today) return [];
+  const { state = null, subjectName = '' } = options;
   const skipSet = new Set(plan.skipDates || []);
   const restSet = new Set(plan.pauseDates || []);
   const entries = Array.isArray(plan.entries) ? plan.entries : [];
+  const timetable = timetableDataFromState(state);
+  const learning = state ? normalizeLearning(state.learning || {}) : null;
+  const effectiveSubjectName =
+    subjectName || learning?.subjects?.find((entry) => entry.id === plan.subjectId)?.name || '';
+  const examInfo = subjectExamInfo(state, {
+    subjectId: plan.subjectId || '',
+    subjectName: effectiveSubjectName,
+    examDate: plan.examDate,
+    examId: plan.examId || '',
+  });
+  const subjectKey = cleanSubjectKey(effectiveSubjectName);
   const rows = [];
   let cursor = today;
   let guard = 0;
@@ -1441,12 +1617,31 @@ export function studyPlanCalendar(plan, today) {
           (KIND_ORDER[a.kind] ?? 9) - (KIND_ORDER[b.kind] ?? 9) ||
           a.topic.localeCompare(b.topic, 'de'),
       );
+    let reason = '';
+    if (timetable.available) {
+      const info = timetableDayFor(timetable, cursor);
+      if (subjectKey && info.subjects.has(subjectKey)) {
+        const relative = relativeDayLabel(cursor, today);
+        const weekday = weekdayName(cursor);
+        const when = relative
+          ? relative.toLowerCase()
+          : weekday
+            ? `am ${weekday}`
+            : 'in dieser Woche';
+        reason = `${effectiveSubjectName || 'Das Fach'} ist ${when} in der Schule`;
+      } else if (!info.schoolDay) {
+        reason = examInfo.written ? 'frei, deshalb schriftliches Fach' : 'frei, deshalb mündliches Fach';
+      } else if (dayEntries.length) {
+        reason = `${effectiveSubjectName || 'Das Fach'} ist nicht in der Schule`;
+      }
+    }
     rows.push({
       date: cursor,
       weekend: isStudyPlanWeekend(cursor),
       skipped: skipSet.has(cursor),
       rest: restSet.has(cursor),
       entries: dayEntries,
+      reason,
     });
     cursor = addDays(cursor, 1);
     guard += 1;

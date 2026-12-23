@@ -50,16 +50,12 @@ import {
   toggleModule,
 } from './modules.js';
 import { buildNavItems, moduleTitle } from './moduleUi.jsx';
-import TodayView from '../../src/views/TodayView.jsx';
+import TodayPage from './TodayPage.jsx';
 import PhotoTimetableButton from './PhotoTimetable.jsx';
 import PhotoExamButton from './PhotoExam.jsx';
 import PublicMaterialAddModal from './PublicMaterialAddModal.jsx';
 import ExamModeEntry from './ExamModeEntry.jsx';
-import ExamDay from './ExamDay.jsx';
-import StudyPlanToday from './StudyPlanToday.jsx';
 import StudyPlanPractice from './StudyPlanPractice.jsx';
-import StudyReadiness from './StudyReadiness.jsx';
-import WeekAhead from './WeekAhead.jsx';
 import {
   completeStudyPlanEntry,
   isStudyPlanTask,
@@ -361,9 +357,10 @@ export default function App() {
         sync: { ...previous.sync, revision: (previous.sync?.revision || 0) + 1 },
       };
     });
-    // selectedModulesKey covers module changes; today covers a new calendar day.
+    // selectedModulesKey covers module changes; today covers a new calendar day;
+    // timetable and WebUntis lessons rebuild the plan when the timetable changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.learning, today, selectedModulesKey]);
+  }, [state.learning, state.timetable, state.schoolLessons, today, selectedModulesKey]);
 
   const quota = quotaSummary(state.aiQuota, new Date(quotaTick));
 
@@ -1305,79 +1302,38 @@ export default function App() {
 
             <Suspense fallback={<ViewLoading />}>
             {view === 'today' ? (
-              <>
-                {IS_PUBLIC_APP && learningEnabled ? (
-                  <ExamDay
-                    state={state}
-                    today={today}
-                    mutate={mutate}
-                    onStartExam={(exam) =>
-                      openExamForPlan({
-                        subjectId: exam?.subjectId || '',
-                        examId: exam?.examId || exam?.id || '',
-                      })
-                    }
-                    onOpenPlan={() => navigate('learn', 'plan')}
-                  />
-                ) : null}
-                {IS_PUBLIC_APP && learningEnabled ? (
-                  <StudyPlanToday
-                    state={state}
-                    today={today}
-                    onOpenPlan={() => navigate('learn', 'plan')}
-                    onPractice={(task) =>
-                      setPlanPractice(task ? { ...task, sessionKey: newId('practice') } : null)
-                    }
-                    onOpenExam={openExamForPlan}
-                    onSkipToday={skipTodayForPlans}
-                  />
-                ) : null}
-                {IS_PUBLIC_APP && learningEnabled ? (
-                  <StudyReadiness
-                    state={state}
-                    today={today}
-                    onOpenPlan={() => navigate('learn', 'plan')}
-                    onPractice={openReadinessPractice}
-                    onOpenCards={
-                      selectedModules.includes('cards') ? openReadinessCards : undefined
-                    }
-                    onOpenMock={
-                      selectedModules.includes('trainer') ? openReadinessMock : undefined
-                    }
-                  />
-                ) : null}
-                {IS_PUBLIC_APP && (learningEnabled || tasksEnabled) ? (
-                  <WeekAhead
-                    state={state}
-                    today={today}
-                    showLearning={learningEnabled}
-                    showTasks={tasksEnabled}
-                    onOpenExams={learningEnabled ? () => navigate('learn', 'exams') : undefined}
-                    onOpenTopics={learningEnabled ? () => navigate('learn', 'subjects') : undefined}
-                    onOpenTasks={tasksEnabled ? () => navigate('tasks') : undefined}
-                  />
-                ) : null}
-                <TodayView
-                  state={sharedState}
-                  selectedDate={selectedDate}
-                  today={today}
-                  onSetPriority={setPriority}
-                  onToggleTask={toggleTask}
-                  onDeleteTask={deleteTask}
-                  onAddEvent={addEvent}
-                  onDeleteEvent={deleteEvent}
-                  onSaveDayClosure={saveDayClosure}
-                  onNavigate={navigate}
-                  showTrading={false}
-                  showLearning={learningEnabled}
-                  showTimetable={timetableEnabled}
-                  showClosureCard={closureEnabled}
-                  showWeeklyLink={weeklyEnabled}
-                  showTasks={tasksEnabled}
-                  showProjects={projectsEnabled}
-                  showTrainerPlan={trainerEnabled}
-                />
-              </>
+              <TodayPage
+                state={state}
+                sharedState={sharedState}
+                today={today}
+                selectedDate={selectedDate}
+                showLearning={learningEnabled}
+                showTimetable={timetableEnabled}
+                showClosureCard={closureEnabled}
+                showWeeklyLink={weeklyEnabled}
+                showTasks={tasksEnabled}
+                showProjects={projectsEnabled}
+                showTrainerPlan={trainerEnabled}
+                hasCards={selectedModules.includes('cards')}
+                hasTrainer={selectedModules.includes('trainer')}
+                mutate={mutate}
+                onSetPriority={setPriority}
+                onToggleTask={toggleTask}
+                onDeleteTask={deleteTask}
+                onAddEvent={addEvent}
+                onDeleteEvent={deleteEvent}
+                onSaveDayClosure={saveDayClosure}
+                onNavigate={navigate}
+                onOpenPlan={() => navigate('learn', 'plan')}
+                onPractice={(task) =>
+                  setPlanPractice(task ? { ...task, sessionKey: newId('practice') } : null)
+                }
+                onOpenExam={openExamForPlan}
+                onSkipToday={skipTodayForPlans}
+                onPracticeReadiness={openReadinessPractice}
+                onOpenCards={selectedModules.includes('cards') ? openReadinessCards : undefined}
+                onOpenMock={selectedModules.includes('trainer') ? openReadinessMock : undefined}
+              />
             ) : null}
 
             {view === 'weekly' ? (

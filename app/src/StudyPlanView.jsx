@@ -14,8 +14,11 @@ import { addDays, dayDiff } from '../../src/lib/dates.js';
 import { normalizeLearning } from '../../src/lib/learning.js';
 import { normalizePlanTopics } from '../../src/lib/study.js';
 import {
+  STUDY_PLAN_NO_TIMETABLE_NOTE,
+  STUDY_PLAN_TIMETABLE_NOTE,
   buildStudyPlanEntries,
   collectTopicOptions,
+  hasStudyTimetable,
   formatPlanDate,
   planEntryLabel,
   proposeTopicSelection,
@@ -100,6 +103,7 @@ export default function StudyPlanView({
   const [savedNotice, setSavedNotice] = useState('');
 
   const subjectById = new Map(subjects.map((subject) => [subject.id, subject]));
+  const timetableReady = hasStudyTimetable(state);
   const planBySubject = new Map();
   for (const plan of plans) {
     if (plan.subjectId && !planBySubject.has(plan.subjectId)) planBySubject.set(plan.subjectId, plan);
@@ -288,6 +292,14 @@ export default function StudyPlanView({
         </div>
       </div>
 
+      <p
+        className={`dc-plan-timetable-note${timetableReady ? '' : ' is-muted'}`}
+        data-plan-timetable-note
+        data-plan-timetable={timetableReady ? 'yes' : 'no'}
+      >
+        {timetableReady ? STUDY_PLAN_TIMETABLE_NOTE : STUDY_PLAN_NO_TIMETABLE_NOTE}
+      </p>
+
       {savedNotice ? (
         <p className="learn-feedback" role="status">
           {savedNotice}
@@ -426,11 +438,13 @@ export default function StudyPlanView({
                   const preview = buildStudyPlanEntries({
                     planId: planBySubject.get(row.subjectId)?.id || 'preview',
                     subjectId: row.subjectId,
+                    examId: planBySubject.get(row.subjectId)?.examId || '',
                     examDate: row.examDate,
                     today,
                     topics: selected,
                     skipDates: existingSkipDatesFor(row.subjectId),
                     weakTopics: weakNames,
+                    state,
                   });
                   const message = studyPlanShortfallMessage(preview);
                   const proposal = proposeTopicSelection(options, preview.fitCount);
@@ -574,22 +588,27 @@ export default function StudyPlanView({
                   const result = buildStudyPlanEntries({
                     planId: planBySubject.get(row.subjectId)?.id || 'preview',
                     subjectId: row.subjectId,
+                    examId: planBySubject.get(row.subjectId)?.examId || '',
                     examDate: row.examDate,
                     today,
                     topics: selected,
                     skipDates: existingSkipDatesFor(row.subjectId),
                     weakTopics: weakNames,
+                    state,
                   });
                   const message = studyPlanShortfallMessage(result);
                   const reviewMessage = studyPlanReviewShortfallMessage(result);
                   const calendar = studyPlanCalendar(
                     {
+                      subjectId: row.subjectId,
+                      examId: planBySubject.get(row.subjectId)?.examId || '',
                       examDate: row.examDate,
                       skipDates: existingSkipDatesFor(row.subjectId),
                       pauseDates: result.pauseDates,
                       entries: result.entries,
                     },
                     today,
+                    { state, subjectName: subject?.name || '' },
                   );
                   const visibleDays = calendar.filter(
                     (day) => day.entries.length || day.rest || day.skipped,
@@ -638,6 +657,11 @@ export default function StudyPlanView({
                                 {day.skipped ? <span className="learn-pill">Ausgefallen</span> : null}
                               </span>
                             </div>
+                            {day.reason ? (
+                              <p className="dc-plan-day__reason" data-plan-day-reason>
+                                {day.reason}
+                              </p>
+                            ) : null}
                             {day.rest ? (
                               <p className="dc-plan-day__note">
                                 Wiederholung ohne neue Themen.
@@ -715,12 +739,14 @@ export default function StudyPlanView({
                   ? buildStudyPlanEntries({
                       planId: plan.id,
                       subjectId: plan.subjectId,
+                      examId: plan.examId || '',
                       examDate: plan.examDate,
                       today,
                       topics: plan.topics,
                       skipDates: plan.skipDates,
                       weakTopics: weakNames,
                       completedEntries: doneEntries,
+                      state,
                     })
                   : null;
                 const message = result ? studyPlanShortfallMessage(result) : '';
@@ -730,7 +756,9 @@ export default function StudyPlanView({
                 );
                 const todaySkipped = (plan.skipDates || []).includes(today);
                 const daysLeft = dayDiff(plan.examDate, today);
-                const calendar = active ? studyPlanCalendar(plan, today) : [];
+                const calendar = active
+                  ? studyPlanCalendar(plan, today, { state, subjectName: subject?.name || '' })
+                  : [];
                 const visibleDays = calendar.filter(
                   (day) =>
                     day.entries.length ||
@@ -941,6 +969,11 @@ export default function StudyPlanView({
                                     ) : null}
                                   </span>
                                 </div>
+                                {day.reason ? (
+                                  <p className="dc-plan-day__reason" data-plan-day-reason>
+                                    {day.reason}
+                                  </p>
+                                ) : null}
                                 {day.rest ? (
                                   <p className="dc-plan-day__note">
                                     Wiederholung ohne neue Themen.

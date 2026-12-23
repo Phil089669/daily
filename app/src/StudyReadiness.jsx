@@ -24,6 +24,7 @@ export default function StudyReadiness({
   onPractice,
   onOpenCards,
   onOpenMock,
+  hideRecommendations = false,
 }) {
   const report = useMemo(() => buildReadinessReport(state, today), [state, today]);
   const { overall, subjects, recommendations } = report;
@@ -147,6 +148,7 @@ export default function StudyReadiness({
         </ul>
       ) : null}
 
+      {!hideRecommendations ? (
       <div className="dc-readiness__next" data-readiness-next>
         <div className="dc-readiness__next-head">
           <h3>Was jetzt am meisten bringt</h3>
@@ -209,6 +211,7 @@ export default function StudyReadiness({
           </p>
         )}
       </div>
+      ) : null}
     </section>
   );
 }

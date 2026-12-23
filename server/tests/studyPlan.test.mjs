@@ -820,6 +820,11 @@ test('Lernplan: Oberfläche, Datenschutz, 3 Schritte und ruhige Sprache', () => 
   assert.match(view, /proposeTopicSelection/);
   assert.match(view, /studyPlanReviewShortfallMessage/);
   assert.match(view, /Sicherungsdatei enthalten/);
+  assert.match(view, /STUDY_PLAN_NO_TIMETABLE_NOTE/);
+  assert.match(view, /STUDY_PLAN_TIMETABLE_NOTE/);
+  assert.match(view, /data-plan-timetable-note/);
+  assert.match(view, /data-plan-day-reason/);
+  assert.match(view, /hasStudyTimetable/);
 
   assert.match(today, /Heute im Lernplan/);
   assert.match(today, /data-study-task/);
@@ -833,7 +838,10 @@ test('Lernplan: Oberfläche, Datenschutz, 3 Schritte und ruhige Sprache', () => 
   assert.match(practice, /cancelPracticeSession/);
   assert.match(practice, /data-study-practice/);
 
-  assert.match(app, /<StudyPlanToday/);
+  const todayPage = source('app/src/TodayPage.jsx');
+  assert.match(app, /<TodayPage/);
+  assert.match(todayPage, /<WeekAhead/);
+  assert.match(todayPage, /hideWeekAheadOverlaps/);
   assert.match(app, /<StudyPlanView/);
   assert.match(app, /<StudyPlanPractice/);
   assert.match(app, /reconcileStudyPlans/);
@@ -859,4 +867,286 @@ test('Lernplan: Oberfläche, Datenschutz, 3 Schritte und ruhige Sprache', () => 
   for (const file of [view, today, practice, logic]) {
     assert.doesNotMatch(file, /Jetzt durchziehen|schaffst du|garantiert|100\s*%|Streak|Serie/);
   }
+});
+
+// ---------------------------------------------------------------------------
+// Wochenplan nach dem echten Stundenplan
+// ---------------------------------------------------------------------------
+
+const PLAN_TODAY = '2026-12-23';
+const PLAN_EXAM = '2026-12-30';
+
+function timetableLearning(extra = {}) {
+  return {
+    subjects: [
+      { id: 's-math', name: 'Mathematik' },
+      { id: 's-de', name: 'Deutsch' },
+    ],
+    exams: [
+      { id: 'e-math', title: 'Klausur Analysis', subjectId: 's-math', date: PLAN_EXAM, type: 'klassenarbeit' },
+      { id: 'e-de', title: 'Prüfung Deutsch', subjectId: 's-de', date: PLAN_EXAM, type: 'muendlich' },
+    ],
+    trainerTopics: [],
+    plans: [],
+    ...extra,
+  };
+}
+
+function timetableState(extra = {}) {
+  return {
+    learning: timetableLearning(),
+    timetable: {
+      thu: [{ id: 'l-math', subject: 'Mathematik', start: '08:00', end: '09:00' }],
+      fri: [{ id: 'l-de', subject: 'Deutsch', start: '08:00', end: '09:00' }],
+    },
+    schoolLessons: [
+      { id: 'wl-1', date: '2026-12-28', subject: 'Mathematik', start: '08:00', end: '09:00' },
+      { id: 'wl-cancelled', date: '2026-12-29', subject: 'Mathematik', cancelled: true },
+    ],
+    tasks: [],
+    ...extra,
+  };
+}
+
+test('Lernplan nach Stundenplan: Schultag mit Fach, freie Tage schriftliche Fächer, kurze Gründe', () => {
+  const state = timetableState();
+  assert.equal(planLib.hasStudyTimetable(state), true);
+  assert.equal(planLib.hasStudyTimetable({ learning: timetableLearning() }), false);
+
+  const mathTopics = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+  const math = planLib.buildStudyPlanEntries({
+    planId: 'p-math',
+    subjectId: 's-math',
+    examId: 'e-math',
+    examDate: PLAN_EXAM,
+    today: PLAN_TODAY,
+    topics: mathTopics,
+    state,
+  });
+  assert.equal(math.timetableUsed, true);
+  const learnByDate = new Map();
+  for (const entry of math.entries) {
+    if (entry.kind !== 'learn') continue;
+    if (!learnByDate.has(entry.date)) learnByDate.set(entry.date, []);
+    learnByDate.get(entry.date).push(entry.topic);
+  }
+  // Thursday (regular timetable) and Monday (WebUntis) have Mathematik in school.
+  assert.ok(learnByDate.has('2026-12-24'), 'Mathematik am Donnerstag in der Schule braucht Themen.');
+  assert.ok(learnByDate.has('2026-12-28'), 'WebUntis-Stunde am Montag braucht Themen.');
+  // Friday has Deutsch, not Mathematik: no new Mathematik topics there.
+  assert.equal(learnByDate.has('2026-12-25'), false);
+  // Never on the exam day. A cancelled WebUntis lesson makes the day free
+  // (rest day), so only review/final entries are allowed there.
+  assert.equal(math.entries.some((entry) => entry.date === PLAN_EXAM), false);
+  assert.equal(
+    math.entries.filter((entry) => entry.date === '2026-12-29').every((entry) => entry.kind !== 'learn'),
+    true,
+  );
+
+  const calendar = planLib.studyPlanCalendar(
+    {
+      subjectId: 's-math',
+      examId: 'e-math',
+      examDate: PLAN_EXAM,
+      skipDates: [],
+      pauseDates: math.pauseDates,
+      entries: math.entries,
+    },
+    PLAN_TODAY,
+    { state, subjectName: 'Mathematik' },
+  );
+  const reason = (date) => calendar.find((day) => day.date === date)?.reason || '';
+  assert.equal(reason('2026-12-24'), 'Mathematik ist morgen in der Schule');
+  assert.equal(reason('2026-12-28'), 'Mathematik ist am Montag in der Schule');
+  assert.equal(reason('2026-12-26'), 'frei, deshalb schriftliches Fach');
+  assert.equal(reason('2026-12-25'), 'Mathematik ist nicht in der Schule');
+  assert.equal(reason('2026-12-29'), 'frei, deshalb schriftliches Fach');
+  assert.equal(calendar.some((day) => day.date === PLAN_EXAM), false);
+
+  // Free day comes before a school day without this subject for a written exam.
+  const freeState = timetableState({
+    timetable: { thu: [{ id: 'l-de', subject: 'Deutsch' }] },
+    schoolLessons: [],
+  });
+  const writtenFree = planLib.buildStudyPlanEntries({
+    planId: 'p-math-free',
+    subjectId: 's-math',
+    examId: 'e-math',
+    examDate: PLAN_EXAM,
+    today: PLAN_TODAY,
+    topics: ['Satz des Pythagoras', 'Terme'],
+    state: freeState,
+  });
+  assert.deepEqual(
+    [
+      ...new Set(
+        writtenFree.entries.filter((entry) => entry.kind === 'learn').map((entry) => entry.date),
+      ),
+    ],
+    ['2026-12-23'],
+  );
+  const freeCalendar = planLib.studyPlanCalendar(
+    {
+      subjectId: 's-math',
+      examId: 'e-math',
+      examDate: PLAN_EXAM,
+      skipDates: [],
+      pauseDates: writtenFree.pauseDates,
+      entries: writtenFree.entries,
+    },
+    PLAN_TODAY,
+    { state: freeState, subjectName: 'Mathematik' },
+  );
+  assert.equal(
+    freeCalendar.find((day) => day.date === '2026-12-23').reason,
+    'frei, deshalb schriftliches Fach',
+  );
+
+  // Oral exam subject: goes to the school day with the subject, not the free day.
+  const oral = planLib.buildStudyPlanEntries({
+    planId: 'p-de',
+    subjectId: 's-de',
+    examId: 'e-de',
+    examDate: PLAN_EXAM,
+    today: PLAN_TODAY,
+    topics: ['Gedichtanalyse', 'Sprachbilder'],
+    state: freeState,
+  });
+  assert.deepEqual(
+    [
+      ...new Set(
+        oral.entries.filter((entry) => entry.kind === 'learn').map((entry) => entry.date),
+      ),
+    ],
+    ['2026-12-24'],
+  );
+  const oralCalendar = planLib.studyPlanCalendar(
+    {
+      subjectId: 's-de',
+      examId: 'e-de',
+      examDate: PLAN_EXAM,
+      skipDates: [],
+      pauseDates: oral.pauseDates,
+      entries: oral.entries,
+    },
+    PLAN_TODAY,
+    { state: freeState, subjectName: 'Deutsch' },
+  );
+  assert.equal(
+    oralCalendar.find((day) => day.date === '2026-12-24').reason,
+    'Deutsch ist morgen in der Schule',
+  );
+  assert.equal(
+    oralCalendar.find((day) => day.date === '2026-12-23').reason,
+    'frei, deshalb mündliches Fach',
+  );
+});
+
+test('Lernplan nach Stundenplan: nie am Prüfungstag dieses Fachs, ohne Stundenplan wie bisher', () => {
+  const state = timetableState({
+    learning: timetableLearning({
+      exams: [
+        { id: 'e-math', title: 'Klausur Analysis', subjectId: 's-math', date: PLAN_EXAM, type: 'klassenarbeit' },
+        { id: 'e-math-2', title: 'Test Wahrscheinlichkeit', subjectId: 's-math', date: '2026-12-26', type: 'test' },
+      ],
+    }),
+  });
+  const built = planLib.buildStudyPlanEntries({
+    planId: 'p-ban',
+    subjectId: 's-math',
+    examId: 'e-math',
+    examDate: PLAN_EXAM,
+    today: PLAN_TODAY,
+    topics: ['A', 'B', 'C', 'D', 'E', 'F'],
+    state,
+  });
+  assert.equal(built.entries.some((entry) => entry.date === '2026-12-26'), false);
+  assert.equal(built.entries.some((entry) => entry.date === PLAN_EXAM), false);
+  assert.equal(built.entries.some((entry) => entry.topic === 'F'), true);
+  assert.equal(planLib.isWrittenExamType('klassenarbeit'), true);
+  assert.equal(planLib.isWrittenExamType('test'), true);
+  assert.equal(planLib.isWrittenExamType('mündlich'), false);
+  assert.equal(planLib.isWrittenExamType('Präsentation'), false);
+
+  // Without a timetable everything stays as before and the app says so.
+  const without = planLib.buildStudyPlanEntries({
+    planId: 'p-plain',
+    subjectId: 's-math',
+    examDate: PLAN_EXAM,
+    today: PLAN_TODAY,
+    topics: ['A', 'B', 'C'],
+    state: { learning: timetableLearning() },
+  });
+  const baseline = planLib.buildStudyPlanEntries({
+    planId: 'p-plain',
+    subjectId: 's-math',
+    examDate: PLAN_EXAM,
+    today: PLAN_TODAY,
+    topics: ['A', 'B', 'C'],
+  });
+  assert.equal(without.timetableUsed, false);
+  assert.deepEqual(without.entries, baseline.entries);
+  assert.equal(
+    planLib.STUDY_PLAN_NO_TIMETABLE_NOTE,
+    'Kein Stundenplan vorhanden, deshalb rechnet der Plan ohne Stundenplan.',
+  );
+  const plainCalendar = planLib.studyPlanCalendar(
+    {
+      subjectId: 's-math',
+      examDate: PLAN_EXAM,
+      skipDates: [],
+      pauseDates: baseline.pauseDates,
+      entries: baseline.entries,
+    },
+    PLAN_TODAY,
+    { state: { learning: timetableLearning() }, subjectName: 'Mathematik' },
+  );
+  assert.equal(plainCalendar.every((day) => day.reason === ''), true);
+});
+
+test('Lernplan nach Stundenplan: Foto-Wochen sind eine gültige Stundenplan-Quelle, wenn nichts anderes da ist', () => {
+  const state = {
+    learning: timetableLearning(),
+    timetable: { mon: [], tue: [], wed: [], thu: [], fri: [], sat: [], sun: [] },
+    schoolLessons: [],
+    timetableWeeks: [
+      { id: 'tw-1', week: 'A', day: 'thu', subject: 'Mathematik', start: '08:00', end: '09:00' },
+      { id: 'tw-2', week: 'B', day: 'fri', subject: 'Deutsch', start: '08:00', end: '09:00' },
+    ],
+    tasks: [],
+  };
+  assert.equal(planLib.hasStudyTimetable(state), true);
+  const built = planLib.buildStudyPlanEntries({
+    planId: 'p-photo',
+    subjectId: 's-math',
+    examId: 'e-math',
+    examDate: PLAN_EXAM,
+    today: PLAN_TODAY,
+    topics: ['Satz des Pythagoras', 'Terme'],
+    state,
+  });
+  assert.equal(built.timetableUsed, true);
+  assert.deepEqual(
+    [...new Set(built.entries.filter((entry) => entry.kind === 'learn').map((entry) => entry.date))],
+    ['2026-12-24'],
+  );
+  const calendar = planLib.studyPlanCalendar(
+    {
+      subjectId: 's-math',
+      examId: 'e-math',
+      examDate: PLAN_EXAM,
+      skipDates: [],
+      pauseDates: built.pauseDates,
+      entries: built.entries,
+    },
+    PLAN_TODAY,
+    { state, subjectName: 'Mathematik' },
+  );
+  assert.equal(
+    calendar.find((day) => day.date === '2026-12-24').reason,
+    'Mathematik ist morgen in der Schule',
+  );
+
+  // With regular or WebUntis timetable data the plan keeps using that source.
+  assert.equal(planLib.hasStudyTimetable(timetableState()), true);
 });

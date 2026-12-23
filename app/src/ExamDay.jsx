@@ -210,7 +210,7 @@ function ResultForm({ state, today, target, onSaved, onCancel }) {
  * Public start-page block: calm countdown, exam-day view only on the exam day,
  * and the quiet closure on the next day. Works without an AI key.
  */
-export default function ExamDay({ state, today, mutate, onStartExam, onOpenPlan }) {
+export default function ExamDay({ state, today, mutate, onStartExam, onOpenPlan, hideCountdown = false }) {
   const countdown = useMemo(() => examCountdownInfo(state, today), [state, today]);
   const examDay = useMemo(() => examDayInfo(state, today), [state, today]);
   const closure = useMemo(() => nextDayClosure(state, today), [state, today]);
@@ -263,11 +263,11 @@ export default function ExamDay({ state, today, mutate, onStartExam, onOpenPlan 
     }));
   };
 
-  if (!countdown.exam && !closure) return null;
+  if (!closure && !examDay && (hideCountdown || !countdown.exam)) return null;
 
   return (
     <div className="dc-examday-stack" data-examday-stack>
-      {countdown.exam ? (
+      {!hideCountdown && countdown.exam ? (
         <section
           className={`glass dc-examday-count${countdown.status === 'today' ? ' is-today' : ''}`}
           aria-labelledby="dc-examday-count-title"
