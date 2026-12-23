@@ -1923,8 +1923,16 @@ test('Dritter Durchgang: Seitenhöhen – Quell- und CSS-Regression für Kacheln
 
   const css = round3Source('app/src/public.css');
   assert.match(css, /details\.dc-fold \{/);
-  assert.match(css, /\.learn-cards-list \{\s*max-height: 460px;\s*overflow-y: auto;/);
   assert.match(css, /details\.dc-plan-days-details\[open\] > \.dc-plan-days \{\s*max-height: 620px;\s*overflow-y: auto;/);
+  assert.match(
+    css,
+    /html\[data-design='dayclear'\] \.learn-cards-list,\s*html\[data-design='dayclear'\] \.projects-grid,\s*html\[data-design='dayclear'\] \.weekly-list,\s*html\[data-design='dayclear'\] \.topics-grid \{\s*max-height: none;\s*overflow: visible;/,
+    'Die vier gedeckelten Scrolllisten sind ohne Deckel und ohne verschachteltes Scrollen.',
+  );
+  assert.match(css, /\.dc-card-fold > summary \{/);
+  assert.match(css, /details\.dc-project-fold \{/);
+  assert.match(css, /\.weekly-day__fold > summary \{/);
+  assert.match(css, /\.topics-more > summary \{/);
   assert.match(css, /\.dc-today-sub:has\(\[data-today-view-panel\]\[open\]\) \.dc-today-sub__head/);
   assert.match(css, /\.dc-today-sub details\.dc-today-closure > summary/);
   assert.match(css, /\.dc-today-sub details\.dc-today-closure\[open\] > \.day-closure/);
@@ -1935,9 +1943,6 @@ test('Dritter Durchgang: Seitenhöhen – Quell- und CSS-Regression für Kacheln
     false,
     'Tagesabschluss und Serie dürfen in der Tagesübersicht nicht ausgeblendet werden.',
   );
-  assert.match(css, /\.projects-grid \{\s*max-height: 1180px;\s*overflow-y: auto;/);
-  assert.match(css, /\.weekly-list \{\s*max-height: 620px;\s*overflow-y: auto;/);
-  assert.match(css, /\.topics-grid \{\s*max-height: 1120px;\s*overflow-y: auto;/);
   assert.match(css, /\.dc-plan-view:has\(\[data-plan-panel\]\[open\]\) \.dc-plan__top/);
   assert.match(css, /\.pro-view:has\(details\[data-plan-details\]\[open\]\) \.pro-hero/);
   assert.match(css, /\.learn-trainer:has\(\.dc-trainer-panel\[open\]\) \.learn-trainer-hero/);
@@ -1965,9 +1970,15 @@ test('Dritter Durchgang: Seitenhöhen – Quell- und CSS-Regression für Kacheln
   assert.ok(todayView.includes('day-closure'));
   assert.ok(todayView.includes('today-streak'));
   const topicsView = round3Source('app/src/TopicsView.jsx');
-  assert.match(topicsView, /<details key=\{pkg\.id\} name="dc-topic-packages" className="card glass topic-package" data-topic-package=\{pkg\.id\}>/);
-  assert.doesNotMatch(topicsView, /<details[^>]*topic-package[^>]*\bopen=/);
-  assert.ok(topicsView.includes('TOPIC_PACKAGES.map'), 'Alle 18 Themenpakete bleiben erhalten.');
+  assert.match(topicsView, /const VISIBLE_PACKAGES = 4;/);
+  assert.match(topicsView, /const visiblePackages = TOPIC_PACKAGES\.slice\(0, VISIBLE_PACKAGES\);/);
+  assert.match(topicsView, /const morePackages = TOPIC_PACKAGES\.slice\(VISIBLE_PACKAGES\);/);
+  assert.match(topicsView, /data-topic-package=\{pkg\.id\}/);
+  assert.match(topicsView, /data-topic-package-open=\{pkg\.id\}/);
+  assert.match(topicsView, /data-topics-more/);
+  assert.match(topicsView, /data-topic-package-modal=\{openPackage\.id\}/);
+  assert.ok(topicsView.includes('TOPIC_PACKAGES.find'), 'Alle 18 Themenpakete bleiben erreichbar.');
+  assert.ok(topicsView.includes('morePackages.map'));
   const projectsView = round3Source('src/views/ProjectsView.jsx');
   assert.ok(projectsView.includes('projects-grid'));
   const weeklyView = round3Source('src/views/WeeklyView.jsx');
@@ -1976,4 +1987,148 @@ test('Dritter Durchgang: Seitenhöhen – Quell- und CSS-Regression für Kacheln
   assert.ok(planSource.includes('dc-plan-today'));
   assert.ok(planSource.includes('dc-plan-readiness'));
   assert.ok(planSource.includes('dc-plan-reset') || planSource.includes('Plan ändern'));
+});
+
+test('Vierter Durchgang: Fokus-Timer, Browser-Hinweise, Aufgabenformular und Klappbereiche', async () => {
+  const { advanceFocusSession, sessionTotals, focusBlockMessage, rhythmById } = await import(
+    '../../app/src/focusTimer.js'
+  );
+  assert.equal(rhythmById('25').focusMinutes, 25);
+  assert.equal(rhythmById('50').breakMinutes, 10);
+
+  const t0 = 1_000_000;
+  const start = {
+    running: true,
+    phase: 'focus',
+    rhythmId: '25',
+    phaseBaseMs: 0,
+    phaseStartedAt: t0,
+    completedFocusMs: 0,
+    completedBreakMs: 0,
+    startedAtIso: '2026-12-23T10:00:00.000Z',
+  };
+
+  const tick = advanceFocusSession(start, t0 + 30_000);
+  assert.equal(tick.changed, false, 'Ein normaler Tick vor Phasenende aendert nichts.');
+  assert.equal(tick.session, start);
+
+  const blockDone = advanceFocusSession(start, t0 + 25 * 60_000);
+  assert.equal(blockDone.changed, true);
+  assert.equal(blockDone.focusBlocksCompleted, 1);
+  assert.equal(blockDone.breakBlocksCompleted, 0);
+  assert.equal(blockDone.session.phase, 'break');
+  assert.equal(blockDone.session.completedFocusMs, 1_500_000);
+  assert.equal(blockDone.session.phaseBaseMs, 0);
+  assert.equal(blockDone.focusBlockMs, 1_500_000);
+  const breakMessage = focusBlockMessage(blockDone);
+  assert.equal(breakMessage.title, 'Fokusblock beendet');
+  assert.match(breakMessage.meta, /25 Min\. Fokus geschafft\. 5 Min\. Pause läuft\./);
+
+  const breakDone = advanceFocusSession(blockDone.session, t0 + 30 * 60_000 + 1_000);
+  assert.equal(breakDone.breakBlocksCompleted, 1);
+  assert.equal(breakDone.focusBlocksCompleted, 0);
+  assert.equal(breakDone.session.phase, 'focus');
+  assert.equal(breakDone.session.completedBreakMs, 300_000);
+  assert.equal(breakDone.session.completedFocusMs, 1_500_000);
+  assert.equal(breakDone.session.phaseBaseMs, 1_000);
+
+  const multi = advanceFocusSession(start, t0 + 61 * 60_000);
+  assert.equal(multi.focusBlocksCompleted, 2, 'Mehrere Bloecke nacheinander werden aufgeholt.');
+  assert.equal(multi.breakBlocksCompleted, 2);
+  assert.equal(multi.session.phase, 'focus');
+  assert.equal(multi.session.completedFocusMs, 3_000_000);
+  assert.equal(multi.session.completedBreakMs, 600_000);
+  assert.equal(multi.session.phaseBaseMs, 60_000);
+  assert.equal(multi.focusBlockMs, 3_000_000);
+  const afterBreakMessage = focusBlockMessage(multi);
+  assert.match(afterBreakMessage.meta, /Die Pause ist vorbei – weiter mit Fokus\./);
+
+  const half = sessionTotals(start, t0 + 10 * 60_000);
+  assert.equal(half.focusMs, 600_000);
+  assert.equal(half.breakMs, 0);
+  assert.equal(half.phaseElapsedMs, 600_000);
+  assert.equal(half.phaseLimitMs, 1_500_000);
+  assert.equal(sessionTotals(null, t0).focusMs, 0);
+
+  const cached = advanceFocusSession(multi.session, t0 + 61 * 60_000 + 20_000);
+  assert.equal(cached.changed, false, 'Ein zweiter Tick zaehlt denselben Fortschritt nicht doppelt.');
+  assert.equal(focusBlockMessage(cached), null);
+
+  const { PUBLIC_VIEW_PATCHES } = await import('../../app/publicViewPatch.js');
+  const patched = (name) => {
+    const entry = PUBLIC_VIEW_PATCHES.find((item) => item.name === name);
+    assert.ok(entry, `Patch ${name} fehlt`);
+    return entry.patch(round3Source(entry.file));
+  };
+
+  const timer = patched('StudyTimer.jsx');
+  assert.ok(timer.includes('advanceFocusSession'));
+  assert.ok(timer.includes('sessionTotals'));
+  assert.ok(timer.includes('focusBlockMessage'));
+  assert.ok(timer.includes('showBrowserNotification'));
+  assert.ok(timer.includes("addEventListener('visibilitychange'"));
+  assert.ok(timer.includes("addEventListener('focus'"));
+  assert.ok(timer.includes('data-timer-block-notice'));
+  assert.ok(timer.includes('notifiedBlockRef.current !== message.key'));
+
+  const settingsData = patched('settings.js');
+  assert.match(settingsData, /browserNotificationsEnabled: true/);
+  assert.match(settingsData, /browserNotificationsEnabled:\s*bool\(/);
+  const reminders = patched('reminders.js');
+  assert.ok(reminders.includes('!window.Notification'));
+  assert.ok(reminders.includes('browserNotificationsEnabled === false'));
+  assert.ok(reminders.includes("window.Notification.permission !== 'granted'"));
+  assert.match(reminders, /export function notificationPermission\(\)/);
+  assert.match(reminders, /export async function requestNotificationPermission\(\)/);
+
+  const publicSettings = round3Source('app/src/PublicSettingsView.jsx');
+  assert.ok(publicSettings.includes('Browser-Benachrichtigungen'));
+  assert.ok(publicSettings.includes('data-notification-request'));
+  assert.ok(publicSettings.includes('SettingsSwitch'));
+  assert.ok(publicSettings.includes('toggleBrowserNotifications'));
+  assert.ok(publicSettings.includes('Nicht unterstützt'));
+
+  const tasks = patched('TasksView.jsx');
+  assert.ok(tasks.includes('data-task-add-toggle'));
+  assert.ok(tasks.includes('data-task-form-cancel'));
+  assert.ok(tasks.includes('data-task-form-error'));
+  assert.ok(tasks.includes('data-task-empty-add'));
+  assert.ok(tasks.includes('aria-controls="task-form"'));
+  assert.ok(tasks.includes('id="task-form"'));
+  assert.ok(tasks.includes('const [formOpen, setFormOpen] = useState(false)'));
+  assert.ok(tasks.includes('setFormOpen(false)'), 'Das Formular schliesst nach dem Hinzufuegen.');
+  for (const fieldId of ['task-title', 'task-context', 'task-due', 'task-priority', 'task-repeat']) {
+    assert.ok(tasks.includes(`id="${fieldId}"`), `Aufgabenfeld ${fieldId} bleibt erhalten.`);
+  }
+
+  const css = round3Source('app/src/public.css');
+  assert.ok(css.includes('.dc-task-add-toggle'));
+  assert.ok(css.includes('.dc-task-add-bar'));
+  assert.ok(!/\.learn-cards-list \{\s*max-height: 460px/.test(css));
+  assert.ok(!/\.projects-grid \{\s*max-height: 1180px/.test(css));
+  assert.ok(!/\.weekly-list \{\s*max-height: 620px/.test(css));
+  assert.ok(!/\.topics-grid \{\s*max-height: 1120px/.test(css));
+
+  const projects = patched('ProjectsView.jsx');
+  assert.ok(projects.includes('dc-project-fold'));
+  assert.ok(projects.includes('<summary className="dc-project-fold__summary">'));
+  assert.ok(projects.includes('onAddProjectTask'), 'Aufgabe hinzufuegen bleibt erhalten.');
+  assert.ok(projects.includes('onRequestDelete(project)'), 'Loeschen bleibt erhalten.');
+  const weekly = patched('WeeklyView.jsx');
+  assert.ok(weekly.includes('name="dc-weekly-days"'));
+  assert.ok(weekly.includes('className="weekly-day__fold"'));
+  assert.ok(weekly.includes('open={day.isToday}'));
+  assert.ok(weekly.includes('day.closure.tomorrow'), 'Tagesabschluss bleibt erhalten.');
+  const cards = patched('LearnCards.jsx');
+  assert.ok(cards.includes('dc-card-fold'));
+  assert.ok(cards.includes('<summary className="dc-card-fold__summary">'));
+  assert.ok(cards.includes('{card.back}'), 'Antwort bleibt im Klappteil erhalten.');
+  assert.ok(cards.includes('setCardModal({ card })'), 'Bearbeiten bleibt erhalten.');
+  assert.ok(cards.includes('requestDelete(card)'), 'Loeschen bleibt erhalten.');
+
+  const topicsView = round3Source('app/src/TopicsView.jsx');
+  assert.ok(topicsView.includes('data-topics-more'));
+  assert.ok(topicsView.includes('openPackage.topics.map'));
+  assert.ok(topicsView.includes('adoptPackage(openPackage)'), 'Themen uebernehmen bleibt erhalten.');
+  assert.ok(topicsView.includes('Fach „'), 'Hinweis bei fehlendem Fach bleibt erhalten.');
 });

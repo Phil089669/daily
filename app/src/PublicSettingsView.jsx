@@ -192,7 +192,7 @@ export default function PublicSettingsView({
     setAsking(false);
     if (result === 'granted') {
       setPermissionNote(
-        'Benachrichtigungen sind erlaubt. Dayclear kann dich jetzt zusätzlich als System-Hinweis erinnern, solange die App geöffnet oder im Hintergrund offen ist.',
+        'Benachrichtigungen sind erlaubt. Dayclear meldet sich jetzt ruhig am Blockende und bei fälligen Aufgaben – solange die App geöffnet oder im Hintergrund offen ist.',
       );
     } else if (result === 'denied') {
       setPermissionNote(
@@ -200,7 +200,7 @@ export default function PublicSettingsView({
       );
     } else if (result === 'unsupported') {
       setPermissionNote(
-        'Dieser Browser unterstützt keine System-Benachrichtigungen. Erinnerungen erscheinen innerhalb von Dayclear.',
+        'Dieser Browser unterstützt keine System-Benachrichtigungen. Erinnerungen und Blockende erscheinen weiterhin innerhalb von Dayclear.',
       );
     }
   };
@@ -209,6 +209,31 @@ export default function PublicSettingsView({
     // Normalise at the state boundary so the visible fields and the reminder
     // engine never disagree (for example after clearing a time input).
     onChangeReminders(normalizeReminders({ ...reminders, ...patch }));
+  };
+
+  const toggleBrowserNotifications = async (value) => {
+    updateReminder({ browserNotificationsEnabled: value });
+    if (!value) {
+      setPermissionNote(
+        'Browser-Benachrichtigungen sind ausgeschaltet. Hinweise erscheinen weiterhin innerhalb von Dayclear.',
+      );
+      return;
+    }
+    if (permission === 'default') {
+      await askNotifications();
+    } else if (permission === 'denied') {
+      setPermissionNote(
+        'Benachrichtigungen sind für diese Seite im Browser blockiert. Du kannst das in den Browser-Einstellungen ändern; innerhalb von Dayclear erscheinen Erinnerungen weiterhin.',
+      );
+    } else if (permission === 'unsupported') {
+      setPermissionNote(
+        'Dieser Browser unterstützt keine System-Benachrichtigungen. Hinweise erscheinen weiterhin innerhalb von Dayclear.',
+      );
+    } else {
+      setPermissionNote(
+        'Browser-Benachrichtigungen sind an. Dayclear meldet sich ruhig am Blockende und bei fälligen Aufgaben.',
+      );
+    }
   };
   const quietSameTime =
     reminders.quietEnabled && reminders.quietStart === reminders.quietEnd;
@@ -960,34 +985,46 @@ export default function PublicSettingsView({
           </p>
         ) : null}
 
-        <div className="settings-row">
+        <div className="settings-row settings-row--reminder">
+          <span className="icon-tile icon-tile--sm tone-amber" aria-hidden="true">
+            <Bell size={17} />
+          </span>
           <div className="settings-row__text">
-            <strong>Browser-Benachrichtigung</strong>
+            <strong id="reminder-browser-label">Browser-Benachrichtigungen</strong>
             <p>
-              Zusätzlich als System-Hinweis. Ohne Erlaubnis erscheinen Erinnerungen nur innerhalb
-              von Dayclear. Auf dem Handy ist die installierte App am zuverlässigsten.
+              Ruhige System-Hinweise am Blockende im Fokus-Timer und bei fälligen Aufgaben. Ohne
+              Erlaubnis erscheinen Hinweise nur innerhalb von Dayclear. Auf dem Handy ist die
+              installierte App am zuverlässigsten.
             </p>
           </div>
-          {permission === 'granted' ? (
-            <span className="settings-done">
-              <Check size={15} aria-hidden="true" />
-              Erlaubt
-            </span>
-          ) : permission === 'denied' ? (
-            <span className="pill">Im Browser blockiert</span>
-          ) : permission === 'unsupported' ? (
-            <span className="pill">Nicht unterstützt</span>
-          ) : (
-            <button
-              type="button"
-              className="btn btn--soft btn--sm settings-row__btn"
-              onClick={askNotifications}
-              disabled={!reminders.enabled || asking}
-            >
-              <Bell size={15} aria-hidden="true" />
-              {asking ? 'Wird angefragt…' : 'Benachrichtigungen erlauben'}
-            </button>
-          )}
+          <div className="reminder-type-controls">
+            <SettingsSwitch
+              checked={reminders.browserNotificationsEnabled !== false}
+              onChange={toggleBrowserNotifications}
+              labelledBy="reminder-browser-label"
+            />
+            {permission === 'granted' ? (
+              <span className="settings-done">
+                <Check size={15} aria-hidden="true" />
+                Erlaubt
+              </span>
+            ) : permission === 'denied' ? (
+              <span className="pill">Im Browser blockiert</span>
+            ) : permission === 'unsupported' ? (
+              <span className="pill">Nicht unterstützt</span>
+            ) : (
+              <button
+                type="button"
+                className="btn btn--soft btn--sm settings-row__btn"
+                data-notification-request
+                onClick={askNotifications}
+                disabled={asking}
+              >
+                <Bell size={15} aria-hidden="true" />
+                {asking ? 'Wird angefragt…' : 'Benachrichtigungen erlauben'}
+              </button>
+            )}
+          </div>
         </div>
         {permission === 'denied' ? (
           <p className="settings-note settings-note--inline">

@@ -127,10 +127,17 @@ const patchPublicTodayView = patch([
 ]);
 
 const patchPublicTasksView = patch([
-  ['  const titleRef = useRef(null);\n', "  const titleRef = useRef(null);\n  const [formError, setFormError] = useState('');\n"],
   [
-    '<form className="task-form glass" onSubmit={handleSubmit} aria-label="Neue Aufgabe">',
-    '<form className="task-form glass" onSubmit={handleSubmit} aria-label="Neue Aufgabe" noValidate data-task-form>',
+    "import { CircleCheckBig, Filter, ListChecks, Plus } from 'lucide-react';",
+    "import { CircleCheckBig, Filter, ListChecks, Plus, X } from 'lucide-react';",
+  ],
+  [
+    '  const titleRef = useRef(null);\n',
+    "  const titleRef = useRef(null);\n  const [formError, setFormError] = useState('');\n  const [formOpen, setFormOpen] = useState(false);\n\n  useEffect(() => {\n    if (formOpen) titleRef.current?.focus();\n  }, [formOpen]);\n",
+  ],
+  [
+    '      <form className="task-form glass" onSubmit={handleSubmit} aria-label="Neue Aufgabe">',
+    "      <div className=\"dc-task-add-bar\">\n        <button\n          type=\"button\"\n          className=\"btn btn--primary btn--sm dc-task-add-toggle\"\n          data-task-add-toggle\n          aria-expanded={formOpen}\n          aria-controls=\"task-form\"\n          onClick={() => {\n            setFormOpen((open) => !open);\n            setFormError('');\n          }}\n        >\n          {formOpen ? <X size={16} aria-hidden=\"true\" /> : <Plus size={16} aria-hidden=\"true\" />}\n          {formOpen ? 'Schließen' : 'Aufgabe'}\n        </button>\n      </div>\n\n      {formOpen ? (\n      <form id=\"task-form\" className=\"task-form glass\" onSubmit={handleSubmit} aria-label=\"Neue Aufgabe\" noValidate data-task-form>",
   ],
   [
     '    if (!cleanTitle) return;\n\n    onAddTask({',
@@ -138,15 +145,27 @@ const patchPublicTasksView = patch([
   ],
   [
     '              onChange={(event) => setTitle(event.target.value)}',
-    '              onChange={(event) => {\n                setTitle(event.target.value);\n                setFormError(\'\');\n              }}',
+    "              onChange={(event) => {\n                setTitle(event.target.value);\n                setFormError('');\n              }}",
+  ],
+  [
+    '    setDueDate(selectedDate);\n    window.requestAnimationFrame(() => titleRef.current?.focus());',
+    '    setDueDate(selectedDate);\n    setFormOpen(false);',
+  ],
+  [
+    '          <button type="submit" className="btn btn--primary task-form__submit">\n            <Plus size={18} aria-hidden="true" />\n            Hinzufügen\n          </button>',
+    "          <div className=\"dc-task-form-actions\">\n            <button\n              type=\"button\"\n              className=\"btn btn--ghost\"\n              data-task-form-cancel\n              onClick={() => {\n                setFormOpen(false);\n                setFormError('');\n              }}\n            >\n              Abbrechen\n            </button>\n            <button type=\"submit\" className=\"btn btn--primary task-form__submit\">\n              <Plus size={18} aria-hidden=\"true\" />\n              Hinzufügen\n            </button>\n          </div>",
   ],
   [
     '        </div>\n      </form>\n\n      <div className="task-toolbar glass">',
-    '        </div>\n        {formError ? (<p className="form-error" role="alert" data-task-form-error>{formError}</p>) : null}\n      </form>\n\n      <div className="task-toolbar glass">',
+    '        </div>\n        {formError ? (<p className="form-error" role="alert" data-task-form-error>{formError}</p>) : null}\n      </form>\n      ) : null}\n\n      <div className="task-toolbar glass">',
   ],
   [
     '            <p className="field__hint">\n              Beim Abhaken wird automatisch der nächste Termin angelegt.\n            </p>',
     "            <p className=\"field__hint\">\n              {repeat === 'none'\n                ? 'Einmalig: Beim Abhaken wird kein neuer Termin angelegt.'\n                : 'Beim Abhaken wird automatisch der nächste Termin angelegt.'}\n            </p>",
+  ],
+  [
+    '                onClick={() => {\n                  const input = titleRef.current;\n                  if (!input) return;\n                  input.focus();\n                  input.scrollIntoView({ block: \'center\' });\n                }}',
+    '                data-task-empty-add\n                onClick={() => setFormOpen(true)}',
   ],
 ]);
 
@@ -604,11 +623,122 @@ const patchPublicLearnProgress = patch([
   ],
 ]);
 
+// Runde 4: klarer Browser-Benachrichtigungs-Schalter und ruhige Timer-Hinweise.
+// Public-only patches; private data/settings/reminders/StudyTimer stay unchanged.
+const patchPublicReminderSettings = patch([
+  [
+    'export const DEFAULT_REMINDERS = {\n  enabled: true,\n  eventsEnabled: true,',
+    'export const DEFAULT_REMINDERS = {\n  enabled: true,\n  browserNotificationsEnabled: true,\n  eventsEnabled: true,',
+  ],
+  [
+    '    enabled: bool(source.enabled, DEFAULT_REMINDERS.enabled),\n    eventsEnabled: bool(source.eventsEnabled, DEFAULT_REMINDERS.eventsEnabled),',
+    '    enabled: bool(source.enabled, DEFAULT_REMINDERS.enabled),\n    browserNotificationsEnabled: bool(\n      source.browserNotificationsEnabled,\n      DEFAULT_REMINDERS.browserNotificationsEnabled,\n    ),\n    eventsEnabled: bool(source.eventsEnabled, DEFAULT_REMINDERS.eventsEnabled),',
+  ],
+]);
+
+const patchPublicReminders = patch([
+  [
+    "import { normalizeReminders } from '../data/settings.js';",
+    "import { loadReminders, normalizeReminders } from '../data/settings.js';",
+  ],
+  [
+    "export function notificationPermission() {\n  if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported';\n  return window.Notification.permission;",
+    "export function notificationPermission() {\n  if (typeof window === 'undefined' || !window.Notification) return 'unsupported';\n  return window.Notification.permission || 'default';",
+  ],
+  [
+    "export async function requestNotificationPermission() {\n  if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported';",
+    "export async function requestNotificationPermission() {\n  if (typeof window === 'undefined' || !window.Notification) return 'unsupported';",
+  ],
+  [
+    "export async function showBrowserNotification(item) {\n  if (typeof window === 'undefined' || !('Notification' in window)) return false;\n  if (window.Notification.permission !== 'granted') return false;",
+    "export async function showBrowserNotification(item) {\n  if (typeof window === 'undefined' || !window.Notification) return false;\n  if (window.Notification.permission !== 'granted') return false;\n  if (loadReminders().browserNotificationsEnabled === false) return false;",
+  ],
+]);
+
+const patchPublicStudyTimer = patch([
+  [
+    "import { useEffect, useState } from 'react';",
+    "import { useEffect, useRef, useState } from 'react';",
+  ],
+  [
+    "import { STUDY_RHYTHMS, formatStudyTime } from '../../lib/study.js';\n",
+    "import { STUDY_RHYTHMS, formatStudyTime } from '../../lib/study.js';\nimport { advanceFocusSession, focusBlockMessage, sessionTotals } from '../../../app/src/focusTimer.js';\nimport { showBrowserNotification } from '../../lib/reminders.js';\n",
+  ],
+  [
+    "  const [error, setError] = useState('');\n  const [feedback, setFeedback] = useState('');\n",
+    "  const [error, setError] = useState('');\n  const [feedback, setFeedback] = useState('');\n  const [blockNotice, setBlockNotice] = useState('');\n  const notifiedBlockRef = useRef('');\n",
+  ],
+  [
+    "  // Fixed rhythm: switch between focus and break when the phase time is over.\n  useEffect(() => {\n    if (!session?.running) return;\n    const rhythm = STUDY_RHYTHMS.find((entry) => entry.id === session.rhythmId);\n    if (!rhythm || rhythm.id === 'off') return;\n    const limitMs = (session.phase === 'focus' ? rhythm.focusMinutes : rhythm.breakMinutes) * 60000;\n    const elapsed = session.phaseBaseMs + Math.max(0, Date.now() - session.phaseStartedAt);\n    if (elapsed < limitMs) return;\n    setSession((previous) => {\n      if (!previous?.running) return previous;\n      const previousRhythm = STUDY_RHYTHMS.find((entry) => entry.id === previous.rhythmId);\n      if (!previousRhythm || previousRhythm.id === 'off') return previous;\n      const previousLimit =\n        (previous.phase === 'focus' ? previousRhythm.focusMinutes : previousRhythm.breakMinutes) * 60000;\n      const previousElapsed =\n        previous.phaseBaseMs + Math.max(0, Date.now() - previous.phaseStartedAt);\n      if (previousElapsed < previousLimit) return previous;\n      const overflow = Math.min(5000, Math.max(0, previousElapsed - previousLimit));\n      const now = Date.now();\n      if (previous.phase === 'focus') {\n        return {\n          ...previous,\n          phase: 'break',\n          completedFocusMs: previous.completedFocusMs + previousLimit,\n          phaseBaseMs: overflow,\n          phaseStartedAt: now,\n        };\n      }\n      return {\n        ...previous,\n        phase: 'focus',\n        completedBreakMs: previous.completedBreakMs + previousLimit,\n        phaseBaseMs: overflow,\n        phaseStartedAt: now,\n      };\n    });\n    setClock(Date.now());\n  }, [clock, session]);",
+    "  // Fixed rhythm: advance by wall-clock time over every completed phase, so a\n  // throttled background tab catches up and never counts a block twice.\n  useEffect(() => {\n    if (!session?.running) return;\n    const now = Date.now();\n    const advanced = advanceFocusSession(session, now);\n    if (!advanced.changed) return;\n    setSession(advanced.session);\n    setClock(now);\n    const message = focusBlockMessage(advanced);\n    if (message && notifiedBlockRef.current !== message.key) {\n      notifiedBlockRef.current = message.key;\n      setBlockNotice(message.meta);\n      void showBrowserNotification(message);\n    }\n  }, [clock, session]);\n\n  // Refresh immediately when the tab becomes visible again after background time.\n  useEffect(() => {\n    if (!session?.running) return undefined;\n    const refresh = () => setClock(Date.now());\n    document.addEventListener('visibilitychange', refresh);\n    window.addEventListener('focus', refresh);\n    return () => {\n      document.removeEventListener('visibilitychange', refresh);\n      window.removeEventListener('focus', refresh);\n    };\n  }, [session?.running]);",
+  ],
+  [
+    "  const startSession = () => {\n    setError('');\n    setFeedback('');\n    const now = Date.now();",
+    "  const startSession = () => {\n    setError('');\n    setFeedback('');\n    setBlockNotice('');\n    notifiedBlockRef.current = '';\n    const now = Date.now();",
+  ],
+  [
+    "  const pauseSession = () => {\n    setClock(Date.now());\n    setSession((previous) => {\n      if (!previous || !previous.running) return previous;\n      const elapsed = previous.phaseBaseMs + Math.max(0, Date.now() - previous.phaseStartedAt);\n      return { ...previous, running: false, phaseBaseMs: elapsed, phaseStartedAt: null };\n    });\n  };",
+    "  const pauseSession = () => {\n    const now = Date.now();\n    setClock(now);\n    setSession((previous) => {\n      if (!previous || !previous.running) return previous;\n      const current = advanceFocusSession(previous, now).session;\n      const elapsed =\n        current.phaseBaseMs + Math.max(0, now - Number(current.phaseStartedAt || now));\n      return { ...current, running: false, phaseBaseMs: elapsed, phaseStartedAt: null };\n    });\n  };",
+  ],
+  [
+    "  const skipBreak = () => {\n    const now = Date.now();\n    setClock(now);\n    setSession((previous) => {\n      if (!previous || previous.phase !== 'break') return previous;\n      const elapsed = previous.phaseBaseMs + (previous.running ? Math.max(0, now - previous.phaseStartedAt) : 0);\n      return {\n        ...previous,\n        phase: 'focus',\n        completedBreakMs: previous.completedBreakMs + elapsed,\n        phaseBaseMs: 0,\n        phaseStartedAt: previous.running ? now : null,\n        running: previous.running,\n      };\n    });\n  };",
+    "  const skipBreak = () => {\n    const now = Date.now();\n    setClock(now);\n    setBlockNotice('');\n    setSession((previous) => {\n      if (!previous || previous.phase !== 'break') return previous;\n      const current = advanceFocusSession(previous, now).session;\n      if (current.phase !== 'break') return current;\n      const elapsed =\n        current.phaseBaseMs +\n        (current.running ? Math.max(0, now - Number(current.phaseStartedAt || now)) : 0);\n      return {\n        ...current,\n        phase: 'focus',\n        completedBreakMs: current.completedBreakMs + elapsed,\n        phaseBaseMs: 0,\n        phaseStartedAt: current.running ? now : null,\n        running: current.running,\n      };\n    });\n  };",
+  ],
+  [
+    "  const endSession = () => {\n    if (!session) return;\n    const now = Date.now();\n    const elapsed = session.phaseBaseMs + (session.running ? Math.max(0, now - session.phaseStartedAt) : 0);\n    const totalFocusMs = session.completedFocusMs + (session.phase === 'focus' ? elapsed : 0);\n    const totalBreakMs = session.completedBreakMs + (session.phase === 'break' ? elapsed : 0);",
+    "  const endSession = () => {\n    if (!session) return;\n    const now = Date.now();\n    const totals = sessionTotals(session, now);\n    const totalFocusMs = totals.focusMs;\n    const totalBreakMs = totals.breakMs;",
+  ],
+  [
+    "    setSession(null);\n    setError('');",
+    "    setSession(null);\n    setBlockNotice('');\n    setError('');",
+  ],
+  [
+    '              <div className="learn-timer-actions">\n',
+    "              {blockNotice ? (\n                <p className=\"learn-feedback\" role=\"status\" data-timer-block-notice>\n                  {blockNotice}\n                </p>\n              ) : null}\n\n              <div className=\"learn-timer-actions\">\n",
+  ],
+]);
+
+// Runde 4: Klappbereiche statt gedeckelter Scrolllisten (Karten, Projekte, Woche).
+const PROJECTS_FOLD_EDITS = [
+  [
+    '  return (\n    <article className={`project-card glass tone-${tone}`}>\n      <div className="project-card__top">\n        <span className="icon-tile" aria-hidden="true">\n          <FolderKanban size={19} />\n        </span>\n        <div className="project-card__actions">\n          <span className="status-pill" data-status={project.status}>\n            {project.status}\n          </span>\n          <button\n            type="button"\n            className="icon-btn icon-btn--soft project-card__icon"\n            onClick={() => onEdit(project)}\n            aria-label={`Projekt „${project.title}“ bearbeiten`}\n            title="Projekt bearbeiten"\n          >\n            <Pencil size={16} />\n          </button>\n          <button\n            type="button"\n            className="icon-btn icon-btn--quiet project-card__icon"\n            onClick={() => onRequestDelete(project)}\n            aria-label={`Projekt „${project.title}“ löschen`}\n            title="Projekt löschen"\n          >\n            <Trash2 size={16} />\n          </button>\n        </div>\n      </div>\n\n      <div className="project-card__body">\n        <h3>{project.title}</h3>\n        {project.note ? <p className="project-card__note">{project.note}</p> : null}\n      </div>\n',
+    '  return (\n    <details className={`project-card glass tone-${tone} dc-project-fold`}>\n      <summary className="dc-project-fold__summary">\n        <span className="icon-tile" aria-hidden="true">\n          <FolderKanban size={19} />\n        </span>\n        <span className="dc-project-fold__title">\n          <strong>{project.title}</strong>\n          <small>\n            {linked.length ? `${done} von ${linked.length} erledigt · ${open} offen` : \'Noch keine Aufgaben\'}\n          </small>\n        </span>\n        <span className="status-pill" data-status={project.status}>\n          {project.status}\n        </span>\n        <span className="dc-fold__chevron" aria-hidden="true">›</span>\n      </summary>\n      <div className="dc-project-fold__body">\n        <div className="project-card__actions dc-project-fold__actions">\n          <button\n            type="button"\n            className="icon-btn icon-btn--soft project-card__icon"\n            onClick={() => onEdit(project)}\n            aria-label={`Projekt „${project.title}“ bearbeiten`}\n            title="Projekt bearbeiten"\n          >\n            <Pencil size={16} />\n          </button>\n          <button\n            type="button"\n            className="icon-btn icon-btn--quiet project-card__icon"\n            onClick={() => onRequestDelete(project)}\n            aria-label={`Projekt „${project.title}“ löschen`}\n            title="Projekt löschen"\n          >\n            <Trash2 size={16} />\n          </button>\n        </div>\n        {project.note ? <p className="project-card__note">{project.note}</p> : null}\n',
+  ],
+  [
+    '        </form>\n      </div>\n    </article>\n  );\n}',
+    '        </form>\n      </div>\n      </div>\n    </details>\n  );\n}',
+  ],
+];
+const patchPublicProjectsFold = patch(PROJECTS_FOLD_EDITS);
+
+const WEEKLY_FOLD_EDITS = [
+  [
+    '              <li\n                key={day.date}\n                className={`weekly-day${day.isToday ? \' is-today\' : \'\'}${\n                  day.hasEntry ? \'\' : \' is-empty\'\n                }`}\n              >\n                <div className="weekly-day__head">\n                  <strong>{dayName(day.date, today)}</strong>\n                  <span>{formatShortDate(day.date)}</span>\n                </div>\n\n                <div className={`weekly-day__stats${showClosure ? \'\' : \' weekly-day__stats--two\'}`}>\n',
+    '              <li\n                key={day.date}\n                className={`weekly-day${day.isToday ? \' is-today\' : \'\'}${\n                  day.hasEntry ? \'\' : \' is-empty\'\n                }`}\n              >\n                <details className="weekly-day__fold" name="dc-weekly-days" open={day.isToday}>\n                <summary className="weekly-day__summary">\n                  <div className="weekly-day__head">\n                    <strong>{dayName(day.date, today)}</strong>\n                    <span>{formatShortDate(day.date)}</span>\n                  </div>\n                  <span className="weekly-day__summary-meta">\n                    {day.tasksDone > 0 ? `${day.tasksDone} erledigt` : \'Nichts erledigt\'} ·{\' \'}\n                    {formatStudyTime(day.focusSeconds)}\n                  </span>\n                  <span className="dc-fold__chevron" aria-hidden="true">›</span>\n                </summary>\n\n                <div className={`weekly-day__stats${showClosure ? \'\' : \' weekly-day__stats--two\'}`}>\n',
+  ],
+  [
+    '                    ) : (\n                      <p className="weekly-day__quiet">Nicht ausgefüllt.</p>\n                    )}\n                  </div>\n                  ) : null}\n                </div>\n              </li>\n',
+    '                    ) : (\n                      <p className="weekly-day__quiet">Nicht ausgefüllt.</p>\n                    )}\n                  </div>\n                  ) : null}\n                </div>\n                </details>\n              </li>\n',
+  ],
+];
+const patchPublicWeeklyFold = patch(WEEKLY_FOLD_EDITS);
+
+const CARDS_FOLD_EDITS = [
+  [
+    '                  <article key={card.id} className="learn-card-row glass">\n                    <div className="learn-card-row__text">\n                      <p className="learn-card-row__front">{card.front}</p>\n                      <p className="learn-card-row__back">{card.back}</p>\n                      <div className="learn-card-row__meta">\n                        <SubjectBadge subject={subject} />\n                        <span className="learn-pill">Box {clampBox(card.box)}</span>\n                        <span className={`learn-pill${dueInfo.due ? \' tone-amber\' : \'\'}`}>\n                          {dueInfo.text}\n                        </span>\n                        {labels.map((label) => (\n                          <span key={label} className="learn-card-row__source">\n                            Quelle: {label}\n                          </span>\n                        ))}\n                      </div>\n                    </div>\n                    <div className="learn-card-row__actions">\n                      <button\n                        type="button"\n                        className="icon-btn icon-btn--soft"\n                        onClick={() => setCardModal({ card })}\n                        aria-label={`Karte „${textPreview(card.front, 40)}“ bearbeiten`}\n                        title="Karte bearbeiten"\n                      >\n                        <Pencil size={15} />\n                      </button>\n                      <button\n                        type="button"\n                        className="icon-btn icon-btn--quiet"\n                        onClick={() => requestDelete(card)}\n                        aria-label={`Karte „${textPreview(card.front, 40)}“ löschen`}\n                        title="Karte löschen"\n                      >\n                        <Trash2 size={15} />\n                      </button>\n                    </div>\n                  </article>\n',
+    '                  <details key={card.id} className="learn-card-row learn-card-row--fold glass dc-card-fold">\n                    <summary className="dc-card-fold__summary">\n                      <div className="learn-card-row__text">\n                        <p className="learn-card-row__front">{card.front}</p>\n                        <div className="learn-card-row__meta">\n                          <SubjectBadge subject={subject} />\n                          <span className="learn-pill">Box {clampBox(card.box)}</span>\n                          <span className={`learn-pill${dueInfo.due ? \' tone-amber\' : \'\'}`}>\n                            {dueInfo.text}\n                          </span>\n                        </div>\n                      </div>\n                      <span className="dc-fold__chevron" aria-hidden="true">›</span>\n                    </summary>\n                    <div className="dc-card-fold__body">\n                      <p className="learn-card-row__back">{card.back}</p>\n                      {labels.length > 0 ? (\n                        <div className="learn-card-row__meta">\n                          {labels.map((label) => (\n                            <span key={label} className="learn-card-row__source">\n                              Quelle: {label}\n                            </span>\n                          ))}\n                        </div>\n                      ) : null}\n                      <div className="learn-card-row__actions">\n                        <button\n                          type="button"\n                          className="icon-btn icon-btn--soft"\n                          onClick={() => setCardModal({ card })}\n                          aria-label={`Karte „${textPreview(card.front, 40)}“ bearbeiten`}\n                          title="Karte bearbeiten"\n                        >\n                          <Pencil size={15} />\n                        </button>\n                        <button\n                          type="button"\n                          className="icon-btn icon-btn--quiet"\n                          onClick={() => requestDelete(card)}\n                          aria-label={`Karte „${textPreview(card.front, 40)}“ löschen`}\n                          title="Karte löschen"\n                        >\n                          <Trash2 size={15} />\n                        </button>\n                      </div>\n                    </div>\n                  </details>\n',
+  ],
+];
+const patchPublicLearnCardsFold = patch(CARDS_FOLD_EDITS);
+
 export const PUBLIC_VIEW_PATCHES = Object.freeze([
   target('src/views/TodayView.jsx', 'TodayView.jsx', patchPublicTodayView, has('data-empty-action="tasks"')),
-  target('src/views/TasksView.jsx', 'TasksView.jsx', patchPublicTasksView, has('data-task-form-error')),
-  target('src/views/ProjectsView.jsx', 'ProjectsView.jsx', patchPublicProjectsView, has('data-project-form')),
-  target('src/views/WeeklyView.jsx', 'WeeklyView.jsx', patchPublicWeeklyView, (code) => !String(code).includes('data-weekly-bars') && String(code).includes('<TopicWeeklySummary')),
+  target('src/views/TasksView.jsx', 'TasksView.jsx', patchPublicTasksView, (code) => has('data-task-add-toggle')(code) && has('data-task-form-error')(code)),
+  target('src/data/settings.js', 'settings.js', patchPublicReminderSettings, has('browserNotificationsEnabled')),
+  target('src/lib/reminders.js', 'reminders.js', patchPublicReminders, (code) => has('browserNotificationsEnabled')(code) && has('loadReminders')(code)),
+  target('src/components/learn/StudyTimer.jsx', 'StudyTimer.jsx', patchPublicStudyTimer, (code) => has('advanceFocusSession')(code) && has('data-timer-block-notice')(code)),
+  target('src/views/ProjectsView.jsx', 'ProjectsView.jsx', (code) => patchPublicProjectsFold(patchPublicProjectsView(code)), has('data-project-form') && has('dc-project-fold')),
+  target('src/views/WeeklyView.jsx', 'WeeklyView.jsx', (code) => patchPublicWeeklyFold(patchPublicWeeklyView(code)), (code) => !String(code).includes('data-weekly-bars') && String(code).includes('<TopicWeeklySummary') && has('dc-weekly-days')(code)),
   target('src/components/AiPlanUi.jsx', 'AiPlanUi.jsx', patchPublicAiPlanUi, (code) => !String(code).includes('Dayclear Pro ansehen') && !String(code).includes('Pläne ansehen')),
   target('src/lib/aiPlans.js', 'aiPlans.js', patchPublicAiPlans, (code) => !String(code).includes('Dayclear Pro') && !String(code).includes('größeren Plan')),
   target('src/lib/fileIntake.js', 'fileIntake.js', patchPublicFileIntake, (code) => !String(code).includes('Dayclear Pro')),
@@ -617,7 +747,7 @@ export const PUBLIC_VIEW_PATCHES = Object.freeze([
   target('src/lib/learning.js', 'learning.js', patchPublicLearning, has('topicHistory: normalizeTopicHistory')),
   target('src/components/learn/LearnSubjects.jsx', 'LearnSubjects.jsx', patchPublicLearnSubjects, has('onRunAiAction={onRunAiAction}')),
   target('src/components/learn/LearnMaterials.jsx', 'LearnMaterials.jsx', (code) => stripProPromos(patchPublicLearnMaterials(code)), has('onPracticeStatus: setFeedback')),
-  target('src/components/learn/LearnCards.jsx', 'LearnCards.jsx', (code) => stripProPromos(patch([[LEARNCARDS_QUOTA_HINT_OLD, LEARNCARDS_QUOTA_HINT_NEW]])(code)), (code) => /\) : quotaBlocked \? \(\s*<p>\s*Alle KI-Aktionen[\s\S]*?\) : !ai\.hasKey \? \(/.test(String(code))),
+  target('src/components/learn/LearnCards.jsx', 'LearnCards.jsx', (code) => stripProPromos(patchPublicLearnCardsFold(patch([[LEARNCARDS_QUOTA_HINT_OLD, LEARNCARDS_QUOTA_HINT_NEW]])(code))), (code) => /\) : quotaBlocked \? \(\s*<p>\s*Alle KI-Aktionen[\s\S]*?\) : !ai\.hasKey \? \(/.test(String(code)) && has('dc-card-fold')(code)),
   target('src/components/learn/LearnQuiz.jsx', 'LearnQuiz.jsx', (code) => stripProPromos(patch([[LEARNQUIZ_QUOTA_HINT_OLD, LEARNQUIZ_QUOTA_HINT_NEW]])(code)), (code) => /\) : quotaBlocked \? \(\s*<p>\s*Alle KI-Aktionen[\s\S]*?\) : !ai\.hasKey \? \(/.test(String(code))),
   target('src/components/learn/LearnTrainer.jsx', 'LearnTrainer.jsx', (code) => stripProPromos(patchPublicLearnTrainer(code)), has('data-trainer-panel="progress"')),
   target('src/components/learn/LearnMethods.jsx', 'LearnMethods.jsx', patchPublicLearnMethods, has('data-method-card={method.id}')),

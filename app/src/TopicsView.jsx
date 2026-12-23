@@ -6,12 +6,15 @@ import {
   Layers,
 } from 'lucide-react';
 import CardHead from '../../src/components/CardHead.jsx';
+import Modal from '../../src/components/Modal.jsx';
 import { normalizeLearning } from '../../src/lib/learning.js';
 import {
   TOPIC_PACKAGES,
   mergePackageTopics,
   packageTopicStatus,
 } from '../../src/lib/topicPackages.js';
+
+const VISIBLE_PACKAGES = 4;
 
 function packageId(prefix) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -31,7 +34,17 @@ function findSubjectForPackage(learning, pkg) {
 export default function TopicsView({ state, today, mutate, onNavigate, canTrain = true }) {
   const learning = normalizeLearning(state?.learning);
   const [feedback, setFeedback] = useState('');
+  const [openPackageId, setOpenPackageId] = useState('');
   const trainerTopics = learning.trainerTopics || [];
+  const visiblePackages = TOPIC_PACKAGES.slice(0, VISIBLE_PACKAGES);
+  const morePackages = TOPIC_PACKAGES.slice(VISIBLE_PACKAGES);
+  const openPackage = TOPIC_PACKAGES.find((pkg) => pkg.id === openPackageId) || null;
+  const openSubject = openPackage ? findSubjectForPackage(learning, openPackage) : null;
+  const openStatus =
+    openPackage && openSubject
+      ? packageTopicStatus(trainerTopics, openSubject.id, openPackage)
+      : null;
+  const openComplete = Boolean(openStatus && openStatus.total > 0 && openStatus.missing === 0);
 
   const adoptPackage = (pkg) => {
     const subject = findSubjectForPackage(learning, pkg);
@@ -61,6 +74,45 @@ export default function TopicsView({ state, today, mutate, onNavigate, canTrain 
       `${result.addedCount} ${result.addedCount === 1 ? 'Thema' : 'Themen'} aus „${pkg.subject}“ in den Prüfungstrainer übernommen${
         result.skippedCount > 0 ? `, ${result.skippedCount} waren schon vorhanden` : ''
       }.`,
+    );
+  };
+
+  const renderPackage = (pkg) => {
+    const subject = findSubjectForPackage(learning, pkg);
+    const status = subject
+      ? packageTopicStatus(trainerTopics, subject.id, pkg)
+      : { total: pkg.topics.length, present: 0, missing: pkg.topics.length };
+    const already = status.present;
+    return (
+      <article
+        key={pkg.id}
+        className="card glass topic-package"
+        data-topic-package={pkg.id}
+      >
+        <button
+          type="button"
+          className="topic-package__summary topic-package__button"
+          data-topic-package-open={pkg.id}
+          onClick={() => setOpenPackageId(pkg.id)}
+          aria-haspopup="dialog"
+        >
+          <span className="icon-tile icon-tile--sm tone-blue" aria-hidden="true">
+            <BookOpenCheck size={16} />
+          </span>
+          <span className="topic-package__copy">
+            <strong>{pkg.subject}</strong>
+            <small>
+              {pkg.topics.length} {pkg.topics.length === 1 ? 'Thema' : 'Themen'}
+              {subject
+                ? ` · Fach angelegt${already ? ` · ${already} von ${status.total} im Trainer` : ''}`
+                : ' · Fach noch nicht angelegt'}
+            </small>
+          </span>
+          <span className="topic-package__toggle" aria-hidden="true">
+            +
+          </span>
+        </button>
+      </article>
     );
   };
 
@@ -119,87 +171,94 @@ export default function TopicsView({ state, today, mutate, onNavigate, canTrain 
       </section>
 
       <div className="topics-grid">
-        {TOPIC_PACKAGES.map((pkg) => {
-          const subject = findSubjectForPackage(learning, pkg);
-          const status = subject
-            ? packageTopicStatus(trainerTopics, subject.id, pkg)
-            : { total: pkg.topics.length, present: 0, missing: pkg.topics.length };
-          const already = status.present;
-          const complete = status.total > 0 && status.missing === 0;
-          return (
-            <details key={pkg.id} name="dc-topic-packages" className="card glass topic-package" data-topic-package={pkg.id}>
-              <summary className="topic-package__summary">
-                <span className="icon-tile icon-tile--sm tone-blue" aria-hidden="true">
-                  <BookOpenCheck size={16} />
-                </span>
-                <span className="topic-package__copy">
-                  <strong>{pkg.subject}</strong>
-                  <small>
-                    {pkg.topics.length} {pkg.topics.length === 1 ? 'Thema' : 'Themen'}
-                    {subject
-                      ? ` · Fach angelegt${already ? ` · ${already} von ${status.total} im Trainer` : ''}`
-                      : ' · Fach noch nicht angelegt'}
-                  </small>
-                </span>
-                <span className="topic-package__toggle" aria-hidden="true">
-                  +
-                </span>
-              </summary>
-              <div className="topic-package__body">
-                <ul className="topic-list">
-                  {pkg.topics.map((topic) => (
-                    <li key={topic.id}>
-                      <strong>{topic.title}</strong>
-                      {topic.description ? <p>{topic.description}</p> : null}
-                    </li>
-                  ))}
-                </ul>
-                {!subject ? (
-                  <div className="topic-package__actions">
-                    <p className="topics-note">
-                      {canTrain ? (
-                        <>
-                          Fach „{pkg.subject}“ fehlt noch. Lege es zuerst im Lernbereich an, dann
-                          kannst du die Themen übernehmen.{' '}
-                          {onNavigate ? (
-                            <button
-                              type="button"
-                              className="text-link"
-                              onClick={() => onNavigate('learn', 'subjects')}
-                            >
-                              Fach anlegen
-                            </button>
-                          ) : null}
-                        </>
-                      ) : (
-                        <>Fach „{pkg.subject}“ fehlt noch – aktiviere ein Lernmodul unter „Meine Bereiche“.</>
-                      )}
-                    </p>
-                  </div>
-                ) : canTrain ? (
-                  <div className="topic-package__actions">
-                    <button
-                      type="button"
-                      className={`btn btn--sm ${complete ? 'btn--soft' : 'btn--primary'}`}
-                      disabled={complete}
-                      onClick={() => adoptPackage(pkg)}
-                    >
-                      {complete ? (
-                        <Check size={15} aria-hidden="true" />
-                      ) : (
-                        <ArrowRight size={15} aria-hidden="true" />
-                      )}
-                      {complete
-                        ? 'Alle Themen im Trainer'
-                        : 'Themen in Prüfungstrainer übernehmen'}
-                    </button>
-                  </div>
-                ) : null}
-              </div>
-            </details>
-          );
-        })}
+        {visiblePackages.map(renderPackage)}
       </div>
+
+      {morePackages.length > 0 ? (
+        <details className="topics-more glass" data-topics-more>
+          <summary>
+            <span className="topics-more__copy">
+              <strong>Weitere {morePackages.length} Themenpakete</strong>
+              <small>Alle Fächer von Französisch bis Wirtschaft ausklappen</small>
+            </span>
+            <span className="topic-package__toggle" aria-hidden="true">
+              +
+            </span>
+          </summary>
+          <div className="topics-grid topics-grid--more">
+            {morePackages.map(renderPackage)}
+          </div>
+        </details>
+      ) : null}
+
+      {openPackage ? (
+        <Modal
+          title={`Themenpaket ${openPackage.subject}`}
+          subtitle={`${openPackage.topics.length} ${openPackage.topics.length === 1 ? 'Thema' : 'Themen'} · ${
+            openSubject ? 'Fach angelegt' : 'Fach noch nicht angelegt'
+          }`}
+          onClose={() => setOpenPackageId('')}
+          size="md"
+        >
+          <div className="topic-package__body dc-topic-modal" data-topic-package-modal={openPackage.id}>
+            <ul className="topic-list">
+              {openPackage.topics.map((topic) => (
+                <li key={topic.id}>
+                  <strong>{topic.title}</strong>
+                  {topic.description ? <p>{topic.description}</p> : null}
+                </li>
+              ))}
+            </ul>
+            {!openSubject ? (
+              <div className="topic-package__actions">
+                <p className="topics-note">
+                  {canTrain ? (
+                    <>
+                      Fach „{openPackage.subject}“ fehlt noch. Lege es zuerst im Lernbereich an,
+                      dann kannst du die Themen übernehmen.{' '}
+                      {onNavigate ? (
+                        <button
+                          type="button"
+                          className="text-link"
+                          onClick={() => {
+                            setOpenPackageId('');
+                            onNavigate('learn', 'subjects');
+                          }}
+                        >
+                          Fach anlegen
+                        </button>
+                      ) : null}
+                    </>
+                  ) : (
+                    <>Fach „{openPackage.subject}“ fehlt noch – aktiviere ein Lernmodul unter „Meine Bereiche“.</>
+                  )}
+                </p>
+              </div>
+            ) : canTrain ? (
+              <div className="topic-package__actions">
+                <button
+                  type="button"
+                  className={`btn btn--sm ${openComplete ? 'btn--soft' : 'btn--primary'}`}
+                  disabled={openComplete}
+                  onClick={() => {
+                    adoptPackage(openPackage);
+                    setOpenPackageId('');
+                  }}
+                >
+                  {openComplete ? (
+                    <Check size={15} aria-hidden="true" />
+                  ) : (
+                    <ArrowRight size={15} aria-hidden="true" />
+                  )}
+                  {openComplete
+                    ? 'Alle Themen im Trainer'
+                    : 'Themen in Prüfungstrainer übernehmen'}
+                </button>
+              </div>
+            ) : null}
+          </div>
+        </Modal>
+      ) : null}
     </div>
   );
 }
