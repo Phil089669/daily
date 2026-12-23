@@ -1373,10 +1373,11 @@ export default function App() {
               <div className="notice-banner notice-banner--backup" role="status">
                 <ArchiveRestore size={18} aria-hidden="true" />
                 <div>
-                  <strong>{backupInfo.label}.</strong>
+                  <strong>{backupInfo.never ? 'Noch keine Sicherung' : backupInfo.label}.</strong>
                   <p>
-                    {backupInfo.reminder} Eine Sicherungsdatei reicht – ohne Server und ohne
-                    Konto.
+                    {backupInfo.never
+                      ? 'Lade eine Sicherungsdatei herunter, damit deine Daten nicht verloren gehen. Eine Datei reicht – ohne Server und ohne Konto.'
+                      : `${backupInfo.reminder} Eine Sicherungsdatei reicht – ohne Server und ohne Konto.`}
                   </p>
                 </div>
                 <button
@@ -1526,7 +1527,7 @@ export default function App() {
                 />
               ) : (
                 <>
-                  {IS_PUBLIC_APP ? (
+                  {IS_PUBLIC_APP && (view === 'learn' || view === 'trainer') ? (
                     <ExamModeEntry
                       onOpen={() => {
                         setStudyPlanOpen(false);

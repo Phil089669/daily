@@ -112,6 +112,10 @@ const patchPublicTasksView = patch([
     '        </div>\n      </form>\n\n      <div className="task-toolbar glass">',
     '        </div>\n        {formError ? (<p className="form-error" role="alert" data-task-form-error>{formError}</p>) : null}\n      </form>\n\n      <div className="task-toolbar glass">',
   ],
+  [
+    '            <p className="field__hint">\n              Beim Abhaken wird automatisch der nächste Termin angelegt.\n            </p>',
+    "            <p className=\"field__hint\">\n              {repeat === 'none'\n                ? 'Einmalig: Beim Abhaken wird kein neuer Termin angelegt.'\n                : 'Beim Abhaken wird automatisch der nächste Termin angelegt.'}\n            </p>",
+  ],
 ]);
 
 const patchPublicProjectsView = patch([
@@ -209,7 +213,21 @@ const patchPublicLearnView = patch([
     '          <LearnSubjects\n            state={state}\n            learning={learning}\n            mutate={mutate}\n            today={today}\n            requestConfirm={requestConfirm}\n          />',
     '          <LearnSubjects\n            state={state}\n            learning={learning}\n            mutate={mutate}\n            today={today}\n            requestConfirm={requestConfirm}\n            ai={ai}\n            onAiState={applyAiState}\n            quota={quota}\n            onRunAiAction={onRunAiAction}\n            onNavigate={onNavigate}\n          />',
   ],
+  [
+    '      {quota ? (\n        <PlanStatusCard',
+    "      {quota && (!publicScope || publicScope === 'learn') ? (\n        <PlanStatusCard",
+  ],
 ]);
+
+const LEARNCARDS_QUOTA_HINT_OLD = "            ) : !ai.hasKey ? (\n              <p>\n                Karteikarten mit KI brauchen einen KI-Schl\u00fcssel. Eigene Karten kannst du immer\n                anlegen und \u00fcben.{' '}\n                <button type=\"button\" className=\"text-link\" onClick={() => onNavigate('settings')}>\n                  KI in den Einstellungen einrichten\n                </button>\n              </p>\n            ) : quotaBlocked ? (\n              <p>\n                Alle KI-Aktionen f\u00fcr diesen Monat sind aufgebraucht. Eigene Karten, gespeicherte\n                Kartensets und das \u00dcben gehen weiter.{' '}\n                <button type=\"button\" className=\"text-link\" onClick={() => onNavigate('plans')}>\n                  Dayclear Pro ansehen\n                </button>\n              </p>\n            ) : (\n";
+const LEARNCARDS_QUOTA_HINT_NEW = "            ) : quotaBlocked ? (\n              <p>\n                Alle KI-Aktionen f\u00fcr diesen Monat sind aufgebraucht. Eigene Karten, gespeicherte\n                Kartensets und das \u00dcben gehen weiter.{' '}\n                <button type=\"button\" className=\"text-link\" onClick={() => onNavigate('plans')}>\n                  Dayclear Pro ansehen\n                </button>\n              </p>\n            ) : !ai.hasKey ? (\n              <p>\n                Karteikarten mit KI brauchen einen KI-Schl\u00fcssel. Eigene Karten kannst du immer\n                anlegen und \u00fcben.{' '}\n                <button type=\"button\" className=\"text-link\" onClick={() => onNavigate('settings')}>\n                  KI in den Einstellungen einrichten\n                </button>\n              </p>\n            ) : (\n";
+const LEARNQUIZ_QUOTA_HINT_OLD = "            ) : !ai.hasKey ? (\n              <p>\n                F\u00fcr Quiz und Bewertung fehlt ein KI-Schl\u00fcssel.{' '}\n                <button type=\"button\" className=\"text-link\" onClick={() => onNavigate('settings')}>\n                  KI in den Einstellungen einrichten\n                </button>\n              </p>\n            ) : quotaBlocked ? (\n              <p>\n                Alle KI-Aktionen f\u00fcr diesen Monat sind aufgebraucht. Gespeicherte Quizze und\n                falsche Fragen kannst du weiter ohne KI wiederholen.{' '}\n                <button type=\"button\" className=\"text-link\" onClick={() => onNavigate('plans')}>\n                  Dayclear Pro ansehen\n                </button>\n              </p>\n            ) : (\n";
+const LEARNQUIZ_QUOTA_HINT_NEW = "            ) : quotaBlocked ? (\n              <p>\n                Alle KI-Aktionen f\u00fcr diesen Monat sind aufgebraucht. Gespeicherte Quizze und\n                falsche Fragen kannst du weiter ohne KI wiederholen.{' '}\n                <button type=\"button\" className=\"text-link\" onClick={() => onNavigate('plans')}>\n                  Dayclear Pro ansehen\n                </button>\n              </p>\n            ) : !ai.hasKey ? (\n              <p>\n                F\u00fcr Quiz und Bewertung fehlt ein KI-Schl\u00fcssel.{' '}\n                <button type=\"button\" className=\"text-link\" onClick={() => onNavigate('settings')}>\n                  KI in den Einstellungen einrichten\n                </button>\n              </p>\n            ) : (\n";
+
+// LearnLibrary.jsx: the toolbar total is the whole storage (artifacts + sources + history).
+const LEARN_LIBRARY_LEAD_OLD = "          {total} gespeicherte {total === 1 ? 'Sache' : 'Sachen'} · {formatFileSize(storage.totalBytes)} belegt";
+const LEARN_LIBRARY_LEAD_NEW = "          {total} gespeicherte {total === 1 ? 'Sache' : 'Sachen'} · {formatFileSize(storage.totalBytes)} gesamt belegt";
+const patchPublicLearnLibraryLead = patch([[LEARN_LIBRARY_LEAD_OLD, LEARN_LIBRARY_LEAD_NEW]]);
 
 // GradeUi.jsx: the existing ring and delta can describe topic safety instead
 // of a grade, including an honest "Noch zu wenig Daten" neutral state.
@@ -339,6 +357,9 @@ export const PUBLIC_VIEW_PATCHES = Object.freeze([
   target('src/lib/learning.js', 'learning.js', patchPublicLearning, has('topicHistory: normalizeTopicHistory')),
   target('src/components/learn/LearnSubjects.jsx', 'LearnSubjects.jsx', patchPublicLearnSubjects, has('onRunAiAction={onRunAiAction}')),
   target('src/components/learn/LearnMaterials.jsx', 'LearnMaterials.jsx', patchPublicLearnMaterials, has('onPracticeStatus: setFeedback')),
+  target('src/components/learn/LearnCards.jsx', 'LearnCards.jsx', patch([[LEARNCARDS_QUOTA_HINT_OLD, LEARNCARDS_QUOTA_HINT_NEW]]), (code) => /\) : quotaBlocked \? \(\s*<p>\s*Alle KI-Aktionen[\s\S]*?\) : !ai\.hasKey \? \(/.test(String(code))),
+  target('src/components/learn/LearnQuiz.jsx', 'LearnQuiz.jsx', patch([[LEARNQUIZ_QUOTA_HINT_OLD, LEARNQUIZ_QUOTA_HINT_NEW]]), (code) => /\) : quotaBlocked \? \(\s*<p>\s*Alle KI-Aktionen[\s\S]*?\) : !ai\.hasKey \? \(/.test(String(code))),
+  target('src/components/learn/LearnLibrary.jsx', 'LearnLibrary.jsx', patchPublicLearnLibraryLead, has('gesamt belegt')),
   target('src/views/LearnView.jsx', 'LearnView.jsx', patchPublicLearnView, (code) => /<LearnSubjects\b(?:(?!\/>)[\s\S])*?onAiState=\{applyAiState\}/.test(String(code))),
   target('src/components/learn/GradeUi.jsx', 'GradeUi.jsx', patchPublicGradeRing, has("ariaLabel = ''")),
   target('src/lib/browserAi.js', 'browserAi.js', patchPublicBrowserAi, has('async function proposeTopics(body)')),

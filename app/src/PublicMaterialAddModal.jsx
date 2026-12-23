@@ -611,6 +611,14 @@ export default function PublicMaterialAddModal({
   return (
     <Modal title="Material hinzufügen" subtitle={subtitle} onClose={onClose} size="lg">
       <form className="form-stack" onSubmit={handleSubmit}>
+        <p className="dc-material-key-note" data-material-ai-note>
+          <Info size={15} aria-hidden="true" />
+          <span>
+            {mode === 'files'
+              ? 'Text aus Foto/PDF erkennen: 1 Aktion pro Datei und nur mit KI-Schlüssel. Speichern und Text von Hand einfügen kosten keine Aktion.'
+              : 'Speichern und Text einfügen kosten keine Aktion. KI-Vorschläge, Karten und Quiz kosten je 1 Aktion und brauchen einen KI-Schlüssel.'}
+          </span>
+        </p>
         <fieldset className="learn-picker">
           <legend>Art des Materials</legend>
           <div className="learn-type-options learn-type-options--2">
@@ -784,7 +792,7 @@ export default function PublicMaterialAddModal({
             }}
             placeholder={
               mode === 'files'
-                ? 'Wird aus dem Dateinamen übernommen, wenn leer'
+                ? 'Aus Dateiname, wenn leer'
                 : 'z. B. Merkblatt Ableitungen'
             }
             maxLength={80}

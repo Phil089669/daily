@@ -162,3 +162,111 @@ test('Tagesdurchgang: Materialdialog ordnet Fach und Arbeit auf schmalen Geräte
     /@media \(max-width: 560px\) \{\s*html\[data-design='dayclear'\] \.dc-material-meta-row \{\s*grid-template-columns: minmax\(0, 1fr\);/,
   );
 });
+
+test('Detail-Durchgang: Aufgaben-Hinweis richtet sich nach der Wiederholung', async () => {
+  const { PUBLIC_VIEW_PATCHES } = await import(url('app/publicViewPatch.js'));
+  const entry = PUBLIC_VIEW_PATCHES.find((item) => item.name === 'TasksView.jsx');
+  const shared = source('src/views/TasksView.jsx');
+  assert.ok(shared.includes('Beim Abhaken wird automatisch der nächste Termin angelegt.'));
+  assert.equal(shared.includes('Einmalig: Beim Abhaken wird kein neuer Termin angelegt.'), false);
+  const patched = entry.patch(shared);
+  assert.notEqual(patched, shared);
+  assert.ok(patched.includes("repeat === 'none'"));
+  assert.ok(patched.includes('Einmalig: Beim Abhaken wird kein neuer Termin angelegt.'));
+  assert.ok(patched.includes('Beim Abhaken wird automatisch der nächste Termin angelegt.'));
+  assert.equal(entry.patch(patched), patched);
+  assert.equal(entry.applied(patched), true);
+});
+
+test('Detail-Durchgang: Karten und Quiz starten ohne Prüfungsmodus- und Plan-Werbung', async () => {
+  const { PUBLIC_VIEW_PATCHES } = await import(url('app/publicViewPatch.js'));
+  const app = source('app/src/App.jsx');
+  assert.ok(app.includes("{IS_PUBLIC_APP && (view === 'learn' || view === 'trainer') ? (\n                    <ExamModeEntry"));
+  const entry = PUBLIC_VIEW_PATCHES.find((item) => item.name === 'LearnView.jsx');
+  const shared = source('src/views/LearnView.jsx');
+  assert.ok(shared.includes('{quota ? ('));
+  const patched = entry.patch(shared);
+  assert.notEqual(patched, shared);
+  assert.ok(
+    patched.includes(
+      "{quota && (!publicScope || publicScope === 'learn') ? (",
+    ),
+  );
+  assert.equal(entry.patch(patched), patched);
+  assert.equal(entry.applied(patched), true);
+});
+
+test('Detail-Durchgang: Sicherungsbanner wiederholt sich nicht', () => {
+  const app = source('app/src/App.jsx');
+  assert.equal(app.includes('<strong>{backupInfo.label}.</strong>'), false);
+  assert.ok(
+    app.includes("<strong>{backupInfo.never ? 'Noch keine Sicherung' : backupInfo.label}.</strong>"),
+  );
+  assert.ok(
+    app.includes(
+      "'Lade eine Sicherungsdatei herunter, damit deine Daten nicht verloren gehen. Eine Datei reicht – ohne Server und ohne Konto.'",
+    ),
+  );
+});
+
+test('Detail-Durchgang: Lernzettel-Titel und Stundenplan-CTAs sind auf dem Handy sauber bedienbar', () => {
+  const css = source('app/src/public.css');
+  const note = /html\[data-design='dayclear'\] \.learn-note__title button \{([^}]*)\}/.exec(css);
+  assert.ok(note, 'Lernzettel-Titel-Regel fehlt');
+  assert.match(note[1], /min-height:\s*44px/);
+  assert.match(note[1], /padding:\s*8px 0/);
+  assert.match(
+    css,
+    /html\[data-design='dayclear'\] \.day-column\.is-active-mobile \.day-column__add \{\s*display:\s*none;/,
+  );
+});
+
+test('Detail-Durchgang: Speicherzeile in „Meine Materialien“ nennt den Gesamtspeicher', async () => {
+  const { PUBLIC_VIEW_PATCHES } = await import(url('app/publicViewPatch.js'));
+  const entry = PUBLIC_VIEW_PATCHES.find((item) => item.name === 'LearnLibrary.jsx');
+  const shared = source('src/components/learn/LearnLibrary.jsx');
+  assert.ok(shared.includes("formatFileSize(storage.totalBytes)} belegt"));
+  assert.equal(shared.includes('gesamt belegt'), false);
+  const patched = entry.patch(shared);
+  assert.notEqual(patched, shared);
+  assert.ok(patched.includes('formatFileSize(storage.totalBytes)} gesamt belegt'));
+  assert.equal(entry.patch(patched), patched);
+  assert.equal(entry.applied(patched), true);
+});
+
+test('Detail-Durchgang: erschöpftes KI-Kontingent wird vor fehlendem Schlüssel erklärt', async () => {
+  const { PUBLIC_VIEW_PATCHES } = await import(url('app/publicViewPatch.js'));
+  for (const [name, file] of [
+    ['LearnCards.jsx', 'src/components/learn/LearnCards.jsx'],
+    ['LearnQuiz.jsx', 'src/components/learn/LearnQuiz.jsx'],
+  ]) {
+    const entry = PUBLIC_VIEW_PATCHES.find((item) => item.name === name);
+    assert.ok(entry, `${name}: Patch fehlt`);
+    const shared = source(file);
+    assert.ok(shared.includes(') : !ai.hasKey ? ('));
+    const firstKey = shared.indexOf(') : !ai.hasKey ? (');
+    const firstQuota = shared.indexOf(') : quotaBlocked ? (');
+    assert.ok(firstKey >= 0 && firstQuota > firstKey, `${name}: alte Reihenfolge erwartet`);
+    const patched = entry.patch(shared);
+    assert.notEqual(patched, shared);
+    const patchedKey = patched.indexOf(') : !ai.hasKey ? (');
+    const patchedQuota = patched.indexOf(') : quotaBlocked ? (');
+    assert.ok(patchedQuota >= 0 && patchedKey > patchedQuota, `${name}: Kontingent muss zuerst kommen`);
+    assert.equal(entry.patch(patched), patched);
+    assert.equal(entry.applied(patched), true);
+  }
+});
+
+test('Detail-Durchgang: Materialdialog nennt KI-Kosten früh und kürzt den Platzhalter', () => {
+  const modal = source('app/src/PublicMaterialAddModal.jsx');
+  assert.ok(modal.includes('data-material-ai-note'));
+  assert.ok(
+    modal.includes(
+      "'Text aus Foto/PDF erkennen: 1 Aktion pro Datei und nur mit KI-Schlüssel. Speichern und Text von Hand einfügen kosten keine Aktion.'",
+    ),
+  );
+  assert.ok(modal.includes("? 'Aus Dateiname, wenn leer'"));
+  assert.equal(modal.includes('Wird aus dem Dateinamen übernommen, wenn leer'), false);
+  const css = source('app/src/public.css');
+  assert.match(css, /html\[data-design='dayclear'\] \.dc-material-key-note \{[^}]*display:\s*flex/);
+});

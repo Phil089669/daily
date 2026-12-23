@@ -12177,3 +12177,37 @@ html[data-design='dayclear'] .learn-filter select {
 html[data-design='dayclear'] .learn-view [role='region'] > .view-loading {
   min-height: 100vh;
 }
+
+/* Detail pass 2026-12-23: small mobile fixes (public only). */
+html[data-design='dayclear'] .learn-note__title button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 0;
+}
+
+@media (max-width: 860px) {
+  /* The week summary button adds to the active day; hide the duplicate inside the day column. */
+  html[data-design='dayclear'] .day-column.is-active-mobile .day-column__add {
+    display: none;
+  }
+}
+
+/* Material dialog: say early that photo/PDF recognition needs a key and costs an action. */
+html[data-design='dayclear'] .dc-material-key-note {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--g-line);
+  border-radius: 12px;
+  color: var(--g-muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+html[data-design='dayclear'] .dc-material-key-note svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}

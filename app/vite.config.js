@@ -69,9 +69,24 @@ function dayclearSourcePatches() {
     return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
   };
   const patches = [...PUBLIC_VIEW_PATCHES, ...EXAM_HISTORY_PATCHES];
-  const targets = new Map(
-    patches.map((entry) => [normalize(path.resolve(repoRoot, entry.file)), entry]),
-  );
+  const targets = new Map();
+  for (const entry of patches) {
+    const key = normalize(path.resolve(repoRoot, entry.file));
+    const existing = targets.get(key);
+    if (!existing) {
+      targets.set(key, entry);
+      continue;
+    }
+    // Several public-only transforms may target the same shared file. Compose
+    // them instead of letting a later Map entry silently replace an earlier one.
+    targets.set(key, {
+      ...existing,
+      name: `${existing.name} + ${entry.name}`,
+      patch: (code) => entry.patch(existing.patch(code)),
+      applied: (code) => existing.applied(code) && entry.applied(code),
+      marker: existing.marker || entry.marker,
+    });
+  }
   return {
     name: 'dayclear-source-patches',
     enforce: 'pre',
