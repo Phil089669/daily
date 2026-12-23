@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { ArchiveRestore, CheckCircle2, Sparkles, TriangleAlert, WifiOff, X } from 'lucide-react';
 import BottomNav from './BottomNav.jsx';
 import ConfirmDialog from '../../src/components/ConfirmDialog.jsx';
@@ -54,6 +54,14 @@ import PhotoTimetableButton from './PhotoTimetable.jsx';
 import PhotoExamButton from './PhotoExam.jsx';
 import PublicMaterialAddModal from './PublicMaterialAddModal.jsx';
 import ExamModeEntry from './ExamModeEntry.jsx';
+import StudyPlanToday from './StudyPlanToday.jsx';
+import StudyPlanPractice from './StudyPlanPractice.jsx';
+import {
+  completeStudyPlanEntry,
+  isStudyPlanTask,
+  reconcileStudyPlans,
+  setStudyPlanSkipDate,
+} from './studyPlan.js';
 import { applyTimetableRows } from '../../src/lib/photoImport.js';
 import { legalHref } from './legal.js';
 import { paymentPreviewAvailable } from './payment.js';
@@ -74,6 +82,7 @@ const NotesView = lazy(() => import('./NotesView.jsx'));
 const GradesView = lazy(() => import('./GradesView.jsx'));
 const TopicsView = lazy(() => import('./TopicsView.jsx'));
 const ExamMode = lazy(() => import('./ExamMode.jsx'));
+const StudyPlanView = lazy(() => import('./StudyPlanView.jsx'));
 
 const nowIso = () => new Date().toISOString();
 
@@ -99,9 +108,17 @@ export default function App() {
   if (!quotaQueueRef.current) quotaQueueRef.current = createAiQuotaQueue(state.aiQuota);
   const [quotaTick, setQuotaTick] = useState(() => Date.now());
   const initialAccess = resolvePublicAccess(state.meta);
+  const sharedTasks = useMemo(
+    () => (IS_PUBLIC_APP ? state.tasks.filter((task) => !isStudyPlanTask(task)) : state.tasks),
+    [state.tasks],
+  );
+  const sharedState = useMemo(
+    () => (sharedTasks === state.tasks ? state : { ...state, tasks: sharedTasks }),
+    [state, sharedTasks],
+  );
   const { reminders, setReminders, activeReminders, dismissReminder } = useReminders({
     events: state.events,
-    tasks: state.tasks,
+    tasks: sharedTasks,
     learning: hasLearningModules(initialAccess.modules) ? state.learning : null,
   });
   const [view, setView] = useState('today');
@@ -111,6 +128,9 @@ export default function App() {
   );
   const [learnTab, setLearnTab] = useState('subjects');
   const [examOpen, setExamOpen] = useState(false);
+  const [examInitialSubjectId, setExamInitialSubjectId] = useState('');
+  const [studyPlanOpen, setStudyPlanOpen] = useState(false);
+  const [planPractice, setPlanPractice] = useState(null);
   const [selectedDate, setSelectedDate] = useState(() => todayKey());
   const [confirm, setConfirm] = useState(null);
   const [installPrompt, setInstallPrompt] = useState(null);
@@ -312,6 +332,26 @@ export default function App() {
     });
   };
 
+  // Weak results can appear at any time (trainer, quiz, mock exam, exam mode).
+  // Rebuild future plan units automatically, keeping completed units and never
+  // planning the same slot twice.
+  useEffect(() => {
+    if (!IS_PUBLIC_APP || !hasLearningModules(selectedModules)) return;
+    setState((previous) => {
+      const result = reconcileStudyPlans(previous, today);
+      if (!result.changed) return previous;
+      return {
+        ...previous,
+        learning: result.learning,
+        tasks: result.tasks,
+        meta: { ...previous.meta, updatedAt: nowIso() },
+        sync: { ...previous.sync, revision: (previous.sync?.revision || 0) + 1 },
+      };
+    });
+    // selectedModulesKey covers module changes; today covers a new calendar day.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.learning, today, selectedModulesKey]);
+
   const quota = quotaSummary(state.aiQuota, new Date(quotaTick));
 
   /**
@@ -386,12 +426,35 @@ export default function App() {
     hasBackupWorthyData(state);
 
   const navigate = (requestedView, tab) => {
+    // Public study plan: the existing "Zum Lernplan" entry points and the
+    // "Lernplan" tab all open the calm 3-step plan view instead of the old form.
+    const wantsStudyPlan =
+      IS_PUBLIC_APP && requestedView === 'learn' && tab === 'plan' && learningEnabled;
+    if (wantsStudyPlan) {
+      const planView =
+        ['trainer', 'learn', 'cards', 'quiz'].find((id) => selectedModules.includes(id)) || '';
+      if (!planView) return;
+      setExamOpen(false);
+      setExamInitialSubjectId('');
+      setPlanPractice(null);
+      setStudyPlanOpen(true);
+      setLearnTab('plan');
+      const currentIndex = viewOrder.indexOf(view);
+      const nextIndex = viewOrder.indexOf(planView);
+      if (planView !== view) setNavDir(nextIndex >= currentIndex ? 'next' : 'prev');
+      setView(planView);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      return;
+    }
     const target = resolveNavigation(selectedModules, requestedView, tab);
     if (!target) return;
     const nextView = target.view;
     const nextTab = target.tab;
     if (nextView !== 'settings' && nextView !== 'plans' && !viewOrder.includes(nextView)) return;
     setExamOpen(false);
+    setExamInitialSubjectId('');
+    setStudyPlanOpen(false);
+    setPlanPractice(null);
     if (nextView === 'learn' || nextView === 'trainer' || nextView === 'cards' || nextView === 'quiz') {
       setLearnTab(nextTab || (nextView === 'learn' ? 'subjects' : nextView));
     }
@@ -402,6 +465,57 @@ export default function App() {
     }
     setView(nextView);
     window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  const openExamForPlan = (task) => {
+    const targetView =
+      ['trainer', 'learn', 'cards', 'quiz'].find((id) => selectedModules.includes(id)) || '';
+    if (!targetView) return;
+    setPlanPractice(null);
+    navigate(targetView);
+    setExamInitialSubjectId(task?.subjectId || '');
+    setExamOpen(true);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  const completePracticeTask = (entry) => {
+    if (!entry) return;
+    mutate((previous) => {
+      const result = completeStudyPlanEntry({
+        learning: previous.learning,
+        tasks: previous.tasks,
+        planId: entry.planId,
+        entryId: entry.entryId,
+        now: nowIso(),
+      });
+      return result.completed ? { tasks: result.tasks } : {};
+    });
+    setPlanPractice(null);
+  };
+
+  const skipTodayForPlans = (skip) => {
+    const apply = () =>
+      mutate((previous) => {
+        const result = setStudyPlanSkipDate({
+          state: previous,
+          planId: '',
+          date: today,
+          skip,
+          today,
+        });
+        return { learning: result.learning, tasks: result.tasks };
+      });
+    if (!skip) {
+      apply();
+      return;
+    }
+    setConfirm({
+      title: 'Heute ausfallen lassen?',
+      message:
+        'Die offenen Lernplan-Aufgaben für heute rücken nach hinten. Nichts wird doppelt geplant.',
+      confirmLabel: 'Tag ausfallen lassen',
+      onConfirm: apply,
+    });
   };
 
   const clearShareParam = () => {
@@ -947,7 +1061,7 @@ export default function App() {
     );
   }
 
-  const dayTasks = state.tasks.filter((task) => task.dueDate === selectedDate);
+  const dayTasks = sharedState.tasks.filter((task) => task.dueDate === selectedDate);
   const dayDone = dayTasks.filter((task) => task.done).length;
   const progress = {
     done: dayDone,
@@ -1063,31 +1177,43 @@ export default function App() {
 
             <Suspense fallback={<ViewLoading />}>
             {view === 'today' ? (
-              <TodayView
-                state={state}
-                selectedDate={selectedDate}
-                today={today}
-                onSetPriority={setPriority}
-                onToggleTask={toggleTask}
-                onDeleteTask={deleteTask}
-                onAddEvent={addEvent}
-                onDeleteEvent={deleteEvent}
-                onSaveDayClosure={saveDayClosure}
-                onNavigate={navigate}
-                showTrading={false}
-                showLearning={learningEnabled}
-                showTimetable={timetableEnabled}
-                showClosureCard={closureEnabled}
-                showWeeklyLink={weeklyEnabled}
-                showTasks={tasksEnabled}
-                showProjects={projectsEnabled}
-                showTrainerPlan={trainerEnabled}
-              />
+              <>
+                {IS_PUBLIC_APP && learningEnabled ? (
+                  <StudyPlanToday
+                    state={state}
+                    today={today}
+                    onOpenPlan={() => navigate('learn', 'plan')}
+                    onPractice={(task) => setPlanPractice(task)}
+                    onOpenExam={openExamForPlan}
+                    onSkipToday={skipTodayForPlans}
+                  />
+                ) : null}
+                <TodayView
+                  state={sharedState}
+                  selectedDate={selectedDate}
+                  today={today}
+                  onSetPriority={setPriority}
+                  onToggleTask={toggleTask}
+                  onDeleteTask={deleteTask}
+                  onAddEvent={addEvent}
+                  onDeleteEvent={deleteEvent}
+                  onSaveDayClosure={saveDayClosure}
+                  onNavigate={navigate}
+                  showTrading={false}
+                  showLearning={learningEnabled}
+                  showTimetable={timetableEnabled}
+                  showClosureCard={closureEnabled}
+                  showWeeklyLink={weeklyEnabled}
+                  showTasks={tasksEnabled}
+                  showProjects={projectsEnabled}
+                  showTrainerPlan={trainerEnabled}
+                />
+              </>
             ) : null}
 
             {view === 'weekly' ? (
               <WeeklyView
-                state={state}
+                state={sharedState}
                 today={today}
                 onNavigate={navigate}
                 emptyAction={weeklyEmptyAction}
@@ -1121,7 +1247,7 @@ export default function App() {
 
             {view === 'tasks' ? (
               <TasksView
-                state={state}
+                state={sharedState}
                 selectedDate={selectedDate}
                 today={today}
                 onAddTask={addTask}
@@ -1145,7 +1271,19 @@ export default function App() {
             ) : null}
 
             {view === 'learn' || view === 'trainer' || view === 'cards' || view === 'quiz' ? (
-              IS_PUBLIC_APP && examOpen ? (
+              IS_PUBLIC_APP && studyPlanOpen ? (
+                <Suspense fallback={<ViewLoading />}>
+                  <StudyPlanView
+                    state={state}
+                    mutate={mutate}
+                    today={today}
+                    onNavigate={navigate}
+                    onPractice={(task) => setPlanPractice(task)}
+                    onOpenExam={openExamForPlan}
+                    requestConfirm={setConfirm}
+                  />
+                </Suspense>
+              ) : IS_PUBLIC_APP && examOpen ? (
                 <ExamMode
                   state={state}
                   mutate={mutate}
@@ -1156,13 +1294,19 @@ export default function App() {
                   onReleaseAiAction={releaseAiAction}
                   onRunReservedAiAction={runReservedAiAction}
                   onNavigate={navigate}
-                  onClose={() => setExamOpen(false)}
+                  initialSubjectId={examInitialSubjectId}
+                  onClose={() => {
+                    setExamOpen(false);
+                    setExamInitialSubjectId('');
+                  }}
                 />
               ) : (
                 <>
                   {IS_PUBLIC_APP ? (
                     <ExamModeEntry
                       onOpen={() => {
+                        setStudyPlanOpen(false);
+                        setExamInitialSubjectId('');
                         setExamOpen(true);
                         window.scrollTo({ top: 0, behavior: 'auto' });
                       }}
@@ -1176,7 +1320,16 @@ export default function App() {
                     requestConfirm={setConfirm}
                     onNavigate={navigate}
                     tab={learnTab}
-                    onTabChange={setLearnTab}
+                    onTabChange={(nextTab) => {
+                      if (IS_PUBLIC_APP && nextTab === 'plan') {
+                        setStudyPlanOpen(true);
+                        setLearnTab('plan');
+                        window.scrollTo({ top: 0, behavior: 'auto' });
+                        return;
+                      }
+                      setStudyPlanOpen(false);
+                      setLearnTab(nextTab);
+                    }}
                     online={online}
                     moduleScope={view}
                     showWeeklyLink={weeklyEnabled}
@@ -1223,7 +1376,7 @@ export default function App() {
 
             {view === 'closure' ? (
               <ClosureView
-                state={state}
+                state={sharedState}
                 today={today}
                 onSaveDayClosure={saveDayClosure}
                 onNavigate={navigate}
@@ -1316,6 +1469,15 @@ export default function App() {
       </div>
 
       <ReminderToast reminders={activeReminders} onDismiss={dismissReminder} />
+
+      {IS_PUBLIC_APP && planPractice ? (
+        <StudyPlanPractice
+          entry={planPractice}
+          state={state}
+          onComplete={completePracticeTask}
+          onClose={() => setPlanPractice(null)}
+        />
+      ) : null}
 
       {shareImportCode ? (
         <ShareImportModal

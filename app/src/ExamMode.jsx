@@ -27,6 +27,8 @@ import {
 import { eligibleMaterials } from '../../src/lib/learnSources.js';
 import { findTopicPackage } from '../../src/lib/topicPackages.js';
 import { formatPoints } from '../../src/lib/study.js';
+import { toDateKey } from '../../src/lib/dates.js';
+import { completeStudyPlanTasksForExam } from './studyPlan.js';
 import {
   EXAM_ACTION_COST,
   EXAM_DEFAULT_DURATION,
@@ -715,6 +717,7 @@ export default function ExamMode({
   onRunReservedAiAction,
   onNavigate,
   onClose,
+  initialSubjectId = '',
 }) {
   const learning = useMemo(() => normalizeLearning(state.learning), [state.learning]);
   const [ai, setAi] = useState(EMPTY_AI_SUMMARY);
@@ -820,12 +823,24 @@ export default function ExamMode({
       saveExamDetail(detail);
       const compact = buildCompactExamAttempt(result);
       mutate((previous) => {
-        const existing = normalizeLearning(previous.learning).mockAttempts.some(
+        const currentLearning = normalizeLearning(previous.learning);
+        const existing = currentLearning.mockAttempts.some(
           (attempt) => attempt.id === compact.id,
         );
-        if (existing) return {};
+        const planDone = completeStudyPlanTasksForExam({
+          learning: currentLearning,
+          tasks: previous.tasks,
+          subjectId: result.subjectId || '',
+          topics: (result.tasks || []).map((task) => task.topic).filter(Boolean),
+          dateKey: toDateKey(new Date(completedAt)),
+          now: completedAt,
+        });
+        if (existing && planDone.completed === 0) return {};
         return {
-          learning: applyMockAttempt(previous.learning, compact, { kind: 'mock' }),
+          learning: existing
+            ? previous.learning
+            : applyMockAttempt(previous.learning, compact, { kind: 'mock' }),
+          tasks: planDone.tasks,
         };
       });
       clearActiveExam();
@@ -1235,6 +1250,7 @@ export default function ExamMode({
           quota={quota}
           busy={busy}
           error={error}
+          initialSubjectId={initialSubjectId}
           onGenerate={generateExam}
           onOpenResult={openResultFromList}
           onOpenPlans={onNavigate ? () => onNavigate('plans') : undefined}
@@ -1256,22 +1272,25 @@ function ExamSetupWrapper({
   quota,
   busy,
   error,
+  initialSubjectId = '',
   onGenerate,
   onOpenResult,
   onOpenPlans,
   onOpenSettings,
 }) {
   const subjects = learning.subjects;
-  const [subjectId, setSubjectId] = useState(() => subjects[0]?.id || '');
+  const initialSubject =
+    subjects.find((entry) => entry.id === initialSubjectId) || subjects[0] || null;
+  const [subjectId, setSubjectId] = useState(() => initialSubject?.id || '');
   const [sourceType, setSourceType] = useState(() => {
-    const first = subjects[0] || null;
+    const first = initialSubject;
     if (!first) return 'material';
     const materials = eligibleMaterials(learning, first.id, '');
     if (materials.length) return 'material';
     return findTopicPackage(first.name) ? 'package' : 'material';
   });
   const [materialId, setMaterialId] = useState(() => {
-    const first = subjects[0] || null;
+    const first = initialSubject;
     return first ? eligibleMaterials(learning, first.id, '')[0]?.id || '' : '';
   });
   const [durationMode, setDurationMode] = useState(String(EXAM_DEFAULT_DURATION));

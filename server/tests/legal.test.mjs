@@ -10,6 +10,7 @@ import {
 } from '../../app/src/legal.js';
 import './payment.test.mjs';
 import './examMode.test.mjs';
+import './studyPlan.test.mjs';
 
 const root = process.cwd();
 const legalDir = path.join(root, 'app/public/rechtliches');
