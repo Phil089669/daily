@@ -150,7 +150,7 @@ export default function StudyReadiness({
       <div className="dc-readiness__next" data-readiness-next>
         <div className="dc-readiness__next-head">
           <h3>Was jetzt am meisten bringt</h3>
-          <p>Nach Wirkung sortiert: der größte Abstand zur Prüfungsreife zuerst.</p>
+          <p>Selbst als unsicher markierte Themen zuerst, danach der größte Abstand zur Prüfungsreife.</p>
         </div>
         {recommendations.length ? (
           <ul className="dc-readiness__topics" aria-label="Was jetzt am meisten bringt">

@@ -13,6 +13,13 @@ import {
 import { normalizeLearning } from '../../src/lib/learning.js';
 import { findTopicPackage } from '../../src/lib/topicPackages.js';
 import { normalizePlanTopics, planTaskTitle } from '../../src/lib/study.js';
+import {
+  TOPIC_STATUS_LABELS,
+  isWeakTopicStatus,
+  topicStatusFor,
+  topicStatusRank,
+  withTopicStatuses,
+} from './topicList.js';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const KIND_ORDER = { learn: 0, review: 1, final: 2 };
@@ -690,7 +697,7 @@ function findScoreForTopic(scores, topic) {
  */
 export function collectTopicOptions(state, subjectId) {
   const rawLearning = state && state.learning ? state.learning : state;
-  const learning = normalizeLearning(rawLearning);
+  const learning = withTopicStatuses(rawLearning, normalizeLearning(rawLearning));
   const subject = (learning.subjects || []).find((entry) => entry.id === subjectId) || null;
   if (!subject) return [];
   const options = new Map();
@@ -703,6 +710,8 @@ export function collectTopicOptions(state, subjectId) {
       if (!existing.description && data.description) existing.description = data.description;
       if (!existing.sourceLabel && data.sourceLabel) existing.sourceLabel = data.sourceLabel;
       if (!existing.materialId && data.materialId) existing.materialId = data.materialId;
+      if (data.status) existing.status = data.status;
+      if (!existing.topicId && data.topicId) existing.topicId = data.topicId;
       return;
     }
     options.set(key, {
@@ -711,6 +720,8 @@ export function collectTopicOptions(state, subjectId) {
       sourceLabel: data.sourceLabel || 'Fach',
       description: data.description || '',
       materialId: data.materialId || '',
+      status: data.status || '',
+      topicId: data.topicId || '',
     });
   };
 
@@ -738,6 +749,8 @@ export function collectTopicOptions(state, subjectId) {
             : source === 'note'
               ? 'Lernzettel'
               : 'Prüfungstrainer',
+      status: topic.status,
+      topicId: topic.id,
     });
   }
   for (const material of learning.materials || []) {
@@ -785,31 +798,62 @@ export function collectTopicOptions(state, subjectId) {
   const scores = topicWeaknessScores(state, subjectId);
   return [...options.values()].map((option) => {
     const score = findScoreForTopic(scores, option.name);
+    const status = option.status || '';
+    const statusWeak = isWeakTopicStatus(status);
+    const weak = Boolean(score?.weak) || statusWeak;
+    let reason = score?.reason || 'Noch keine Ergebnisse in der App.';
+    if (statusWeak) {
+      reason = `Selbsteinschätzung: ${TOPIC_STATUS_LABELS[status]}.${
+        score?.percent !== null && score?.percent !== undefined
+          ? ` ${score.percent} % in bisherigen Übungen.`
+          : ''
+      }`;
+    }
     return {
       ...option,
       key: planTopicKey(option.name),
-      weak: Boolean(score?.weak),
+      status,
+      statusWeak,
+      weak,
       percent: score?.percent ?? null,
       resultCount: score?.count || 0,
       missed: score?.missed || 0,
-      reason: score?.reason || 'Noch keine Ergebnisse in der App.',
+      reason,
     };
   });
 }
 
-/** Weak topics first, then topics without results, then strong topics. */
+/**
+ * Cannot first, then unsure, then measured weak topics, then topics without
+ * results, then strong topics. Self-assessment is always available locally.
+ */
 export function rankTopicOptions(options) {
   const list = Array.isArray(options) ? options : [];
-  const group = (option) => (option?.weak ? 0 : option?.percent === null || option?.percent === undefined ? 1 : 2);
+  const group = (option) => {
+    const rank = topicStatusRank(option?.status);
+    if (rank <= 1) return rank;
+    if (option?.weak) return 2;
+    return option?.percent === null || option?.percent === undefined ? 3 : 4;
+  };
+  const byPercentAscending = (a, b) => {
+    const aPercent = a.option.percent;
+    const bPercent = b.option.percent;
+    const aHas = aPercent !== null && aPercent !== undefined;
+    const bHas = bPercent !== null && bPercent !== undefined;
+    if (aHas !== bHas) return aHas ? -1 : 1;
+    if (aHas && aPercent !== bPercent) return aPercent - bPercent;
+    return a.index - b.index;
+  };
   return list
     .map((option, index) => ({ option, index }))
     .sort((a, b) => {
       const groupDiff = group(a.option) - group(b.option);
       if (groupDiff !== 0) return groupDiff;
-      const aPercent = a.option.percent ?? 0;
-      const bPercent = b.option.percent ?? 0;
-      if (group(a.option) === 0) return aPercent - bPercent || a.index - b.index;
-      if (group(a.option) === 2) return bPercent - aPercent || a.index - b.index;
+      const current = group(a.option);
+      if (current <= 2) return byPercentAscending(a, b);
+      if (current === 4) {
+        return (b.option.percent ?? 0) - (a.option.percent ?? 0) || a.index - b.index;
+      }
       return a.index - b.index;
     })
     .map((item) => item.option);
@@ -821,13 +865,31 @@ export function proposeTopicSelection(options, fitCount) {
 }
 
 export function weakTopicsForPlan(state, plan) {
-  const scores = topicWeaknessScores(state, plan?.subjectId);
+  const rawLearning = state && state.learning ? state.learning : state;
+  const learning = withTopicStatuses(rawLearning, normalizeLearning(rawLearning));
+  const subjectId = plan?.subjectId || '';
+  const scores = topicWeaknessScores(state, subjectId);
   return (plan?.topics || [])
     .map((topic) => {
       const score = findScoreForTopic(scores, topic);
-      return score
-        ? { topic, weak: Boolean(score.weak), percent: score.percent, reason: score.reason }
-        : { topic, weak: false, percent: null, reason: 'Noch keine Ergebnisse in der App.' };
+      const status = topicStatusFor(learning, subjectId, topic);
+      const statusWeak = isWeakTopicStatus(status);
+      const weak = Boolean(score?.weak) || statusWeak;
+      let reason = score?.reason || 'Noch keine Ergebnisse in der App.';
+      if (statusWeak) {
+        reason = `Selbsteinschätzung: ${TOPIC_STATUS_LABELS[status]}.${
+          score?.percent !== null && score?.percent !== undefined
+            ? ` ${score.percent} % in bisherigen Übungen.`
+            : ''
+        }`;
+      }
+      return {
+        topic,
+        weak,
+        percent: score?.percent ?? null,
+        status,
+        reason,
+      };
     })
     .filter((item) => item.weak);
 }
@@ -968,7 +1030,11 @@ export function rebuildStudyPlanData({
   today,
   now = new Date().toISOString(),
 }) {
-  const currentLearning = learning && Array.isArray(learning.plans) ? learning : normalizeLearning(learning);
+  const rawLearning = learning && typeof learning === 'object' ? learning : {};
+  const currentLearning = withTopicStatuses(
+    rawLearning,
+    rawLearning && Array.isArray(rawLearning.plans) ? rawLearning : normalizeLearning(rawLearning),
+  );
   const currentTasks = Array.isArray(tasks) ? tasks : [];
   if (!plan || !plan.id) return { learning: currentLearning, tasks: currentTasks, plan, changed: false };
   const existing = (currentLearning.plans || []).find((entry) => entry.id === plan.id) || null;
@@ -1010,9 +1076,10 @@ export function rebuildStudyPlanData({
   const keptDoneEntryIds = new Set(doneEntries.map((entry) => entry.id));
   const keptDoneTasks = doneTasks.filter((task) => keptDoneEntryIds.has(task.planEntryId));
   const weakScores = topicWeaknessScores(currentLearning, sourcePlan.subjectId);
-  const weakTopics = (Array.isArray(sourcePlan.topics) ? sourcePlan.topics : []).filter(
-    (topic) => findScoreForTopic(weakScores, topic)?.weak === true,
-  );
+  const weakTopics = (Array.isArray(sourcePlan.topics) ? sourcePlan.topics : []).filter((topic) => {
+    const status = topicStatusFor(currentLearning, sourcePlan.subjectId, topic);
+    return isWeakTopicStatus(status) || findScoreForTopic(weakScores, topic)?.weak === true;
+  });
   const result = buildStudyPlanEntries({
     planId,
     subjectId: sourcePlan.subjectId || '',
@@ -1083,7 +1150,7 @@ export function rebuildStudyPlanData({
 /** Rebuilds all plans after results or a new day changed the picture. */
 export function reconcileStudyPlans(state, today) {
   const rawLearning = state?.learning || {};
-  const learning = normalizeLearning(rawLearning);
+  const learning = withTopicStatuses(rawLearning, normalizeLearning(rawLearning));
   const currentTasks = Array.isArray(state?.tasks) ? state.tasks : [];
   if (!learning.plans.length) {
     return { learning: rawLearning, tasks: currentTasks, changed: false };
@@ -1113,7 +1180,7 @@ export function reconcileStudyPlans(state, today) {
 /** Saves the 3-step draft: replaces the selected subject plans as one calm set. */
 export function saveStudyPlanDraft({ state, draft, today, now = new Date().toISOString() }) {
   const rawLearning = state?.learning || {};
-  const learning = normalizeLearning(rawLearning);
+  const learning = withTopicStatuses(rawLearning, normalizeLearning(rawLearning));
   const subjects = learning.subjects || [];
   const rows = [];
   const seenSubjects = new Set();
@@ -1400,5 +1467,5 @@ export function formatPlanDate(dateKey) {
 export function planEntryLabel(entry) {
   if (entry?.kind === 'final') return 'Wiederholung · keine neuen Themen';
   if (entry?.kind === 'review') return `Wiederholung${entry.step ? ` ${entry.step}` : ''}`;
-  return 'Neues Thema';
+  return entry?.recommended ? 'Empfohlenes Thema' : 'Neues Thema';
 }

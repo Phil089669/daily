@@ -541,6 +541,7 @@ export default function App() {
       subjectName: rec.subjectName || 'Fach',
       topic: rec.topic || '',
       kind: 'learn',
+      recommended: true,
       minutes: 15,
       examId: '',
       sessionKey: newId('practice'),

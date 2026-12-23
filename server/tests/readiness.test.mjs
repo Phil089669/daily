@@ -521,7 +521,7 @@ test('Was jetzt am meisten bringt: sortiert nach Abstand, nicht nach Datum, 2 bi
 test('Prüfungsreife-Oberfläche: Ring, Fachzeilen, Wirkungsblock und ehrlicher KI-Hinweis', () => {
   const view = source('app/src/StudyReadiness.jsx');
   assert.match(view, /Was jetzt am meisten bringt/);
-  assert.match(view, /Nach Wirkung sortiert: der größte Abstand zur Prüfungsreife zuerst\./);
+  assert.match(view, /Selbst als unsicher markierte Themen zuerst, danach der größte Abstand zur Prüfungsreife\./);
   assert.match(view, /dc-readiness-ring/);
   assert.match(view, /data-readiness-score/);
   assert.match(view, /aria-label="Prüfungsreife je Fach"/);

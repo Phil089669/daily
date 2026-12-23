@@ -22,6 +22,13 @@ import {
   gradeToReadinessPercent,
   isExamHistoryEntry,
 } from './examDay.js';
+import {
+  TOPIC_STATUS_LABELS,
+  isWeakTopicStatus,
+  normalizeTopicStatus,
+  topicStatusRank,
+  withTopicStatuses,
+} from './topicList.js';
 
 export const READINESS_MIN_TASKS = 5;
 export const READINESS_GRADE_MIN_TASKS = 3;
@@ -114,7 +121,7 @@ function lastDaysPhrase(lastDays) {
  */
 export function collectReadinessEvidence(state, today) {
   const rawLearning = state?.learning || {};
-  const learning = normalizeLearning(rawLearning);
+  const learning = withTopicStatuses(rawLearning, normalizeLearning(rawLearning));
   const exams = getAllExams(state || {});
   const todayKey = DATE_RE.test(today || '') ? today : toDateKey(new Date());
   const history = normalizeGradeHistory(
@@ -505,6 +512,26 @@ function formatTopicGapSentence({ gap, ratedCount, missedCount }) {
 function buildRecommendations(evidence, subjectRows) {
   const subjectNameById = new Map(subjectRows.map((row) => [row.subjectId, row.subjectName]));
   const subjectOrder = new Map(subjectRows.map((row, index) => [row.subjectId, index]));
+  const statusByKey = new Map();
+  let statusCounter = 0;
+  for (const topic of evidence.learning.trainerTopics || []) {
+    const owner = topic.subjectId || '';
+    const name = cleanTopic(topic.title);
+    const topicKey = readinessTopicKey(name);
+    if (!owner || !topicKey || !subjectNameById.has(owner)) continue;
+    const status = normalizeTopicStatus(topic.status);
+    const rank = topicStatusRank(status);
+    const key = `${owner}|${topicKey}`;
+    const existing = statusByKey.get(key);
+    if (!existing) {
+      statusByKey.set(key, { status, rank, topic: name, subjectId: owner, order: statusCounter });
+      statusCounter += 1;
+    } else if (rank < existing.rank) {
+      existing.status = status;
+      existing.rank = rank;
+      if (name) existing.topic = name;
+    }
+  }
   const measured = new Map();
   for (const task of evidence.tasks) {
     if (!subjectNameById.has(task.subjectId) || !task.topicKey) continue;
@@ -562,6 +589,7 @@ function buildRecommendations(evidence, subjectRows) {
         continue;
       }
       if (!planTopics.has(key)) {
+        const statusInfo = statusByKey.get(key);
         planTopics.set(key, {
           key,
           subjectId: owner,
@@ -575,60 +603,145 @@ function buildRecommendations(evidence, subjectRows) {
           missedCount: missedByKey.get(key) || 0,
           inPlan: true,
           measured: false,
+          status: statusInfo?.status || '',
+          statusRank: statusInfo?.rank ?? 9,
+          statusOrder: statusInfo?.order ?? 0,
         });
       }
     }
+  }
+  for (const [key, info] of statusByKey) {
+    if (measured.has(key) || planTopics.has(key)) continue;
+    planTopics.set(key, {
+      key,
+      subjectId: info.subjectId,
+      subjectName: subjectNameById.get(info.subjectId) || 'Fach',
+      topic: info.topic,
+      topicKey: readinessTopicKey(info.topic),
+      weightedPercent: 0,
+      weightSum: 0,
+      ratedCount: 0,
+      lastDays: null,
+      missedCount: missedByKey.get(key) || 0,
+      inPlan: false,
+      measured: false,
+      status: info.status,
+      statusRank: info.rank,
+      statusOrder: info.order,
+    });
   }
 
   const measuredList = [...measured.values()]
     .map((item) => {
       const percent = item.weightSum > 0 ? clampPercent(item.weightedPercent / item.weightSum) : 0;
       const gap = 100 - percent;
+      const statusInfo = statusByKey.get(item.key);
+      const status = statusInfo?.status || '';
+      const statusWeak = isWeakTopicStatus(status);
+      const baseReason = formatTopicGapSentence({
+        gap,
+        ratedCount: item.ratedCount,
+        missedCount: item.missedCount,
+      });
       return {
         ...item,
         percent,
         gap,
-        weak: percent < READINESS_WEAK_THRESHOLD || item.missedCount > 0,
-        reason: formatTopicGapSentence({
-          gap,
-          ratedCount: item.ratedCount,
-          missedCount: item.missedCount,
-        }),
+        status,
+        statusLabel: status ? TOPIC_STATUS_LABELS[status] : '',
+        statusRank: statusInfo?.rank ?? 9,
+        statusOrder: statusInfo?.order ?? 0,
+        weak:
+          percent < READINESS_WEAK_THRESHOLD || item.missedCount > 0 || statusWeak,
+        reason: statusWeak
+          ? `Selbsteinschätzung: ${TOPIC_STATUS_LABELS[status]}. ${baseReason}`
+          : baseReason,
       };
     })
-    .sort(
-      (a, b) =>
+    .sort((a, b) => {
+      const aStatus = isWeakTopicStatus(a.status);
+      const bStatus = isWeakTopicStatus(b.status);
+      if (aStatus || bStatus) {
+        if (aStatus !== bStatus) return aStatus ? -1 : 1;
+        const rankDiff = a.statusRank - b.statusRank;
+        if (rankDiff) return rankDiff;
+        const subjectDiff =
+          (subjectOrder.get(a.subjectId) ?? 99) - (subjectOrder.get(b.subjectId) ?? 99);
+        if (subjectDiff) return subjectDiff;
+        if (a.statusOrder !== b.statusOrder) return a.statusOrder - b.statusOrder;
+      }
+      return (
         b.gap - a.gap ||
         b.weightSum - a.weightSum ||
         (subjectOrder.get(a.subjectId) ?? 99) - (subjectOrder.get(b.subjectId) ?? 99) ||
-        a.topic.localeCompare(b.topic, 'de'),
-    );
+        a.topic.localeCompare(b.topic, 'de')
+      );
+    });
 
   const unmeasuredList = [...planTopics.values()]
-    .map((item) => ({
-      ...item,
-      percent: null,
-      gap: null,
-      weak: item.missedCount > 0,
-      reason:
-        item.missedCount > 0
-          ? `Noch ${item.missedCount} offene ${item.missedCount === 1 ? 'Quizfrage' : 'Quizfragen'} und keine bewertete Aufgabe.`
-          : 'Noch keine Ergebnisse in der App. Ein kurzer Check zeigt, wo du stehst.',
-    }))
-    .sort(
-      (a, b) =>
+    .map((item) => {
+      const status = item.status || '';
+      const statusWeak = isWeakTopicStatus(status);
+      let reason = 'Noch keine Ergebnisse in der App. Ein kurzer Check zeigt, wo du stehst.';
+      if (statusWeak) {
+        reason = `Selbsteinschätzung: ${TOPIC_STATUS_LABELS[status]}.${
+          item.missedCount > 0
+            ? ` Noch ${item.missedCount} offene ${item.missedCount === 1 ? 'Quizfrage' : 'Quizfragen'}.`
+            : ''
+        }`;
+      } else if (item.missedCount > 0) {
+        reason = `Noch ${item.missedCount} offene ${item.missedCount === 1 ? 'Quizfrage' : 'Quizfragen'} und keine bewertete Aufgabe.`;
+      } else if (status === 'safe') {
+        reason =
+          'Selbsteinschätzung: kann ich. Noch keine Ergebnisse in der App. Ein kurzer Check zeigt, ob es stimmt.';
+      }
+      return {
+        ...item,
+        percent: null,
+        gap: null,
+        status,
+        statusLabel: status ? TOPIC_STATUS_LABELS[status] : '',
+        weak: item.missedCount > 0 || statusWeak,
+        reason,
+      };
+    })
+    .sort((a, b) => {
+      const aStatus = isWeakTopicStatus(a.status);
+      const bStatus = isWeakTopicStatus(b.status);
+      if (aStatus || bStatus) {
+        if (aStatus !== bStatus) return aStatus ? -1 : 1;
+        const rankDiff = a.statusRank - b.statusRank;
+        if (rankDiff) return rankDiff;
+        const subjectDiff =
+          (subjectOrder.get(a.subjectId) ?? 99) - (subjectOrder.get(b.subjectId) ?? 99);
+        if (subjectDiff) return subjectDiff;
+        if (a.statusOrder !== b.statusOrder) return a.statusOrder - b.statusOrder;
+      }
+      return (
         b.missedCount - a.missedCount ||
         (subjectOrder.get(a.subjectId) ?? 99) - (subjectOrder.get(b.subjectId) ?? 99) ||
-        a.topic.localeCompare(b.topic, 'de'),
-    );
+        a.topic.localeCompare(b.topic, 'de')
+      );
+    });
 
-  const picked = measuredList.slice(0, 3);
-  if (picked.length < 2) {
-    for (const item of unmeasuredList) {
-      if (picked.length >= 3) break;
-      picked.push(item);
-    }
-  }
+  const picked = [];
+  const pickedKeys = new Set();
+  const addPicked = (item) => {
+    if (!item || picked.length >= 3 || pickedKeys.has(item.key)) return;
+    picked.push(item);
+    pickedKeys.add(item.key);
+  };
+  const weakStatusList = [...measuredList, ...unmeasuredList]
+    .filter((item) => isWeakTopicStatus(item.status))
+    .sort(
+      (a, b) =>
+        a.statusRank - b.statusRank ||
+        (subjectOrder.get(a.subjectId) ?? 99) - (subjectOrder.get(b.subjectId) ?? 99) ||
+        a.statusOrder - b.statusOrder,
+    );
+  weakStatusList.forEach(addPicked);
+  measuredList.forEach(addPicked);
+  if (picked.length < 2) unmeasuredList.forEach(addPicked);
   return picked;
 }
 

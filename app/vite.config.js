@@ -39,60 +39,41 @@ function dayclearBrand() {
 }
 
 /**
- * Public-only Notenverlauf labels for real exam results. The shared
- * LearnLibrary stays untouched so the private build keeps its exact output.
+ * Public-only exam history labels for real exam results. The shared
+ * LearnLibrary and grades helpers stay untouched for the private build.
  */
-function dayclearExamHistory() {
-  const normalize = (value) => {
-    const resolved = path.resolve(String(value || '').split('?')[0]);
-    return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
-  };
-  const targets = new Map([
-    [
-      normalize(path.resolve(repoRoot, 'src/components/learn/LearnLibrary.jsx')),
-      { name: 'LearnLibrary.jsx', patch: patchPublicLearnLibrary },
-    ],
-    [
-      normalize(path.resolve(repoRoot, 'src/lib/grades.js')),
-      { name: 'grades.js', patch: patchPublicGrades },
-    ],
-  ]);
-  return {
-    name: 'dayclear-exam-history',
-    enforce: 'pre',
-    transform(code, id) {
-      const target = targets.get(normalize(id));
-      if (!target) return null;
-      const next = target.patch(code);
-      if (next === code) {
-        if (String(code).includes('exam-result')) return null;
-        throw new Error(
-          `Dayclear exam-history patch did not match ${target.name}. Update app/examHistoryPatch.js.`,
-        );
-      }
-      return { code: next, map: null };
-    },
-  };
-}
+const EXAM_HISTORY_PATCHES = [
+  {
+    file: 'src/components/learn/LearnLibrary.jsx',
+    name: 'LearnLibrary.jsx',
+    patch: patchPublicLearnLibrary,
+    applied: (code) => String(code).includes("startsWith('exam-result')"),
+    marker: 'exam-result',
+  },
+  {
+    file: 'src/lib/grades.js',
+    name: 'grades.js',
+    patch: patchPublicGrades,
+    applied: (code) => String(code).includes("startsWith('exam-result')"),
+    marker: 'exam-result',
+  },
+];
 
 /**
- * Public-only fixes for shared non-learning views (empty-state actions,
- * German form validation, no duplicate weekly chart). The private bundle
- * keeps the untouched shared files.
+ * Single source-patch pipeline for the public build: same lookup, same guard,
+ * same loud failure for all public-only edits (views, exam history, topics).
  */
-function dayclearPublicViews() {
+function dayclearSourcePatches() {
   const normalize = (value) => {
     const resolved = path.resolve(String(value || '').split('?')[0]);
     return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
   };
+  const patches = [...PUBLIC_VIEW_PATCHES, ...EXAM_HISTORY_PATCHES];
   const targets = new Map(
-    PUBLIC_VIEW_PATCHES.map((entry) => [
-      normalize(path.resolve(repoRoot, entry.file)),
-      entry,
-    ]),
+    patches.map((entry) => [normalize(path.resolve(repoRoot, entry.file)), entry]),
   );
   return {
-    name: 'dayclear-public-views',
+    name: 'dayclear-source-patches',
     enforce: 'pre',
     transform(code, id) {
       const target = targets.get(normalize(id));
@@ -100,9 +81,9 @@ function dayclearPublicViews() {
       const next = target.patch(code);
       if (next === code) {
         if (target.applied(code)) return null;
-        if (!String(code).includes(target.marker)) return null;
+        if (target.marker && !String(code).includes(target.marker)) return null;
         throw new Error(
-          `Dayclear public view patch did not match ${target.name}. Update app/publicViewPatch.js.`,
+          `Dayclear source patch did not match ${target.name}. Update app/publicViewPatch.js or app/examHistoryPatch.js.`,
         );
       }
       return { code: next, map: null };
@@ -229,8 +210,7 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [
       dayclearBrand(),
-      dayclearExamHistory(),
-      dayclearPublicViews(),
+      dayclearSourcePatches(),
       react(),
       dayclearSecurityCheck(),
       VitePWA({

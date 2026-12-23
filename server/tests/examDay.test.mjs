@@ -815,7 +815,7 @@ test('Prüfungstag: Checkliste und Pause liegen im Zustand und überstehen Siche
   });
 });
 
-test('Detail-Durchgang: öffentliche View-Patches reparieren leere Zustände, Validierung und Dopplung', async () => {
+test('Detail-Durchgang: öffentliche Patches liefern Laufzeitverhalten für leere Zustände, Validierung und Stoffliste', async () => {
   const { PUBLIC_VIEW_PATCHES } = await import(url('app/publicViewPatch.js'));
   const files = Object.fromEntries(PUBLIC_VIEW_PATCHES.map((entry) => [entry.name, entry]));
   const patched = {};
@@ -863,11 +863,72 @@ test('Detail-Durchgang: öffentliche View-Patches reparieren leere Zustände, Va
   assert.ok(ai.includes('aria-label="Preistabelle der KI-Anbieter"'));
   assert.ok(source('src/components/AiPanel.jsx').includes('aria-label="Preistabelle der KI-Anbieter"') === false);
 
-  // Security errors: short English system messages fall back to German.
+  // Security errors: short English system messages fall back to German. The
+  // patched module is executed here, not just searched for markers.
   const input = patched['publicInput.js'];
   assert.ok(input.includes('NotAllowedError|NotFoundError|NetworkError'));
   assert.ok(input.includes('The requested|The file'));
   assert.equal(source('src/lib/publicInput.js').includes('NotAllowedError|NotFoundError|NetworkError'), false);
+  const inputRuntime = await import(
+    `data:text/javascript;base64,${Buffer.from(
+      input
+        .replace("from './appVariant.js'", `from '${url('src/lib/appVariant.js')}'`)
+        .replace("from './cleanInput.js'", `from '${url('src/lib/cleanInput.js')}'`),
+      'utf8',
+    ).toString('base64')}`
+  );
+  assert.equal(
+    inputRuntime.publicErrorMessage(new Error('The file could not be read.')),
+    'Das hat nicht geklappt. Bitte versuche es noch einmal.',
+  );
+  assert.equal(
+    inputRuntime.publicErrorMessage(new Error('Bitte prüfe deine Eingabe.')),
+    'Bitte prüfe deine Eingabe.',
+  );
+
+  // Topic status survives the public normaliser at runtime (backup/import).
+  const learning = patched['learning.js'];
+  assert.ok(learning.includes("status: ['safe', 'unsure', 'cannot']"));
+  assert.equal(source('src/lib/learning.js').includes("status: ['safe', 'unsure', 'cannot']"), false);
+  const learningRuntime = await import(
+    `data:text/javascript;base64,${Buffer.from(
+      learning
+        .replace("from './dates.js'", `from '${url('src/lib/dates.js')}'`)
+        .replace("from './appVariant.js'", `from '${url('src/lib/appVariant.js')}'`)
+        .replace("from './grades.js'", `from '${url('src/lib/grades.js')}'`),
+      'utf8',
+    ).toString('base64')}`
+  );
+  const normalized = learningRuntime.normalizeLearning({
+    subjects: [MATH],
+    trainerTopics: [
+      { id: 'tt-1', subjectId: 's-math', title: 'Satz des Pythagoras', status: 'cannot' },
+      { id: 'tt-2', subjectId: 's-math', title: 'Lineare Funktionen', status: 'safe' },
+      { id: 'tt-3', subjectId: 's-math', title: 'Ohne Stand' },
+    ],
+  });
+  assert.deepEqual(
+    normalized.trainerTopics.map((entry) => [entry.title, entry.status]),
+    [
+      ['Satz des Pythagoras', 'cannot'],
+      ['Lineare Funktionen', 'safe'],
+      ['Ohne Stand', 'unsure'],
+    ],
+  );
+
+  // LearnSubjects shows the topic list, overview ring and weekly plan; the
+  // shared GradeRing accepts a topic caption and accessible label.
+  const subjects = patched['LearnSubjects.jsx'];
+  assert.ok(subjects.includes("import SubjectTopics, { TopicOverview } from '../../../app/src/SubjectTopics.jsx';"));
+  assert.ok(subjects.includes('<TopicOverview learning={learning} />'));
+  assert.ok(subjects.includes('<SubjectTopics'));
+  assert.ok(subjects.includes('requestConfirm={requestConfirm}'));
+  assert.equal(source('src/components/learn/LearnSubjects.jsx').includes('SubjectTopics'), false);
+  const gradeUi = patched['GradeUi.jsx'];
+  assert.ok(gradeUi.includes("title = '', ariaLabel = ''"));
+  assert.ok(gradeUi.includes('ariaLabel ||'));
+  assert.ok(gradeUi.includes('{title || (safeGrade'));
+  assert.equal(source('src/components/learn/GradeUi.jsx').includes('ariaLabel'), false);
 });
 
 test('Prüfungstag: parallele Lernänderungen gehen beim Speichern eines Ergebnisses nicht verloren', async () => {

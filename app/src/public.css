@@ -9907,3 +9907,470 @@ html[data-design='dayclear'] .modal__body,
 html[data-design='dayclear'] .confirm-text {
   overflow-wrap: anywhere;
 }
+
+/* --------------------------------------------------------------------------
+   Stoffliste pro Fach + Wochenplan
+   -------------------------------------------------------------------------- */
+
+html[data-design='dayclear'] .learn-subjects-grid > .learn-subject {
+  min-width: 0;
+}
+
+html[data-design='dayclear'] .topic-overview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 18px;
+  margin: 0 0 16px;
+  padding: 16px 18px;
+  border-radius: var(--dc-radius-tile);
+  min-width: 0;
+}
+
+html[data-design='dayclear'] .topic-overview__ring {
+  flex: 0 0 auto;
+}
+
+html[data-design='dayclear'] .topic-overview__ring .grade-ring {
+  width: 108px;
+  height: 108px;
+}
+
+html[data-design='dayclear'] .topic-overview__ring .grade-ring__grade {
+  font-size: 16px;
+}
+
+html[data-design='dayclear'] .topic-overview__ring .grade-ring__percent {
+  font-size: 11.5px;
+}
+
+html[data-design='dayclear'] .topic-overview__copy {
+  display: grid;
+  gap: 6px;
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+html[data-design='dayclear'] .topic-overview__copy .pill {
+  justify-self: start;
+}
+
+html[data-design='dayclear'] .topic-overview__copy h2 {
+  margin: 0;
+  color: var(--g-text);
+  font-size: clamp(17px, 4.4vw, 21px);
+  font-weight: 740;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+}
+
+html[data-design='dayclear'] .topic-overview__copy p {
+  margin: 0;
+  color: var(--g-text-soft);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+html[data-design='dayclear'] .topic-overview__copy .btn {
+  justify-self: start;
+  min-height: 44px;
+}
+
+html[data-design='dayclear'] .topic-list {
+  min-width: 0;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--g-line);
+}
+
+html[data-design='dayclear'] .topic-list__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+
+html[data-design='dayclear'] .topic-list__copy {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+
+html[data-design='dayclear'] .topic-list__copy h4 {
+  margin: 0;
+  color: var(--g-text);
+  font-size: 15px;
+  font-weight: 720;
+  letter-spacing: -0.01em;
+}
+
+html[data-design='dayclear'] .topic-list__lead {
+  margin: 3px 0 0;
+  color: var(--g-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+html[data-design='dayclear'] .topic-list__ring {
+  flex: 0 0 auto;
+}
+
+html[data-design='dayclear'] .topic-list__ring .grade-ring {
+  width: 104px;
+  height: 104px;
+}
+
+html[data-design='dayclear'] .topic-list__ring .grade-ring__grade {
+  font-size: 15px;
+}
+
+html[data-design='dayclear'] .topic-list__ring .grade-ring__percent {
+  font-size: 11px;
+}
+
+html[data-design='dayclear'] .topic-list__ring .grade-ring__label {
+  font-size: 8.5px;
+}
+
+html[data-design='dayclear'] .topic-add {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  min-width: 0;
+}
+
+html[data-design='dayclear'] .topic-add__label,
+html[data-design='dayclear'] .topic-bulk__label,
+html[data-design='dayclear'] .topic-item__edit-label {
+  color: var(--g-muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+html[data-design='dayclear'] .topic-add__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+html[data-design='dayclear'] .topic-add__row input {
+  flex: 1 1 140px;
+  min-width: 0;
+  min-height: 44px;
+}
+
+html[data-design='dayclear'] .topic-add__row .btn,
+html[data-design='dayclear'] .topic-bulk .btn,
+html[data-design='dayclear'] .topic-item__edit .btn,
+html[data-design='dayclear'] .topic-list__empty .btn {
+  min-height: 44px;
+  flex: 0 0 auto;
+}
+
+html[data-design='dayclear'] .topic-add__toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: 44px;
+  padding: 0;
+  color: var(--g-text-soft);
+  font-size: 12px;
+  font-weight: 650;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+html[data-design='dayclear'] .topic-bulk {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid var(--g-line);
+  border-radius: var(--dc-radius-control, 12px);
+  background: rgba(255, 255, 255, 0.025);
+  min-width: 0;
+}
+
+html[data-design='dayclear'] .topic-bulk textarea {
+  width: 100%;
+  min-height: 100px;
+  min-width: 0;
+  padding: 10px 12px;
+  resize: vertical;
+  line-height: 1.45;
+}
+
+html[data-design='dayclear'] .topic-bulk__actions,
+html[data-design='dayclear'] .topic-item__edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+html[data-design='dayclear'] .topic-list [data-topic-feedback] {
+  margin: 10px 0 0;
+  overflow-wrap: anywhere;
+}
+
+html[data-design='dayclear'] .topic-list__empty {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px dashed var(--g-line);
+  border-radius: var(--dc-radius-control, 12px);
+}
+
+html[data-design='dayclear'] .topic-list__empty p {
+  margin: 0;
+  color: var(--g-text-soft);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+html[data-design='dayclear'] .topic-items {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0;
+}
+
+html[data-design='dayclear'] .topic-item {
+  display: grid;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--g-line);
+  min-width: 0;
+}
+
+html[data-design='dayclear'] .topic-item:focus {
+  outline: none;
+}
+
+html[data-design='dayclear'] .topic-item:focus-visible {
+  outline: 2px solid var(--violet-light, #b9a7ff);
+  outline-offset: 2px;
+}
+
+html[data-design='dayclear'] .topic-item__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+html[data-design='dayclear'] .topic-item__title {
+  flex: 1 1 140px;
+  min-width: 0;
+  color: var(--g-text);
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+html[data-design='dayclear'] .topic-item__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--g-line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--g-text-soft);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+html[data-design='dayclear'] .topic-item__status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: 0 0 auto;
+}
+
+html[data-design='dayclear'] .topic-item__status.is-safe,
+html[data-design='dayclear'] .topic-week__topic.is-safe {
+  border-color: rgba(125, 211, 160, 0.42);
+  background: rgba(125, 211, 160, 0.14);
+  color: #c6efd8;
+}
+
+html[data-design='dayclear'] .topic-item__status.is-unsure,
+html[data-design='dayclear'] .topic-week__topic.is-unsure {
+  border-color: rgba(240, 196, 110, 0.45);
+  background: rgba(240, 196, 110, 0.13);
+  color: #f3ddb0;
+}
+
+html[data-design='dayclear'] .topic-item__status.is-cannot,
+html[data-design='dayclear'] .topic-week__topic.is-cannot {
+  border-color: rgba(240, 128, 128, 0.45);
+  background: rgba(240, 128, 128, 0.13);
+  color: #f4c3c3;
+}
+
+html[data-design='dayclear'] .topic-item__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+html[data-design='dayclear'] .topic-list .icon-btn {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+html[data-design='dayclear'] .topic-item__status:focus-visible,
+html[data-design='dayclear'] .topic-add__toggle:focus-visible,
+html[data-design='dayclear'] .topic-list .icon-btn:focus-visible {
+  outline: 2px solid var(--violet-light, #b9a7ff);
+  outline-offset: 2px;
+}
+
+html[data-design='dayclear'] .topic-item__status:disabled,
+html[data-design='dayclear'] .topic-list .icon-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+html[data-design='dayclear'] .topic-item__edit {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+html[data-design='dayclear'] .topic-item__edit input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+}
+
+html[data-design='dayclear'] .topic-week {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--g-line);
+  min-width: 0;
+}
+
+html[data-design='dayclear'] .topic-week__head h5 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--g-text);
+  font-size: 13px;
+  font-weight: 720;
+}
+
+html[data-design='dayclear'] .topic-week__head p {
+  margin: 3px 0 0;
+  color: var(--g-muted);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+html[data-design='dayclear'] .topic-week__list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0;
+}
+
+html[data-design='dayclear'] .topic-week__day {
+  display: grid;
+  grid-template-columns: 86px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+  padding: 7px 0;
+  border-bottom: 1px dashed var(--g-line);
+  min-width: 0;
+}
+
+html[data-design='dayclear'] .topic-week__day:last-child {
+  border-bottom: 0;
+}
+
+html[data-design='dayclear'] .topic-week__day.is-today .topic-week__date strong {
+  color: var(--g-text);
+}
+
+html[data-design='dayclear'] .topic-week__date {
+  display: grid;
+  gap: 1px;
+  color: var(--g-muted);
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+html[data-design='dayclear'] .topic-week__date strong {
+  color: var(--g-text-soft);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+html[data-design='dayclear'] .topic-week__topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+}
+
+html[data-design='dayclear'] .topic-week__topic {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+  max-width: 100%;
+  padding: 4px 8px;
+  border: 1px solid var(--g-line);
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+html[data-design='dayclear'] .topic-week__topic small {
+  color: inherit;
+  opacity: 0.72;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+html[data-design='dayclear'] .topic-week__free {
+  color: var(--g-muted);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+html[data-design='dayclear'] .topic-week__backlog {
+  margin: 8px 0 0;
+  color: var(--g-muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 380px) {
+  html[data-design='dayclear'] .topic-week__day {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+}
