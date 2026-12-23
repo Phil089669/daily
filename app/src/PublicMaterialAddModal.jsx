@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ImagePlus,
   Info,
   NotebookPen,
   RefreshCw,
+  ScanText,
   Sparkles,
 } from 'lucide-react';
 import Modal from '../../src/components/Modal.jsx';
@@ -17,7 +18,7 @@ import {
   findDuplicateMaterial,
 } from '../../src/lib/library.js';
 import { formatWeekdayDate } from '../../src/lib/dates.js';
-import { examDisplayTitle, getAllExams, textPreview } from '../../src/lib/learning.js';
+import { examDisplayTitle, getAllExams } from '../../src/lib/learning.js';
 import { PHOTO_PRIVACY_NOTE } from '../../src/lib/photoImport.js';
 import {
   baseNameFromFile,
@@ -40,6 +41,7 @@ import {
   buildMaterialPracticeTopic,
   materialPracticeSources,
 } from './materialPractice.js';
+import { disposeLocalOcr, localOcrProgressText, recognizeImageText } from './localOcr.js';
 
 const MAX_TEXT = 30000;
 
@@ -73,8 +75,11 @@ export default function PublicMaterialAddModal({
   const [text, setText] = useState('');
   const [texts, setTexts] = useState({});
   const [recognizing, setRecognizing] = useState(false);
+  const [recognizingMode, setRecognizingMode] = useState('');
   const [readProgress, setReadProgress] = useState(null);
   const [aiError, setAiError] = useState(null);
+  const [localError, setLocalError] = useState(null);
+  const localOcrUsedRef = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [duplicate, setDuplicate] = useState(null);
@@ -110,6 +115,8 @@ export default function PublicMaterialAddModal({
     !intake.preparing &&
     !recognizing &&
     !busy;
+  const canRecognizeLocal =
+    pendingCount > 0 && !intake.preparing && !recognizing && !busy;
   const sourceText =
     mode === 'text'
       ? text.trim()
@@ -133,6 +140,13 @@ export default function PublicMaterialAddModal({
   );
   const autoPracticeOn = Boolean(topicProposal && autoPractice && canAutoPractice);
   const autoPracticeSubmit = autoPracticeOn;
+
+  useEffect(
+    () => () => {
+      if (localOcrUsedRef.current) void disposeLocalOcr();
+    },
+    [],
+  );
 
   useEffect(() => {
     if (titleTouched) return;
@@ -195,7 +209,9 @@ export default function PublicMaterialAddModal({
       return;
     }
     setRecognizing(true);
+    setRecognizingMode('ai');
     setAiError(null);
+    setLocalError(null);
     const nextTexts = { ...texts };
     let fatal = null;
     try {
@@ -256,7 +272,7 @@ export default function PublicMaterialAddModal({
         };
         try {
           const pageTexts = await (onRunAiAction ? onRunAiAction('extract', task) : task());
-          nextTexts[file.id] = { status: 'done', pageTexts };
+          nextTexts[file.id] = { status: 'done', source: 'ai', pageTexts };
         } catch (err) {
           if (err?.data?.state) onAiState?.(err.data.state);
           nextTexts[file.id] = {
@@ -280,8 +296,101 @@ export default function PublicMaterialAddModal({
       }
     } finally {
       setRecognizing(false);
+      setRecognizingMode('');
       setReadProgress(null);
     }
+  };
+
+  // Local text recognition on this device: no key, no AI action, no upload of
+  // the image. Edited text stays editable before anything is saved.
+  const recognizeLocalAll = async () => {
+    if (recognizing || intake.preparing) return;
+    const pending = readyFiles.filter((file) => texts[file.id]?.status !== 'done');
+    if (!pending.length) return;
+    setRecognizing(true);
+    setRecognizingMode('local');
+    setAiError(null);
+    setLocalError(null);
+    localOcrUsedRef.current = true;
+    const nextTexts = { ...texts };
+    let fatal = null;
+    try {
+      for (let fileIndex = 0; fileIndex < pending.length; fileIndex += 1) {
+        const file = pending[fileIndex];
+        const pageTexts = [];
+        try {
+          for (let pageIndex = 0; pageIndex < file.pages.length; pageIndex += 1) {
+            const page = file.pages[pageIndex];
+            setReadProgress({
+              fileName: file.name,
+              fileIndex: fileIndex + 1,
+              fileCount: pending.length,
+              page: pageIndex + 1,
+              pages: file.pages.length,
+              stage: 'reading',
+              mode: 'local',
+              text: 'Lokale Texterkennung wird geladen …',
+            });
+            const result = await recognizeImageText(`data:${page.mime};base64,${page.dataBase64}`, {
+              onProgress: (message) => {
+                const text = localOcrProgressText(message?.status, message?.progress);
+                setReadProgress((previous) =>
+                  previous && previous.mode === 'local' ? { ...previous, text } : previous,
+                );
+              },
+            });
+            pageTexts.push({ text: result.text, empty: result.empty });
+          }
+          if (!pageTexts.some((entry) => entry.text)) {
+            const emptyError = new Error(
+              file.pages.length > 1
+                ? 'Auf den Seiten dieses PDFs wurde lokal kein lesbarer Text erkannt. Du kannst die Bilder trotzdem speichern und den Text von Hand einfügen.'
+                : 'Auf dem Foto wurde lokal kein lesbarer Text erkannt. Du kannst es trotzdem speichern und den Text von Hand einfügen.',
+            );
+            emptyError.code = 'empty_local_result';
+            throw emptyError;
+          }
+          nextTexts[file.id] = { status: 'done', source: 'local', pageTexts };
+        } catch (err) {
+          nextTexts[file.id] = {
+            status: 'error',
+            pageTexts: [],
+            error:
+              err?.message ||
+              'Der Text konnte lokal nicht erkannt werden. Bitte versuche es noch einmal oder füge den Text von Hand ein.',
+            code: err?.code || 'error',
+          };
+          if (err?.code === 'ocr_unavailable') fatal = err;
+        }
+        setTexts({ ...nextTexts });
+        if (fatal) {
+          setLocalError({ message: fatal.message, code: fatal.code });
+          break;
+        }
+      }
+    } finally {
+      setRecognizing(false);
+      setRecognizingMode('');
+      setReadProgress(null);
+    }
+  };
+
+  const updateRecognizedText = (fileId, pageIndex, value) => {
+    setTexts((previous) => {
+      const current = previous[fileId];
+      if (!current || current.status !== 'done') return previous;
+      return {
+        ...previous,
+        [fileId]: {
+          ...current,
+          pageTexts: current.pageTexts.map((entry, index) =>
+            index === pageIndex ? { ...entry, text: value, empty: !value.trim() } : entry,
+          ),
+        },
+      };
+    });
+    setError('');
+    setDuplicate(null);
   };
 
   const suggestTopics = async () => {
@@ -488,7 +597,7 @@ export default function PublicMaterialAddModal({
             examId: examId || null,
             kind: 'image',
             text: pageText,
-            textOrigin: pageText ? 'ai' : 'none',
+            textOrigin: pageText ? (textState?.source === 'ai' ? 'ai' : 'manual') : 'none',
             fileChecksum: fileChecksumFor(page.dataBase64),
             fileId: data.file.fileId,
             fileName: data.file.name,
@@ -584,6 +693,9 @@ export default function PublicMaterialAddModal({
       readProgress.fileCount > 1
         ? `Datei ${readProgress.fileIndex} von ${readProgress.fileCount}: `
         : '';
+    if (readProgress.mode === 'local') {
+      return `${prefix}${readProgress.text || 'Text wird lokal erkannt …'} „${readProgress.fileName}“`;
+    }
     const action =
       readProgress.stage === 'reading'
         ? readProgress.pages > 1
@@ -605,6 +717,17 @@ export default function PublicMaterialAddModal({
         : doneFiles.length === 0
           ? `Text aus ${pendingCount} Dateien erkennen`
           : `Noch ${pendingCount} Dateien erkennen`;
+  const localRecognizeLabel = recognizing && recognizingMode === 'local'
+    ? 'Text wird lokal erkannt …'
+    : singlePending && doneFiles.length === 0
+      ? singlePending.pdf
+        ? 'Text lokal aus PDF erkennen'
+        : 'Text lokal aus Foto erkennen'
+      : singlePending
+        ? 'Noch 1 Datei lokal erkennen'
+        : doneFiles.length === 0
+          ? `Text lokal aus ${pendingCount} Dateien erkennen`
+          : `Noch ${pendingCount} Dateien lokal erkennen`;
 
   const subtitle = 'Foto, PDF oder Text – bleibt in diesem Browser.';
 
@@ -615,7 +738,7 @@ export default function PublicMaterialAddModal({
           <Info size={15} aria-hidden="true" />
           <span>
             {mode === 'files'
-              ? 'Text aus Foto/PDF erkennen: 1 Aktion pro Datei und nur mit KI-Schlüssel. Speichern und Text von Hand einfügen kosten keine Aktion.'
+              ? 'Text aus Foto/PDF erkennen: lokal auf diesem Gerät kostenlos und ohne Schlüssel; mit KI-Schlüssel kostet die KI-Erkennung 1 Aktion pro Datei. Speichern kostet keine Aktion.'
               : 'Speichern und Text einfügen kosten keine Aktion. KI-Vorschläge, Karten und Quiz kosten je 1 Aktion und brauchen einen KI-Schlüssel.'}
           </span>
         </p>
@@ -660,7 +783,7 @@ export default function PublicMaterialAddModal({
                 quota={quota}
                 onOpenSettings={() => goTo('settings')}
                 onOpenPlans={() => goTo('plans')}
-                manualText="Du kannst die Bilder trotzdem speichern und den Text später von Hand einfügen."
+                manualText="Du kannst den Text lokal auf diesem Gerät erkennen oder von Hand einfügen."
               />
             ) : null}
             {readyFiles.length > 0 ? (
@@ -673,26 +796,57 @@ export default function PublicMaterialAddModal({
                     onOpenPlans={() => goTo('plans')}
                   />
                 ) : null}
-                {aiReady && pendingCount > 0 ? (
-                  <span className="ai-action-stack ai-action-stack--toolbar">
-                    <button
-                      type="button"
-                      className="btn btn--soft btn--sm"
-                      onClick={recognizeAll}
-                      disabled={!canRecognize}
-                    >
-                      {recognizing ? (
-                        <RefreshCw size={15} className="learn-spin" aria-hidden="true" />
-                      ) : (
-                        <Sparkles size={15} aria-hidden="true" />
-                      )}
-                      {recognizeLabel}
-                    </button>
-                    <span className="photo-batch-cost" role="status">
-                      {batchCostLabel(pendingCount)}
+                {pendingCount > 0 && !intake.preparing ? (
+                  <div className="material-recognize__actions">
+                    {aiReady ? (
+                      <span className="ai-action-stack ai-action-stack--toolbar">
+                        <button
+                          type="button"
+                          className="btn btn--soft btn--sm"
+                          onClick={recognizeAll}
+                          disabled={!canRecognize}
+                          data-material-ai-recognize
+                        >
+                          {recognizing && recognizingMode === 'ai' ? (
+                            <RefreshCw size={15} className="learn-spin" aria-hidden="true" />
+                          ) : (
+                            <Sparkles size={15} aria-hidden="true" />
+                          )}
+                          {recognizeLabel}
+                        </button>
+                        <span className="photo-batch-cost" role="status">
+                          {batchCostLabel(pendingCount)}
+                        </span>
+                        <AiCost quota={quota} cost={pendingCount} />
+                      </span>
+                    ) : null}
+                    <span className="ai-action-stack ai-action-stack--toolbar">
+                      <button
+                        type="button"
+                        className={`btn btn--sm ${aiReady ? 'btn--ghost' : 'btn--soft'}`}
+                        onClick={recognizeLocalAll}
+                        disabled={!canRecognizeLocal}
+                        data-material-local-recognize
+                      >
+                        {recognizing && recognizingMode === 'local' ? (
+                          <RefreshCw size={15} className="learn-spin" aria-hidden="true" />
+                        ) : (
+                          <ScanText size={15} aria-hidden="true" />
+                        )}
+                        {localRecognizeLabel}
+                      </button>
+                      <span className="learn-quiet">
+                        Lokal auf diesem Gerät · ohne Schlüssel · 0 Aktionen
+                      </span>
                     </span>
-                    <AiCost quota={quota} cost={pendingCount} />
-                  </span>
+                  </div>
+                ) : null}
+                {!hasKey && readyFiles.length > 0 && !ai.loading ? (
+                  <p className="learn-quiet" data-local-ocr-hint>
+                    Die lokale Erkennung liest gedruckten Text direkt auf diesem Gerät – ohne
+                    Schlüssel und ohne Aktion. Mit KI-Schlüssel ist sie bei Handschrift, Formeln
+                    und schlechten Fotos genauer.
+                  </p>
                 ) : null}
                 {recognizing ? (
                   <p className="learn-quiet photo-read-progress" role="status">
@@ -709,27 +863,44 @@ export default function PublicMaterialAddModal({
                         0,
                       );
                       return (
-                        <div key={file.id} className="material-recognize__preview photo-text-preview">
+                        <div
+                          key={file.id}
+                          className="material-recognize__preview photo-text-preview"
+                          data-material-text-editor={file.id}
+                        >
                           <strong>
                             {file.name} · Erkannter Text ({chars.toLocaleString('de-DE')} Zeichen)
                           </strong>
-                          {file.pages.length > 1 ? (
-                            <ul className="photo-text-pages">
-                              {result.pageTexts.map((entry, index) => (
-                                <li key={index}>
-                                  <b>
-                                    Seite {index + 1} von {file.pages.length}
-                                  </b>
-                                  <p>{entry.text ? textPreview(entry.text, 200) : 'Kein Text erkannt.'}</p>
-                                </li>
-                              ))}
-                            </ul>
-                          ) : (
-                            <p>{textPreview(result.pageTexts[0]?.text || '', 260)}</p>
-                          )}
+                          <p className="photo-text-origin">
+                            {result.source === 'local'
+                              ? 'Lokal auf diesem Gerät erkannt. Prüfe den Text und korrigiere Fehler, bevor du speicherst.'
+                              : 'Mit KI erkannt. Prüfe den Text und korrigiere Fehler, bevor du speicherst.'}
+                          </p>
+                          {result.pageTexts.map((entry, index) => (
+                            <div key={index} className="photo-text-page">
+                              {file.pages.length > 1 ? (
+                                <b>
+                                  Seite {index + 1} von {file.pages.length}
+                                </b>
+                              ) : null}
+                              <textarea
+                                className="photo-text-editor"
+                                value={entry.text}
+                                rows={file.pages.length > 1 ? 4 : 6}
+                                maxLength={MAX_TEXT}
+                                aria-label={`Erkannter Text ${file.name}${
+                                  file.pages.length > 1 ? ` Seite ${index + 1}` : ''
+                                }`}
+                                placeholder="Kein Text erkannt. Du kannst hier etwas eintragen oder das Bild ohne Text speichern."
+                                onChange={(event) =>
+                                  updateRecognizedText(file.id, index, event.target.value)
+                                }
+                              />
+                            </div>
+                          ))}
                           <small>
-                            Wird mit dem Material gespeichert. Den ganzen Text kannst du danach
-                            prüfen und ändern.
+                            Der Text ist bearbeitbar und wird so mit dem Material gespeichert.
+                            Speichern kostet keine Aktion.
                           </small>
                         </div>
                       );
@@ -738,15 +909,22 @@ export default function PublicMaterialAddModal({
                 ) : null}
                 {pendingCount === 0 && doneFiles.length > 0 ? (
                   <p className="learn-quiet" role="status">
-                    Alle Texte erkannt. Prüfe die Vorschau und speichere dann. Speichern kostet
-                    keine Aktion.
+                    Alle Texte erkannt. Prüfe und ergänze den Text oben und speichere dann. Speichern
+                    kostet keine Aktion.
                   </p>
                 ) : null}
                 {pendingCount > 0 && aiReady && !recognizing ? (
                   <p className="learn-quiet">
-                    Text-Erkennung: 1 Aktion pro Datei. Speichern kostet keine Aktion.
+                    KI-Text-Erkennung: 1 Aktion pro Datei. Lokal erkennen und Speichern kosten keine
+                    Aktion.
                   </p>
                 ) : null}
+                <PhotoAiError
+                  message={localError?.message}
+                  code={localError?.code}
+                  onOpenSettings={() => goTo('settings')}
+                  onOpenPlans={() => goTo('plans')}
+                />
                 <PhotoAiError
                   message={aiError?.message}
                   code={aiError?.code}

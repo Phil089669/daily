@@ -1,0 +1,100 @@
+import { Suspense } from 'react';
+import ConfirmDialog from '../../../src/components/ConfirmDialog.jsx';
+import ReminderToast from '../../../src/components/ReminderToast.jsx';
+import { IS_PUBLIC_APP } from '../../../src/lib/appVariant.js';
+import { ShareImportModal, StudyPlanPractice, StudyReadinessCards } from './lazyViews.js';
+
+/** Floating layers above the app: reminders, practice, cards, share import, confirm. */
+export default function AppOverlays({
+  activeReminders,
+  dismissReminder,
+  planPractice,
+  setPlanPractice,
+  readinessCards,
+  setReadinessCards,
+  shareImportCode,
+  state,
+  today,
+  quota,
+  selectedModules,
+  mutate,
+  navigate,
+  assessPracticeTask,
+  completePracticeTask,
+  runAiAction,
+  openReadinessPractice,
+  openReadinessCards,
+  rateReadinessCard,
+  handleShareImported,
+  closeShareImport,
+  confirm,
+  handleConfirm,
+  setConfirm,
+}) {
+  return (
+    <>
+      <ReminderToast reminders={activeReminders} onDismiss={dismissReminder} />
+
+      {IS_PUBLIC_APP && planPractice ? (
+        <Suspense fallback={null}>
+          <StudyPlanPractice
+            key={planPractice.sessionKey || planPractice.entryId || planPractice.topic || 'practice'}
+            entry={planPractice}
+            state={state}
+            today={today}
+            quota={quota}
+            onAssess={assessPracticeTask}
+            onRunAiAction={runAiAction}
+            onComplete={completePracticeTask}
+            onClose={() => setPlanPractice(null)}
+            onPracticeNext={openReadinessPractice}
+            onCards={selectedModules.includes('cards') ? openReadinessCards : undefined}
+            onOpenSettings={() => {
+              setPlanPractice(null);
+              navigate('settings');
+            }}
+            onOpenPlans={() => {
+              setPlanPractice(null);
+              navigate('plans');
+            }}
+          />
+        </Suspense>
+      ) : null}
+
+      {IS_PUBLIC_APP && readinessCards ? (
+        <Suspense fallback={null}>
+          <StudyReadinessCards
+            cards={readinessCards.cards}
+            subjectName={readinessCards.subjectName}
+            topic={readinessCards.topic}
+            today={today}
+            onRate={rateReadinessCard}
+            onClose={() => setReadinessCards(null)}
+          />
+        </Suspense>
+      ) : null}
+
+      {shareImportCode ? (
+        <Suspense fallback={null}>
+          <ShareImportModal
+            initialCode={shareImportCode}
+            learning={state.learning}
+            mutate={mutate}
+            onImported={handleShareImported}
+            onClose={closeShareImport}
+          />
+        </Suspense>
+      ) : null}
+
+      {confirm ? (
+        <ConfirmDialog
+          title={confirm.title}
+          message={confirm.message}
+          confirmLabel={confirm.confirmLabel}
+          onConfirm={handleConfirm}
+          onCancel={() => setConfirm(null)}
+        />
+      ) : null}
+    </>
+  );
+}

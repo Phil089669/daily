@@ -1,3 +1,4 @@
+import { readAppSource } from './appSource.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -771,7 +772,7 @@ test('Jetzt üben Oberfläche: Kostenanzeige vor dem Start, ehrlicher Hinweis oh
   assert.match(roundSource, /hadGradedResult/);
   assert.doesNotMatch(roundSource, /PRACTICE_ROUND_NO_REFERENCE/);
 
-  const app = source('app/src/App.jsx');
+  const app = readAppSource();
   assert.match(app, /savePracticeRound/);
   assert.match(app, /assessPracticeTask/);
   assert.match(app, /onOpenSettings/);

@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
-import { readFileSync, readdirSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { patchPublicGrades, patchPublicLearnLibrary } from './examHistoryPatch.js';
@@ -17,6 +17,68 @@ import { PUBLIC_VIEW_PATCHES } from './publicViewPatch.js';
 const PUBLIC_BASE = '/daily/app/';
 const appRoot = fileURLToPath(new URL('.', import.meta.url));
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
+
+/**
+ * Local OCR assets (worker, WASM core, German traineddata) come from the
+ * installed npm packages and are copied next to the app on build. They are
+ * served from the app's own origin only, loaded on demand when the user
+ * starts a local text recognition, and never precached by the service worker.
+ */
+const LOCAL_OCR_FILES = {
+  'worker.min.js': path.join(repoRoot, 'node_modules/tesseract.js/dist/worker.min.js'),
+  'tesseract-core-simd-lstm.wasm.js': path.join(
+    repoRoot,
+    'node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm.js',
+  ),
+  'deu.traineddata.gz': path.join(
+    repoRoot,
+    'node_modules/@tesseract.js-data/deu/4.0.0_best_int/deu.traineddata.gz',
+  ),
+};
+
+function dayclearLocalOcrAssets() {
+  const check = () => {
+    for (const [name, source] of Object.entries(LOCAL_OCR_FILES)) {
+      if (!existsSync(source)) {
+        throw new Error(`Dayclear local OCR: missing asset ${name} (${source}). Run npm ci.`);
+      }
+    }
+  };
+  return {
+    name: 'dayclear-local-ocr-assets',
+    buildStart() {
+      check();
+    },
+    writeBundle(options) {
+      const outDir = options.dir || path.resolve(appRoot, '../dist/app');
+      const target = path.join(outDir, 'ocr');
+      mkdirSync(target, { recursive: true });
+      for (const [name, source] of Object.entries(LOCAL_OCR_FILES)) {
+        copyFileSync(source, path.join(target, name));
+      }
+    },
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        const url = String(request.url || '').split('?')[0];
+        if (!url.startsWith('/ocr/')) {
+          next();
+          return;
+        }
+        const file = LOCAL_OCR_FILES[url.slice('/ocr/'.length)];
+        if (!file || !existsSync(file)) {
+          response.statusCode = 404;
+          response.end('not found');
+          return;
+        }
+        response.setHeader(
+          'Content-Type',
+          url.endsWith('.gz') ? 'application/gzip' : 'text/javascript; charset=utf-8',
+        );
+        response.end(readFileSync(file));
+      });
+    },
+  };
+}
 
 /**
  * Rebrands shared Tagesklar text for the public bundle only ("Dayclear").
@@ -124,7 +186,8 @@ function dayclearSecurityCheck() {
       if (!csp) throw new Error('Dayclear security check: CSP meta tag is missing.');
       const expectedCsp = {
         'default-src': ["'self'"],
-        'script-src': ["'self'"],
+        // Local OCR runs a WebAssembly module from the app's own files.
+        'script-src': ["'self'", "'wasm-unsafe-eval'"],
         'style-src': ["'self'"],
         'img-src': ["'self'", 'data:', 'blob:'],
         'font-src': ["'self'"],
@@ -228,6 +291,7 @@ export default defineConfig(({ mode }) => {
       dayclearSourcePatches(),
       react(),
       dayclearSecurityCheck(),
+      dayclearLocalOcrAssets(),
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: 'auto',
@@ -281,6 +345,9 @@ export default defineConfig(({ mode }) => {
             'icons/dayclear-icon-1024.png',
             'icons/dayclear-icon-512.png',
             'icons/dayclear-icon-maskable-512.png',
+            // Local OCR stays out of the precache: it loads only when a photo
+            // or PDF is recognized locally, so the first start stays light.
+            'ocr/**',
           ],
           navigateFallback: 'index.html',
           cleanupOutdatedCaches: true,

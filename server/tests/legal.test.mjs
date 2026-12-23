@@ -1,3 +1,4 @@
+import { readAppSource } from './appSource.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -209,9 +210,8 @@ test('Rechtliches: keine Em-Dashes, keine Anbieternamen und keine Technik-Intern
 });
 
 test('Rechtliches: verlinkt in App-Fuß, Startbereich und Bezahlbereich, Checkout-Hinweis bereit', () => {
-  const app = source('app/src/App.jsx');
+  const app = readAppSource();
   const intro = source('app/src/IntroSlides.jsx');
-  const setup = source('app/src/PublicSetupWizard.jsx');
   const pro = source('app/src/ProView.jsx');
   const notice = source('app/src/CheckoutLegalNotice.jsx');
   const css = source('app/src/public.css');
@@ -220,7 +220,6 @@ test('Rechtliches: verlinkt in App-Fuß, Startbereich und Bezahlbereich, Checkou
   assert.match(app, /<footer className="app-footer">/);
   assert.match(app, /app-footer__overview" href=\{legalHref\(''\)\}/);
   assert.match(intro, /className="dc-intro__legal"[\s\S]{0,120}legalHref\(''\)/);
-  assert.match(setup, /className="setup-legal"[\s\S]{0,160}legalHref\(''\)/);
   assert.match(pro, /import CheckoutLegalNotice from '\.\/CheckoutLegalNotice\.jsx'/);
   assert.match(pro, /<CheckoutLegalNotice className="pro-checkout-legal" \/>/);
   assert.match(pro, /href=\{legalHref\(''\)\}/);

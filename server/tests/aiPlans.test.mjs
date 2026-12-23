@@ -1,3 +1,4 @@
+import { readAppSource } from './appSource.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -311,9 +312,9 @@ test('Zählung im Code: jede KI-Aktion läuft durch zentrale Zählstelle und zei
   const root = process.cwd();
   const read = (file) => readFileSync(path.join(root, file), 'utf8');
 
-  const app = read('app/src/App.jsx');
+  const app = readAppSource();
   assert.match(app, /const runAiAction = async \(kind, task\)/);
-  assert.match(app, /import \{ createAiQuotaQueue \} from '\.\.\/\.\.\/src\/lib\/aiActionGate\.js'/);
+  assert.match(app, /import \{ createAiQuotaQueue \} from '(?:\.\.\/)+src\/lib\/aiActionGate\.js'/);
   assert.match(app, /createAiQuotaQueue\(state\.aiQuota\)/);
   assert.match(app, /queue\.reserve\(kind/);
   assert.match(app, /queue\.release\(reserved/);

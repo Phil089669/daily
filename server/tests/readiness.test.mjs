@@ -1,3 +1,4 @@
+import { readAppSource } from './appSource.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -541,7 +542,7 @@ test('Prüfungsreife-Oberfläche: Ring, Fachzeilen, Wirkungsblock und ehrlicher 
   assert.match(practice, /cancelPracticeSession/);
   assert.match(practice, /onAssess/);
 
-  const app = source('app/src/App.jsx');
+  const app = readAppSource();
   const todayPage = source('app/src/TodayPage.jsx');
   assert.match(app, /<TodayPage/);
   assert.match(todayPage, /<StudyReadiness/);

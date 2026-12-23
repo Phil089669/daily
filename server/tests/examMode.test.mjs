@@ -1,3 +1,4 @@
+import { readAppSource } from './appSource.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -418,7 +419,7 @@ test('Prüfungsmodus: Kontingent wird vor dem Start geprüft und reserviert', ()
   assert.match(ui, /disabled=\{!canGenerate\}/);
   assert.match(ui, /disabled=\{Boolean\(busy\) \|\| !startCheck\.ok\}/);
 
-  const app = source('app/src/App.jsx');
+  const app = readAppSource();
   assert.match(app, /const reserveAiAction = async/);
   assert.match(app, /const releaseAiAction = async/);
   assert.match(app, /queue\.reserve\(kind, new Date\(\)\)/);
@@ -556,7 +557,7 @@ test('Prüfungsmodus: Datenschutz – Sicherung hat Ergebnisse, keine Prüfungsi
 test('Prüfungsmodus: Oberfläche, Datenschutz-Hinweis und Einstieg im Lernbereich', () => {
   const ui = source('app/src/ExamMode.jsx');
   const entry = source('app/src/ExamModeEntry.jsx');
-  const app = source('app/src/App.jsx');
+  const app = readAppSource();
   const settings =
     source('app/src/PublicSettingsView.jsx') + source('app/src/settings/LegalSection.jsx');
   const legal = source('app/public/rechtliches/datenschutz/index.html');

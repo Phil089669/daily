@@ -1,3 +1,4 @@
+import { readAppSource } from './appSource.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -180,7 +181,7 @@ test('Detail-Durchgang: Aufgaben-Hinweis richtet sich nach der Wiederholung', as
 
 test('Detail-Durchgang: Karten und Quiz starten ohne Prüfungsmodus- und Plan-Werbung', async () => {
   const { PUBLIC_VIEW_PATCHES } = await import(url('app/publicViewPatch.js'));
-  const app = source('app/src/App.jsx');
+  const app = readAppSource();
   assert.equal(app.includes('<ExamModeEntry'), false);
   assert.match(app, /const openExamMode = \(\) => \{/);
   assert.match(app, /onOpenExam=\{openExamMode\}/);
@@ -201,7 +202,7 @@ test('Detail-Durchgang: Karten und Quiz starten ohne Prüfungsmodus- und Plan-We
 });
 
 test('Detail-Durchgang: Sicherungsbanner wiederholt sich nicht', () => {
-  const app = source('app/src/App.jsx');
+  const app = readAppSource();
   assert.equal(app.includes('<strong>{backupInfo.label}.</strong>'), false);
   assert.ok(
     app.includes("<strong>{backupInfo.never ? 'Noch keine Sicherung' : backupInfo.label}.</strong>"),
@@ -266,7 +267,7 @@ test('Detail-Durchgang: Materialdialog nennt KI-Kosten früh und kürzt den Plat
   assert.ok(modal.includes('data-material-ai-note'));
   assert.ok(
     modal.includes(
-      "'Text aus Foto/PDF erkennen: 1 Aktion pro Datei und nur mit KI-Schlüssel. Speichern und Text von Hand einfügen kosten keine Aktion.'",
+      "'Text aus Foto/PDF erkennen: lokal auf diesem Gerät kostenlos und ohne Schlüssel; mit KI-Schlüssel kostet die KI-Erkennung 1 Aktion pro Datei. Speichern kostet keine Aktion.'",
     ),
   );
   assert.ok(modal.includes("? 'Aus Dateiname, wenn leer'"));

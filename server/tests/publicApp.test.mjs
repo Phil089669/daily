@@ -1,3 +1,4 @@
+import { readAppSource } from './appSource.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -378,11 +379,11 @@ test('Dayclear: strenge CSP im HTML, keine Inline-Skripte, kein HTML-Sink', () =
   const policy = csp[1];
   assert.equal(
     policy,
-    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https: https://generativelanguage.googleapis.com; worker-src 'self'; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; child-src 'none'",
+    "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https: https://generativelanguage.googleapis.com; worker-src 'self'; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; child-src 'none'",
   );
   for (const rule of [
     "default-src 'self'",
-    "script-src 'self'",
+    "script-src 'self' 'wasm-unsafe-eval'",
     "style-src 'self'",
     "img-src 'self' data: blob:",
     "font-src 'self'",
@@ -1207,7 +1208,7 @@ test('Zweiter Durchgang: Pro-Werbung ist aus Lernflows, Einstellungen und Fotoim
   const today = secondRoundSource('app/src/TodayPage.jsx');
   assert.match(today, /data-today-promo-plans/);
   assert.match(today, /!hasLearningContent \?/);
-  const app = secondRoundSource('app/src/App.jsx');
+  const app = readAppSource();
   assert.equal(app.includes('<ExamModeEntry'), false);
 });
 
@@ -1809,7 +1810,7 @@ test('Dritter Durchgang: ICS-Import bleibt auf dem Gerät und zeigt die Herkunft
   assert.match(calendar, /data-calendar-origin="ics"/);
   assert.ok(calendar.includes('aus Kalender importiert'), 'Kalender zeigt die Herkunft im Klartext.');
 
-  const app = round3Source('app/src/App.jsx');
+  const app = readAppSource();
   assert.match(app, /const \{ mergeIcsPlan \} = await import\('\.\/icsImport\.js'\);/);
   assert.match(app, /const applyIcsImport = async \(plan, selection\) => \{/);
   assert.match(app, /mergeIcsPlan\(state, plan, selection, nowIso\(\)\)/);
@@ -2264,7 +2265,7 @@ test('Fünfter Durchgang: Erinnerungen und Fokus-Timer nutzen dieselbe Pipeline'
 
 test('Fünfter Durchgang: Erster Start führt in 3 Schritten durch Profil, Kalender und erste Aufgabe', () => {
   const intro = round3Source('app/src/IntroSlides.jsx');
-  const app = round3Source('app/src/App.jsx');
+  const app = readAppSource();
   const calendar = round3Source('app/src/CalendarView.jsx');
   const panel = round3Source('app/src/IcsImportPanel.jsx');
   const css = round3Source('app/src/public.css');
@@ -2285,15 +2286,17 @@ test('Fünfter Durchgang: Erster Start führt in 3 Schritten durch Profil, Kalen
 
   assert.match(app, /function readIntroSeen\(\)/);
   assert.match(app, /INTRO_STORAGE_KEY\) === '1'/);
-  assert.match(app, /state\.meta\.onboardingDone === true && state\.meta\.tourDone === false && !readIntroSeen\(\)/);
-  assert.match(app, /const finishIntro = \(\) => \{[\s\S]{0,160}tourDone: true/);
+  assert.match(app, /return !seen && \(source\.onboardingDone !== true \|\| source\.tourDone === false\);/);
+  assert.match(app, /const \[showIntro, setShowIntro\] = useState\(\(\) => introDue\(state\.meta\)\)/);
+  assert.match(app, /const finishIntro = \(\) => \{[\s\S]{0,160}finishIntroMeta\(previous\.meta\)/);
   assert.match(app, /localStorage\.setItem\(INTRO_STORAGE_KEY, '1'\)/);
   assert.match(app, /const addFirstTask = \(title\) => \{[\s\S]{0,120}addTask\(/);
   assert.match(app, /onAddFirstTask=\{addFirstTask\}/);
   assert.match(app, /onOpenCalendar=\{openCalendarFromIntro\}/);
   assert.match(app, /setCalendarImportOpen\(true\)/);
   assert.match(app, /openIcsImport=\{calendarImportOpen\}/);
-  assert.match(app, /const IntroSlides = lazy\(\(\) => import\('\.\/IntroSlides\.jsx'\)\)/);
+  assert.match(app, /export const IntroSlides = lazy\(\(\) => import\('\.\.\/IntroSlides\.jsx'\)\)/);
+  assert.equal(app.includes('SetupWizard'), false, 'Der alte 7-Schritte-Wizard ist entfernt.');
 
   assert.match(calendar, /openIcsImport = false/);
   assert.match(calendar, /open=\{importOpen\}/);

@@ -1,3 +1,4 @@
+import { readAppSource } from './appSource.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -683,7 +684,7 @@ test('Themen-Import und Fortschritt: Oberfläche, Datenschutz und 44-px-Ziele si
   assert.match(css, /\.topic-trend\s+\.grade-delta\s*\{/);
   assert.match(css, /\.topic-weekly-progress__chart\s*\{/);
 
-  const app = source('app/src/App.jsx');
+  const app = readAppSource();
   assert.ok(app.includes('recordTopicHistory(result.learning, today)'));
   assert.ok(app.includes("import { recordTopicHistory } from './topicHistory.js';"));
 

@@ -1,3 +1,4 @@
+import { readAppSource } from './appSource.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -799,7 +800,7 @@ test('Lernplan: Oberfläche, Datenschutz, 3 Schritte und ruhige Sprache', () => 
   const view = source('app/src/StudyPlanView.jsx');
   const today = source('app/src/StudyPlanToday.jsx');
   const practice = source('app/src/StudyPlanPractice.jsx');
-  const app = source('app/src/App.jsx');
+  const app = readAppSource();
   const settings =
     source('app/src/PublicSettingsView.jsx') + source('app/src/settings/LegalSection.jsx');
   const legal = source('app/public/rechtliches/datenschutz/index.html');

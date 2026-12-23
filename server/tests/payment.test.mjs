@@ -1,3 +1,4 @@
+import { readAppSource } from './appSource.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -244,7 +245,7 @@ test('Bezahlbereich: Vorschau ist nur im Entwicklungsmodus mit Schalter erreichb
   assert.equal(paymentPreviewAvailable(false, '?zahlung=vorschau'), false);
   assert.equal(paymentPreviewAvailable(true, '?zahlung=vorschau'), true);
 
-  const app = source('app/src/App.jsx');
+  const app = readAppSource();
   assert.match(app, /import\.meta\.env\.DEV === true \|\| import\.meta\.env\.VITE_PAYMENT_PREVIEW === '1'/);
   assert.match(app, /IS_PUBLIC_APP && paymentPreviewAvailable\(previewFlag, window\.location\.search\)/);
   assert.doesNotMatch(app, /paymentPreviewAvailable\(true/, 'Vorschau nie fest eingeschaltet');

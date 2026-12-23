@@ -1,8 +1,5 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { ArchiveRestore, CheckCircle2, Sparkles, TriangleAlert, WifiOff, X } from 'lucide-react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import BottomNav from './BottomNav.jsx';
-import ConfirmDialog from '../../src/components/ConfirmDialog.jsx';
-import ReminderToast from '../../src/components/ReminderToast.jsx';
 import Topbar from '../../src/components/Topbar.jsx';
 import ViewLoading from '../../src/components/ViewLoading.jsx';
 import useMobileViewport from '../../src/hooks/useMobileViewport.js';
@@ -13,26 +10,21 @@ import {
   hasBackupWorthyData,
   loadBackupStatus,
 } from '../../src/lib/backupStatus.js';
-import { DAY_KEYS, toDateKey, todayKey } from '../../src/lib/dates.js';
-import { learnId, normalizeLearning } from '../../src/lib/learning.js';
+import { DAY_KEYS, todayKey } from '../../src/lib/dates.js';
 import { normalizeRepeat } from '../../src/lib/format.js';
 import { normalizeFirstName } from '../../src/lib/setup.js';
 import { toggleTaskOccurrence } from '../../src/lib/tasks.js';
 import { buildDayClosure } from '../../src/lib/weekly.js';
-import { INTRO_STORAGE_KEY, IS_PUBLIC_APP, STORAGE_KEYS } from '../../src/lib/appVariant.js';
-import { createAiQuotaQueue } from '../../src/lib/aiActionGate.js';
-import { normalizeAiQuota, quotaSummary } from '../../src/lib/aiPlans.js';
+import { IS_PUBLIC_APP, STORAGE_KEYS } from '../../src/lib/appVariant.js';
+import { normalizeAiQuota } from '../../src/lib/aiPlans.js';
 import {
-  INVISIBLE_INPUT_NOTICE,
   INPUT_CLEANED_STORAGE_KEY,
   announceInputCleaned,
   cleanDeepStrings,
   subscribeInputCleaned,
 } from '../../src/lib/cleanInput.js';
-import { SourceApiError } from '../../src/lib/sourcesApi.js';
 import { VIEW_HINTS } from './navigation.js';
 import {
-  buildPublicSetupChanges,
   normalizePublicProfileFields,
   withPublicProfile,
 } from './publicSetup.js';
@@ -48,51 +40,22 @@ import {
   toggleModule,
 } from './modules.js';
 import { buildNavItems, moduleTitle } from './moduleUi.jsx';
-import TodayPage from './TodayPage.jsx';
-import {
-  completeStudyPlanEntry,
-  isStudyPlanTask,
-  reconcileStudyPlans,
-  setStudyPlanSkipDate,
-} from './studyPlan.js';
-import { readinessTopicKey } from './readiness.js';
+import { isStudyPlanTask, reconcileStudyPlans } from './studyPlan.js';
 import { recordTopicHistory } from './topicHistory.js';
 import { applyTimetableRows } from '../../src/lib/photoImport.js';
 import { legalHref } from './legal.js';
-import {
-  AUTO_BACKUP_DELETE_ERROR,
-  AUTO_BACKUP_ERROR,
-  autoBackupState,
-  deleteOldAutoBackups,
-  loadAutoBackupInfo,
-  runDailyAutoBackup,
-} from './autoBackup.js';
 import { paymentPreviewAvailable } from './payment.js';
 
-// Areas other than the home page load on first open, so the start stays small.
-const IntroSlides = lazy(() => import('./IntroSlides.jsx'));
-const ShareImportModal = lazy(() => import('../../src/components/learn/ShareImportModal.jsx'));
-const PhotoTimetableButton = lazy(() => import('./PhotoTimetable.jsx'));
-const PhotoExamButton = lazy(() => import('./PhotoExam.jsx'));
-const PublicMaterialAddModal = lazy(() => import('./PublicMaterialAddModal.jsx'));
-const StudyPlanPractice = lazy(() => import('./StudyPlanPractice.jsx'));
-const SetupWizard = lazy(() => import('./PublicSetupWizard.jsx'));
-const Timetable = lazy(() => import('../../src/views/Timetable.jsx'));
-const TasksView = lazy(() => import('../../src/views/TasksView.jsx'));
-const ProjectsView = lazy(() => import('../../src/views/ProjectsView.jsx'));
-const LearnView = lazy(() => import('../../src/views/LearnView.jsx'));
-const SettingsView = lazy(() => import('./PublicSettingsView.jsx'));
-const ProView = lazy(() => import('./ProView.jsx'));
-const WeeklyView = lazy(() => import('../../src/views/WeeklyView.jsx'));
-const CalendarView = lazy(() => import('./CalendarView.jsx'));
-const FocusView = lazy(() => import('./FocusView.jsx'));
-const ClosureView = lazy(() => import('./ClosureView.jsx'));
-const NotesView = lazy(() => import('./NotesView.jsx'));
-const GradesView = lazy(() => import('./GradesView.jsx'));
-const TopicsView = lazy(() => import('./TopicsView.jsx'));
-const ExamMode = lazy(() => import('./ExamMode.jsx'));
-const StudyPlanView = lazy(() => import('./StudyPlanView.jsx'));
-const StudyReadinessCards = lazy(() => import('./StudyReadinessCards.jsx'));
+import { IntroSlides } from './app/lazyViews.js';
+import { useSettingsPrefetch } from './app/hooks.js';
+import { finishIntroMeta, introDue, rememberIntroSeen } from './app/onboarding.js';
+import { newId } from './app/ids.js';
+import AppNotices from './app/AppNotices.jsx';
+import AppViews from './app/AppViews.jsx';
+import AppOverlays from './app/AppOverlays.jsx';
+import { useAiQuotaActions } from './app/useAiQuotaActions.js';
+import { useAutoBackup } from './app/useAutoBackup.js';
+import { useLearningActions } from './app/useLearningActions.js';
 
 const nowIso = () => new Date().toISOString();
 
@@ -105,16 +68,6 @@ function readShareCodeFromLocation() {
   }
 }
 
-function readIntroSeen() {
-  try {
-    return window.localStorage.getItem(INTRO_STORAGE_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-const newId = (prefix) =>
-  `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
 export default function App() {
   useMobileViewport();
@@ -122,9 +75,6 @@ export default function App() {
     const loaded = withPublicProfile(loadState());
     return IS_PUBLIC_APP ? { ...loaded, aiQuota: normalizeAiQuota(loaded.aiQuota) } : loaded;
   });
-  const quotaQueueRef = useRef(null);
-  if (!quotaQueueRef.current) quotaQueueRef.current = createAiQuotaQueue(state.aiQuota);
-  const [quotaTick, setQuotaTick] = useState(() => Date.now());
   const initialAccess = resolvePublicAccess(state.meta);
   const sharedTasks = useMemo(
     () => (IS_PUBLIC_APP ? state.tasks.filter((task) => !isStudyPlanTask(task)) : state.tasks),
@@ -141,9 +91,7 @@ export default function App() {
   });
   const [view, setView] = useState('today');
   const [navDir, setNavDir] = useState('next');
-  const [showIntro, setShowIntro] = useState(
-    () => state.meta.onboardingDone === true && state.meta.tourDone === false && !readIntroSeen(),
-  );
+  const [showIntro, setShowIntro] = useState(() => introDue(state.meta));
   const [calendarImportOpen, setCalendarImportOpen] = useState(false);
   const [learnTab, setLearnTab] = useState('subjects');
   const [examOpen, setExamOpen] = useState(false);
@@ -178,8 +126,8 @@ export default function App() {
     return false;
   });
   const [backupStatus, setBackupStatus] = useState(() => loadBackupStatus());
-  const [autoBackup, setAutoBackup] = useState(() => autoBackupState());
-  const [autoBackupDeleting, setAutoBackupDeleting] = useState(false);
+  const { autoBackup, setAutoBackup, autoBackupDeleting, requestDeleteOldAutoBackups } =
+    useAutoBackup({ state, setConfirm });
   const [paymentPreview] = useState(() => {
     const previewFlag =
       import.meta.env.DEV === true || import.meta.env.VITE_PAYMENT_PREVIEW === '1';
@@ -198,7 +146,6 @@ export default function App() {
   });
   const [shareImportCode, setShareImportCode] = useState(() => readShareCodeFromLocation());
   const gestureRef = useRef(null);
-  const autoBackupRunningRef = useRef(false);
 
   const today = todayKey();
   const { role: activeRole, modules: selectedModules } = resolvePublicAccess(state.meta);
@@ -224,43 +171,11 @@ export default function App() {
           ? { view: 'learn', label: 'Zum Lernen' }
           : { view: 'settings', label: 'Bereiche einrichten' };
 
+  useSettingsPrefetch(!showIntro);
+
   useEffect(() => {
     setStorageOk(saveState(state));
   }, [state]);
-
-  useEffect(() => {
-    if (!IS_PUBLIC_APP || state.meta.onboardingDone !== true) return undefined;
-    let cancelled = false;
-    const run = async () => {
-      if (autoBackupRunningRef.current) return;
-      autoBackupRunningRef.current = true;
-      try {
-        const result = await runDailyAutoBackup({ storage: window.localStorage });
-        if (cancelled) return;
-        setAutoBackup(
-          autoBackupState(
-            result,
-            result.status === 'failed' ? result.error || AUTO_BACKUP_ERROR : '',
-          ),
-        );
-      } catch {
-        if (!cancelled) {
-          setAutoBackup((previous) => ({ ...previous, error: AUTO_BACKUP_ERROR }));
-        }
-      } finally {
-        autoBackupRunningRef.current = false;
-      }
-    };
-    void run();
-    const handleVisibility = () => {
-      if (document.visibilityState === 'visible') void run();
-    };
-    document.addEventListener('visibilitychange', handleVisibility);
-    return () => {
-      cancelled = true;
-      document.removeEventListener('visibilitychange', handleVisibility);
-    };
-  }, [state.meta.onboardingDone]);
 
   useEffect(() => {
     const unsubscribe = subscribeInputCleaned(() => setInputNotice(true));
@@ -272,40 +187,6 @@ export default function App() {
     const timer = window.setTimeout(() => setInputNotice(false), 6500);
     return () => window.clearTimeout(timer);
   }, [inputNotice]);
-
-  useEffect(() => {
-    quotaQueueRef.current?.setQuota(state.aiQuota);
-  }, [state.aiQuota]);
-
-  useEffect(() => {
-    if (!IS_PUBLIC_APP) return undefined;
-    const refreshQuota = () => {
-      setQuotaTick(Date.now());
-      setState((previous) => {
-        const next = normalizeAiQuota(previous.aiQuota);
-        const current = previous.aiQuota;
-        if (
-          current &&
-          current.planId === next.planId &&
-          current.month === next.month &&
-          current.used === next.used
-        ) {
-          return previous;
-        }
-        quotaQueueRef.current?.setQuota(next);
-        return { ...previous, aiQuota: next };
-      });
-    };
-    const timer = window.setInterval(refreshQuota, 60000);
-    const handleVisibility = () => {
-      if (document.visibilityState === 'visible') refreshQuota();
-    };
-    document.addEventListener('visibilitychange', handleVisibility);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', handleVisibility);
-    };
-  }, []);
 
   useEffect(() => {
     if (view !== 'settings' && view !== 'plans' && !selectedModules.includes(view)) {
@@ -414,72 +295,8 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.learning, state.timetable, state.schoolLessons, today, selectedModulesKey]);
 
-  const quota = quotaSummary(state.aiQuota, new Date(quotaTick));
-
-  /**
-   * Single place where every public AI action is counted. It asks the
-   * exchangeable gate (aiActionGate.js) before the call and gives the action
-   * back when the request fails. Replay, reuse, share and manual work never
-   * pass through here and therefore cost nothing.
-   */
-  const runAiAction = async (kind, task) => {
-    if (!IS_PUBLIC_APP) return task();
-    const queue = quotaQueueRef.current;
-    let decision;
-    try {
-      decision = await queue.reserve(kind, new Date());
-    } catch (error) {
-      if (error?.code === 'quota_exhausted' && error.decision) {
-        throw new SourceApiError(
-          `Für diesen Monat sind keine KI-Aktionen mehr übrig. Neue Aktionen gibt es ab ${error.decision.summary.resetLabel}.`,
-          'quota_exhausted',
-          { quota: error.decision.summary },
-        );
-      }
-      throw error;
-    }
-    const reserved = decision.quota;
-    mutate({ aiQuota: reserved });
-    try {
-      return await task();
-    } catch (error) {
-      const refunded = await queue.release(reserved, new Date());
-      mutate({ aiQuota: refunded });
-      throw error;
-    }
-  };
-
-  /** Reserves one AI action before the exam clock starts, so grading cannot run out mid-exam. */
-  const reserveAiAction = async (kind) => {
-    if (!IS_PUBLIC_APP) return null;
-    const queue = quotaQueueRef.current;
-    let decision;
-    try {
-      decision = await queue.reserve(kind, new Date());
-    } catch (error) {
-      if (error?.code === 'quota_exhausted' && error.decision) {
-        throw new SourceApiError(
-          `Für diesen Monat sind keine KI-Aktionen mehr übrig. Neue Aktionen gibt es ab ${error.decision.summary.resetLabel}.`,
-          'quota_exhausted',
-          { quota: error.decision.summary },
-        );
-      }
-      throw error;
-    }
-    mutate({ aiQuota: decision.quota });
-    return { month: decision.quota.month, kind };
-  };
-
-  const releaseAiAction = async (reserved) => {
-    if (!IS_PUBLIC_APP || !reserved) return;
-    const refunded = await quotaQueueRef.current.release(reserved, new Date());
-    mutate({ aiQuota: refunded });
-  };
-
-  const runReservedAiAction = async (reserved, task) => {
-    void reserved;
-    return task();
-  };
+  const { quota, runAiAction, reserveAiAction, releaseAiAction, runReservedAiAction } =
+    useAiQuotaActions(state, setState, mutate);
 
   const backupInfo = backupStatusInfo(backupStatus, new Date());
   const showBackupReminder =
@@ -533,176 +350,30 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
-  const openExamForPlan = (task) => {
-    const targetView =
-      ['trainer', 'learn', 'cards', 'quiz'].find((id) => selectedModules.includes(id)) || '';
-    if (!targetView) return;
-    setPlanPractice(null);
-    navigate(targetView);
-    setExamInitialSubjectId(task?.subjectId || '');
-    setExamOpen(true);
-    window.scrollTo({ top: 0, behavior: 'auto' });
-  };
-
-  const openExamMode = () => {
-    setStudyPlanOpen(false);
-    setPlanPractice(null);
-    setExamInitialSubjectId('');
-    setExamOpen(true);
-    window.scrollTo({ top: 0, behavior: 'auto' });
-  };
-
-  const completePracticeTask = (entry) => {
-    if (!entry) return;
-    mutate((previous) => {
-      const result = completeStudyPlanEntry({
-        learning: previous.learning,
-        tasks: previous.tasks,
-        planId: entry.planId,
-        entryId: entry.entryId,
-        now: nowIso(),
-      });
-      return result.completed && !result.alreadyDone ? { tasks: result.tasks } : {};
-    });
-    setPlanPractice(null);
-  };
-
-  // A graded "Jetzt üben" round counts as a real trainer result for exam
-  // readiness and the grade history. If it belongs to a plan unit, that unit
-  // is checked off in the same update so a later plan rebuild keeps it done.
-  const assessPracticeTask = async (entry, attempt) => {
-    if (!entry || !attempt) return;
-    const { savePracticeRound } = await import('./practiceRound.js');
-    mutate((previous) => {
-      const now = nowIso();
-      const learning = savePracticeRound(previous.learning, {
-        entry,
-        attempt,
-        today,
-        now,
-      });
-      if (!entry.planId || !entry.entryId || attempt.empty === true) return { learning };
-      const done = completeStudyPlanEntry({
-        learning,
-        tasks: previous.tasks,
-        planId: entry.planId,
-        entryId: entry.entryId,
-        now,
-      });
-      return { learning, tasks: done.tasks };
-    });
-  };
-
-  const openReadinessPractice = (rec) => {
-    if (!rec) return;
-    setReadinessCards(null);
-    setReadinessHandoff(null);
-    setPlanPractice({
-      entryId: '',
-      planId: '',
-      subjectId: rec.subjectId || '',
-      subjectName: rec.subjectName || 'Fach',
-      topic: rec.topic || '',
-      kind: 'learn',
-      recommended: true,
-      minutes: 15,
-      examId: '',
-      sessionKey: newId('practice'),
-    });
-  };
-
-  // Starts a card round for the recommended subject, preferring cards that
-  // mention the topic. Without any cards it opens the normal cards view.
-  const openReadinessCards = (rec) => {
-    if (!rec) return;
-    const learning = normalizeLearning(state.learning);
-    const subjectCards = learning.cards.filter(
-      (card) => card.subjectId === (rec.subjectId || ''),
-    );
-    const topicKey = readinessTopicKey(rec.topic);
-    const topicCards = topicKey.length >= 3
-      ? subjectCards.filter((card) =>
-          `${card.front || ''} ${card.back || ''}`.toLowerCase().includes(topicKey),
-        )
-      : [];
-    const cards = topicCards.length ? topicCards : subjectCards;
-    if (!cards.length) {
-      navigate('cards', 'cards');
-      setReadinessHandoff({
-        mode: 'cards',
-        subjectName: rec.subjectName || 'Fach',
-        topic: rec.topic || '',
-      });
-      return;
-    }
-    setPlanPractice(null);
-    setExamOpen(false);
-    setReadinessHandoff(null);
-    setReadinessCards({ cards, subjectName: rec.subjectName || 'Fach', topic: rec.topic || '' });
-  };
-
-  // Opens the mock exam area with a visible recommendation for its setup.
-  const openReadinessMock = (rec) => {
-    if (!rec) return;
-    setExamOpen(false);
-    navigate('trainer', 'mock');
-    setReadinessHandoff({
-      mode: 'mock',
-      subjectName: rec.subjectName || 'Fach',
-      topic: rec.topic || '',
-    });
-  };
-
-  const rateReadinessCard = (updatedCard, rating) => {
-    if (!updatedCard?.id) return;
-    const at = nowIso();
-    const review = rating
-      ? {
-          id: learnId('review'),
-          cardId: updatedCard.id,
-          subjectId: updatedCard.subjectId || '',
-          examId: updatedCard.examId || null,
-          rating,
-          at,
-          day: toDateKey(new Date(at)),
-        }
-      : null;
-    mutate((previous) => {
-      const current = normalizeLearning(previous.learning);
-      return {
-        learning: {
-          ...current,
-          cards: current.cards.map((card) => (card.id === updatedCard.id ? updatedCard : card)),
-          reviews: review ? [...(current.reviews || []), review].slice(-2000) : current.reviews,
-        },
-      };
-    });
-  };
-
-  const skipTodayForPlans = (skip) => {
-    const apply = () =>
-      mutate((previous) => {
-        const result = setStudyPlanSkipDate({
-          state: previous,
-          planId: '',
-          date: today,
-          skip,
-          today,
-        });
-        return { learning: result.learning, tasks: result.tasks };
-      });
-    if (!skip) {
-      apply();
-      return;
-    }
-    setConfirm({
-      title: 'Heute ausfallen lassen?',
-      message:
-        'Die offenen Lernplan-Aufgaben für heute rücken nach hinten. Nichts wird doppelt geplant.',
-      confirmLabel: 'Tag ausfallen lassen',
-      onConfirm: apply,
-    });
-  };
+  const {
+    openExamForPlan,
+    openExamMode,
+    completePracticeTask,
+    assessPracticeTask,
+    openReadinessPractice,
+    openReadinessCards,
+    openReadinessMock,
+    rateReadinessCard,
+    skipTodayForPlans,
+  } = useLearningActions({
+    state,
+    mutate,
+    navigate,
+    today,
+    selectedModules,
+    setConfirm,
+    setPlanPractice,
+    setReadinessCards,
+    setReadinessHandoff,
+    setExamOpen,
+    setExamInitialSubjectId,
+    setStudyPlanOpen,
+  });
 
   const clearShareParam = () => {
     try {
@@ -796,24 +467,9 @@ export default function App() {
     gestureRef.current = null;
   };
 
-  const finishSetup = (setup) => {
-    mutate((previous) => buildPublicSetupChanges(previous, setup));
-    if (typeof setup?.remindersEnabled === 'boolean') {
-      setReminders((previous) => ({ ...previous, enabled: setup.remindersEnabled }));
-    }
-    setLearnTab('subjects');
-    setView('today');
-    setShowIntro(!readIntroSeen());
-    window.scrollTo({ top: 0, behavior: 'auto' });
-  };
-
   const finishIntro = () => {
-    mutate((previous) => ({ meta: { ...previous.meta, tourDone: true } }));
-    try {
-      window.localStorage.setItem(INTRO_STORAGE_KEY, '1');
-    } catch {
-      // Blocked storage: tourDone in saved state still prevents a second tour.
-    }
+    mutate((previous) => ({ meta: finishIntroMeta(previous.meta) }));
+    rememberIntroSeen();
     setShowIntro(false);
     window.requestAnimationFrame(() => {
       document.getElementById('main')?.focus({ preventScroll: true });
@@ -1238,38 +894,6 @@ export default function App() {
     setConfirm(null);
   };
 
-  const deleteOldAutoBackupsNow = async () => {
-    if (autoBackupDeleting) return;
-    setAutoBackupDeleting(true);
-    try {
-      const result = await deleteOldAutoBackups();
-      if (!result.ok) {
-        setAutoBackup((previous) => ({
-          ...previous,
-          error: result.error || AUTO_BACKUP_DELETE_ERROR,
-        }));
-        return;
-      }
-      const info = await loadAutoBackupInfo({ now: new Date() });
-      setAutoBackup(autoBackupState(info));
-    } finally {
-      setAutoBackupDeleting(false);
-    }
-  };
-
-  const requestDeleteOldAutoBackups = () => {
-    if (autoBackupDeleting) return;
-    setConfirm({
-      title: 'Alte Sicherungen löschen?',
-      message:
-        'Ältere automatische Sicherungen werden gelöscht. Die neueste Sicherung und die manuelle Sicherungsdatei bleiben erhalten.',
-      confirmLabel: 'Alte Sicherungen löschen',
-      onConfirm: () => {
-        void deleteOldAutoBackupsNow();
-      },
-    });
-  };
-
   const installApp = async () => {
     if (!installPrompt) return;
     try {
@@ -1282,30 +906,6 @@ export default function App() {
   };
 
   // ---------- Derived progress for the header ----------
-
-  if (!state.meta.onboardingDone) {
-    return (
-      <div className="dc-setup-root">
-        <Suspense
-          fallback={
-            <div className="view-loading setup-loading" role="status">
-              Dayclear wird vorbereitet …
-            </div>
-          }
-        >
-          <SetupWizard
-            initialName={state.meta.ownerName || ''}
-            initialProfile={state.meta}
-            remindersEnabled={reminders.enabled}
-            today={today}
-            onFinish={finishSetup}
-            quota={IS_PUBLIC_APP ? quota : null}
-            onRunAiAction={runAiAction}
-          />
-        </Suspense>
-      </div>
-    );
-  }
 
   if (showIntro) {
     return (
@@ -1368,399 +968,102 @@ export default function App() {
 
           <main className="main" id="main" tabIndex={-1}>
             <div key={view} className={`dc-stage dc-stage--${navDir}`}>
-            {inputNotice ? (
-              <div className="notice-banner notice-banner--ok" role="status" aria-live="polite">
-                <Sparkles size={18} aria-hidden="true" />
-                <div>
-                  <p>{INVISIBLE_INPUT_NOTICE}</p>
-                </div>
-                <button
-                  type="button"
-                  className="icon-btn icon-btn--quiet notice-banner__close"
-                  onClick={() => setInputNotice(false)}
-                  aria-label="Hinweis schließen"
-                  title="Schließen"
-                >
-                  <X size={15} />
-                </button>
-              </div>
-            ) : null}
-            {restoreNotice ? (
-              <div className="notice-banner notice-banner--ok" role="status" aria-live="polite">
-                <CheckCircle2 size={18} aria-hidden="true" />
-                <div>
-                  <strong>Sicherung wiederhergestellt.</strong>
-                  <p>
-                    Deine Daten, Einstellungen und Erinnerungen wurden aus der Datei geladen.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className="icon-btn icon-btn--quiet notice-banner__close"
-                  onClick={() => setRestoreNotice(false)}
-                  aria-label="Hinweis schließen"
-                  title="Schließen"
-                >
-                  <X size={15} />
-                </button>
-              </div>
-            ) : null}
-            {autoBackup.error && view !== 'settings' ? (
-              <div
-                className="notice-banner notice-banner--error"
-                role="alert"
-                data-auto-backup-banner
-              >
-                <TriangleAlert size={18} aria-hidden="true" />
-                <div>
-                  <p>{autoBackup.error}</p>
-                </div>
-                <button
-                  type="button"
-                  className="btn btn--soft btn--sm notice-banner__action"
-                  onClick={requestDeleteOldAutoBackups}
-                  disabled={autoBackupDeleting}
-                >
-                  Alte Sicherungen löschen
-                </button>
-              </div>
-            ) : null}
-            {!online ? (
-              <div className="offline-banner" role="status" aria-live="polite">
-                <WifiOff size={18} aria-hidden="true" />
-                <div>
-                  <strong>Du bist offline.</strong>
-                  <p>
-                    Dayclear läuft mit den zuletzt gespeicherten Daten weiter. Deine Eingaben
-                    bleiben in diesem Browser. KI-Anfragen brauchen wieder Internet.
-                  </p>
-                </div>
-              </div>
-            ) : null}
-
-            {showBackupReminder ? (
-              <div className="notice-banner notice-banner--backup" role="status">
-                <ArchiveRestore size={18} aria-hidden="true" />
-                <div>
-                  <strong>{backupInfo.never ? 'Noch keine Sicherung' : backupInfo.label}.</strong>
-                  <p>
-                    {backupInfo.never
-                      ? 'Lade eine Sicherungsdatei herunter, damit deine Daten nicht verloren gehen. Eine Datei reicht – ohne Server und ohne Konto.'
-                      : `${backupInfo.reminder} Eine Sicherungsdatei reicht – ohne Server und ohne Konto.`}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className="btn btn--soft btn--sm notice-banner__action"
-                  onClick={openBackup}
-                >
-                  Zur Sicherung
-                </button>
-              </div>
-            ) : null}
-
-            {!storageOk ? (
-              <div className="alert-banner" role="alert">
-                <TriangleAlert size={17} aria-hidden="true" />
-                Speichern im Browser ist gerade nicht möglich. Deine Änderungen gehen beim
-                Neuladen verloren.
-              </div>
-            ) : null}
-
+            <AppNotices
+              inputNotice={inputNotice}
+              onDismissInputNotice={() => setInputNotice(false)}
+              restoreNotice={restoreNotice}
+              onDismissRestoreNotice={() => setRestoreNotice(false)}
+              autoBackup={autoBackup}
+              view={view}
+              onDeleteOldBackups={requestDeleteOldAutoBackups}
+              autoBackupDeleting={autoBackupDeleting}
+              online={online}
+              showBackupReminder={showBackupReminder}
+              backupInfo={backupInfo}
+              onOpenBackup={openBackup}
+              storageOk={storageOk}
+            />
             <Suspense fallback={<ViewLoading />}>
-            {view === 'today' ? (
-              <TodayPage
+              <AppViews
+                view={view}
                 state={state}
                 sharedState={sharedState}
                 today={today}
                 selectedDate={selectedDate}
-                showLearning={learningEnabled}
-                showTimetable={timetableEnabled}
-                showClosureCard={closureEnabled}
-                showWeeklyLink={weeklyEnabled}
-                showTasks={tasksEnabled}
-                showProjects={projectsEnabled}
-                showTrainerPlan={trainerEnabled}
-                hasCards={selectedModules.includes('cards')}
-                hasTrainer={selectedModules.includes('trainer')}
-                mutate={mutate}
-                onSetPriority={setPriority}
-                onToggleTask={toggleTask}
-                onDeleteTask={deleteTask}
-                onAddEvent={addEvent}
-                onDeleteEvent={deleteEvent}
-                onSaveDayClosure={saveDayClosure}
-                onNavigate={navigate}
-                onOpenPlan={() => navigate('learn', 'plan')}
-                onPractice={(task) =>
-                  setPlanPractice(task ? { ...task, sessionKey: newId('practice') } : null)
-                }
-                onOpenExam={openExamForPlan}
-                onSkipToday={skipTodayForPlans}
-                onPracticeReadiness={openReadinessPractice}
-                onOpenCards={selectedModules.includes('cards') ? openReadinessCards : undefined}
-                onOpenMock={selectedModules.includes('trainer') ? openReadinessMock : undefined}
-              />
-            ) : null}
-
-            {view === 'weekly' ? (
-              <WeeklyView
-                state={sharedState}
-                today={today}
-                onNavigate={navigate}
-                emptyAction={weeklyEmptyAction}
-                showLearning={learningEnabled}
-                showClosure={closureEnabled}
-              />
-            ) : null}
-
-            {view === 'timetable' ? (
-              <Timetable
-                state={state}
-                selectedDate={selectedDate}
-                onSaveLesson={saveLesson}
-                onDeleteLesson={deleteLesson}
-                photoImport={
-                  <PhotoTimetableButton
-                    quota={quota}
-                    onRunAiAction={runAiAction}
-                    onApply={importTimetable}
-                    hasExisting={
-                      DAY_KEYS.some((day) => (state.timetable[day] || []).length > 0) ||
-                      (state.timetableWeeks || []).length > 0
-                    }
-                    onOpenPlans={() => navigate('plans')}
-                    onOpenSettings={() => navigate('settings')}
-                  />
-                }
-                onDeleteTimetableWeek={deleteTimetableWeek}
-                onNavigate={navigate}
-              />
-            ) : null}
-
-            {view === 'tasks' ? (
-              <TasksView
-                state={sharedState}
-                selectedDate={selectedDate}
-                today={today}
-                onAddTask={addTask}
-                onToggleTask={toggleTask}
-                onDeleteTask={deleteTask}
-                showSubjects={schoolTermsEnabled}
-              />
-            ) : null}
-
-            {view === 'projects' ? (
-              <ProjectsView
-                state={state}
-                today={today}
-                showSchoolTerms={schoolTermsEnabled}
-                onSaveProject={saveProject}
-                onRequestDeleteProject={requestDeleteProject}
-                onToggleTask={toggleTask}
-                onAddProjectTask={addProjectTask}
-                onNavigate={navigate}
-              />
-            ) : null}
-
-            {view === 'learn' || view === 'trainer' || view === 'cards' || view === 'quiz' ? (
-              IS_PUBLIC_APP && studyPlanOpen ? (
-                <Suspense fallback={<ViewLoading />}>
-                  <StudyPlanView
-                    state={state}
-                    mutate={mutate}
-                    today={today}
-                    onNavigate={navigate}
-                    onPractice={(task) =>
-                      setPlanPractice(task ? { ...task, sessionKey: newId('practice') } : null)
-                    }
-                    onOpenExam={openExamForPlan}
-                    requestConfirm={setConfirm}
-                  />
-                </Suspense>
-              ) : IS_PUBLIC_APP && examOpen ? (
-                <ExamMode
-                  state={state}
-                  mutate={mutate}
-                  requestConfirm={setConfirm}
-                  quota={quota}
-                  onRunAiAction={runAiAction}
-                  onReserveAiAction={reserveAiAction}
-                  onReleaseAiAction={releaseAiAction}
-                  onRunReservedAiAction={runReservedAiAction}
-                  onNavigate={navigate}
-                  initialSubjectId={examInitialSubjectId}
-                  onClose={() => {
-                    setExamOpen(false);
-                    setExamInitialSubjectId('');
-                  }}
-                />
-              ) : (
-                <>
-                  {IS_PUBLIC_APP && readinessHandoff ? (
-                    <div className="glass dc-readiness-handoff" role="note" data-readiness-handoff>
-                      <div>
-                        <strong>
-                          Empfehlung: {readinessHandoff.subjectName} · {readinessHandoff.topic}
-                        </strong>
-                        <span>
-                          {readinessHandoff.mode === 'mock'
-                            ? 'Wähle für die Probeklausur dieses Fach und dieses Thema.'
-                            : 'Wähle für die Karten dieses Fach.'}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        className="text-link"
-                        onClick={() => setReadinessHandoff(null)}
-                      >
-                        Ausblenden
-                      </button>
-                    </div>
-                  ) : null}
-                  <LearnView
-                    key={view}
-                    state={state}
-                    today={today}
-                    mutate={mutate}
-                    requestConfirm={setConfirm}
-                    onNavigate={navigate}
-                    tab={learnTab}
-                    onTabChange={(nextTab) => {
-                      if (IS_PUBLIC_APP && nextTab === 'plan') {
-                        setStudyPlanOpen(true);
-                        setLearnTab('plan');
-                        window.scrollTo({ top: 0, behavior: 'auto' });
-                        return;
-                      }
-                      setStudyPlanOpen(false);
-                      setLearnTab(nextTab);
-                    }}
-                    online={online}
-                    moduleScope={view}
-                    showWeeklyLink={weeklyEnabled}
-                    quota={IS_PUBLIC_APP ? quota : null}
-                    onRunAiAction={runAiAction}
-                    onOpenExam={openExamMode}
-                    canOpenTrainer={trainerEnabled}
-                    renderPhotoExam={
-                      IS_PUBLIC_APP
-                        ? (options) => (
-                            <PhotoExamButton
-                              {...options}
-                              quota={quota}
-                              onRunAiAction={runAiAction}
-                              onOpenPlans={() => navigate('plans')}
-                              onOpenSettings={() => navigate('settings')}
-                            />
-                          )
-                        : undefined
-                    }
-                    renderPublicMaterialModal={
-                      IS_PUBLIC_APP
-                        ? (options) => <PublicMaterialAddModal {...options} />
-                        : undefined
-                    }
-                  />
-                </>
-              )
-            ) : null}
-
-            {view === 'calendar' ? (
-              <CalendarView
-                state={state}
-                today={today}
-                selectedDate={selectedDate}
-                onAddEvent={addEvent}
-                onDeleteEvent={deleteEvent}
-                onImportIcs={applyIcsImport}
-                requestConfirm={setConfirm}
-                openIcsImport={calendarImportOpen}
-                onIcsImportOpened={() => setCalendarImportOpen(false)}
-              />
-            ) : null}
-
-            {view === 'focus' ? (
-              <FocusView state={state} mutate={mutate} />
-            ) : null}
-
-            {view === 'closure' ? (
-              <ClosureView
-                state={sharedState}
-                today={today}
-                onSaveDayClosure={saveDayClosure}
-                onNavigate={navigate}
-                showLearning={learningEnabled}
-                showWeeklyLink={weeklyEnabled}
-              />
-            ) : null}
-
-            {view === 'notes' ? (
-              <NotesView
-                state={state}
-                today={today}
-                mutate={mutate}
-                requestConfirm={setConfirm}
-              />
-            ) : null}
-
-            {view === 'grades' ? (
-              <GradesView
-                state={state}
-                today={today}
-                mutate={mutate}
-                requestConfirm={setConfirm}
-              />
-            ) : null}
-
-            {view === 'topics' ? (
-              <TopicsView
-                state={state}
-                today={today}
-                mutate={mutate}
-                onNavigate={navigate}
-                canTrain={trainerEnabled}
-              />
-            ) : null}
-
-            {view === 'plans' ? (
-              <ProView
-                quota={IS_PUBLIC_APP ? quota : null}
-                onNavigate={navigate}
-                hasLearning={learningEnabled}
-                paymentPreview={paymentPreview}
-              />
-            ) : null}
-
-            {view === 'settings' ? (
-              <SettingsView
+                learningEnabled={learningEnabled}
+                timetableEnabled={timetableEnabled}
+                closureEnabled={closureEnabled}
+                weeklyEnabled={weeklyEnabled}
+                tasksEnabled={tasksEnabled}
+                projectsEnabled={projectsEnabled}
+                trainerEnabled={trainerEnabled}
+                schoolTermsEnabled={schoolTermsEnabled}
+                weeklyEmptyAction={weeklyEmptyAction}
+                selectedModules={selectedModules}
+                quota={quota}
                 reminders={reminders}
-                onChangeReminders={setReminders}
-                onNavigate={navigate}
-                onChangeName={changeOwnerName}
-                onChangeProfile={changeProfile}
-                state={state}
-                role={activeRole}
-                modules={selectedModules}
-                onChangeRole={changeRole}
-                onChangeModules={changeModules}
-                onToggleModule={toggleModuleFromSettings}
-                onMoveModule={moveModuleFromSettings}
-                onApplyRolePreset={applyRolePreset}
-                onImportTasks={addAiTasks}
-                onImportProject={addAiProject}
-                canInstall={Boolean(installPrompt)}
+                setReminders={setReminders}
+                activeRole={activeRole}
+                installPrompt={installPrompt}
                 installed={installed}
-                onInstall={installApp}
-                requestConfirm={setConfirm}
                 backupStatus={backupStatus}
-                onBackupStatusChange={setBackupStatus}
                 autoBackup={autoBackup}
-                onAutoBackupChange={setAutoBackup}
-                quota={IS_PUBLIC_APP ? quota : null}
-                onRunAiAction={runAiAction}
+                paymentPreview={paymentPreview}
+                calendarImportOpen={calendarImportOpen}
+                learnTab={learnTab}
+                studyPlanOpen={studyPlanOpen}
+                examOpen={examOpen}
+                examInitialSubjectId={examInitialSubjectId}
+                readinessHandoff={readinessHandoff}
+                mutate={mutate}
+                setConfirm={setConfirm}
+                setPriority={setPriority}
+                toggleTask={toggleTask}
+                deleteTask={deleteTask}
+                addEvent={addEvent}
+                deleteEvent={deleteEvent}
+                saveDayClosure={saveDayClosure}
+                addTask={addTask}
+                navigate={navigate}
+                setPlanPractice={setPlanPractice}
+                openExamForPlan={openExamForPlan}
+                skipTodayForPlans={skipTodayForPlans}
+                openReadinessPractice={openReadinessPractice}
+                openReadinessCards={openReadinessCards}
+                openReadinessMock={openReadinessMock}
+                importTimetable={importTimetable}
+                saveLesson={saveLesson}
+                deleteLesson={deleteLesson}
+                deleteTimetableWeek={deleteTimetableWeek}
+                saveProject={saveProject}
+                requestDeleteProject={requestDeleteProject}
+                addProjectTask={addProjectTask}
+                setExamOpen={setExamOpen}
+                setExamInitialSubjectId={setExamInitialSubjectId}
+                reserveAiAction={reserveAiAction}
+                releaseAiAction={releaseAiAction}
+                runReservedAiAction={runReservedAiAction}
+                runAiAction={runAiAction}
+                setReadinessHandoff={setReadinessHandoff}
+                setLearnTab={setLearnTab}
+                setStudyPlanOpen={setStudyPlanOpen}
+                online={online}
+                openExamMode={openExamMode}
+                changeOwnerName={changeOwnerName}
+                changeProfile={changeProfile}
+                changeRole={changeRole}
+                changeModules={changeModules}
+                toggleModuleFromSettings={toggleModuleFromSettings}
+                moveModuleFromSettings={moveModuleFromSettings}
+                applyRolePreset={applyRolePreset}
+                addAiTasks={addAiTasks}
+                addAiProject={addAiProject}
+                installApp={installApp}
+                setBackupStatus={setBackupStatus}
+                setAutoBackup={setAutoBackup}
+                setCalendarImportOpen={setCalendarImportOpen}
+                applyIcsImport={applyIcsImport}
               />
-            ) : null}
             </Suspense>
             </div>
             <footer className="app-footer">
@@ -1780,68 +1083,32 @@ export default function App() {
         <BottomNav view={view} onNavigate={navigate} items={navItems} />
       </div>
 
-      <ReminderToast reminders={activeReminders} onDismiss={dismissReminder} />
-
-      {IS_PUBLIC_APP && planPractice ? (
-        <Suspense fallback={null}>
-          <StudyPlanPractice
-            key={planPractice.sessionKey || planPractice.entryId || planPractice.topic || 'practice'}
-            entry={planPractice}
-            state={state}
-            today={today}
-            quota={quota}
-            onAssess={assessPracticeTask}
-            onRunAiAction={runAiAction}
-            onComplete={completePracticeTask}
-            onClose={() => setPlanPractice(null)}
-            onPracticeNext={openReadinessPractice}
-            onCards={selectedModules.includes('cards') ? openReadinessCards : undefined}
-            onOpenSettings={() => {
-              setPlanPractice(null);
-              navigate('settings');
-            }}
-            onOpenPlans={() => {
-              setPlanPractice(null);
-              navigate('plans');
-            }}
-          />
-        </Suspense>
-      ) : null}
-
-      {IS_PUBLIC_APP && readinessCards ? (
-        <Suspense fallback={null}>
-          <StudyReadinessCards
-            cards={readinessCards.cards}
-            subjectName={readinessCards.subjectName}
-            topic={readinessCards.topic}
-            today={today}
-            onRate={rateReadinessCard}
-            onClose={() => setReadinessCards(null)}
-          />
-        </Suspense>
-      ) : null}
-
-      {shareImportCode ? (
-        <Suspense fallback={null}>
-          <ShareImportModal
-            initialCode={shareImportCode}
-            learning={state.learning}
-            mutate={mutate}
-            onImported={handleShareImported}
-            onClose={closeShareImport}
-          />
-        </Suspense>
-      ) : null}
-
-      {confirm ? (
-        <ConfirmDialog
-          title={confirm.title}
-          message={confirm.message}
-          confirmLabel={confirm.confirmLabel}
-          onConfirm={handleConfirm}
-          onCancel={() => setConfirm(null)}
-        />
-      ) : null}
+      <AppOverlays
+        activeReminders={activeReminders}
+        dismissReminder={dismissReminder}
+        planPractice={planPractice}
+        setPlanPractice={setPlanPractice}
+        readinessCards={readinessCards}
+        setReadinessCards={setReadinessCards}
+        shareImportCode={shareImportCode}
+        state={state}
+        today={today}
+        quota={quota}
+        selectedModules={selectedModules}
+        mutate={mutate}
+        navigate={navigate}
+        assessPracticeTask={assessPracticeTask}
+        completePracticeTask={completePracticeTask}
+        runAiAction={runAiAction}
+        openReadinessPractice={openReadinessPractice}
+        openReadinessCards={openReadinessCards}
+        rateReadinessCard={rateReadinessCard}
+        handleShareImported={handleShareImported}
+        closeShareImport={closeShareImport}
+        confirm={confirm}
+        handleConfirm={handleConfirm}
+        setConfirm={setConfirm}
+      />
     </>
   );
 }

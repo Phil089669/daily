@@ -1,7 +1,8 @@
+import { readAppSource } from './appSource.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
@@ -957,8 +958,7 @@ test('Foto-Oberfläche: Datenschutz, Kosten, manueller Weg und ehrliche Hinweise
   const materials = source('src/components/learn/LearnMaterials.jsx');
   const library = source('src/components/learn/LearnLibrary.jsx');
   const examModal = source('src/components/learn/LearnExams.jsx');
-  const app = source('app/src/App.jsx');
-  const wizard = source('app/src/PublicSetupWizard.jsx');
+  const app = readAppSource();
   const settings =
     source('app/src/PublicSettingsView.jsx') + source('app/src/settings/LegalSection.jsx');
   const aiPlans = source('app/src/PhotoTimetable.jsx');
@@ -1051,13 +1051,14 @@ test('Foto-Oberfläche: Datenschutz, Kosten, manueller Weg und ehrliche Hinweise
   assert.match(app, /onDeleteTimetableWeek=/);
   assert.doesNotMatch(app, /readTimetablePhoto\([^)]*\)[\s\S]{0,80}mutate\(/);
 
-  // Setup wizard: timetable step only with the module, photo exam in exam step, saved with "Fertig".
-  assert.match(wizard, /<PhotoTimetableButton/);
-  assert.match(wizard, /<PhotoExamButton/);
-  assert.match(wizard, /timetable: isSchoolRole \? timetableRows : \[\]/);
-  assert.match(wizard, /modules\.includes\('timetable'\)/);
-  assert.match(wizard, /Vorgemerkte Stunden verwerfen/);
-  assert.match(wizard, /ohne KI|Ohne KI-Schlüssel/);
+  // One way on first start: the old 7-step wizard is removed, the 3-step intro asks name and grade once.
+  assert.equal(existsSync(path.join(process.cwd(), 'app/src/PublicSetupWizard.jsx')), false);
+  assert.doesNotMatch(app, /SetupWizard/);
+  const introSlides = source('app/src/IntroSlides.jsx');
+  assert.match(introSlides, /Klasse & Profil/);
+  assert.match(introSlides, /id="dc-intro-name"/);
+  assert.match(introSlides, /id="dc-intro-grade"/);
+  assert.equal((introSlides.match(/id="dc-intro-grade"/g) || []).length, 1);
 
   // "Über Dayclear" gives a simple privacy statement without internal details.
   assert.match(settings, /Fotos und PDFs nur zur Auswertung/);
@@ -1429,7 +1430,7 @@ test('HEIC/PDF/Batch-Oberfläche: Dateitypen, Seiten, Kosten, 44 px und Datensch
   const exam = source('app/src/PhotoExam.jsx');
   const materialModal = source('app/src/PublicMaterialAddModal.jsx');
   const learnMaterials = source('src/components/learn/LearnMaterials.jsx');
-  const publicApp = source('app/src/App.jsx');
+  const publicApp = readAppSource();
   const learnView = source('src/views/LearnView.jsx');
   const settings =
     source('app/src/PublicSettingsView.jsx') + source('app/src/settings/LegalSection.jsx');
@@ -1494,7 +1495,7 @@ test('HEIC/PDF/Batch-Oberfläche: Dateitypen, Seiten, Kosten, 44 px und Datensch
   assert.match(materialModal, /learnApi\.uploadFile/);
   assert.match(materialModal, /learnApi\.deleteFile\(fileId\)/);
   assert.match(materialModal, /onCreatedMany\(records\)/);
-  assert.match(materialModal, /Text-Erkennung: 1 Aktion pro Datei\. Speichern kostet keine Aktion\./);
+  assert.match(materialModal, /lokal auf diesem Gerät kostenlos und ohne Schlüssel; mit KI-Schlüssel kostet die KI-Erkennung 1 Aktion pro Datei\. Speichern kostet keine Aktion\./);
   assert.match(materialModal, /Deine Daten sind bei uns sicher\./);
   assert.doesNotMatch(materialModal, /Das Gerät wandelt|auf diesem Gerät in Bilder|Die KI arbeitet direkt hier|Google|Gemini/i);
   assert.match(materialModal, /Seite \{index \+ 1\} von \{file\.pages\.length\}/);
@@ -1503,9 +1504,9 @@ test('HEIC/PDF/Batch-Oberfläche: Dateitypen, Seiten, Kosten, 44 px und Datensch
   // The private material dialog stays in place; public switches to the new dialog only for the public app.
   assert.match(
     publicApp,
-    /const PublicMaterialAddModal = lazy\(\(\) => import\('\.\/PublicMaterialAddModal\.jsx'\)\);/,
+    /export const PublicMaterialAddModal = lazy\(\(\) => import\('\.\.\/PublicMaterialAddModal\.jsx'\)\);/,
   );
-  assert.match(publicApp, /renderPublicMaterialModal=\{[\s\S]{0,160}<PublicMaterialAddModal/);
+  assert.match(publicApp, /renderPublicMaterialModal=\{[\s\S]{0,320}<PublicMaterialAddModal/);
   assert.match(learnView, /renderPublicMaterialModal/);
   assert.match(learnMaterials, /renderPublicMaterialModal/);
   assert.match(learnMaterials, /const addMaterials = /);

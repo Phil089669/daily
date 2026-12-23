@@ -1,3 +1,4 @@
+import { readAppSource } from './appSource.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -202,7 +203,7 @@ test('Prüfungstag: Ansicht ist nur am Prüfungstag sichtbar, nicht davor oder d
 
   // The start page only renders the block in today's view and gates the
   // exam-day panel on examDayInfo.
-  const appSource = source('app/src/App.jsx');
+  const appSource = readAppSource();
   const todayPage = source('app/src/TodayPage.jsx');
   assert.match(appSource, /view === 'today'[\s\S]*<TodayPage/);
   assert.match(todayPage, /<ExamDay/);
