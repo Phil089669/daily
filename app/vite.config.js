@@ -5,6 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { patchPublicGrades, patchPublicLearnLibrary } from './examHistoryPatch.js';
+import { PUBLIC_VIEW_PATCHES } from './publicViewPatch.js';
 
 // Public Dayclear app, served as a sub-page of the same GitHub Pages site:
 // https://<user>.github.io/daily/app/
@@ -67,6 +68,41 @@ function dayclearExamHistory() {
         if (String(code).includes('exam-result')) return null;
         throw new Error(
           `Dayclear exam-history patch did not match ${target.name}. Update app/examHistoryPatch.js.`,
+        );
+      }
+      return { code: next, map: null };
+    },
+  };
+}
+
+/**
+ * Public-only fixes for shared non-learning views (empty-state actions,
+ * German form validation, no duplicate weekly chart). The private bundle
+ * keeps the untouched shared files.
+ */
+function dayclearPublicViews() {
+  const normalize = (value) => {
+    const resolved = path.resolve(String(value || '').split('?')[0]);
+    return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
+  };
+  const targets = new Map(
+    PUBLIC_VIEW_PATCHES.map((entry) => [
+      normalize(path.resolve(repoRoot, entry.file)),
+      entry,
+    ]),
+  );
+  return {
+    name: 'dayclear-public-views',
+    enforce: 'pre',
+    transform(code, id) {
+      const target = targets.get(normalize(id));
+      if (!target) return null;
+      const next = target.patch(code);
+      if (next === code) {
+        if (target.applied(code)) return null;
+        if (!String(code).includes(target.marker)) return null;
+        throw new Error(
+          `Dayclear public view patch did not match ${target.name}. Update app/publicViewPatch.js.`,
         );
       }
       return { code: next, map: null };
@@ -194,6 +230,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       dayclearBrand(),
       dayclearExamHistory(),
+      dayclearPublicViews(),
       react(),
       dayclearSecurityCheck(),
       VitePWA({

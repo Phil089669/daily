@@ -8,6 +8,35 @@ import { VitePWA } from 'vite-plugin-pwa';
 // switches the app into the static online mode without the local server.
 const WEB_BASE = '/daily/';
 
+// app/src/publicSetup.js is also imported by the private store sanitizer.
+// Public-only exam-day persistence lives there, so the private build strips
+// those three additions again. This keeps the private /daily/ bytes identical
+// to the live build.
+const PUBLIC_SETUP_IMPORT = `import { normalizeExamDayState } from './examDay.js';\n`;
+const PUBLIC_SETUP_FIELD = `\n    examDay: normalizeExamDayState(source.examDay),`;
+const PUBLIC_SETUP_CHANGES = `      ...normalizePublicProfileFields({\n        ...(setup || {}),\n        examDay: setup?.examDay ?? previous?.meta?.examDay,\n      }),`;
+const PRIVATE_SETUP_CHANGES = `      ...normalizePublicProfileFields(setup || {}),`;
+
+function privatePublicSetup() {
+  return {
+    name: 'private-public-setup',
+    enforce: 'pre',
+    transform(code, id) {
+      const file = String(id || '').split('?')[0];
+      if (!/[\\/]app[\\/]src[\\/]publicSetup\.js$/.test(file)) return null;
+      let next = code;
+      if (next.includes(PUBLIC_SETUP_IMPORT)) next = next.replace(PUBLIC_SETUP_IMPORT, '');
+      if (next.includes(PUBLIC_SETUP_FIELD)) next = next.replace(PUBLIC_SETUP_FIELD, '');
+      if (next.includes(PUBLIC_SETUP_CHANGES)) next = next.replace(PUBLIC_SETUP_CHANGES, PRIVATE_SETUP_CHANGES);
+      if (next === code) {
+        if (code.includes(PRIVATE_SETUP_CHANGES) && !code.includes('normalizeExamDayState')) return null;
+        throw new Error('Private publicSetup transform did not match. Update vite.config.js.');
+      }
+      return { code: next, map: null };
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const hosted = mode === 'web';
   const base = hosted ? WEB_BASE : '/';
@@ -28,6 +57,7 @@ export default defineConfig(({ mode }) => {
       ],
     },
     plugins: [
+      privatePublicSetup(),
       react(),
       VitePWA({
         registerType: 'autoUpdate',

@@ -9432,6 +9432,63 @@ html[data-design='dayclear'] .modal .learn-choice {
    Public exam day: calm countdown, four steps, real result, next-day closure
    -------------------------------------------------------------------------- */
 
+.dc-examday__subjects {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.dc-examday__subject {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--g-line, rgba(255, 255, 255, 0.085));
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.dc-examday__subject-head {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.dc-examday__subject-head strong {
+  color: var(--g-text, #f2f4f7);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.dc-examday__subject-state {
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 12.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.dc-examday__subject-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dc-examday__subject-actions .btn {
+  min-height: 44px;
+  flex: 1 1 160px;
+  justify-content: center;
+}
+
+.dc-examday__subject .dc-examday-saved {
+  margin: 0;
+}
+
 .dc-examday-stack {
   display: grid;
   gap: 14px;
@@ -9780,4 +9837,73 @@ html[data-design='dayclear'] .modal .learn-choice {
   .dc-examday-closure__actions .btn {
     flex: 1 1 130px;
   }
+}
+
+/* --------------------------------------------------------------------------
+   Detail pass: shared non-learning controls on small screens
+   -------------------------------------------------------------------------- */
+
+/* Long German words and URL-like strings never push a card sideways. */
+html[data-design='dayclear'] .view,
+html[data-design='dayclear'] .dc-intro {
+  overflow-wrap: anywhere;
+}
+
+html[data-design='dayclear'] .tag {
+  max-width: 100%;
+}
+
+/* Checkboxes and focus rhythm choices share the 44 px touch target. */
+html[data-design='dayclear'] .check,
+html[data-design='dayclear'] .check--sm {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+html[data-design='dayclear'] .check--sm .check__box {
+  width: 22px;
+  height: 22px;
+}
+
+html[data-design='dayclear'] .learn-choice {
+  min-height: 44px;
+}
+
+html[data-design='dayclear'] .project-link {
+  min-height: 44px;
+}
+
+html[data-design='dayclear'] .project-card h3,
+html[data-design='dayclear'] .project-link__text,
+html[data-design='dayclear'] .mini-task__title {
+  overflow-wrap: anywhere;
+}
+
+html[data-design='dayclear'] .notes-empty > div {
+  min-width: 0;
+}
+
+html[data-design='dayclear'] .settings-role-card {
+  min-height: 44px;
+}
+
+html[data-design='dayclear'] .ai-prices {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+html[data-design='dayclear'] .ai-prices__scroll:focus-visible {
+  outline: 2px solid var(--violet-light);
+  outline-offset: 2px;
+}
+
+/* Long names in confirmation dialogs wrap inside the panel instead of clipping. */
+html[data-design='dayclear'] .modal__panel,
+html[data-design='dayclear'] .modal__title,
+html[data-design='dayclear'] .modal__body,
+html[data-design='dayclear'] .confirm-text {
+  overflow-wrap: anywhere;
 }

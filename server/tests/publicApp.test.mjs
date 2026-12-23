@@ -122,13 +122,20 @@ test('Öffentliche Einrichtung: Klasse 5 bis 13, optionale Angaben und Abschluss
       schoolType: 'Realschule',
       graduation: 'realschule',
     }),
-    { grade: '7', schoolState: 'Hessen', schoolType: 'Realschule', graduation: 'realschule' },
+    {
+      grade: '7',
+      schoolState: 'Hessen',
+      schoolType: 'Realschule',
+      graduation: 'realschule',
+      examDay: { checklists: {}, closures: [] },
+    },
   );
   assert.deepEqual(normalizePublicProfileFields({ grade: '4', graduation: 'phd' }), {
     grade: '',
     schoolState: '',
     schoolType: '',
     graduation: '',
+    examDay: { checklists: {}, closures: [] },
   });
 });
 

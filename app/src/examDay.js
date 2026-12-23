@@ -123,12 +123,9 @@ export function collectExamEntries(state) {
     });
   }
 
-  return entries.sort(
-    (a, b) =>
-      a.date.localeCompare(b.date) ||
-      a.subjectName.localeCompare(b.subjectName, 'de') ||
-      a.title.localeCompare(b.title, 'de'),
-  );
+  // Same-day exams keep the order in which they were added (setup order),
+  // so "Heute 2 Prüfungen: Mathematik, Englisch" stays readable.
+  return entries.sort((a, b) => a.date.localeCompare(b.date));
 }
 
 function entrySubjectLabel(entry) {
@@ -141,22 +138,30 @@ function entrySubjectLabel(entry) {
  */
 export function examCountdownInfo(state, today) {
   const todayKey = cleanDateKey(today) || toDateKey(new Date());
-  const upcoming = collectExamEntries(state).filter((entry) => entry.date >= todayKey);
+  const entries = collectExamEntries(state);
+  const upcoming = entries.filter((entry) => entry.date >= todayKey);
   if (!upcoming.length) {
-    return { status: 'none', exam: null, days: null, subjectName: '', text: '' };
+    return { status: 'none', exam: null, days: null, subjectName: '', subjectNames: [], examsToday: [], text: '' };
   }
   const exam = upcoming[0];
   const days = Math.max(0, dayDiff(exam.date, todayKey));
-  const subjectName = entrySubjectLabel(exam);
+  const todayEntries = days === 0 ? entries.filter((entry) => entry.date === todayKey) : [];
+  const subjectNames =
+    days === 0 ? todayEntries.map((entry) => entrySubjectLabel(entry)) : [entrySubjectLabel(exam)];
+  const subjectName = subjectNames[0] || entrySubjectLabel(exam);
   const text =
     days === 0
-      ? `Heute Prüfung: ${subjectName}`
+      ? todayEntries.length > 1
+        ? `Heute ${todayEntries.length} Prüfungen: ${subjectNames.join(', ')}`
+        : `Heute Prüfung: ${subjectName}`
       : `Noch ${days} ${days === 1 ? 'Tag' : 'Tage'} bis ${subjectName}`;
   return {
     status: days === 0 ? 'today' : 'upcoming',
     exam,
     days,
     subjectName,
+    subjectNames,
+    examsToday: todayEntries,
     text,
   };
 }
@@ -167,10 +172,14 @@ export function examDayInfo(state, today) {
   if (!todayKey) return null;
   const info = examCountdownInfo(state, todayKey);
   if (info.status !== 'today' || !info.exam) return null;
-  const examsToday = collectExamEntries(state).filter((entry) => entry.date === todayKey);
+  const examsToday = info.examsToday.length
+    ? info.examsToday
+    : collectExamEntries(state).filter((entry) => entry.date === todayKey);
   return {
     date: todayKey,
     exam: info.exam,
+    exams: examsToday,
+    subjects: examsToday.map((entry) => entrySubjectLabel(entry)),
     subjectId: info.exam.subjectId,
     subjectName: info.exam.subjectName,
     title: info.exam.title,
@@ -211,15 +220,9 @@ export const EXAM_DAY_STEPS = Object.freeze([
 ]);
 
 const STEP_IDS = EXAM_DAY_STEPS.map((step) => step.id);
-const CHECKLIST_KEY_PREFIX = 'dayclear.examday.v1';
-const CLOSURE_KEY_PREFIX = 'dayclear.examday.closure.v1';
 
 function safeKeyPart(value) {
   return cleanLine(value, 80).replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '');
-}
-
-export function checklistStorageKey(date, examId = '') {
-  return `${CHECKLIST_KEY_PREFIX}:${cleanDateKey(date) || 'day'}:${safeKeyPart(examId) || 'exam'}`;
 }
 
 export function normalizeExamChecklist(value) {
@@ -227,28 +230,59 @@ export function normalizeExamChecklist(value) {
   return STEP_IDS.filter((id) => list.includes(id));
 }
 
-export function loadExamChecklist(storage, date, examId = '') {
-  try {
-    const raw = storage?.getItem?.(checklistStorageKey(date, examId));
-    if (!raw) return [];
-    return normalizeExamChecklist(JSON.parse(raw));
-  } catch {
-    return [];
+/** Persistent exam-day data inside the normal public app state and backup. */
+export function normalizeExamDayState(raw) {
+  const source = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const rawChecklists =
+    source.checklists && typeof source.checklists === 'object' && !Array.isArray(source.checklists)
+      ? source.checklists
+      : {};
+  const checklists = {};
+  for (const date of Object.keys(rawChecklists).sort().slice(-90)) {
+    if (!cleanDateKey(date)) continue;
+    const checks = normalizeExamChecklist(rawChecklists[date]);
+    if (checks.length) checklists[date] = checks;
   }
+  const rawClosures = Array.isArray(source.closures) ? source.closures : [];
+  const closures = [];
+  for (const value of rawClosures) {
+    const date = cleanDateKey(value);
+    if (!date || closures.includes(date)) continue;
+    closures.push(date);
+    if (closures.length >= 120) break;
+  }
+  closures.sort();
+  return { checklists, closures };
 }
 
-export function toggleExamChecklistStep(storage, date, examId = '', stepId = '') {
-  if (!STEP_IDS.includes(stepId)) return loadExamChecklist(storage, date, examId);
-  const current = loadExamChecklist(storage, date, examId);
+export function examDayStateFromMeta(meta) {
+  return normalizeExamDayState(meta?.examDay);
+}
+
+export function examChecklistFromState(state, date) {
+  const dateKey = cleanDateKey(date);
+  if (!dateKey) return [];
+  return examDayStateFromMeta(state?.meta).checklists[dateKey] || [];
+}
+
+export function toggleExamChecklistInState(state, date, stepId = '') {
+  const dateKey = cleanDateKey(date);
+  const currentState = examDayStateFromMeta(state?.meta);
+  if (!dateKey || !STEP_IDS.includes(stepId)) {
+    return {
+      examDay: currentState,
+      checks: dateKey ? currentState.checklists[dateKey] || [] : [],
+    };
+  }
+  const current = currentState.checklists[dateKey] || [];
   const next = current.includes(stepId)
     ? current.filter((id) => id !== stepId)
     : normalizeExamChecklist([...current, stepId]);
-  try {
-    storage?.setItem?.(checklistStorageKey(date, examId), JSON.stringify(next));
-  } catch {
-    // Blocked storage: the view still works for this session.
-  }
-  return next;
+  const checklists = { ...currentState.checklists };
+  if (next.length) checklists[dateKey] = next;
+  else delete checklists[dateKey];
+  const examDay = normalizeExamDayState({ ...currentState, checklists });
+  return { examDay, checks: examDay.checklists[dateKey] || [] };
 }
 
 export function examChecklistProgress(checks) {
@@ -399,6 +433,16 @@ export function buildExamHistoryEntry(result) {
 }
 
 /**
+ * Merges one exam history entry into the current learning state. Used with
+ * the latest state at save time so parallel learning changes are kept.
+ */
+export function applyExamHistoryEntry(learning, entry) {
+  const safeLearning = normalizeLearning(learning || {});
+  const previous = Array.isArray(safeLearning.gradeHistory) ? safeLearning.gradeHistory : [];
+  return { ...safeLearning, gradeHistory: appendGradeHistory(previous, entry) };
+}
+
+/**
  * Saves a real exam result into the grade history. Saving the same date and
  * subject again replaces that entry instead of adding a duplicate.
  */
@@ -413,8 +457,7 @@ export function saveExamResult(state, input, { today = '' } = {}) {
   const replaced = previous.some(
     (item) => isExamHistoryEntry(item) && item.attemptId === entry.attemptId,
   );
-  const gradeHistory = appendGradeHistory(previous, entry);
-  const nextLearning = { ...learning, gradeHistory };
+  const nextLearning = applyExamHistoryEntry(learning, entry);
   return {
     ok: true,
     result: validated.result,
@@ -462,24 +505,17 @@ export function examResultFor(state, date, subjectId = '', subjectName = '') {
 
 export const EXAM_CLOSURE_TEXT = 'Erledigt. Nächstes Fach oder erstmal Pause?';
 
-export function closureStorageKey(date) {
-  return `${CLOSURE_KEY_PREFIX}:${cleanDateKey(date) || 'day'}`;
+export function isExamClosureHiddenInState(state, date) {
+  const dateKey = cleanDateKey(date);
+  if (!dateKey) return false;
+  return examDayStateFromMeta(state?.meta).closures.includes(dateKey);
 }
 
-export function isExamClosureDismissed(storage, date) {
-  try {
-    return storage?.getItem?.(closureStorageKey(date)) === '1';
-  } catch {
-    return false;
-  }
-}
-
-export function dismissExamClosure(storage, date) {
-  try {
-    storage?.setItem?.(closureStorageKey(date), '1');
-  } catch {
-    // Blocked storage: closure hides for this session through component state.
-  }
+export function dismissExamClosureInState(state, date) {
+  const dateKey = cleanDateKey(date);
+  const current = examDayStateFromMeta(state?.meta);
+  if (!dateKey || current.closures.includes(dateKey)) return current;
+  return normalizeExamDayState({ ...current, closures: [...current.closures, dateKey] });
 }
 
 /**
@@ -515,6 +551,5 @@ export function nextDayClosure(state, today) {
     feeling: entry ? examEntryFeeling(entry) : '',
     scheduledExam: entry ? null : scheduledExam,
     text: EXAM_CLOSURE_TEXT,
-    storageKey: closureStorageKey(yesterday),
   };
 }

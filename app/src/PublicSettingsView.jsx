@@ -523,7 +523,7 @@ export default function PublicSettingsView({
             disabled={!profileDirty || !onChangeProfile}
           >
             <Check size={15} aria-hidden="true" />
-            Klasse &amp; Abschluss speichern
+            Profil speichern
           </button>
         </form>
         {profileSaved ? (

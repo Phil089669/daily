@@ -93,6 +93,25 @@ export default function IntroSlides({ onDone, role = 'schueler', modules = [] })
     } else if (event.key === 'ArrowLeft') {
       event.preventDefault();
       go(index - 1, 'prev');
+    } else if (event.key === 'Tab') {
+      const root = rootRef.current;
+      if (!root) return;
+      const focusable = [...root.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter(
+        (element) => !element.disabled && element.getClientRects().length > 0,
+      );
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      if (event.shiftKey) {
+        if (active === first || !root.contains(active)) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (active === last) {
+        event.preventDefault();
+        first.focus();
+      }
     }
   };
 

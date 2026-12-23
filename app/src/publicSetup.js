@@ -11,6 +11,7 @@ import {
 } from '../../src/lib/learning.js';
 import { isValidSetupDate, normalizeFirstName, normalizeSubjectName } from '../../src/lib/setup.js';
 import { applyTimetableRows } from '../../src/lib/photoImport.js';
+import { normalizeExamDayState } from './examDay.js';
 import { normalizeModules, normalizeRole, resolvePublicAccess, rolePreset } from './modules.js';
 
 export const PUBLIC_GRADES = ['5', '6', '7', '8', '9', '10', '11', '12', '13'];
@@ -101,6 +102,7 @@ export function normalizePublicProfileFields(input = {}) {
     graduation: PUBLIC_GRADUATIONS.some((entry) => entry.id === graduation && graduation !== '')
       ? graduation
       : '',
+    examDay: normalizeExamDayState(source.examDay),
   };
 }
 
@@ -232,7 +234,10 @@ export function buildPublicSetupChanges(
   return {
     meta: {
       ...(previous?.meta || {}),
-      ...normalizePublicProfileFields(setup || {}),
+      ...normalizePublicProfileFields({
+        ...(setup || {}),
+        examDay: setup?.examDay ?? previous?.meta?.examDay,
+      }),
       ownerName: normalizeFirstName(setup?.name),
       onboardingDone: true,
       role,
