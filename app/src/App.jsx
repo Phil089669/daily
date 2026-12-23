@@ -67,6 +67,14 @@ import { savePracticeRound } from './practiceRound.js';
 import { recordTopicHistory } from './topicHistory.js';
 import { applyTimetableRows } from '../../src/lib/photoImport.js';
 import { legalHref } from './legal.js';
+import {
+  AUTO_BACKUP_DELETE_ERROR,
+  AUTO_BACKUP_ERROR,
+  autoBackupState,
+  deleteOldAutoBackups,
+  loadAutoBackupInfo,
+  runDailyAutoBackup,
+} from './autoBackup.js';
 import { paymentPreviewAvailable } from './payment.js';
 
 // Areas other than the home page load on first open, so the start stays small.
@@ -163,6 +171,8 @@ export default function App() {
     return false;
   });
   const [backupStatus, setBackupStatus] = useState(() => loadBackupStatus());
+  const [autoBackup, setAutoBackup] = useState(() => autoBackupState());
+  const [autoBackupDeleting, setAutoBackupDeleting] = useState(false);
   const [paymentPreview] = useState(() => {
     const previewFlag =
       import.meta.env.DEV === true || import.meta.env.VITE_PAYMENT_PREVIEW === '1';
@@ -181,6 +191,7 @@ export default function App() {
   });
   const [shareImportCode, setShareImportCode] = useState(() => readShareCodeFromLocation());
   const gestureRef = useRef(null);
+  const autoBackupRunningRef = useRef(false);
 
   const today = todayKey();
   const { role: activeRole, modules: selectedModules } = resolvePublicAccess(state.meta);
@@ -209,6 +220,40 @@ export default function App() {
   useEffect(() => {
     setStorageOk(saveState(state));
   }, [state]);
+
+  useEffect(() => {
+    if (!IS_PUBLIC_APP || state.meta.onboardingDone !== true) return undefined;
+    let cancelled = false;
+    const run = async () => {
+      if (autoBackupRunningRef.current) return;
+      autoBackupRunningRef.current = true;
+      try {
+        const result = await runDailyAutoBackup({ storage: window.localStorage });
+        if (cancelled) return;
+        setAutoBackup(
+          autoBackupState(
+            result,
+            result.status === 'failed' ? result.error || AUTO_BACKUP_ERROR : '',
+          ),
+        );
+      } catch {
+        if (!cancelled) {
+          setAutoBackup((previous) => ({ ...previous, error: AUTO_BACKUP_ERROR }));
+        }
+      } finally {
+        autoBackupRunningRef.current = false;
+      }
+    };
+    void run();
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') void run();
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [state.meta.onboardingDone]);
 
   useEffect(() => {
     const unsubscribe = subscribeInputCleaned(() => setInputNotice(true));
@@ -1139,6 +1184,38 @@ export default function App() {
     setConfirm(null);
   };
 
+  const deleteOldAutoBackupsNow = async () => {
+    if (autoBackupDeleting) return;
+    setAutoBackupDeleting(true);
+    try {
+      const result = await deleteOldAutoBackups();
+      if (!result.ok) {
+        setAutoBackup((previous) => ({
+          ...previous,
+          error: result.error || AUTO_BACKUP_DELETE_ERROR,
+        }));
+        return;
+      }
+      const info = await loadAutoBackupInfo({ now: new Date() });
+      setAutoBackup(autoBackupState(info));
+    } finally {
+      setAutoBackupDeleting(false);
+    }
+  };
+
+  const requestDeleteOldAutoBackups = () => {
+    if (autoBackupDeleting) return;
+    setConfirm({
+      title: 'Alte Sicherungen löschen?',
+      message:
+        'Ältere automatische Sicherungen werden gelöscht. Die neueste Sicherung und die manuelle Sicherungsdatei bleiben erhalten.',
+      confirmLabel: 'Alte Sicherungen löschen',
+      onConfirm: () => {
+        void deleteOldAutoBackupsNow();
+      },
+    });
+  };
+
   const installApp = async () => {
     if (!installPrompt) return;
     try {
@@ -1256,6 +1333,26 @@ export default function App() {
                   title="Schließen"
                 >
                   <X size={15} />
+                </button>
+              </div>
+            ) : null}
+            {autoBackup.error && view !== 'settings' ? (
+              <div
+                className="notice-banner notice-banner--error"
+                role="alert"
+                data-auto-backup-banner
+              >
+                <TriangleAlert size={18} aria-hidden="true" />
+                <div>
+                  <p>{autoBackup.error}</p>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn--soft btn--sm notice-banner__action"
+                  onClick={requestDeleteOldAutoBackups}
+                  disabled={autoBackupDeleting}
+                >
+                  Alte Sicherungen löschen
                 </button>
               </div>
             ) : null}
@@ -1593,6 +1690,8 @@ export default function App() {
                 requestConfirm={setConfirm}
                 backupStatus={backupStatus}
                 onBackupStatusChange={setBackupStatus}
+                autoBackup={autoBackup}
+                onAutoBackupChange={setAutoBackup}
                 quota={IS_PUBLIC_APP ? quota : null}
                 onRunAiAction={runAiAction}
               />

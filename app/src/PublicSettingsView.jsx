@@ -21,6 +21,7 @@ import {
   User,
 } from 'lucide-react';
 import AiPanel from '../../src/components/AiPanel.jsx';
+import AutoBackupSection from './AutoBackupSection.jsx';
 import BackupSection from '../../src/components/BackupSection.jsx';
 import { PlanStatusCard } from '../../src/components/AiPlanUi.jsx';
 import CardHead from '../../src/components/CardHead.jsx';
@@ -91,6 +92,8 @@ export default function PublicSettingsView({
   requestConfirm,
   backupStatus,
   onBackupStatusChange,
+  autoBackup = null,
+  onAutoBackupChange,
   quota = null,
   onRunAiAction,
 }) {
@@ -877,6 +880,13 @@ export default function PublicSettingsView({
         canInstall={canInstall}
         onInstall={onInstall}
         installed={installed}
+      />
+
+      <AutoBackupSection
+        autoBackup={autoBackup}
+        onAutoBackupChange={onAutoBackupChange}
+        requestConfirm={requestConfirm}
+        onBackupStatusChange={onBackupStatusChange}
       />
 
       <BackupSection

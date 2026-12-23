@@ -12000,3 +12000,151 @@ html[data-design='dayclear'] .topic-week__progress {
   font-size: 12.5px;
   line-height: 1.5;
 }
+
+/* --------------------------------------------------------------------------
+   Automatic on-device backups (public settings)
+   -------------------------------------------------------------------------- */
+
+html[data-design='dayclear'] .auto-backup__rows {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+html[data-design='dayclear'] .auto-backup__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--g-line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.032);
+  color: var(--g-muted);
+  font-size: 13px;
+}
+
+html[data-design='dayclear'] .auto-backup__row strong {
+  color: var(--g-text);
+  font-weight: 680;
+}
+
+html[data-design='dayclear'] .auto-backup__actions {
+  margin-top: 0;
+}
+
+html[data-design='dayclear'] .auto-backup__error {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid rgba(var(--g-err-rgb), 0.3);
+  border-radius: 14px;
+  background: rgba(var(--g-err-rgb), 0.07);
+  color: var(--g-err);
+}
+
+html[data-design='dayclear'] .auto-backup__error > svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+html[data-design='dayclear'] .auto-backup__error-body {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+html[data-design='dayclear'] .auto-backup__error-body p {
+  margin: 0;
+  color: var(--g-text);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+html[data-design='dayclear'] .auto-backup__error-body .btn {
+  justify-self: start;
+}
+
+html[data-design='dayclear'] .auto-backup .backup-feedback {
+  margin-top: 12px;
+}
+
+html[data-design='dayclear'] .auto-backup .settings-note {
+  margin-top: 12px;
+}
+
+/* --------------------------------------------------------------------------
+   Mobile Safari / iPhone safeguards (public only)
+   -------------------------------------------------------------------------- */
+
+html[data-design='dayclear'] {
+  overscroll-behavior-y: none;
+}
+
+.dc-dock-wrap {
+  transition: opacity 160ms ease, transform 220ms cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+
+html.keyboard-open .dc-dock-wrap {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate3d(-50%, 130%, 0);
+}
+
+@media (max-width: 860px) {
+  /* Keep the sticky title readable when Safari does not paint backdrop blur. */
+  html[data-design='dayclear'] .topbar {
+    background: #08090b;
+  }
+
+  /* iOS Safari zooms into inputs below 16px; keep every field at 16px. */
+  html[data-design='dayclear'] input[type='text'],
+  html[data-design='dayclear'] input[type='url'],
+  html[data-design='dayclear'] input[type='date'],
+  html[data-design='dayclear'] input[type='time'],
+  html[data-design='dayclear'] input[type='password'],
+  html[data-design='dayclear'] input[type='number'],
+  html[data-design='dayclear'] input[type='email'],
+  html[data-design='dayclear'] input[type='search'],
+  html[data-design='dayclear'] input[type='tel'],
+  html[data-design='dayclear'] select,
+  html[data-design='dayclear'] textarea {
+    font-size: 16px;
+  }
+
+  /* WebKit renders date and time fields with their own intrinsic sizing. */
+  html[data-design='dayclear'] input[type='date'],
+  html[data-design='dayclear'] input[type='time'] {
+    min-width: 0;
+    max-width: 100%;
+    min-height: 44px;
+    text-align: left;
+  }
+
+  html[data-design='dayclear'] input[type='date']::-webkit-date-and-time-value,
+  html[data-design='dayclear'] input[type='time']::-webkit-date-and-time-value {
+    text-align: left;
+  }
+
+  html[data-design='dayclear'] input[type='date']::-webkit-datetime-edit,
+  html[data-design='dayclear'] input[type='time']::-webkit-datetime-edit {
+    padding: 0;
+  }
+}
+
+html[data-design='dayclear'] .notice-banner--error {
+  border-color: rgba(var(--g-err-rgb), 0.34);
+  background: var(--g-glass-bg);
+}
+
+html[data-design='dayclear'] .notice-banner--error > svg {
+  color: var(--g-err);
+}
+
+html[data-design='dayclear'] .notice-banner--error p {
+  color: var(--g-text);
+}
