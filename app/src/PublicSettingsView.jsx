@@ -68,7 +68,7 @@ export default function PublicSettingsView({
     { id: 'reminders', title: 'Erinnerungen', description: 'Termine, Aufgaben, Lernen und ruhige Zeiten', icon: BellRing, tone: 'amber' },
     { id: 'ai', title: 'KI', description: 'Plan, Schlüssel, Kostenbremse und Aufgaben aus Text', icon: Sparkles, tone: 'blue' },
     { id: 'backup', title: 'Sicherung', description: 'Sicherungsdatei und automatische Sicherung', icon: ShieldCheck, tone: 'teal' },
-    { id: 'appearance', title: 'Darstellung', description: 'Bewegung, Kontrast und ruhige Optik', icon: Palette, tone: 'violet' },
+    { id: 'appearance', title: 'Darstellung', description: 'Hell oder dunkel, Bewegung, Kontrast und Tastaturkürzel', icon: Palette, tone: 'violet' },
     { id: 'install', title: 'Installation', description: 'Dayclear aufs Handy', icon: Smartphone, tone: 'teal' },
     { id: 'legal', title: 'Rechtliches', description: 'Über Dayclear, Sicherheit und Rechtstexte', icon: Info, tone: 'teal' },
   ];

@@ -5,13 +5,21 @@
 export const APPEARANCE_KEY = 'dayclear.appearance.v1';
 
 export const DEFAULT_APPEARANCE = Object.freeze({
+  theme: 'dark',
   reduceMotion: false,
   highContrast: false,
 });
 
+export const THEME_COLORS = Object.freeze({ dark: '#060708', light: '#ecece9' });
+
+export function normalizeTheme(value) {
+  return value === 'light' ? 'light' : 'dark';
+}
+
 export function normalizeAppearance(value) {
   const source = value && typeof value === 'object' ? value : {};
   return {
+    theme: normalizeTheme(source.theme),
     reduceMotion: source.reduceMotion === true,
     highContrast: source.highContrast === true,
   };
@@ -43,8 +51,12 @@ export function applyAppearance(value, doc) {
   const next = normalizeAppearance(value);
   const target = doc || (typeof document !== 'undefined' ? document.documentElement : null);
   if (!target) return next;
+  target.dataset.dcTheme = next.theme;
   target.dataset.dcMotion = next.reduceMotion ? 'reduce' : '';
   target.dataset.dcContrast = next.highContrast ? 'high' : '';
+  const ownerDoc = target.ownerDocument || (typeof document !== 'undefined' ? document : null);
+  const themeMeta = ownerDoc?.querySelector?.('meta[name="theme-color"]');
+  if (themeMeta) themeMeta.setAttribute('content', THEME_COLORS[next.theme]);
   if (next.reduceMotion) target.dataset.dcAppearanceMotion = 'reduce';
   else delete target.dataset.dcAppearanceMotion;
   if (next.highContrast) target.dataset.dcAppearanceContrast = 'high';

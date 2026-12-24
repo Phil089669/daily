@@ -2490,3 +2490,106 @@ test('Neunter Durchgang: Langwort-Karten, kompakte Woche, Handy-Noten, umbrechen
     'Gleiche Priorität und Fälligkeit entscheidet der Titel',
   );
 });
+
+test('Runde 10: Karten-Wording, Arbeiten-Modal, Themenpaket-Fortschritt, Countdown-Lerneinheit, helles Theme und Tastaturkürzel', async () => {
+  const root = process.cwd();
+  const appearance = await import(pathToFileURL(path.join(root, 'app/src/publicAppearance.js')).href);
+  const meta = { content: '', setAttribute(name, value) { this[name] = value; } };
+  const rootNode = {
+    dataset: {},
+    ownerDocument: { querySelector: (selector) => (selector.includes('theme-color') ? meta : null) },
+  };
+  assert.deepEqual(appearance.normalizeAppearance({ theme: 'light', reduceMotion: true }), {
+    theme: 'light',
+    reduceMotion: true,
+    highContrast: false,
+  });
+  assert.equal(appearance.normalizeAppearance({ theme: 'neon' }).theme, 'dark');
+  appearance.applyAppearance({ theme: 'light' }, rootNode);
+  assert.equal(rootNode.dataset.dcTheme, 'light');
+  assert.equal(meta.content, appearance.THEME_COLORS.light);
+  appearance.applyAppearance({ theme: 'dark', reduceMotion: true, highContrast: true }, rootNode);
+  assert.equal(rootNode.dataset.dcTheme, 'dark');
+  assert.equal(meta.content, appearance.THEME_COLORS.dark);
+  assert.equal(rootNode.dataset.dcAppearanceMotion, 'reduce');
+  assert.equal(rootNode.dataset.dcAppearanceContrast, 'high');
+
+  const learningLib = await import(pathToFileURL(path.join(root, 'src/lib/learning.js')).href);
+  const { examStudySuggestion } = await import(pathToFileURL(path.join(root, 'app/src/examStudySuggestion.js')).href);
+  const baseLearning = learningLib.normalizeLearning({
+    subjects: [{ id: 's-math', name: 'Mathematik' }],
+    trainerTopics: [
+      { id: 't1', subjectId: 's-math', title: 'Ableitungen', source: 'manual' },
+      { id: 't2', subjectId: 's-math', title: 'Statistik', source: 'manual' },
+    ],
+    exams: [
+      {
+        id: 'e1',
+        subjectId: 's-math',
+        title: 'Test: Ableitungen',
+        date: '2026-12-24',
+        type: 'test',
+      },
+    ],
+  });
+  const state = { learning: baseLearning };
+  const today = examStudySuggestion(state, { today: '2026-12-24' });
+  assert.equal(today.days, 0);
+  assert.equal(today.when, 'Heute');
+  assert.equal(today.topic, 'Ableitungen');
+  assert.equal(today.action, 'practice');
+  assert.match(today.label, /Ableitungen/);
+  assert.match(today.note, /heute \(24\. Dez\.\)/);
+  const tomorrow = examStudySuggestion(state, { today: '2026-12-23' });
+  assert.equal(tomorrow.days, 1);
+  assert.equal(tomorrow.when, 'Morgen');
+  assert.match(tomorrow.note, /morgen \(24\. Dez\.\)/);
+  assert.equal(tomorrow.label, 'Jetzt üben: Ableitungen');
+  const later = examStudySuggestion(state, { today: '2026-12-19' });
+  assert.equal(later.days, 5);
+  assert.equal(later.when, 'in 5 Tagen');
+  assert.match(later.note, /in 5 Tagen \(24\. Dez\.\)/);
+  assert.equal(examStudySuggestion(state, { today: '2026-12-25' }), null);
+  const noSubject = examStudySuggestion(
+    { learning: learningLib.normalizeLearning({ subjects: [], exams: baseLearning.exams }) },
+    { today: '2026-12-24' },
+  );
+  assert.equal(noSubject.action, 'exams');
+  assert.match(noSubject.note, /Lege im Lernbereich ein Fach an/);
+
+  const app = readAppSource();
+  assert.match(app, /key === 'k'/);
+  assert.match(app, /data-task-add-toggle/);
+  assert.match(app, /matchMedia\?\.\('\(min-width: 960px\)'\)/);
+  assert.match(app, /dialog\[open\]/);
+  assert.match(app, /<Suspense[\s\S]{0,600}<PhotoExamButton/);
+  assert.match(app, /Foto-Import wird vorbereitet/);
+  const appearanceSection = round3Source('app/src/settings/AppearanceSection.jsx');
+  assert.match(appearanceSection, /Helles Theme/);
+  assert.match(appearanceSection, /appearance\.theme === 'light'/);
+  assert.match(appearanceSection, /data-settings-shortcuts/);
+  assert.match(appearanceSection, /<kbd>Strg<\/kbd>/);
+  const todayPage = round3Source('app/src/TodayPage.jsx');
+  assert.match(todayPage, /examStudySuggestion/);
+  assert.match(todayPage, /data-today-exam-countdown/);
+  assert.match(todayPage, /onPracticeReadiness\(/);
+  const css = round3Source('app/src/public.css');
+  assert.match(css, /data-dc-theme='light'/);
+  assert.match(css, /\.dc-today-exam-link/);
+  assert.match(css, /\.settings-shortcuts/);
+  assert.match(css, /\.dc-practice__local-result/);
+  const topics = round3Source('app/src/TopicsView.jsx');
+  assert.match(topics, /Fach angelegt · \$\{already\} von \$\{status\.total\} im Trainer/);
+  assert.match(topics, /\$\{result\.skippedCount === 1 \? 'war' : 'waren'\} schon vorhanden/);
+  assert.match(topics, /Alle Themen aus diesem Paket stehen schon/);
+
+  const patches = (await import('../../app/publicViewPatch.js')).PUBLIC_VIEW_PATCHES;
+  const practicePatch = patches.find((item) => item.name === 'PracticeSession.jsx');
+  assert.ok(practicePatch, 'PracticeSession-Patch fehlt.');
+  const patchedSession = practicePatch.patch(round3Source('src/components/learn/PracticeSession.jsx'));
+  assert.ok(patchedSession.includes('cards.length'));
+  assert.ok(patchedSession.includes('spätestens morgen wieder'));
+  const learningPatch = patches.find((item) => item.name === 'learning.js');
+  const patchedLearning = learningPatch.patch(round3Source('src/lib/learning.js'));
+  assert.ok(patchedLearning.includes("heute erneut, sonst morgen"));
+});

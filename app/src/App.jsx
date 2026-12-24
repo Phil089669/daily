@@ -197,12 +197,11 @@ export default function App() {
   }, [selectedModulesKey, view]);
 
   useEffect(() => {
-    // Dayclear has one coherent dark silver look; legacy design settings stay ignored.
+    // Dayclear has one coherent silver look; dark/light comes from the stored
+    // appearance preference (already applied before React starts).
     const root = document.documentElement;
     root.dataset.design = 'dayclear';
     root.dataset.family = 'glass';
-    const themeMeta = document.querySelector('meta[name="theme-color"]');
-    if (themeMeta) themeMeta.setAttribute('content', '#060708');
     try {
       performance.mark?.('dayclear:ready');
     } catch {
@@ -375,6 +374,60 @@ export default function App() {
     setExamInitialSubjectId,
     setStudyPlanOpen,
   });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const handleShortcut = (event) => {
+      if (event.defaultPrevented || event.isComposing || event.repeat) return;
+      if (document.querySelector('dialog[open]')) return;
+      const desktop = window.matchMedia?.('(min-width: 960px)').matches;
+      if (!desktop) return;
+      const target = event.target;
+      if (
+        target &&
+        typeof target.closest === 'function' &&
+        target.closest('input, textarea, select, [contenteditable="true"], [role="textbox"]')
+      ) {
+        return;
+      }
+      const key = String(event.key || '').toLowerCase();
+      const modifier = event.ctrlKey || event.metaKey;
+      if (modifier && !event.altKey && key === 'k') {
+        event.preventDefault();
+        setSearchOpen(true);
+        return;
+      }
+      if (modifier || event.altKey) return;
+      if (key === '/') {
+        event.preventDefault();
+        setSearchOpen(true);
+        return;
+      }
+      if (key === 'n') {
+        event.preventDefault();
+        setSearchOpen(false);
+        navigate('tasks');
+        let attempts = 0;
+        const openTaskForm = () => {
+          const toggle = document.querySelector('[data-task-add-toggle]');
+          if (toggle) {
+            if (toggle.getAttribute('aria-expanded') !== 'true') toggle.click();
+            window.setTimeout(() => {
+              const title = document.getElementById('task-title');
+              if (title && typeof title.focus === 'function') title.focus();
+            }, 40);
+            return;
+          }
+          attempts += 1;
+          if (attempts < 80) window.setTimeout(openTaskForm, 50);
+        };
+        window.setTimeout(openTaskForm, 80);
+      }
+    };
+    window.addEventListener('keydown', handleShortcut);
+    return () => window.removeEventListener('keydown', handleShortcut);
+  }, [navigate]);
+
 
   const clearShareParam = () => {
     try {

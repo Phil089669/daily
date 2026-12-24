@@ -286,13 +286,21 @@ export default function AppViews({
               renderPhotoExam={
                 IS_PUBLIC_APP
                   ? (options) => (
-                      <PhotoExamButton
-                        {...options}
-                        quota={quota}
-                        onRunAiAction={runAiAction}
-                        onOpenPlans={() => navigate('plans')}
-                        onOpenSettings={() => navigate('settings')}
-                      />
+                      <Suspense
+                        fallback={
+                          <p className="learn-quiet" role="status">
+                            Foto-Import wird vorbereitet …
+                          </p>
+                        }
+                      >
+                        <PhotoExamButton
+                          {...options}
+                          quota={quota}
+                          onRunAiAction={runAiAction}
+                          onOpenPlans={() => navigate('plans')}
+                          onOpenSettings={() => navigate('settings')}
+                        />
+                      </Suspense>
                     )
                   : undefined
               }

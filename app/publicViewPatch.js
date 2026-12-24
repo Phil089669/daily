@@ -303,6 +303,23 @@ const patchPublicLearning = patch([
     "      completedAt: item.completedAt || item.createdAt || '',\n    };\n    trainerAttempts.push({",
     "      completedAt: item.completedAt || item.createdAt || '',\n      ...(['ai', 'stored', 'local'].includes(item.origin) ? { origin: item.origin } : {}),\n      ...(item.gradingMode === 'local' || item.gradingMode === 'ai' ? { gradingMode: item.gradingMode } : {}),\n    };\n    trainerAttempts.push({",
   ],
+  [
+    "  if (rating === 'again') return 'heute erneut';",
+    "  if (rating === 'again') return 'heute erneut, sonst morgen';",
+  ],
+]);
+
+// PracticeSession.jsx: count cards, not ratings, and explain that "Nochmal" keeps
+// a card due today and brings it back at the latest tomorrow.
+const patchPublicPracticeSession = patch([
+  [
+    '          <p>\n            Du hast {rated} {rated === 1 ? \'Karte\' : \'Karten\'} bewertet. Die nächsten Wiederholungen\n            richten sich nach deiner Bewertung.\n          </p>',
+    '          <p>\n            Du hast {cards.length} {cards.length === 1 ? \'Karte\' : \'Karten\'}{\' \'}\n            {rated > cards.length\n              ? `fertig wiederholt – ${rated} Bewertungen insgesamt.`\n              : \'bewertet.\'} Die nächsten Wiederholungen richten sich nach deiner Bewertung.\n          </p>',
+  ],
+  [
+    '          <p className="learn-practice-note">\n            „Nochmal“ legt die Karte zurück in diese Runde. „Schwer“ wiederholt sie im gleichen\n            Abstand, „Gut“ und „Leicht“ verschieben sie weiter nach hinten.\n          </p>',
+    '          <p className="learn-practice-note">\n            „Nochmal“ legt die Karte zurück in diese Runde; sie bleibt heute fällig und kommt\n            spätestens morgen wieder. „Schwer“ behält den Abstand, „Gut“ und „Leicht“ verschieben\n            sie weiter nach hinten.\n          </p>',
+  ],
 ]);
 
 // LearnSubjects.jsx: topic list, overall ring and weekly plan per subject.
@@ -948,6 +965,7 @@ export const PUBLIC_VIEW_PATCHES = Object.freeze([
   target('src/components/learn/LearnSubjects.jsx', 'LearnSubjects.jsx', patchPublicLearnSubjects, has('onRunAiAction={onRunAiAction}')),
   target('src/components/learn/LearnMaterials.jsx', 'LearnMaterials.jsx', (code) => stripProPromos(patchPublicLearnMaterials(code)), has('onPracticeStatus: setFeedback')),
   target('src/components/learn/LearnCards.jsx', 'LearnCards.jsx', (code) => stripProPromos(patchPublicLearnCardsFold(patch([[LEARNCARDS_QUOTA_HINT_OLD, LEARNCARDS_QUOTA_HINT_NEW]])(code))), (code) => /\) : quotaBlocked \? \(\s*<p>\s*Alle KI-Aktionen[\s\S]*?\) : !ai\.hasKey \? \(/.test(String(code)) && has('dc-card-fold')(code)),
+  target('src/components/learn/PracticeSession.jsx', 'PracticeSession.jsx', patchPublicPracticeSession, has('spätestens morgen wieder')),
   target('src/components/learn/LearnQuiz.jsx', 'LearnQuiz.jsx', (code) => stripProPromos(patch([[LEARNQUIZ_QUOTA_HINT_OLD, LEARNQUIZ_QUOTA_HINT_NEW]])(code)), (code) => /\) : quotaBlocked \? \(\s*<p>\s*Alle KI-Aktionen[\s\S]*?\) : !ai\.hasKey \? \(/.test(String(code))),
   target('src/components/learn/LearnTrainer.jsx', 'LearnTrainer.jsx', (code) => stripProPromos(patchPublicLearnTrainer(code)), has('data-trainer-panel="progress"')),
   target('src/components/learn/LearnMethods.jsx', 'LearnMethods.jsx', patchPublicLearnMethods, has('data-method-card={method.id}')),

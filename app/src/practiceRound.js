@@ -174,6 +174,7 @@ export function buildPracticeRound(state, entry, { today = '' } = {}) {
     difficulty: tier.difficulty,
     difficultyLabel: tier.difficultyLabel,
     focusLabel: tier.focusLabel,
+    referenceFallback: !hasReference,
   }));
   return {
     subjectId,
@@ -465,6 +466,7 @@ function evaluatedStorageTask(task, answerText, evaluated) {
     improvements: evaluated.improvements || [],
     example: evaluated.example || '',
     empty: evaluated.empty === true,
+    referenceFallback: task.referenceFallback === true || evaluated.referenceFallback === true,
     difficulty: task.difficulty || '',
     difficultyLabel: task.difficultyLabel || '',
     hint: hintForTask(evaluated),
@@ -476,6 +478,78 @@ function evaluatedStorageTask(task, answerText, evaluated) {
  * call; empty answers get 0 points with a hint and never reach the AI. An
  * all-empty round uses no AI call and gives no invented note.
  */
+
+/**
+ * Formal fallback for template tasks without material text. A keyword check
+ * against the general expectation text would only look for meta words like
+ * the topic name, so it checks structure instead and says clearly that the
+ * subject-matter correctness stays open.
+ */
+function gradeFallbackPracticeTask(task, answerText) {
+  const maxPoints = Math.max(
+    0.5,
+    roundHalf(task?.points ?? PRACTICE_TASK_POINTS) || PRACTICE_TASK_POINTS,
+  );
+  const text = cleanText(answerText, 2000);
+  if (!text) return null;
+  const normalized = text
+    .toLowerCase()
+    .replace(/[^a-z0-9äöüß]+/gi, ' ')
+    .trim();
+  const words = normalized ? normalized.split(' ').filter((word) => word.length >= 2) : [];
+  const wordCount = words.length;
+  const topicWords = cleanText(task?.topic, 80)
+    .toLowerCase()
+    .split(/[^a-z0-9äöüß]+/i)
+    .filter((word) => word.length >= 4);
+  const topicStems = [
+    ...new Set(
+      topicWords.flatMap((word) => [
+        word,
+        word.replace(/(ungen|ung|en|e|n|s)$/i, ''),
+      ]),
+    ),
+  ].filter((word) => word.length >= 4);
+  const hasTopic = topicStems.some((stem) => normalized.includes(stem));
+  const hasExample = /(zum beispiel|beispiel|z\.\s?b\.|bsp\.|etwa|angenommen|für x|f\(x\)|=)/i.test(text);
+  const sentenceCount =
+    (text.match(/[.!?](?:\s|$)/g) || []).length + (text.includes('\n') ? 1 : 0);
+  const hasLength = wordCount >= 6;
+  const hasStructure = wordCount >= 10 && (sentenceCount >= 1 || wordCount >= 18);
+  const missing = [];
+  if (!hasLength) missing.push('mehr Ausführung (mindestens ein Satz)');
+  if (!hasTopic) missing.push('klarer Bezug zum Thema');
+  if (!hasExample) missing.push('ein Beispiel oder eine Formel');
+  if (!hasStructure) missing.push('ein vollständiger Satz oder Rechenweg');
+  let ratio = 0;
+  if (hasLength) ratio += 0.35;
+  if (hasTopic) ratio += 0.2;
+  if (hasExample) ratio += 0.25;
+  if (hasStructure) ratio += 0.2;
+  const earned = ratio >= 0.99 ? maxPoints : roundHalf(maxPoints * ratio);
+  const full = earned >= maxPoints;
+  const feedback = full
+    ? 'Formal geprüft: Umfang, Themenbezug, Beispiel und Aufbau passen. Ohne Materialtext in der App bleibt die fachliche Richtigkeit offen – gleiche sie mit deinem Heft ab.'
+    : `Formal geprüft (ohne Materialtext): Noch offen: ${missing.join(', ')}. Die fachliche Richtigkeit bleibt offen.`;
+  const improvements = missing.length
+    ? [`Ergänze: ${missing.join(', ')}.`]
+    : ['Gleiche deine Antwort mit Heft oder Material ab, weil kein Materialtext in der App liegt.'];
+  const graded = evaluateTaskGrade({
+    task: { ...task, userAnswer: text, points: maxPoints },
+    earnedPoints: earned,
+    verdict: full ? 'Formal vollständig.' : 'Formal noch ausbaufähig.',
+    strengths: hasLength && hasTopic ? ['Themenbezug und Umfang sind erkennbar.'] : [],
+    improvements,
+    feedback,
+    missing: missing.length
+      ? `Ohne Materialtext nur formal geprüft; noch offen: ${missing.join(', ')}.`
+      : 'Ohne Materialtext nur formal geprüft; die fachliche Richtigkeit bleibt offen.',
+    repeat: full ? '' : `Formal ergänzen: ${missing.join(', ')}.`,
+    empty: false,
+  });
+  return { ...graded, referenceFallback: true };
+}
+
 export async function evaluatePracticeRound({
   round,
   answers = {},
@@ -495,7 +569,9 @@ export async function evaluatePracticeRound({
     for (const task of round?.tasks || []) {
       const answerText = String(answers?.[task.id] ?? '').trim();
       if (!answerText) continue;
-      const localResult = gradeMockTaskLocally(task, answerText);
+      const localResult = task.referenceFallback
+        ? gradeFallbackPracticeTask(task, answerText)
+        : gradeMockTaskLocally(task, answerText);
       if (!localResult) continue;
       rawByTaskId.set(task.id, {
         points: localResult.earnedPoints ?? 0,

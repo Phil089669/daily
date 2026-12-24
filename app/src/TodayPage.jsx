@@ -18,6 +18,7 @@ import WeekAhead from './WeekAhead.jsx';
 import { buildReadinessReport } from './readiness.js';
 import { buildWeekAhead } from './weekAhead.js';
 import { todayStudyTasks } from './studyPlan.js';
+import { examStudySuggestion } from './examStudySuggestion.js';
 import {
   examDisplayTitle,
   examTypeLabel,
@@ -140,6 +141,10 @@ export default function TodayPage({
     ? subjects.find((subject) => subject.id === nextExam.subjectId) || null
     : null;
   const nextExamDays = nextExam ? dayDiff(nextExam.date, today) : null;
+  const examStudy = useMemo(
+    () => (showLearning && nextExam ? examStudySuggestion(state, { today, exam: nextExam }) : null),
+    [state, today, showLearning, nextExam],
+  );
 
   const rawState = sharedState || state || {};
   const tasks = Array.isArray(rawState.tasks) ? rawState.tasks : [];
@@ -215,6 +220,19 @@ export default function TodayPage({
       return;
     }
     onNavigate?.('learn', 'subjects');
+  };
+
+  const startExamStudy = () => {
+    if (!examStudy) return;
+    if (examStudy.action === 'practice' && typeof onPracticeReadiness === 'function') {
+      onPracticeReadiness({
+        subjectId: examStudy.subjectId,
+        subjectName: examStudy.subjectName || 'Fach',
+        topic: examStudy.topic,
+      });
+      return;
+    }
+    onNavigate?.('learn', showTrainerPlan ? 'plan' : 'exams');
   };
 
   const examDaySlot = showLearning ? (
@@ -381,13 +399,37 @@ export default function TodayPage({
                     .filter(Boolean)
                     .join(' · ')}
                 </p>
-                <p className="dc-today-essential__sub">
-                  {nextExamDays === 0
-                    ? 'Heute steht die Prüfung an.'
-                    : nextExamDays === 1
-                      ? 'Morgen ist es so weit.'
-                      : `Noch ${nextExamDays} Tage bis zur Prüfung.`}
-                </p>
+                {examStudy ? (
+                  <>
+                    <button
+                      type="button"
+                      className="dc-today-exam-link"
+                      onClick={startExamStudy}
+                      aria-label={examStudy.accessibleLabel}
+                      title={examStudy.note}
+                      data-today-exam-countdown
+                      data-today-exam-study-action={examStudy.action}
+                      data-today-exam-study-topic={examStudy.topic}
+                    >
+                      <span className="dc-today-exam-link__when">{examStudy.when}</span>
+                      <span className="dc-today-exam-link__label">
+                        {examStudy.action === 'practice' ? examStudy.label : 'Prüfung öffnen'}
+                      </span>
+                      <ArrowRight size={15} aria-hidden="true" />
+                    </button>
+                    <p className="dc-today-exam-study-note" data-today-exam-study-note>
+                      {examStudy.note}
+                    </p>
+                  </>
+                ) : (
+                  <p className="dc-today-essential__sub">
+                    {nextExamDays === 0
+                      ? 'Heute steht die Prüfung an.'
+                      : nextExamDays === 1
+                        ? 'Morgen ist es so weit.'
+                        : `Noch ${nextExamDays} Tage bis zur Prüfung.`}
+                  </p>
+                )}
                 <div className="dc-today-essential__actions">
                   <button
                     type="button"

@@ -937,3 +937,44 @@ test('Jetzt üben Oberfläche: klarer Satz ohne KI, kein Aktionspreis im lokalen
   assert.match(practice.localPracticeNote('missing-key'), /gespeicherte Aufgaben/);
   assert.match(practice.localPracticeNote('missing-key'), /keine KI-Aktion verbraucht/);
 });
+
+test('Runde 10: Jetzt üben ohne Materialtext prüft Vorlagen nur formal und bietet Nochmal üben', async () => {
+  const entry = { ...ENTRY, topic: 'Algebra' };
+  const round = practice.buildLocalPracticeRound(makeState(), entry, { today: TODAY });
+  assert.equal(round.fallbackReference, true);
+  assert.equal(round.tasks.length, 3);
+  assert.ok(round.tasks.every((task) => task.referenceFallback === true));
+
+  const answers = {
+    L1: 'Algebra beschreibt den Umgang mit Variablen und Gleichungen. Zum Beispiel löst man x + 2 = 5 nach x auf.',
+    L2: 'Algebra nutzt Rechenregeln und Umformungen. Beispiel: 2x = 6 wird zu x = 3.',
+    L3: 'Algebra ist ein Teilgebiet der Mathematik.',
+  };
+  const outcome = await practice.evaluatePracticeRound({
+    round,
+    answers,
+    entry,
+    subjectName: 'Mathematik',
+    local: true,
+    today: TODAY,
+    now: NOW,
+  });
+  assert.equal(outcome.usedAi, false);
+  assert.equal(outcome.actionUsed, 0);
+  assert.equal(outcome.tasks[0].earnedPoints, outcome.tasks[0].points, 'plausible Antwort ohne Materialtext wird nicht mit 0 bestraft');
+  assert.ok(outcome.tasks[1].earnedPoints >= 5, 'Singular/Plural des Themas zählt als Themenbezug');
+  assert.ok(outcome.view.earnedPoints > 0 && outcome.view.earnedPoints < outcome.view.maxPoints);
+  assert.ok(outcome.tasks.every((task) => task.referenceFallback === true));
+  assert.match(outcome.tasks[0].feedback, /Formal geprüft/);
+  assert.match(outcome.tasks[0].feedback, /fachliche Richtigkeit/);
+  assert.match(outcome.tasks[2].feedback, /Noch offen:/);
+  const feedbackText = outcome.tasks.map((task) => `${task.feedback} ${task.hint} ${task.missing}`).join(' ');
+  assert.doesNotMatch(feedbackText, /von der musterlösung fehlen|erwartet werden|mathematik|thema:/i);
+  assert.doesNotMatch(feedbackText, /Es fehlen noch ein klarer/i);
+
+  const view = source('app/src/StudyPlanPractice.jsx');
+  assert.match(view, /hasFallbackTasks/);
+  assert.match(view, /data-practice-restart/);
+  assert.match(view, /Nochmal üben/);
+  assert.match(view, /const restartRound = \(\) =>/);
+});

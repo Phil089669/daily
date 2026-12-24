@@ -72,7 +72,9 @@ export default function TopicsView({ state, today, mutate, onNavigate, canTrain 
     });
     setFeedback(
       `${result.addedCount} ${result.addedCount === 1 ? 'Thema' : 'Themen'} aus „${pkg.subject}“ in den Prüfungstrainer übernommen${
-        result.skippedCount > 0 ? `, ${result.skippedCount} waren schon vorhanden` : ''
+        result.skippedCount > 0
+          ? `, ${result.skippedCount} ${result.skippedCount === 1 ? 'war' : 'waren'} schon vorhanden`
+          : ''
       }.`,
     );
   };
@@ -104,7 +106,7 @@ export default function TopicsView({ state, today, mutate, onNavigate, canTrain 
             <small>
               {pkg.topics.length} {pkg.topics.length === 1 ? 'Thema' : 'Themen'}
               {subject
-                ? ` · Fach angelegt${already ? ` · ${already} von ${status.total} im Trainer` : ''}`
+                ? ` · Fach angelegt · ${already} von ${status.total} im Trainer`
                 : ' · Fach noch nicht angelegt'}
             </small>
           </span>
@@ -195,7 +197,9 @@ export default function TopicsView({ state, today, mutate, onNavigate, canTrain 
         <Modal
           title={`Themenpaket ${openPackage.subject}`}
           subtitle={`${openPackage.topics.length} ${openPackage.topics.length === 1 ? 'Thema' : 'Themen'} · ${
-            openSubject ? 'Fach angelegt' : 'Fach noch nicht angelegt'
+            openSubject
+              ? `Fach angelegt · ${openStatus.present} von ${openStatus.total} im Trainer`
+              : 'Fach noch nicht angelegt'
           }`}
           onClose={() => setOpenPackageId('')}
           size="md"
@@ -209,6 +213,11 @@ export default function TopicsView({ state, today, mutate, onNavigate, canTrain 
                 </li>
               ))}
             </ul>
+            {openComplete ? (
+              <p className="topics-note">
+                Alle Themen aus diesem Paket stehen schon in deinem Prüfungstrainer.
+              </p>
+            ) : null}
             {!openSubject ? (
               <div className="topic-package__actions">
                 <p className="topics-note">

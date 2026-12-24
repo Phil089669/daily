@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Clock,
   Layers,
+  RotateCcw,
   Settings,
   Sparkles,
 } from 'lucide-react';
@@ -124,6 +125,12 @@ export default function StudyPlanPractice({
     setSession(createPracticeSession(round));
   };
 
+  const restartRound = () => {
+    if (!canStart) return;
+    setCancelConfirm(false);
+    setSession(createPracticeSession(round));
+  };
+
   const changeAnswer = (value) => {
     if (!currentTask) return;
     setSession((previous) => setPracticeAnswer(previous, currentTask.id, value));
@@ -202,6 +209,7 @@ export default function StudyPlanPractice({
 
   const result = session?.result || null;
   const view = result?.view || null;
+  const hasFallbackTasks = (result?.tasks || []).some((task) => task.referenceFallback === true);
   const next =
     phase === 'result' && result
       ? practiceNextStep({
@@ -256,7 +264,7 @@ export default function StudyPlanPractice({
       {round.fallbackReference ? (
         <p className="dc-practice__ai" data-practice-fallback>
           {localMode
-            ? 'Für dieses Thema liegt kein Materialtext in der App. Deine Antworten werden lokal mit der Musterlösung verglichen, soweit eine gespeicherte Aufgabe eine hat.'
+            ? 'Für dieses Thema liegt kein Materialtext in der App. Gespeicherte Aufgaben werden mit ihrer Musterlösung verglichen; Vorlagen prüft die App nur formal (Umfang, Themenbezug, Beispiel, Aufbau). Die fachliche Richtigkeit bleibt dort offen.'
             : 'Für dieses Thema liegt kein Materialtext in der App. Die KI bewertet deine Antworten nach allgemeinem Erwartungshorizont zum Thema.'}
         </p>
       ) : null}
@@ -549,8 +557,9 @@ export default function StudyPlanPractice({
         {view?.mode === 'local' ? (
           <p className="dc-practice__local-result" data-practice-local-result>
             <CheckCircle2 size={15} aria-hidden="true" />
-            Diese Runde lief ohne KI: Deine Antworten wurden lokal mit der Musterlösung
-            verglichen. Es wurde keine KI-Aktion verbraucht.
+            {hasFallbackTasks
+              ? 'Diese Runde lief ohne KI: Gespeicherte Aufgaben wurden mit der Musterlösung verglichen, Vorlagen ohne Materialtext nur formal geprüft. Es wurde keine KI-Aktion verbraucht.'
+              : 'Diese Runde lief ohne KI: Deine Antworten wurden lokal mit der Musterlösung verglichen. Es wurde keine KI-Aktion verbraucht.'}
           </p>
         ) : null}
       </div>
@@ -600,6 +609,15 @@ export default function StudyPlanPractice({
             {next.label}
           </button>
         ) : null}
+        <button
+          type="button"
+          className="btn btn--soft"
+          onClick={restartRound}
+          data-practice-restart
+        >
+          <RotateCcw size={16} aria-hidden="true" />
+          Nochmal üben
+        </button>
         <button
           type="button"
           className="btn btn--ghost"
