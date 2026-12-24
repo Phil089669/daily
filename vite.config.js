@@ -115,10 +115,12 @@ export default defineConfig(({ mode }) => {
             'icons/tagesklar-icon-hell-512.png',
             'icons/tagesklar-icon-hell-192.png',
             'assets/liquid-painting-*.webp',
+            'start/**',
           ],
           navigateFallback: 'index.html',
-          // The public app lives under /app/ and has its own service worker.
-          navigateFallbackDenylist: [/^\/api\//, /\/app(\/|$)/],
+          // The public app lives under /app/ and has its own service worker; the
+          // public landing at /start/ is plain static HTML without the private SW.
+          navigateFallbackDenylist: [/^\/api\//, /\/app(\/|$)/, /\/start(\/|$)/],
           cleanupOutdatedCaches: true,
           importScripts: ['sw-notifications.js'],
         },

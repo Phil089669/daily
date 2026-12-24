@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /daily/start/
+Allow: /daily/app/rechtliches/
+Disallow: /daily/
+Disallow: /daily/app/
+
+Sitemap: https://phil089669.github.io/daily/sitemap.xml

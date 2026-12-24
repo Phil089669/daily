@@ -9,18 +9,20 @@ import {
   Layers,
   Pencil,
   Target,
+  TriangleAlert,
 } from 'lucide-react';
 import { formatLongDate, formatShortDate, formatWeekdayDate } from '../../src/lib/dates.js';
 import { normalizeLearning } from '../../src/lib/learning.js';
 import {
   buildFinalExamOverview,
   buildFinalExamRecord,
+  finalExamOverflowNotice,
   finalExamTodayHint,
   nextFinalExamAction,
   updateFinalExamRecord,
   validateFinalExamDate,
 } from './finalExam.js';
-import { cycleTopicStatusInLearning, nextTopicStatus, TOPIC_STATUS_LABELS } from './topicList.js';
+import { setTopicStatusInLearning, TOPIC_STATUS_LABELS } from './topicList.js';
 import { newId } from './app/ids.js';
 
 function countdownText(daysLeft) {
@@ -207,15 +209,20 @@ export default function FinalExamView({
     }
   };
 
-  const cycleTopic = (topic) => {
-    const next = nextTopicStatus(topic.status);
+  const markTopicSafe = (topic, checked) => {
+    if (!checked) return;
+    const now = new Date().toISOString();
+    const check = setTopicStatusInLearning(normalizeLearning(state.learning), topic.id, 'safe', {
+      now,
+    });
+    if (check.error) return;
     mutate((previous) => {
       const current = normalizeLearning(previous.learning);
-      const result = cycleTopicStatusInLearning(current, topic.id, { now: new Date().toISOString() });
+      const result = setTopicStatusInLearning(current, topic.id, 'safe', { now });
       if (result.error) return {};
       return { learning: result.learning };
     });
-    setSavedNote(`„${topic.title}“: ${TOPIC_STATUS_LABELS[next]}.`);
+    setSavedNote(`„${topic.title}“ als sicher abgehakt.`);
   };
 
   if (!exam) {
@@ -284,6 +291,8 @@ export default function FinalExamView({
   }
 
   const openCount = (overview.openTopics || []).length;
+  const overflowNotice = finalExamOverflowNotice(overview);
+  const showUnscheduled = overview.daysLeft > 0 && overview.unscheduledTopics.length > 0;
 
   return (
     <div className="view finalexam-view" data-finalexam-view data-finalexam-date={exam.date}>
@@ -421,28 +430,35 @@ export default function FinalExamView({
             </span>
           </div>
           {overview.openTopics?.length ? (
-            <details className="dc-finalexam-topics" data-finalexam-open-topics>
-              <summary>Offene Themen ({overview.openTopics.length})</summary>
-              <ul>
+            <div className="dc-finalexam-topics" data-finalexam-open-topics>
+              <div className="dc-finalexam-topics__head">
+                <strong>Offene Themen ({overview.openTopics.length})</strong>
+                <small>Zum Abhaken</small>
+              </div>
+              <ul className="dc-finalexam-checklist">
                 {overview.openTopics.map((topic) => (
                   <li key={topic.id}>
-                    <button
-                      type="button"
-                      className="dc-finalexam-topic"
-                      onClick={() => cycleTopic(topic)}
-                      title="Status wechseln: kann ich → unsicher → kann ich nicht"
-                      data-finalexam-topic={topic.id}
-                    >
-                      <span>{topic.title}</span>
-                      <small>{TOPIC_STATUS_LABELS[topic.status]}</small>
-                    </button>
+                    <label className="dc-finalexam-check" htmlFor={`finalexam-open-${topic.id}`}>
+                      <input
+                        id={`finalexam-open-${topic.id}`}
+                        type="checkbox"
+                        checked={false}
+                        onChange={(event) => markTopicSafe(topic, event.target.checked)}
+                        data-finalexam-topic={topic.id}
+                      />
+                      <span className="dc-finalexam-check__text">
+                        <span>{topic.title}</span>
+                        <small>{TOPIC_STATUS_LABELS[topic.status]}</small>
+                      </span>
+                    </label>
                   </li>
                 ))}
               </ul>
               <p className="dc-finalexam-topics__hint">
-                Tippe ein Thema an, um seinen Status zu wechseln.
+                Abhaken heißt: Du kannst das Thema sicher. Es zählt dann zu „sicher“ und
+                verschwindet aus der offenen Liste.
               </p>
-            </details>
+            </div>
           ) : null}
         </section>
 
@@ -496,6 +512,12 @@ export default function FinalExamView({
                   nutze den Tag nur für fällige Karten oder eine kurze Wiederholung.
                 </p>
               ) : null}
+              {overflowNotice ? (
+                <p className="dc-finalexam-plan__warning" role="status" data-finalexam-overflow>
+                  <TriangleAlert size={16} aria-hidden="true" />
+                  <span>{overflowNotice}</span>
+                </p>
+              ) : null}
               <ol className="dc-finalexam-days">
                 {overview.days.map((day) => {
                   const isToday = day.isToday;
@@ -527,10 +549,23 @@ export default function FinalExamView({
                               <ul className="dc-finalexam-day__topics">
                                 {day.topics.map((topic) => (
                                   <li key={topic.id}>
-                                    <span className="dc-finalexam-topic-chip">
-                                      {topic.title}
-                                      <small>{TOPIC_STATUS_LABELS[topic.status]}</small>
-                                    </span>
+                                    <label
+                                      className="dc-finalexam-plan-check"
+                                      htmlFor={`finalexam-day-${day.date}-${topic.id}`}
+                                    >
+                                      <input
+                                        id={`finalexam-day-${day.date}-${topic.id}`}
+                                        type="checkbox"
+                                        checked={false}
+                                        onChange={(event) => markTopicSafe(topic, event.target.checked)}
+                                        data-finalexam-plan-topic={topic.id}
+                                        aria-label={`${topic.title} als sicher abhaken`}
+                                      />
+                                      <span className="dc-finalexam-topic-chip">
+                                        {topic.title}
+                                        <small>{TOPIC_STATUS_LABELS[topic.status]}</small>
+                                      </span>
+                                    </label>
                                   </li>
                                 ))}
                               </ul>
@@ -559,6 +594,36 @@ export default function FinalExamView({
                   );
                 })}
               </ol>
+              {showUnscheduled ? (
+                <div className="dc-finalexam-extra" data-finalexam-unscheduled>
+                  <strong>
+                    Nicht im Tagesplan ({overview.unscheduledTopics.length})
+                  </strong>
+                  <p>
+                    Für diese offenen Themen ist kein eigener Tag mehr frei. Hake sie ab, wenn du
+                    sie sicher kannst.
+                  </p>
+                  <ul className="dc-finalexam-checklist">
+                    {overview.unscheduledTopics.map((topic) => (
+                      <li key={topic.id}>
+                        <label className="dc-finalexam-check" htmlFor={`finalexam-extra-${topic.id}`}>
+                          <input
+                            id={`finalexam-extra-${topic.id}`}
+                            type="checkbox"
+                            checked={false}
+                            onChange={(event) => markTopicSafe(topic, event.target.checked)}
+                            data-finalexam-extra-topic={topic.id}
+                          />
+                          <span className="dc-finalexam-check__text">
+                            <span>{topic.title}</span>
+                            <small>{TOPIC_STATUS_LABELS[topic.status]}</small>
+                          </span>
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
             </>
           )}
         </section>

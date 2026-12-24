@@ -15408,54 +15408,87 @@ details.dc-timetable-guide details.dc-ics {
 
 .dc-finalexam-topics {
   border-top: 1px solid var(--g-line, rgba(255, 255, 255, 0.1));
-  padding-top: 10px;
+  padding-top: 12px;
 }
 
-.dc-finalexam-topics > summary {
+.dc-finalexam-topics__head {
   display: flex;
-  align-items: center;
-  min-height: 36px;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dc-finalexam-topics__head strong {
   color: var(--g-text, #f2f4f7);
   font-size: 13px;
-  font-weight: 650;
-  cursor: pointer;
+  font-weight: 700;
 }
 
-.dc-finalexam-topics ul {
+.dc-finalexam-topics__head small {
+  color: var(--g-muted, #969ca7);
+  font-size: 11.5px;
+  font-weight: 650;
+}
+
+.dc-finalexam-checklist {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin: 6px 0 0;
+  margin: 9px 0 0;
   padding: 0;
   list-style: none;
 }
 
-.dc-finalexam-topic {
+.dc-finalexam-check {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
   width: 100%;
-  min-height: 42px;
+  min-height: 44px;
   padding: 8px 11px;
   border: 1px solid var(--g-line, rgba(255, 255, 255, 0.1));
   border-radius: 12px;
   background: rgba(var(--g-accent-rgb, 255, 255, 255), 0.04);
   color: var(--g-text, #f2f4f7);
-  font: inherit;
   font-size: 12.5px;
   font-weight: 600;
   text-align: left;
   cursor: pointer;
 }
 
-.dc-finalexam-topic:hover {
+.dc-finalexam-check:hover {
   border-color: var(--g-hover-border, rgba(255, 255, 255, 0.24));
   background: var(--g-hover-bg, rgba(255, 255, 255, 0.07));
 }
 
-.dc-finalexam-topic small {
+.dc-finalexam-check input[type='checkbox'],
+.dc-finalexam-plan-check input[type='checkbox'] {
   flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--g-ok, #3f8a72);
+  cursor: pointer;
+}
+
+.dc-finalexam-check input[type='checkbox']:focus-visible,
+.dc-finalexam-plan-check input[type='checkbox']:focus-visible {
+  outline: 2px solid var(--g-accent, #f2f4f7);
+  outline-offset: 2px;
+}
+
+.dc-finalexam-check__text {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dc-finalexam-check__text small {
   color: var(--g-muted, #969ca7);
   font-size: 11px;
   font-weight: 650;
@@ -15477,6 +15510,64 @@ details.dc-timetable-guide details.dc-ics {
   color: var(--g-text-soft, #c7ccd4);
   font-size: 12.5px;
   line-height: 1.5;
+}
+
+.dc-finalexam-plan__warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0;
+  padding: 11px 12px;
+  border: 1px solid rgba(217, 155, 55, 0.4);
+  border-radius: 12px;
+  background: rgba(217, 155, 55, 0.12);
+  color: var(--g-text-soft, #e3e6ec);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.dc-finalexam-plan__warning svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: #e0b25a;
+}
+
+.dc-finalexam-extra {
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px dashed var(--g-line-strong, rgba(255, 255, 255, 0.22));
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.dc-finalexam-extra > strong {
+  display: block;
+  color: var(--g-text, #f2f4f7);
+  font-size: 13px;
+}
+
+.dc-finalexam-extra > p {
+  margin: 4px 0 0;
+  color: var(--g-muted, #969ca7);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.dc-finalexam-plan-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 4px 2px;
+  color: var(--g-text, #f2f4f7);
+  font: inherit;
+  cursor: pointer;
+}
+
+.dc-finalexam-plan-check:hover .dc-finalexam-topic-chip {
+  border-color: var(--g-hover-border, rgba(255, 255, 255, 0.24));
+  background: var(--g-hover-bg, rgba(255, 255, 255, 0.07));
 }
 
 .dc-finalexam-days {
@@ -15665,6 +15756,20 @@ html[data-design='dayclear'][data-dc-theme='light'] .dc-finalexam-progress__numb
 
 html[data-design='dayclear'][data-dc-theme='light'] .dc-finalexam-topic-chip {
   background: rgba(24, 28, 35, 0.045);
+}
+
+html[data-design='dayclear'][data-dc-theme='light'] .dc-finalexam-plan__warning {
+  border-color: rgba(130, 88, 10, 0.4);
+  background: rgba(150, 100, 10, 0.09);
+  color: #4a3a12;
+}
+
+html[data-design='dayclear'][data-dc-theme='light'] .dc-finalexam-plan__warning svg {
+  color: #7a5210;
+}
+
+html[data-design='dayclear'][data-dc-theme='light'] .dc-finalexam-extra {
+  background: rgba(24, 28, 35, 0.025);
 }
 
 @media (max-width: 900px) {

@@ -125,17 +125,21 @@ export function validateFinalExamDate(date, today = toDateKey(new Date())) {
   return '';
 }
 
-/** Spreads open topics over the prep days: first today, last on the day before the exam. */
+/**
+ * Spreads open topics over the prep days: first today, last on the day before
+ * the exam. If there are more open topics than prep days, only one topic fits
+ * per day; the rest stays unscheduled and is named explicitly in the view.
+ */
 function topicDayIndexes(openCount, prepDays) {
   const indexes = [];
   if (openCount <= 0 || prepDays <= 0) return indexes;
   if (openCount === 1) return [0];
+  if (openCount > prepDays) {
+    for (let index = 0; index < prepDays; index += 1) indexes.push(index);
+    return indexes;
+  }
   for (let index = 0; index < openCount; index += 1) {
-    if (openCount <= prepDays) {
-      indexes.push(Math.round((index * (prepDays - 1)) / (openCount - 1)));
-    } else {
-      indexes.push(Math.min(prepDays - 1, Math.floor((index * prepDays) / openCount)));
-    }
+    indexes.push(Math.round((index * (prepDays - 1)) / (openCount - 1)));
   }
   return indexes;
 }
@@ -165,6 +169,7 @@ export function buildFinalExamOverview(state, today = toDateKey(new Date())) {
       learnCards: [],
       openTopics: [],
       unscheduledTopics: [],
+      overflow: null,
       cardsTotal: 0,
       cardsDueToday: 0,
     };
@@ -216,7 +221,8 @@ export function buildFinalExamOverview(state, today = toDateKey(new Date())) {
   if (prepDays > 0) {
     const indexes = topicDayIndexes(openTopics.length, prepDays);
     openTopics.forEach((topic, index) => {
-      const day = days[indexes[index]];
+      const dayIndex = indexes[index];
+      const day = dayIndex === undefined ? null : days[dayIndex];
       if (day) day.topics.push(topic);
     });
   }
@@ -250,6 +256,9 @@ export function buildFinalExamOverview(state, today = toDateKey(new Date())) {
   );
   const unscheduledTopics = openTopics.filter((topic) => !scheduledIds.has(topic.id));
   const learnTopic = daysLeft === 0 ? null : todayPlan?.topics?.[0] || openTopics[0] || null;
+  const overflow = prepDays > 0 && openTopics.length > prepDays
+    ? { open: openTopics.length, days: prepDays, excess: openTopics.length - prepDays }
+    : null;
 
   return {
     today: todayKey,
@@ -267,9 +276,17 @@ export function buildFinalExamOverview(state, today = toDateKey(new Date())) {
     learnCards: todayCards,
     openTopics,
     unscheduledTopics,
+    overflow,
     cardsTotal: scopedCards.length,
     cardsDueToday: todayCards.length,
   };
+}
+
+/** Clear sentence when more topics are open than there are days before the exam. */
+export function finalExamOverflowNotice(overview) {
+  if (!overview?.exam || !overview.overflow) return '';
+  const { open, days, excess } = overview.overflow;
+  return `${open} offene Themen, aber nur ${days} ${days === 1 ? 'Tag' : 'Tage'} bis zur Prüfung: ${excess} ${excess === 1 ? 'Thema passt' : 'Themen passen'} nicht in den Tagesplan. ${excess === 1 ? 'Es steht' : 'Sie stehen'} unten als Zusatz und ${excess === 1 ? 'wird' : 'werden'} nicht auf die Tage gestapelt.`;
 }
 
 /** Honest hint below "Heute lernen": differs on exam day and with no data. */
