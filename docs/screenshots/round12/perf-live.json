@@ -1,0 +1,338 @@
+{
+  "url": "https://phil089669.github.io/daily/start/",
+  "date": "2026-12-24T03:51:33.999Z",
+  "profiles": {
+    "fast3g": {
+      "settings": {
+        "latency": 150,
+        "downMbps": 1.6,
+        "upMbps": 0.75,
+        "cpu": 4
+      },
+      "runs": [
+        {
+          "lcp": 1000,
+          "lcpEl": "IMG https://phil089669.github.io/daily/start/assets/app-heute.webp",
+          "lcpSize": 93960,
+          "fcp": 984,
+          "domContentLoaded": 949,
+          "load": 962,
+          "responseEnd": 304,
+          "resources": [
+            {
+              "name": "/daily/start/assets/app-heute.webp",
+              "type": "link",
+              "start": 277,
+              "duration": 394,
+              "transfer": 38992,
+              "decoded": 38692
+            },
+            {
+              "name": "/daily/start/assets/landing.css",
+              "type": "link",
+              "start": 278,
+              "duration": 225,
+              "transfer": 3175,
+              "decoded": 11375
+            },
+            {
+              "name": "/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js",
+              "type": "script",
+              "start": 278,
+              "duration": 27,
+              "transfer": 0,
+              "decoded": 0
+            },
+            {
+              "name": "/daily/app/icons/dayclear-favicon.png",
+              "type": "img",
+              "start": 279,
+              "duration": 408,
+              "transfer": 1490,
+              "decoded": 1190
+            },
+            {
+              "name": "/daily/start/assets/app-stundenplan.webp",
+              "type": "img",
+              "start": 940,
+              "duration": 265,
+              "transfer": 19150,
+              "decoded": 18850
+            },
+            {
+              "name": "/daily/app/icons/dayclear-favicon.png",
+              "type": "other",
+              "start": 968,
+              "duration": 193,
+              "transfer": 1490,
+              "decoded": 1190
+            }
+          ],
+          "htmlTransfer": 16226,
+          "imagesLoaded": [
+            {
+              "src": "../app/icons/dayclear-favicon.png",
+              "complete": true
+            },
+            {
+              "src": "./assets/app-heute.webp",
+              "complete": true
+            },
+            {
+              "src": "../app/icons/dayclear-favicon.png",
+              "complete": true
+            }
+          ],
+          "blockedInjections": [
+            "https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js"
+          ]
+        },
+        {
+          "lcp": 928,
+          "lcpEl": "IMG https://phil089669.github.io/daily/start/assets/app-heute.webp",
+          "lcpSize": 93960,
+          "fcp": 896,
+          "domContentLoaded": 892,
+          "load": 909,
+          "responseEnd": 304,
+          "resources": [
+            {
+              "name": "/daily/start/assets/app-heute.webp",
+              "type": "link",
+              "start": 274,
+              "duration": 423,
+              "transfer": 38992,
+              "decoded": 38692
+            },
+            {
+              "name": "/daily/start/assets/landing.css",
+              "type": "link",
+              "start": 276,
+              "duration": 217,
+              "transfer": 3175,
+              "decoded": 11375
+            },
+            {
+              "name": "/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js",
+              "type": "script",
+              "start": 277,
+              "duration": 21,
+              "transfer": 0,
+              "decoded": 0
+            },
+            {
+              "name": "/daily/app/icons/dayclear-favicon.png",
+              "type": "img",
+              "start": 278,
+              "duration": 403,
+              "transfer": 1490,
+              "decoded": 1190
+            },
+            {
+              "name": "/daily/start/assets/app-stundenplan.webp",
+              "type": "img",
+              "start": 878,
+              "duration": 283,
+              "transfer": 19150,
+              "decoded": 18850
+            },
+            {
+              "name": "/daily/app/icons/dayclear-favicon.png",
+              "type": "other",
+              "start": 927,
+              "duration": 188,
+              "transfer": 1490,
+              "decoded": 1190
+            }
+          ],
+          "htmlTransfer": 16226,
+          "imagesLoaded": [
+            {
+              "src": "../app/icons/dayclear-favicon.png",
+              "complete": true
+            },
+            {
+              "src": "./assets/app-heute.webp",
+              "complete": true
+            },
+            {
+              "src": "../app/icons/dayclear-favicon.png",
+              "complete": true
+            }
+          ],
+          "blockedInjections": [
+            "https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js"
+          ]
+        },
+        {
+          "lcp": 952,
+          "lcpEl": "IMG https://phil089669.github.io/daily/start/assets/app-heute.webp",
+          "lcpSize": 93960,
+          "fcp": 936,
+          "domContentLoaded": 921,
+          "load": 936,
+          "responseEnd": 338,
+          "resources": [
+            {
+              "name": "/daily/start/assets/app-heute.webp",
+              "type": "link",
+              "start": 291,
+              "duration": 417,
+              "transfer": 38992,
+              "decoded": 38692
+            },
+            {
+              "name": "/daily/start/assets/landing.css",
+              "type": "link",
+              "start": 292,
+              "duration": 233,
+              "transfer": 3175,
+              "decoded": 11375
+            },
+            {
+              "name": "/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js",
+              "type": "script",
+              "start": 293,
+              "duration": 22,
+              "transfer": 0,
+              "decoded": 0
+            },
+            {
+              "name": "/daily/app/icons/dayclear-favicon.png",
+              "type": "img",
+              "start": 293,
+              "duration": 417,
+              "transfer": 1490,
+              "decoded": 1190
+            },
+            {
+              "name": "/daily/start/assets/app-stundenplan.webp",
+              "type": "img",
+              "start": 908,
+              "duration": 294,
+              "transfer": 19150,
+              "decoded": 18850
+            },
+            {
+              "name": "/daily/app/icons/dayclear-favicon.png",
+              "type": "other",
+              "start": 941,
+              "duration": 183,
+              "transfer": 1490,
+              "decoded": 1190
+            }
+          ],
+          "htmlTransfer": 16226,
+          "imagesLoaded": [
+            {
+              "src": "../app/icons/dayclear-favicon.png",
+              "complete": true
+            },
+            {
+              "src": "./assets/app-heute.webp",
+              "complete": true
+            },
+            {
+              "src": "../app/icons/dayclear-favicon.png",
+              "complete": true
+            }
+          ],
+          "blockedInjections": [
+            "https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js"
+          ]
+        }
+      ],
+      "medianLcp": 952,
+      "maxLcp": 1000,
+      "minLcp": 928
+    },
+    "fourG": {
+      "settings": {
+        "latency": 40,
+        "downMbps": 9,
+        "upMbps": 1.5,
+        "cpu": 4
+      },
+      "runs": [
+        {
+          "lcp": 644,
+          "lcpEl": "IMG https://phil089669.github.io/daily/start/assets/app-heute.webp",
+          "lcpSize": 93960,
+          "fcp": 644,
+          "domContentLoaded": 732,
+          "load": 736,
+          "responseEnd": 132,
+          "resources": [
+            {
+              "name": "/daily/start/assets/app-heute.webp",
+              "type": "link",
+              "start": 158,
+              "duration": 117,
+              "transfer": 38992,
+              "decoded": 38692
+            },
+            {
+              "name": "/daily/start/assets/landing.css",
+              "type": "link",
+              "start": 161,
+              "duration": 86,
+              "transfer": 3175,
+              "decoded": 11375
+            },
+            {
+              "name": "/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js",
+              "type": "script",
+              "start": 162,
+              "duration": 19,
+              "transfer": 0,
+              "decoded": 0
+            },
+            {
+              "name": "/daily/app/icons/dayclear-favicon.png",
+              "type": "img",
+              "start": 162,
+              "duration": 155,
+              "transfer": 1490,
+              "decoded": 1190
+            },
+            {
+              "name": "/daily/start/assets/app-stundenplan.webp",
+              "type": "img",
+              "start": 632,
+              "duration": 73,
+              "transfer": 19150,
+              "decoded": 18850
+            },
+            {
+              "name": "/daily/app/icons/dayclear-favicon.png",
+              "type": "other",
+              "start": 759,
+              "duration": 68,
+              "transfer": 1490,
+              "decoded": 1190
+            }
+          ],
+          "htmlTransfer": 16226,
+          "imagesLoaded": [
+            {
+              "src": "../app/icons/dayclear-favicon.png",
+              "complete": true
+            },
+            {
+              "src": "./assets/app-heute.webp",
+              "complete": true
+            },
+            {
+              "src": "../app/icons/dayclear-favicon.png",
+              "complete": true
+            }
+          ],
+          "blockedInjections": [
+            "https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js"
+          ]
+        }
+      ],
+      "medianLcp": 644
+    }
+  }
+}
