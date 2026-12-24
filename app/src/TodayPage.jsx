@@ -16,6 +16,7 @@ import ExamDay from './ExamDay.jsx';
 import StudyReadiness from './StudyReadiness.jsx';
 import WeekAhead from './WeekAhead.jsx';
 import { buildReadinessReport } from './readiness.js';
+import PrintButton from './PrintButton.jsx';
 import { buildWeekAhead } from './weekAhead.js';
 import { todayStudyTasks } from './studyPlan.js';
 import { examStudySuggestion } from './examStudySuggestion.js';
@@ -376,6 +377,16 @@ export default function TodayPage({
           <h2 id="dc-today-top-title">Dein Tag auf einen Blick</h2>
           <p>{dayKey === today ? formatWeekdayDate(today) : formatWeekdayDate(dayKey)}</p>
         </header>
+
+        <div className="dc-today-print-row">
+          <PrintButton
+            kind="day"
+            state={sharedState || state}
+            today={today}
+            selectedDate={selectedDate || today}
+            label="Tagesplan drucken"
+          />
+        </div>
 
         <div className="dc-today-top__grid">
           <article

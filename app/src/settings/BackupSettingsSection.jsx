@@ -1,5 +1,5 @@
 import AutoBackupSection from '../AutoBackupSection.jsx';
-import BackupSection from '../../../src/components/BackupSection.jsx';
+import PublicBackupSection from './PublicBackupSection.jsx';
 
 export default function BackupSettingsSection({
   autoBackup,
@@ -7,11 +7,9 @@ export default function BackupSettingsSection({
   onBackupStatusChange,
   requestConfirm,
   backupStatus,
-  learningSelected,
-  showGrades,
 }) {
   return (
-      <>
+    <>
       <AutoBackupSection
         autoBackup={autoBackup}
         onAutoBackupChange={onAutoBackupChange}
@@ -19,13 +17,11 @@ export default function BackupSettingsSection({
         onBackupStatusChange={onBackupStatusChange}
       />
 
-      <BackupSection
+      <PublicBackupSection
         requestConfirm={requestConfirm}
         backupStatus={backupStatus}
         onBackupStatusChange={onBackupStatusChange}
-        showLearning={learningSelected}
-        showGrades={showGrades}
       />
-      </>
+    </>
   );
 }

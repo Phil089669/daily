@@ -1,0 +1,212 @@
+/**
+ * Dayclear backup helpers on top of the shared local backup format.
+ *
+ * The shared backup already holds the whole store (tasks, projects, cards,
+ * grades, timetable, exams, notes, settings) and is validated strictly. For
+ * the public app this module adds the Dayclear appearance preferences
+ * (light/dark, motion, contrast), which live under their own browser key, and
+ * builds clear preview facts about what is inside and what will be replaced.
+ * Pure enough for Node tests: storage and documents can be supplied.
+ */
+import {
+  applyBackupLocal,
+  backupFileName,
+  buildBackup,
+  describeBackup,
+  validateBackup,
+} from '../../src/lib/backup.js';
+import { SETTINGS_KEY } from '../../src/data/settings.js';
+import { STORAGE_KEY } from '../../src/data/store.js';
+import {
+  loadAppearance,
+  normalizeAppearance,
+  saveAppearance,
+  applyAppearance,
+} from './publicAppearance.js';
+
+export const PUBLIC_BACKUP_MAX_BYTES = 5 * 1024 * 1024;
+export const PUBLIC_BACKUP_APPS = Object.freeze(['dayclear-public', 'tagesklar-public']);
+
+export const WRONG_BACKUP_MESSAGE =
+  'Diese Datei passt nicht zu Dayclear. Bitte wähle eine Sicherungsdatei, die Dayclear unter Einstellungen → Sicherung erstellt hat.';
+export const INVALID_JSON_MESSAGE =
+  'Diese Datei ist keine Dayclear-Sicherung: Sie enthält kein gültiges JSON. Bitte wähle eine Datei, die Dayclear unter Einstellungen → Sicherung erstellt hat.';
+export const TOO_LARGE_MESSAGE = 'Die Sicherungsdatei ist zu groß (höchstens 5 MB).';
+
+function isObject(value) {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function list(value) {
+  return Array.isArray(value) ? value : [];
+}
+
+function readJson(storage, key) {
+  try {
+    const raw = storage?.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function countLessons(store) {
+  const timetable = isObject(store?.timetable) ? store.timetable : {};
+  let count = 0;
+  for (const key of Object.keys(timetable)) {
+    count += list(timetable[key]).length;
+  }
+  count += list(store?.timetableWeeks).length;
+  return count;
+}
+
+/** Explicit facts for the areas named in the backup preview. */
+export function countBackupData(store) {
+  const source = isObject(store) ? store : {};
+  const learning = isObject(source.learning) ? source.learning : {};
+  return {
+    tasks: list(source.tasks).length,
+    projects: list(source.projects).length,
+    cards: list(learning.cards).length,
+    grades: list(source.grades).length,
+    lessons: countLessons(source),
+    exams: list(learning.exams).length,
+    subjects: list(learning.subjects).length,
+    notes: list(source.notes).length,
+    events: list(source.events).length,
+    dayClosures: isObject(source.dayClosures) ? Object.keys(source.dayClosures).length : 0,
+  };
+}
+
+export function themeLabel(appearance) {
+  if (!isObject(appearance)) return '';
+  return appearance.theme === 'light' ? 'Hell' : 'Dunkel';
+}
+
+function appearanceFromRaw(raw) {
+  const value = raw?.data?.appearance;
+  if (!isObject(value)) return null;
+  if (value.theme !== 'light' && value.theme !== 'dark') return null;
+  return normalizeAppearance(value);
+}
+
+/** Builds one Dayclear JSON file with all local data and settings. */
+export function buildPublicBackup({ storage = globalThis.localStorage, now = new Date() } = {}) {
+  const base = buildBackup({ storage, now });
+  const appearance = loadAppearance(storage);
+  return {
+    ...base,
+    data: {
+      ...base.data,
+      appearance,
+    },
+  };
+}
+
+export function describeCurrentData({ storage = globalThis.localStorage } = {}) {
+  const store = readJson(storage, STORAGE_KEY);
+  const settings = readJson(storage, SETTINGS_KEY) || {};
+  const appearance = loadAppearance(storage);
+  const counts = countBackupData(store);
+  const hasAnyData = Object.values(counts).some((value) => value > 0);
+  return {
+    counts,
+    hasAnyData,
+    hasReminderSettings: isObject(settings) && Boolean(settings.reminders),
+    theme: themeLabel(appearance),
+  };
+}
+
+/** Adds counts and settings facts to the shared backup description. */
+export function describePublicBackup(backup, { current = null } = {}) {
+  const base = describeBackup(backup);
+  const counts = {
+    ...base.counts,
+    ...countBackupData(backup.data.store),
+    appearanceIncluded: Boolean(backup.data.appearance),
+    theme: themeLabel(backup.data.appearance),
+    reminderTime: backup.data.settings?.reminders?.taskTime || '',
+  };
+  return {
+    ...base,
+    counts,
+    appearanceIncluded: Boolean(backup.data.appearance),
+    themeLabel: themeLabel(backup.data.appearance),
+    current,
+  };
+}
+
+function friendlyValidationError(error) {
+  const raw = String(error?.message || '').replaceAll('Tagesklar', 'Dayclear');
+  if (/zu groß/i.test(raw)) return TOO_LARGE_MESSAGE;
+  if (/neuere Version/i.test(raw)) return raw;
+  if (/keine gültige|keine .*Sicherung|ungültige/i.test(raw)) {
+    return WRONG_BACKUP_MESSAGE;
+  }
+  return raw || WRONG_BACKUP_MESSAGE;
+}
+
+/**
+ * Checks a text file before anything is written. Returns `{ ok: true, backup,
+ * info }` for a Dayclear backup, or `{ ok: false, message }` with a clear
+ * German warning for files that do not belong to Dayclear.
+ */
+export function inspectPublicBackup(
+  text,
+  { storage = globalThis.localStorage, now = new Date() } = {},
+) {
+  if (typeof text !== 'string' || !text.trim()) {
+    return { ok: false, message: INVALID_JSON_MESSAGE };
+  }
+  if (text.length > PUBLIC_BACKUP_MAX_BYTES) {
+    return { ok: false, message: TOO_LARGE_MESSAGE };
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return { ok: false, message: INVALID_JSON_MESSAGE };
+  }
+  if (
+    !isObject(parsed) ||
+    !PUBLIC_BACKUP_APPS.includes(parsed.app) ||
+    parsed.kind !== 'backup'
+  ) {
+    return { ok: false, message: WRONG_BACKUP_MESSAGE };
+  }
+  let validated;
+  try {
+    validated = validateBackup(text);
+  } catch (error) {
+    return { ok: false, message: friendlyValidationError(error) };
+  }
+  const appearance = appearanceFromRaw(parsed);
+  const backup = {
+    ...validated,
+    data: {
+      ...validated.data,
+      appearance,
+    },
+  };
+  const info = describePublicBackup(backup, {
+    current: describeCurrentData({ storage }),
+  });
+  return { ok: true, backup, info };
+}
+
+/** Writes a validated backup into local storage, including appearance. */
+export function applyPublicBackup(backup, { storage = globalThis.localStorage } = {}) {
+  const validated = validateBackup(backup);
+  applyBackupLocal(backup, storage);
+  if (backup?.data?.appearance) {
+    saveAppearance(normalizeAppearance(backup.data.appearance), storage);
+    try {
+      applyAppearance(backup.data.appearance);
+    } catch {
+      // The reload applies the stored appearance again.
+    }
+  }
+  return validated;
+}
+
+export { backupFileName };

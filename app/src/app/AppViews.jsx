@@ -3,6 +3,7 @@ import ViewLoading from '../../../src/components/ViewLoading.jsx';
 import { IS_PUBLIC_APP } from '../../../src/lib/appVariant.js';
 import { DAY_KEYS } from '../../../src/lib/dates.js';
 import TodayPage from '../TodayPage.jsx';
+import PrintButton from '../PrintButton.jsx';
 import {
   CalendarView,
   ClosureView,
@@ -161,6 +162,15 @@ export default function AppViews({
           state={state}
           today={today}
           selectedDate={selectedDate}
+          printAction={
+            <PrintButton
+              kind="week"
+              state={state}
+              today={today}
+              selectedDate={selectedDate}
+              label="Wochenplan drucken"
+            />
+          }
           onImportIcs={applyIcsImport}
           onSaveLesson={saveLesson}
           onDeleteLesson={deleteLesson}

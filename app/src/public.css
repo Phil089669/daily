@@ -15791,3 +15791,569 @@ html[data-design='dayclear'][data-dc-theme='light'] .dc-finalexam-extra {
   }
 }
 
+/* --------------------------------------------------------------------------
+   Runde 13: Prüfungsmodus zurücksetzen, Sicherung, Druckansichten
+   -------------------------------------------------------------------------- */
+
+.dc-finalexam-safe {
+  margin-top: 2px;
+}
+
+.dc-finalexam-safe-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 260px;
+  margin: 9px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.dc-finalexam-safe-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px 6px 11px;
+  border: 1px solid var(--g-line, rgba(255, 255, 255, 0.1));
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.dc-finalexam-safe__title {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  color: var(--g-text, #f2f4f7);
+  font-size: 12.5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.dc-finalexam-safe__title small {
+  color: var(--g-muted, #969ca7);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.dc-finalexam-unsure-btn {
+  flex: 0 0 auto;
+  min-height: 40px;
+  white-space: nowrap;
+}
+
+html[data-design='dayclear'][data-dc-theme='light'] .dc-finalexam-safe-list li {
+  background: rgba(24, 28, 35, 0.035);
+}
+
+@media (max-width: 560px) {
+  .dc-finalexam-safe-list li {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .dc-finalexam-unsure-btn {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
+}
+
+html[data-design='dayclear'] .dc-print-trigger {
+  min-height: 40px;
+}
+
+html[data-design='dayclear'] .dc-today-print-row {
+  display: flex;
+  justify-content: flex-start;
+  padding: 0 2px;
+}
+
+html[data-design='dayclear'] .dc-today-print-row .dc-print-trigger {
+  min-height: 44px;
+}
+
+@media (max-width: 560px) {
+  html[data-design='dayclear'] .dc-finalexam-actions .dc-print-trigger {
+    flex: 1 1 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
+}
+
+.dc-backup-block {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--g-line, rgba(255, 255, 255, 0.1));
+}
+
+.dc-backup-block h4,
+.dc-backup-overwrite h4 {
+  margin: 0 0 6px;
+  color: var(--g-text, #f2f4f7);
+  font-size: 12.5px;
+  font-weight: 750;
+}
+
+.dc-backup-overwrite {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(217, 155, 55, 0.35);
+  border-radius: 12px;
+  background: rgba(217, 155, 55, 0.08);
+}
+
+.dc-backup-overwrite p {
+  margin: 0 0 6px;
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.dc-backup-overwrite p:last-child {
+  margin-bottom: 0;
+}
+
+.dc-backup-overwrite .dc-backup-overwrite__current {
+  color: var(--g-text, #f2f4f7);
+  font-weight: 600;
+}
+
+html[data-design='dayclear'][data-dc-theme='light'] .dc-backup-overwrite {
+  border-color: rgba(130, 88, 10, 0.4);
+  background: rgba(150, 100, 10, 0.09);
+}
+
+html[data-design='dayclear'][data-dc-theme='light'] .dc-backup-overwrite p {
+  color: #4a3a12;
+}
+
+html[data-design='dayclear'][data-dc-theme='light'] .dc-backup-overwrite .dc-backup-overwrite__current {
+  color: #2b2109;
+}
+
+.dc-backup-facts {
+  margin: 0;
+}
+
+/* Dedicated print sheets: hidden on screen, only sheet visible on paper. */
+.dc-print-root {
+  display: none !important;
+}
+
+@page dc-portrait {
+  size: A4 portrait;
+  margin: 14mm 15mm 16mm;
+}
+
+@page dc-week {
+  size: A4 landscape;
+  margin: 10mm 11mm 12mm;
+}
+
+@media print {
+  html,
+  body {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+    color: #111827 !important;
+  }
+
+  body > *:not(.dc-print-root) {
+    display: none !important;
+  }
+
+  .dc-print-root {
+    display: block !important;
+    page: dc-portrait;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    color: #111827 !important;
+    font-family: 'Segoe UI', Arial, Helvetica, sans-serif !important;
+    font-size: 10pt !important;
+    line-height: 1.38 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .dc-print-root[data-print-kind='week'] {
+    page: dc-week;
+  }
+
+  .dc-print-root *,
+  .dc-print-root *::before,
+  .dc-print-root *::after {
+    box-sizing: border-box;
+    text-shadow: none !important;
+    box-shadow: none !important;
+  }
+
+  .dc-print-sheet {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    background: #fff;
+    color: #111827;
+  }
+
+  .dc-print-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 8mm;
+    margin-bottom: 4mm;
+    padding-bottom: 3mm;
+    border-bottom: 1.2pt solid #111827;
+    break-inside: avoid;
+  }
+
+  .dc-print-eyebrow {
+    margin: 0 0 1mm;
+    color: #374151;
+    font-size: 8.5pt;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .dc-print-head h1 {
+    margin: 0;
+    color: #0f172a;
+    font-size: 21pt;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+
+  .dc-print-date {
+    margin: 1.5mm 0 0;
+    color: #111827;
+    font-size: 11pt;
+    font-weight: 600;
+  }
+
+  .dc-print-head__meta {
+    color: #374151;
+    font-size: 8.8pt;
+    text-align: right;
+  }
+
+  .dc-print-head__meta p {
+    margin: 0 0 1mm;
+  }
+
+  .dc-print-empty {
+    margin: 0;
+    color: #374151;
+    font-size: 9pt;
+    font-style: italic;
+  }
+
+  .dc-print-muted {
+    margin: 0;
+    color: #374151;
+    font-size: 8.8pt;
+  }
+
+  .dc-print-time {
+    color: #374151;
+    font-size: 8.3pt;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .dc-print-room {
+    color: #374151;
+    font-size: 8pt;
+    overflow-wrap: anywhere;
+  }
+
+  .dc-print-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 5mm;
+    margin-top: 5mm;
+    padding-top: 1.8mm;
+    border-top: 0.6pt solid #9ca3af;
+    color: #4b5563;
+    font-size: 7.8pt;
+  }
+
+  /* Wochenplan: A4 landscape, five day columns */
+  .dc-print-week {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2.5mm;
+    align-items: start;
+  }
+
+  .dc-print-week__day {
+    min-height: 36mm;
+    padding: 2.5mm 2.2mm;
+    border: 0.8pt solid #9ca3af;
+    border-radius: 2mm;
+    background: #fff;
+    break-inside: avoid;
+  }
+
+  .dc-print-week__day h2 {
+    margin: 0 0 2mm;
+    padding-bottom: 1.2mm;
+    border-bottom: 1pt solid #111827;
+    color: #0f172a;
+    font-size: 11pt;
+  }
+
+  .dc-print-lessons {
+    display: flex;
+    flex-direction: column;
+    gap: 1.8mm;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .dc-print-lessons li {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4mm;
+    padding-bottom: 1.6mm;
+    border-bottom: 0.5pt solid #d1d5db;
+    break-inside: avoid;
+  }
+
+  .dc-print-lessons li:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .dc-print-subject {
+    color: #0f172a;
+    font-size: 9.6pt;
+    overflow-wrap: anywhere;
+  }
+
+  .dc-print-weeks {
+    margin-top: 5mm;
+    break-inside: avoid;
+  }
+
+  .dc-print-weeks > h2 {
+    margin: 0 0 2mm;
+    color: #0f172a;
+    font-size: 11pt;
+  }
+
+  .dc-print-weekgroup {
+    margin-bottom: 2.5mm;
+  }
+
+  .dc-print-weekgroup h3 {
+    margin: 0 0 1mm;
+    color: #111827;
+    font-size: 9.5pt;
+  }
+
+  .dc-print-weekgroup ul {
+    margin: 0;
+    padding: 0 0 0 4mm;
+    color: #111827;
+    font-size: 9pt;
+  }
+
+  /* Tagesplan und Prüfungsplan: A4 portrait */
+  .dc-print-exam {
+    margin: 0 0 4mm;
+    padding: 2.5mm 3mm;
+    border: 0.8pt solid #9ca3af;
+    border-radius: 2mm;
+    background: #fff;
+    break-inside: avoid;
+  }
+
+  .dc-print-exam h2,
+  .dc-print-block h2 {
+    margin: 0 0 1.5mm;
+    color: #0f172a;
+    font-size: 10.5pt;
+  }
+
+  .dc-print-exam p {
+    margin: 0;
+    color: #111827;
+    font-size: 9.8pt;
+  }
+
+  .dc-print-day__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4mm 6mm;
+    align-items: start;
+  }
+
+  .dc-print-block {
+    margin-bottom: 4mm;
+    break-inside: avoid;
+  }
+
+  .dc-print-block h2 {
+    margin: 0 0 1.8mm;
+    padding-bottom: 1mm;
+    border-bottom: 0.8pt solid #6b7280;
+  }
+
+  .dc-print-tasks,
+  .dc-print-day-lessons,
+  .dc-print-events,
+  .dc-print-checklist,
+  .dc-print-exam-days {
+    display: flex;
+    flex-direction: column;
+    gap: 1.8mm;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .dc-print-tasks li,
+  .dc-print-checklist li {
+    display: flex;
+    align-items: flex-start;
+    gap: 2.2mm;
+    break-inside: avoid;
+  }
+
+  .dc-print-tasks li > span:last-child,
+  .dc-print-checklist li > span:last-child {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .dc-print-tasks strong,
+  .dc-print-checklist strong {
+    color: #111827;
+    font-size: 9.6pt;
+    overflow-wrap: anywhere;
+  }
+
+  .dc-print-tasks small,
+  .dc-print-checklist small {
+    color: #374151;
+    font-size: 8pt;
+    overflow-wrap: anywhere;
+  }
+
+  .dc-print-box {
+    flex: 0 0 auto;
+    width: 3.4mm;
+    height: 3.4mm;
+    margin-top: 1mm;
+    border: 1pt solid #111827;
+    border-radius: 0.6mm;
+    background: #fff;
+  }
+
+  .dc-print-day-lessons li,
+  .dc-print-events li {
+    display: grid;
+    grid-template-columns: 23mm minmax(0, 1fr);
+    gap: 0.5mm 2mm;
+    align-items: baseline;
+    break-inside: avoid;
+  }
+
+  .dc-print-day-lessons li .dc-print-room {
+    grid-column: 2;
+  }
+
+  .dc-print-events li > span:last-child {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .dc-print-day-lessons strong,
+  .dc-print-events strong {
+    color: #111827;
+    font-size: 9.6pt;
+    overflow-wrap: anywhere;
+  }
+
+  .dc-print-events small {
+    color: #374151;
+    font-size: 8pt;
+    overflow-wrap: anywhere;
+  }
+
+  .dc-print-warning {
+    margin: 0 0 3mm;
+    padding: 2mm 3mm;
+    border: 0.8pt solid #92400e;
+    border-radius: 1.5mm;
+    color: #4a2c0a;
+    font-size: 8.8pt;
+    break-inside: avoid;
+  }
+
+  .dc-print-exam-days li {
+    display: grid;
+    grid-template-columns: 27mm minmax(0, 1fr);
+    gap: 3mm;
+    padding: 1.4mm 0;
+    border-bottom: 0.5pt solid #d1d5db;
+    break-inside: avoid;
+  }
+
+  .dc-print-exam-day__date {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .dc-print-exam-day__date strong {
+    color: #0f172a;
+    font-size: 9.2pt;
+  }
+
+  .dc-print-exam-day__date small {
+    color: #374151;
+    font-size: 8pt;
+  }
+
+  .dc-print-exam-day__body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4mm;
+    min-width: 0;
+  }
+
+  .dc-print-exam-day__body strong {
+    color: #111827;
+    font-size: 9.4pt;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .dc-print-exam-day__body small {
+    color: #374151;
+    font-size: 8pt;
+  }
+
+  .dc-print-sheet--exam .dc-print-block {
+    margin-top: 4mm;
+  }
+
+  .dc-print-avoid-break {
+    break-inside: avoid;
+  }
+}
+

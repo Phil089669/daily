@@ -537,7 +537,11 @@ const patchPublicTimetable = patch([
   ],
   [
     '  photoImport = null,\n  onDeleteTimetableWeek,\n}) {',
-    '  photoImport = null,\n  onDeleteTimetableWeek,\n  today = \'\',\n  onImportIcs = null,\n}) {',
+    '  photoImport = null,\n  onDeleteTimetableWeek,\n  today = \'\',\n  onImportIcs = null,\n  printAction = null,\n}) {',
+  ],
+  [
+    '        <div className="week-summary__actions">\n          {photoImport}',
+    '        <div className="week-summary__actions">\n          {printAction}\n          {photoImport}',
   ],
   [
     '      </section>\n\n      <div className="day-tabs" role="group" aria-label="Wochentag wählen">',

@@ -567,8 +567,8 @@ test('Runde 12: Abschlussprüfung-Ansicht und Styles sind eingebaut', async () =
   assert.ok(view.includes('finalExamOverflowNotice'));
   assert.equal(view.includes('cycleTopicStatusInLearning'), false);
   assert.equal(view.includes('nextTopicStatus'), false);
-  assert.ok(view.includes('if (!checked) return;'));
-  assert.ok(view.includes('if (check.error) return;'), 'Bestätigung nur nach möglichem Statuswechsel');
+  assert.ok(view.includes('if (previousStatus === nextStatus) return;'));
+  assert.ok(view.includes('if (check.error) {'), 'Bestätigung nur nach möglichem Statuswechsel');
   assert.ok(view.includes('data-finalexam-open-topics'));
   assert.ok(view.includes('data-finalexam-topic={topic.id}'));
   assert.ok(view.includes('data-finalexam-plan-topic={topic.id}'));

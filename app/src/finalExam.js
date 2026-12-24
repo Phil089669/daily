@@ -168,6 +168,7 @@ export function buildFinalExamOverview(state, today = toDateKey(new Date())) {
       learnTopic: null,
       learnCards: [],
       openTopics: [],
+      safeTopics: [],
       unscheduledTopics: [],
       overflow: null,
       cardsTotal: 0,
@@ -194,7 +195,14 @@ export function buildFinalExamOverview(state, today = toDateKey(new Date())) {
         (subjectOrder.get(a.subjectId) ?? 99) - (subjectOrder.get(b.subjectId) ?? 99) ||
         a.title.localeCompare(b.title, 'de'),
     );
-  const safeCount = scopedTopics.length - openTopics.length;
+  const safeTopics = scopedTopics
+    .filter((topic) => normalizeTopicStatus(topic.status) === 'safe')
+    .sort(
+      (a, b) =>
+        (subjectOrder.get(a.subjectId) ?? 99) - (subjectOrder.get(b.subjectId) ?? 99) ||
+        a.title.localeCompare(b.title, 'de'),
+    );
+  const safeCount = safeTopics.length;
   const progress = {
     total: scopedTopics.length,
     safe: safeCount,
@@ -275,6 +283,7 @@ export function buildFinalExamOverview(state, today = toDateKey(new Date())) {
     learnTopic,
     learnCards: todayCards,
     openTopics,
+    safeTopics,
     unscheduledTopics,
     overflow,
     cardsTotal: scopedCards.length,

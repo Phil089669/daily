@@ -1,0 +1,783 @@
+{
+  "app": "dayclear-public",
+  "kind": "backup",
+  "version": 1,
+  "exportedAt": "2026-12-24T04:24:32.259Z",
+  "includesCredentials": false,
+  "data": {
+    "store": {
+      "schemaVersion": 1,
+      "aiQuota": {
+        "planId": "free",
+        "month": "2026-12",
+        "used": 1
+      },
+      "meta": {
+        "ownerName": "Lena",
+        "sampleData": false,
+        "onboardingDone": true,
+        "grade": "10",
+        "schoolState": "",
+        "schoolType": "",
+        "graduation": "",
+        "examDay": {
+          "checklists": {},
+          "closures": []
+        },
+        "role": "schueler",
+        "modules": [
+          "today",
+          "tasks",
+          "projects",
+          "timetable",
+          "learn",
+          "trainer",
+          "finalexam",
+          "cards",
+          "quiz",
+          "topics",
+          "grades",
+          "closure",
+          "weekly"
+        ],
+        "finalExamChoice": false,
+        "tourDone": true,
+        "createdAt": "2026-12-24T08:00:00.000Z",
+        "updatedAt": "2026-12-24T04:24:29.470Z"
+      },
+      "sync": {
+        "deviceId": "device-e1a81379-bd5f-4ea4-80df-65a4b1b76f8b",
+        "revision": 19,
+        "lastSyncedAt": null
+      },
+      "sources": {
+        "calendar": {
+          "status": "planned",
+          "accounts": []
+        },
+        "iserv": {
+          "status": "planned",
+          "accounts": []
+        },
+        "webuntis": {
+          "status": "planned",
+          "accounts": []
+        },
+        "other": {
+          "status": "planned",
+          "accounts": []
+        }
+      },
+      "tasks": [
+        {
+          "id": "task-1",
+          "title": "Aufgabenblatt S. 42",
+          "subject": "Mathematik",
+          "projectId": null,
+          "dueDate": "2026-12-24",
+          "priority": "high",
+          "repeat": "none",
+          "done": false,
+          "completedAt": null,
+          "createdAt": "2026-12-24T08:00:00.000Z",
+          "updatedAt": "2026-12-24T08:00:00.000Z",
+          "source": "local",
+          "externalId": null
+        },
+        {
+          "id": "task-2",
+          "title": "Aufsatz überarbeiten",
+          "subject": "Deutsch",
+          "projectId": null,
+          "dueDate": "2026-12-24",
+          "priority": "medium",
+          "repeat": "none",
+          "done": false,
+          "completedAt": null,
+          "createdAt": "2026-12-24T08:00:00.000Z",
+          "updatedAt": "2026-12-24T08:00:00.000Z",
+          "source": "local",
+          "externalId": null
+        },
+        {
+          "id": "task-3",
+          "title": "Vokabeln wiederholen",
+          "subject": "Biologie",
+          "projectId": null,
+          "dueDate": "2026-12-25",
+          "priority": "normal",
+          "repeat": "none",
+          "done": false,
+          "completedAt": null,
+          "createdAt": "2026-12-24T08:00:00.000Z",
+          "updatedAt": "2026-12-24T08:00:00.000Z",
+          "source": "local",
+          "externalId": null
+        },
+        {
+          "id": "task-4",
+          "title": "Presentation vorbereiten",
+          "subject": "Englisch",
+          "projectId": null,
+          "dueDate": "2026-12-24",
+          "priority": "normal",
+          "repeat": "none",
+          "done": true,
+          "completedAt": "2026-12-24T08:00:00.000Z",
+          "createdAt": "2026-12-24T08:00:00.000Z",
+          "updatedAt": "2026-12-24T08:00:00.000Z",
+          "source": "local",
+          "externalId": null
+        },
+        {
+          "id": "task-5",
+          "title": "Quellen für Referat prüfen",
+          "subject": "Geschichtsreferat",
+          "projectId": "project-1",
+          "dueDate": "2026-12-24",
+          "priority": "high",
+          "repeat": "none",
+          "done": false,
+          "completedAt": null,
+          "createdAt": "2026-12-24T08:00:00.000Z",
+          "updatedAt": "2026-12-24T08:00:00.000Z",
+          "source": "local",
+          "externalId": null
+        }
+      ],
+      "timetable": {
+        "mon": [
+          {
+            "id": "les-mon-1",
+            "subject": "Mathematik",
+            "room": "A101",
+            "start": "08:00",
+            "end": "08:45",
+            "createdAt": "2026-12-24T08:00:00.000Z",
+            "updatedAt": "2026-12-24T08:00:00.000Z",
+            "source": "local",
+            "externalId": null
+          },
+          {
+            "id": "les-mon-2",
+            "subject": "Deutsch",
+            "room": "A101",
+            "start": "08:50",
+            "end": "09:35",
+            "createdAt": "2026-12-24T08:00:00.000Z",
+            "updatedAt": "2026-12-24T08:00:00.000Z",
+            "source": "local",
+            "externalId": null
+          },
+          {
+            "id": "les-mon-3",
+            "subject": "Sport",
+            "room": "Halle",
+            "start": "10:00",
+            "end": "11:30",
+            "createdAt": "2026-12-24T08:00:00.000Z",
+            "updatedAt": "2026-12-24T08:00:00.000Z",
+            "source": "local",
+            "externalId": null
+          }
+        ],
+        "tue": [
+          {
+            "id": "les-tue-1",
+            "subject": "Englisch",
+            "room": "B204",
+            "start": "08:00",
+            "end": "08:45",
+            "createdAt": "2026-12-24T08:00:00.000Z",
+            "updatedAt": "2026-12-24T08:00:00.000Z",
+            "source": "local",
+            "externalId": null
+          },
+          {
+            "id": "les-tue-2",
+            "subject": "Biologie",
+            "room": "Bio1",
+            "start": "08:50",
+            "end": "09:35",
+            "createdAt": "2026-12-24T08:00:00.000Z",
+            "updatedAt": "2026-12-24T08:00:00.000Z",
+            "source": "local",
+            "externalId": null
+          },
+          {
+            "id": "les-tue-3",
+            "subject": "Mathematik",
+            "room": "A101",
+            "start": "09:50",
+            "end": "10:35",
+            "createdAt": "2026-12-24T08:00:00.000Z",
+            "updatedAt": "2026-12-24T08:00:00.000Z",
+            "source": "local",
+            "externalId": null
+          }
+        ],
+        "wed": [
+          {
+            "id": "les-wed-1",
+            "subject": "Deutsch",
+            "room": "A101",
+            "start": "08:00",
+            "end": "08:45",
+            "createdAt": "2026-12-24T08:00:00.000Z",
+            "updatedAt": "2026-12-24T08:00:00.000Z",
+            "source": "local",
+            "externalId": null
+          },
+          {
+            "id": "les-wed-2",
+            "subject": "Geschichte",
+            "room": "C303",
+            "start": "09:50",
+            "end": "10:35",
+            "createdAt": "2026-12-24T08:00:00.000Z",
+            "updatedAt": "2026-12-24T08:00:00.000Z",
+            "source": "local",
+            "externalId": null
+          },
+          {
+            "id": "les-wed-3",
+            "subject": "Physik",
+            "room": "P1",
+            "start": "11:00",
+            "end": "11:45",
+            "createdAt": "2026-12-24T08:00:00.000Z",
+            "updatedAt": "2026-12-24T08:00:00.000Z",
+            "source": "local",
+            "externalId": null
+          }
+        ],
+        "thu": [
+          {
+            "id": "les-thu-1",
+            "subject": "Mathematik",
+            "room": "A101",
+            "start": "08:00",
+            "end": "08:45",
+            "createdAt": "2026-12-24T08:00:00.000Z",
+            "updatedAt": "2026-12-24T08:00:00.000Z",
+            "source": "local",
+            "externalId": null
+          },
+          {
+            "id": "les-thu-2",
+            "subject": "Englisch",
+            "room": "B204",
+            "start": "08:50",
+            "end": "09:35",
+            "createdAt": "2026-12-24T08:00:00.000Z",
+            "updatedAt": "2026-12-24T08:00:00.000Z",
+            "source": "local",
+            "externalId": null
+          },
+          {
+            "id": "les-thu-3",
+            "subject": "Biologie",
+            "room": "Bio1",
+            "start": "10:00",
+            "end": "10:45",
+            "createdAt": "2026-12-24T08:00:00.000Z",
+            "updatedAt": "2026-12-24T08:00:00.000Z",
+            "source": "local",
+            "externalId": null
+          }
+        ],
+        "fri": [
+          {
+            "id": "les-fri-1",
+            "subject": "Deutsch",
+            "room": "A101",
+            "start": "08:00",
+            "end": "08:45",
+            "createdAt": "2026-12-24T08:00:00.000Z",
+            "updatedAt": "2026-12-24T08:00:00.000Z",
+            "source": "local",
+            "externalId": null
+          },
+          {
+            "id": "les-fri-2",
+            "subject": "Mathematik",
+            "room": "A101",
+            "start": "08:50",
+            "end": "09:35",
+            "createdAt": "2026-12-24T08:00:00.000Z",
+            "updatedAt": "2026-12-24T08:00:00.000Z",
+            "source": "local",
+            "externalId": null
+          },
+          {
+            "id": "les-fri-3",
+            "subject": "Kunst",
+            "room": "K2",
+            "start": "10:00",
+            "end": "11:30",
+            "createdAt": "2026-12-24T08:00:00.000Z",
+            "updatedAt": "2026-12-24T08:00:00.000Z",
+            "source": "local",
+            "externalId": null
+          }
+        ],
+        "sat": [],
+        "sun": []
+      },
+      "timetableWeeks": [],
+      "projects": [
+        {
+          "id": "project-1",
+          "title": "Geschichtsreferat",
+          "note": "Referat zum Thema Französische Revolution vorbereiten.",
+          "link": "",
+          "status": "Läuft",
+          "createdAt": "2026-12-24T08:00:00.000Z",
+          "updatedAt": "2026-12-24T08:00:00.000Z",
+          "source": "local",
+          "externalId": null
+        },
+        {
+          "id": "project-2",
+          "title": "Mathe-Lernplan",
+          "note": "Themen für die Abschlussprüfung wiederholen.",
+          "link": "",
+          "status": "Geplant",
+          "createdAt": "2026-12-24T08:00:00.000Z",
+          "updatedAt": "2026-12-24T08:00:00.000Z",
+          "source": "local",
+          "externalId": null
+        }
+      ],
+      "priorities": {},
+      "events": [
+        {
+          "id": "event-1",
+          "title": "Elternsprechtag",
+          "date": "2026-12-24",
+          "start": "16:00",
+          "end": "18:00",
+          "note": "Raum A101",
+          "calendarId": null,
+          "createdAt": "2026-12-24T08:00:00.000Z",
+          "updatedAt": "2026-12-24T08:00:00.000Z",
+          "source": "local",
+          "externalId": null
+        },
+        {
+          "id": "event-2",
+          "title": "Mathe-Nachhilfe",
+          "date": "2026-12-25",
+          "start": "15:00",
+          "end": "16:00",
+          "note": "",
+          "calendarId": null,
+          "createdAt": "2026-12-24T08:00:00.000Z",
+          "updatedAt": "2026-12-24T08:00:00.000Z",
+          "source": "local",
+          "externalId": null
+        }
+      ],
+      "dayClosures": {},
+      "schoolLessons": [],
+      "absences": [],
+      "notes": [
+        {
+          "id": "note-1",
+          "title": "Referat merken",
+          "text": "Folien bis Freitag fertigstellen und Quellen prüfen.",
+          "createdAt": "2026-12-24T08:00:00.000Z",
+          "updatedAt": "2026-12-24T08:00:00.000Z"
+        }
+      ],
+      "grades": [
+        {
+          "id": "grade-1",
+          "subject": "Mathematik",
+          "grade": "2",
+          "weight": 2,
+          "date": "2026-12-10",
+          "note": "Klassenarbeit Analysis",
+          "createdAt": "2026-12-24T08:00:00.000Z",
+          "updatedAt": "2026-12-24T08:00:00.000Z"
+        },
+        {
+          "id": "grade-2",
+          "subject": "Deutsch",
+          "grade": "2+",
+          "weight": 1,
+          "date": "2026-12-04",
+          "note": "Aufsatz",
+          "createdAt": "2026-12-24T08:00:00.000Z",
+          "updatedAt": "2026-12-24T08:00:00.000Z"
+        },
+        {
+          "id": "grade-3",
+          "subject": "Biologie",
+          "grade": "1-",
+          "weight": 1,
+          "date": "2026-11-20",
+          "note": "Test Zellbiologie",
+          "createdAt": "2026-12-24T08:00:00.000Z",
+          "updatedAt": "2026-12-24T08:00:00.000Z"
+        },
+        {
+          "id": "grade-4",
+          "subject": "Englisch",
+          "grade": "3",
+          "weight": 1,
+          "date": "2026-11-12",
+          "note": "Vokabeltest",
+          "createdAt": "2026-12-24T08:00:00.000Z",
+          "updatedAt": "2026-12-24T08:00:00.000Z"
+        },
+        {
+          "id": "grade-5",
+          "subject": "Mathematik",
+          "grade": "1-",
+          "weight": 1,
+          "date": "2026-11-05",
+          "note": "Kurztest Ableitungen",
+          "createdAt": "2026-12-24T08:00:00.000Z",
+          "updatedAt": "2026-12-24T08:00:00.000Z"
+        },
+        {
+          "id": "grade-6",
+          "subject": "Deutsch",
+          "grade": "2",
+          "weight": 1,
+          "date": "2026-10-28",
+          "note": "Gedichtinterpretation",
+          "createdAt": "2026-12-24T08:00:00.000Z",
+          "updatedAt": "2026-12-24T08:00:00.000Z"
+        }
+      ],
+      "learning": {
+        "subjects": [
+          {
+            "id": "sub-math",
+            "name": "Mathematik",
+            "color": "blue",
+            "icon": "book",
+            "createdAt": "2026-12-24T08:00:00.000Z",
+            "updatedAt": "2026-12-24T08:00:00.000Z"
+          },
+          {
+            "id": "sub-deutsch",
+            "name": "Deutsch",
+            "color": "blue",
+            "icon": "book",
+            "createdAt": "2026-12-24T08:00:00.000Z",
+            "updatedAt": "2026-12-24T08:00:00.000Z"
+          },
+          {
+            "id": "sub-bio",
+            "name": "Biologie",
+            "color": "blue",
+            "icon": "book",
+            "createdAt": "2026-12-24T08:00:00.000Z",
+            "updatedAt": "2026-12-24T08:00:00.000Z"
+          },
+          {
+            "id": "sub-eng",
+            "name": "Englisch",
+            "color": "blue",
+            "icon": "book",
+            "createdAt": "2026-12-24T08:00:00.000Z",
+            "updatedAt": "2026-12-24T08:00:00.000Z"
+          }
+        ],
+        "exams": [
+          {
+            "id": "exam-final",
+            "title": "Abschlussprüfung Mathematik",
+            "subjectId": "sub-math",
+            "date": "2026-12-28",
+            "type": "abschlusspruefung",
+            "note": "",
+            "createdAt": "2026-12-24T08:00:00.000Z",
+            "updatedAt": "2026-12-24T08:00:00.000Z",
+            "source": "local",
+            "externalId": null
+          },
+          {
+            "id": "exam-bio",
+            "title": "Klassenarbeit Biologie",
+            "subjectId": "sub-bio",
+            "date": "2027-01-15",
+            "type": "klassenarbeit",
+            "note": "Kapitel 3 und 4",
+            "createdAt": "2026-12-24T08:00:00.000Z",
+            "updatedAt": "2026-12-24T08:00:00.000Z",
+            "source": "local",
+            "externalId": null
+          }
+        ],
+        "materials": [],
+        "notes": [],
+        "cards": [
+          {
+            "id": "card-1",
+            "front": "Ableitung von x²",
+            "back": "2x",
+            "subjectId": "sub-math",
+            "examId": null,
+            "noteId": null,
+            "materialIds": [],
+            "libraryId": null,
+            "box": 1,
+            "dueDate": "2026-12-24",
+            "reps": 0,
+            "lapses": 0,
+            "lastReviewedAt": null,
+            "createdAt": "2026-12-24T08:00:00.000Z",
+            "updatedAt": "2026-12-24T08:00:00.000Z",
+            "source": "local",
+            "externalId": null
+          },
+          {
+            "id": "card-2",
+            "front": "Ableitung von sin(x)",
+            "back": "cos(x)",
+            "subjectId": "sub-math",
+            "examId": null,
+            "noteId": null,
+            "materialIds": [],
+            "libraryId": null,
+            "box": 1,
+            "dueDate": "2026-12-24",
+            "reps": 0,
+            "lapses": 0,
+            "lastReviewedAt": null,
+            "createdAt": "2026-12-24T08:00:00.000Z",
+            "updatedAt": "2026-12-24T08:00:00.000Z",
+            "source": "local",
+            "externalId": null
+          },
+          {
+            "id": "card-3",
+            "front": "Integral von 2x",
+            "back": "x² + C",
+            "subjectId": "sub-math",
+            "examId": null,
+            "noteId": null,
+            "materialIds": [],
+            "libraryId": null,
+            "box": 2,
+            "dueDate": "2026-12-23",
+            "reps": 0,
+            "lapses": 0,
+            "lastReviewedAt": null,
+            "createdAt": "2026-12-24T08:00:00.000Z",
+            "updatedAt": "2026-12-24T08:00:00.000Z",
+            "source": "local",
+            "externalId": null
+          },
+          {
+            "id": "card-4",
+            "front": "Produktregel",
+            "back": "(u·v)′ = u′·v + u·v′",
+            "subjectId": "sub-math",
+            "examId": null,
+            "noteId": null,
+            "materialIds": [],
+            "libraryId": null,
+            "box": 1,
+            "dueDate": "2026-12-26",
+            "reps": 0,
+            "lapses": 0,
+            "lastReviewedAt": null,
+            "createdAt": "2026-12-24T08:00:00.000Z",
+            "updatedAt": "2026-12-24T08:00:00.000Z",
+            "source": "local",
+            "externalId": null
+          },
+          {
+            "id": "card-5",
+            "front": "Mitochondrien",
+            "back": "Kraftwerke der Zelle",
+            "subjectId": "sub-bio",
+            "examId": null,
+            "noteId": null,
+            "materialIds": [],
+            "libraryId": null,
+            "box": 1,
+            "dueDate": "2026-12-24",
+            "reps": 0,
+            "lapses": 0,
+            "lastReviewedAt": null,
+            "createdAt": "2026-12-24T08:00:00.000Z",
+            "updatedAt": "2026-12-24T08:00:00.000Z",
+            "source": "local",
+            "externalId": null
+          },
+          {
+            "id": "card-6",
+            "front": "to achieve",
+            "back": "erreichen",
+            "subjectId": "sub-eng",
+            "examId": null,
+            "noteId": null,
+            "materialIds": [],
+            "libraryId": null,
+            "box": 1,
+            "dueDate": "2026-12-27",
+            "reps": 0,
+            "lapses": 0,
+            "lastReviewedAt": null,
+            "createdAt": "2026-12-24T08:00:00.000Z",
+            "updatedAt": "2026-12-24T08:00:00.000Z",
+            "source": "local",
+            "externalId": null
+          }
+        ],
+        "examSubjects": {},
+        "quizzes": [],
+        "missedQuestions": [],
+        "mockAttempts": [],
+        "library": [],
+        "plans": [],
+        "sessions": [],
+        "reviews": [],
+        "trainerTopics": [
+          {
+            "id": "topic-1",
+            "subjectId": "sub-math",
+            "title": "Ableitungen",
+            "source": "manual",
+            "status": "unsure",
+            "createdAt": "2026-12-24T08:00:00.000Z",
+            "updatedAt": "2026-12-24T04:24:20.319Z"
+          },
+          {
+            "id": "topic-2",
+            "subjectId": "sub-math",
+            "title": "Integralrechnung",
+            "source": "manual",
+            "status": "unsure",
+            "createdAt": "2026-12-24T08:00:00.000Z",
+            "updatedAt": "2026-12-24T04:24:21.925Z"
+          },
+          {
+            "id": "topic-3",
+            "subjectId": "sub-math",
+            "title": "Stochastik",
+            "source": "manual",
+            "status": "cannot",
+            "createdAt": "2026-12-24T08:00:00.000Z",
+            "updatedAt": "2026-12-24T04:24:20.998Z"
+          },
+          {
+            "id": "topic-4",
+            "subjectId": "sub-math",
+            "title": "Kettenregel",
+            "source": "manual",
+            "status": "unsure",
+            "createdAt": "2026-12-24T08:00:00.000Z",
+            "updatedAt": "2026-12-24T04:24:29.461Z"
+          },
+          {
+            "id": "topic-5",
+            "subjectId": "sub-math",
+            "title": "Nullstellen",
+            "source": "manual",
+            "status": "unsure",
+            "createdAt": "2026-12-24T08:00:00.000Z",
+            "updatedAt": "2026-12-24T08:00:00.000Z"
+          },
+          {
+            "id": "topic-6",
+            "subjectId": "sub-math",
+            "title": "Extremstellen",
+            "source": "manual",
+            "status": "unsure",
+            "createdAt": "2026-12-24T08:00:00.000Z",
+            "updatedAt": "2026-12-24T08:00:00.000Z"
+          },
+          {
+            "id": "topic-7",
+            "subjectId": "sub-math",
+            "title": "Vektoren",
+            "source": "manual",
+            "status": "safe",
+            "createdAt": "2026-12-24T08:00:00.000Z",
+            "updatedAt": "2026-12-24T08:00:00.000Z"
+          },
+          {
+            "id": "topic-8",
+            "subjectId": "sub-deutsch",
+            "title": "Gedichtanalyse",
+            "source": "manual",
+            "status": "unsure",
+            "createdAt": "2026-12-24T08:00:00.000Z",
+            "updatedAt": "2026-12-24T08:00:00.000Z"
+          },
+          {
+            "id": "topic-9",
+            "subjectId": "sub-deutsch",
+            "title": "Erörterung",
+            "source": "manual",
+            "status": "safe",
+            "createdAt": "2026-12-24T08:00:00.000Z",
+            "updatedAt": "2026-12-24T08:00:00.000Z"
+          }
+        ],
+        "trainerAttempts": [],
+        "trainerReviews": [],
+        "topicHistory": {
+          "days": [
+            {
+              "date": "2026-12-24",
+              "subjects": {
+                "sub-math": 14,
+                "sub-deutsch": 50
+              },
+              "overall": 22
+            }
+          ],
+          "weeks": []
+        }
+      },
+      "trading": {
+        "trades": [],
+        "krakenAccount": {
+          "futuresPortfolioValue": null,
+          "futuresUnrealizedPnl": null,
+          "futuresCurrency": "USD",
+          "spotBalances": [],
+          "updatedAt": null
+        }
+      }
+    },
+    "settings": {
+      "design": "silber",
+      "designVersion": 2,
+      "reminders": {
+        "enabled": true,
+        "browserNotificationsEnabled": true,
+        "eventsEnabled": true,
+        "eventLeadMinutes": 30,
+        "tasksEnabled": true,
+        "taskTime": "08:15",
+        "learnEnabled": true,
+        "learnTime": "17:30",
+        "quietEnabled": true,
+        "quietStart": "21:30",
+        "quietEnd": "06:45"
+      }
+    },
+    "reminderLog": [],
+    "timer": null,
+    "appearance": {
+      "theme": "light",
+      "reduceMotion": false,
+      "highContrast": false
+    }
+  },
+  "server": {
+    "accessIncluded": false,
+    "access": null,
+    "filesIncluded": false,
+    "learnFiles": []
+  }
+}

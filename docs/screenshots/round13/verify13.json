@@ -1,0 +1,453 @@
+{
+  "examInitial": {
+    "open": 6,
+    "plan": 4,
+    "extra": 2,
+    "safe": 1,
+    "safeCount": "1",
+    "warning": "6 offene Themen, aber nur 4 Tage bis zur Prüfung: 2 Themen passen nicht in den Tagesplan. Sie stehen unten als Zusatz und werden nicht auf die Tage gestapelt.",
+    "toast": "",
+    "note": "",
+    "undoButtons": 0
+  },
+  "examChecked": {
+    "open": 5,
+    "plan": 4,
+    "extra": 1,
+    "safe": 2,
+    "safeCount": "2",
+    "warning": "5 offene Themen, aber nur 4 Tage bis zur Prüfung: 1 Thema passt nicht in den Tagesplan. Es steht unten als Zusatz und wird nicht auf die Tage gestapelt.",
+    "toast": "„Ableitungen“ als sicher abgehakt. Rückgängig ×",
+    "note": "„Ableitungen“ als sicher abgehakt.",
+    "undoButtons": 1
+  },
+  "examUndone": {
+    "open": 6,
+    "plan": 4,
+    "extra": 2,
+    "safe": 1,
+    "safeCount": "1",
+    "warning": "6 offene Themen, aber nur 4 Tage bis zur Prüfung: 2 Themen passen nicht in den Tagesplan. Sie stehen unten als Zusatz und werden nicht auf die Tage gestapelt.",
+    "toast": "",
+    "note": "„Ableitungen“ wieder auf „unsicher“ gesetzt.",
+    "undoButtons": 0
+  },
+  "examReload": {
+    "open": 6,
+    "plan": 4,
+    "extra": 2,
+    "safe": 1,
+    "safeCount": "1",
+    "warning": "6 offene Themen, aber nur 4 Tage bis zur Prüfung: 2 Themen passen nicht in den Tagesplan. Sie stehen unten als Zusatz und werden nicht auf die Tage gestapelt.",
+    "toast": "",
+    "note": "",
+    "undoButtons": 0
+  },
+  "exportFile": "dayclear-sicherung-2026-12-24-0524.json",
+  "exportInfo": {
+    "app": "dayclear-public",
+    "kind": "backup",
+    "version": 1,
+    "dataKeys": [
+      "store",
+      "settings",
+      "reminderLog",
+      "timer",
+      "appearance"
+    ],
+    "appearance": {
+      "theme": "light",
+      "reduceMotion": false,
+      "highContrast": false
+    },
+    "tasks": 5,
+    "projects": 2,
+    "cards": 6,
+    "grades": 6,
+    "timetable": 15,
+    "exams": 2,
+    "reminderTaskTime": "08:15",
+    "topic1": "unsure"
+  },
+  "exportMessage": "Sicherung „dayclear-sicherung-2026-12-24-0524.json“ heruntergeladen (22,4 KB). Eine Datei mit Aufgaben, Projekten, Karten, Noten, Stundenplan, Prüfungen und Einstellungen. Fotos und KI-Schlüssel sind nicht enthalten.",
+  "wrongFileError": "Diese Datei passt nicht zu Dayclear. Bitte wähle eine Sicherungsdatei, die Dayclear unter Einstellungen → Sicherung erstellt hat.",
+  "brokenFileError": "Diese Datei ist keine Dayclear-Sicherung: Sie enthält kein gültiges JSON. Bitte wähle eine Datei, die Dayclear unter Einstellungen → Sicherung erstellt hat.",
+  "txtFileError": "Diese Datei passt nicht zu Dayclear. Bitte wähle eine JSON-Sicherungsdatei, die Dayclear unter Einstellungen → Sicherung erstellt hat.",
+  "previewText": "dayclear-sicherung.json Diese Datei ist eine Dayclear-Sicherung und kann eingelesen werden. Was in der Datei ist Stand: 24.12.2026, 05:24 Inhalt: 5 Aufgaben, 2 Projekte, 6 Karteikarten, 6 Noten, 15 Stunden im Stundenplan, 2 Prüfungen Einstellungen: Erinnerungen und Darstellung (Hell) Außerdem: 4 Fächer · 2 Termine · 1 Notiz · 0 Tagesabschlüsse · Plan Frei Fotos und PDFs: nicht in dieser Datei; sie bleiben in diesem Browser unverändert. Was überschrieben wird Alle aktuellen Daten in Dayclear werden durch die Sicherung vom 24.12.2026, 05:24 ersetzt – nicht zusammengeführt. Danach lädt Dayclear neu. Aktuell in diesem Browser: 5 Aufgaben, 2 Projekte, 6 Karten, 6 Noten, 15 Stunden, 2 Prüfungen und Einstellungen. Die Darstellung wird auf „Hell“ gesetzt. Fotos und PDFs bleiben unverändert. Es wird nichts ins Internet hochgeladen. Die Datei bleibt auf diesem Gerät. Abbrechen Sicherung einlesen und ersetzen",
+  "afterEdit": {
+    "tasks": 6,
+    "hasNewTask": true
+  },
+  "themeBeforeRestore": "dark",
+  "confirmText": "Sicherung wiederherstellen? Alle aktuellen Daten in Dayclear werden durch die Sicherung vom 24.12.2026, 05:24 ersetzt (nicht zusammengeführt): 5 Aufgaben, 2 Projekte, 6 Karteikarten, 6 Noten, 15 Stunden im Stundenplan, 2 Prüfungen, Einstellungen (Erinnerungen, Darstellung Hell). Danach lädt Dayclear neu. Fotos bleiben unverändert. Abbrechen Daten ersetzen und neu laden",
+  "afterRestore": {
+    "tasks": 5,
+    "hasNewTask": false,
+    "theme": "light",
+    "appearance": "light",
+    "reminderTime": "08:15",
+    "topic1": "unsure",
+    "topic3": "cannot",
+    "topic7": "safe",
+    "restoredBanner": true
+  },
+  "tasksAfterRestoreText": "Sicherung wiederhergestellt.\n\nDeine Daten, Einstellungen und Erinnerungen wurden aus der Datei geladen.\n\nAufgabe\nOffen\n4\nErledigt\n1\nAlle\n5\nAlle Fächer & Projekte\nBiologie\nDeutsch\nEnglisch\nGeschichtsreferat\nMathematik\n\nAufgabenblatt S. 42\n\nMathematik\nHeute fällig\nHoch\n\nQuellen für Referat prüfen\n\nGeschichtsreferat\nHeute fällig\nHoch\n\nAufsatz überarbeiten\n\nDeutsch\nHeute fällig\nMittel\n\nVokabeln wiederholen\n\nBiologie\nMorgen fällig\nNormal\nRechtliches\nImpressum\nDatenschutz\nAGB\nWiderruf",
+  "todayPrintLabel": "Tagesplan drucken",
+  "dayPrintCalls": 1,
+  "dayPrintCss": {
+    "rootDisplay": "block",
+    "rootColor": "rgb(17, 24, 39)",
+    "rootBg": "rgb(255, 255, 255)",
+    "bodyBg": "rgb(255, 255, 255)",
+    "bodyColor": "rgb(17, 24, 39)",
+    "appRootDisplay": "none",
+    "topbarVisible": false,
+    "dockVisible": false,
+    "triggerVisible": false,
+    "rootParent": "body",
+    "sheetText": "DAYCLEAR · TAGESPLAN\n\nTagesplan\n\nDonnerstag, 24. Dezember 2026\n\nDonnerstag\n\n3 Stunden · 3 offene Aufgaben · 1 Termin\n\nNächste Prüfung\n\nAbschlussprüfung Mathematik · Montag, 28. Dezember 2026 · in 4 Tagen\n\nAufgaben für diesen Tag\nAufgabenblatt S. 42\nMathematik\nQuellen für Referat prüfen\nGeschichtsreferat\nAufsatz überarbeiten\nDeutsch\nStundenplan\n08:00–08:45\nMathematik\nRaum A101\n08:50–09:35\nEnglisch\nRaum B204\n10:00–10:45\nBiologie\nRaum Bio1\nTermine\n16:00–18:00\nElternsprechtag\nRaum A101\nNächste offene Aufgaben\nVokabeln wiederholen\n25.12.2026 · Biologie\nDayclear\nTagesplan · 24.12.2026",
+    "hasHeader": false
+  },
+  "weekPrintLabel": "Wochenplan drucken",
+  "weekButtons": 1,
+  "weekPrintCalls": 1,
+  "weekPrintCss": {
+    "rootDisplay": "block",
+    "rootColor": "rgb(17, 24, 39)",
+    "rootBg": "rgb(255, 255, 255)",
+    "appRootDisplay": "none",
+    "topbarVisible": false,
+    "dockVisible": false,
+    "sheetText": "DAYCLEAR · STUNDENPLAN\n\nWochenplan\n\nStand: 24.12.2026\n\n15 Stunden · 8 Fächer · 5 Tage · 12 Std. 45 Min.\n\nMontag\n08:00–08:45\nMathematik\nRaum A101\n08:50–09:35\nDeutsch\nRaum A101\n10:00–11:30\nSport\nRaum Halle\nDienstag\n08:00–08:45\nEnglisch\nRaum B204\n08:50–09:35\nBiologie\nRaum Bio1\n09:50–10:35\nMathematik\nRaum A101\nMittwoch\n08:00–08:45\nDeutsch\nRaum A101\n09:50–10:35\nGeschichte\nRaum C303\n11:00–11:45\nPhysik\nRaum P1\nDonnerstag\n08:00–08:45\nMathematik\nRaum A101\n08:50–09:35\nEnglisch\nRaum B204\n10:00–10:45\nBiologie\nRaum Bio1\nFreitag\n08:00–08:45\nDeutsch\nRaum A101\n08:50–09:35\nMathematik\nRaum A101\n10:00–11:30\nKunst\nRaum K2\nDayclear\nWochenplan · Stand 24.12.2026"
+  },
+  "examPrintLabel": "Prüfungsplan drucken",
+  "examPrintCalls": 1,
+  "examPrintCss": {
+    "rootDisplay": "block",
+    "rootBg": "rgb(255, 255, 255)",
+    "appRootDisplay": "none",
+    "sheetText": "DAYCLEAR · ABSCHLUSSPRÜFUNG\n\nTagesplan bis zur Prüfung\n\nMathematik · Montag, 28. Dezember 2026\n\nNoch 4 Tage\n\n1 von 7 Themen sicher (14 %) · 6 offen · 4 Karten\n\n6 offene Themen, aber nur 4 Tage bis zur Prüfung: 2 Themen passen nicht in den Tagesplan. Sie stehen unten als Zusatz und werden nicht auf die Tage gestapelt.\n\nTagesplan\nHeute\n24. Dez.\nStochastik (kann ich nicht)\n3 fällige Karten wiederholen\nFr., 25. Dez.\n25. Dez.\nAbleitungen (unsicher)\nSa., 26. Dez.\n26. Dez.\nExtremstellen (unsicher)\n1 fällige Karte wiederholen\nSo., 27. Dez.\n27. Dez.\nIntegralrechnung (unsicher)\nMo., 28. Dez.\n28. Dez.\nPrüfungstag\nNicht im Tagesplan (2)\nKettenregel\nunsicher\nNullstellen\nunsicher\nOffene Themen (6)\nStochas"
+  },
+  "darkPrintCss": {
+    "rootBg": "rgb(255, 255, 255)",
+    "rootColor": "rgb(17, 24, 39)",
+    "bodyBg": "rgb(255, 255, 255)",
+    "appRootDisplay": "none",
+    "topbarVisible": false
+  },
+  "pdfs": {
+    "day": {
+      "file": ".dc-tmp/out/tagesplan.pdf",
+      "numPages": 1,
+      "pages": [
+        {
+          "width": 594.96,
+          "height": 841.92,
+          "text": "DAYCLEAR · TAGESPLAN \nTagesplan \nDonnerstag, 24. Dezember 2026 \nDonnerstag\n3 Stunden · 3 offene Aufgaben · 1 Termin \nNächste Prüfung \nAbschlussprüfung Mathematik · Montag, 28. Dezember 2026 · in 4 Tagen \nAufgaben für diesen Tag \nAufgabenblatt S. 42 \nMathematik \nQuellen für Referat prüfen \nGeschichtsreferat \nAufsatz überarbeiten \nDeutsch \nStundenplan \n08:00–08:45 Mathematik \nRaum A101 \n08:50–09:35 Englisch \nRaum B204 \n10:00–10:45 Biologie \nRaum Bio1 \nTermine \n16:00–18:00 Elternsprechtag \nRaum A101 \nNächste offene Aufgaben \nVokabeln wiederholen \n25.12.2026 · Biologie \nDayclear Tagesplan · 24.12.2026",
+          "png": ".dc-tmp/out/tagesplan-p1.png"
+        }
+      ]
+    },
+    "week": {
+      "file": ".dc-tmp/out/wochenplan.pdf",
+      "numPages": 1,
+      "pages": [
+        {
+          "width": 841.92,
+          "height": 594.96,
+          "text": "DAYCLEAR · STUNDENPLAN \nWochenplan Stand: 24.12.2026\n15 Stunden · 8 Fächer · 5 Tage · 12 Std. 45 Min. \nMontag \n08:00–08:45 \nMathematik \nRaum A101 \n08:50–09:35 \nDeutsch \nRaum A101 \n10:00–11:30 \nSport \nRaum Halle \nDienstag \n08:00–08:45 \nEnglisch \nRaum B204 \n08:50–09:35 \nBiologie \nRaum Bio1 \n09:50–10:35 \nMathematik \nRaum A101 \nMittwoch \n08:00–08:45 \nDeutsch \nRaum A101 \n09:50–10:35 \nGeschichte \nRaum C303 \n11:00–11:45 \nPhysik \nRaum P1 \nDonnerstag \n08:00–08:45 \nMathematik \nRaum A101 \n08:50–09:35 \nEnglisch \nRaum B204 \n10:00–10:45 \nBiologie \nRaum Bio1 \nFreitag \n08:00–08:45 \nDeutsch \nRaum A101 \n08:50–09:35 \nMathematik \nRaum A101 \n10:00–11:30 \nKunst \nRaum K2 \nDayclear Wochenplan · Stand 24.12.2026",
+          "png": ".dc-tmp/out/wochenplan-p1.png"
+        }
+      ]
+    },
+    "exam": {
+      "file": ".dc-tmp/out/pruefungsplan.pdf",
+      "numPages": 1,
+      "pages": [
+        {
+          "width": 594.96,
+          "height": 841.92,
+          "text": "DAYCLEAR · ABSCHLUSSPRÜFUNG \nTagesplan bis zur Prüfung \nMathematik · Montag, 28. Dezember 2026 \nNoch 4 Tage\n1 von 7 Themen sicher (14 %) · 6 offen · 4 Karten\n6 offene Themen, aber nur 4 Tage bis zur Prüfung: 2 Themen passen nicht in den Tagesplan. Sie stehen unten als Zusatz und\nwerden nicht auf die Tage gestapelt. \nTagesplan \nHeute \n24. Dez. \nStochastik (kann ich nicht) \n3 fällige Karten wiederholen \nFr., 25. Dez. \n25. Dez. \nAbleitungen (unsicher) \nSa., 26. Dez. \n26. Dez. \nExtremstellen (unsicher) \n1 fällige Karte wiederholen \nSo., 27. Dez. \n27. Dez. \nIntegralrechnung (unsicher) \nMo., 28. Dez. \n28. Dez. \nPrüfungstag \nNicht im Tagesplan (2) \nKettenregel \nunsicher \nNullstellen \nunsicher \nOffene Themen (6) \nStochastik \nkann ich nicht \nAbleitungen \nunsicher \nExtremstellen \nunsicher \nIntegralrechnung \nunsicher \nKettenregel \nunsicher \nNullstellen \nunsicher \nSichere Themen (1) \nVektoren \nDayclear Prüfungsplan · Stand 24.12.2026",
+          "png": ".dc-tmp/out/pruefungsplan-p1.png"
+        }
+      ]
+    },
+    "dark": {
+      "file": ".dc-tmp/out/tagesplan-dunkel.pdf",
+      "numPages": 1,
+      "pages": [
+        {
+          "width": 594.96,
+          "height": 841.92,
+          "text": "DAYCLEAR · TAGESPLAN \nTagesplan \nDonnerstag, 24. Dezember 2026 \nDonnerstag\n3 Stunden · 3 offene Aufgaben · 1 Termin \nNächste Prüfung \nAbschlussprüfung Mathematik · Montag, 28. Dezember 2026 · in 4 Tagen \nAufgaben für diesen Tag \nAufgabenblatt S. 42 \nMathematik \nQuellen für Referat prüfen \nGeschichtsreferat \nAufsatz überarbeiten \nDeutsch \nStundenplan \n08:00–08:45 Mathematik \nRaum A101 \n08:50–09:35 Englisch \nRaum B204 \n10:00–10:45 Biologie \nRaum Bio1 \nTermine \n16:00–18:00 Elternsprechtag \nRaum A101 \nNächste offene Aufgaben \nVokabeln wiederholen \n25.12.2026 · Biologie \nDayclear Tagesplan · 24.12.2026",
+          "png": ".dc-tmp/out/tagesplan-dunkel-p1.png"
+        }
+      ]
+    }
+  },
+  "checks": [
+    {
+      "name": "FinalExam Start: 6 offen, 4 Tage, 2 Zusatz",
+      "pass": true,
+      "detail": "{\"open\":6,\"plan\":4,\"extra\":2,\"safe\":1,\"safeCount\":\"1\",\"warning\":\"6 offene Themen, aber nur 4 Tage bis zur Prüfung: 2 Themen passen nicht in den Tagesplan. Sie stehen unten als Zusatz und werden nicht auf die Tage gestapelt.\",\"toast\":\"\",\"note\":\"\",\"undoButtons\":0}"
+    },
+    {
+      "name": "FinalExam Start: Warnung sichtbar",
+      "pass": true,
+      "detail": "6 offene Themen, aber nur 4 Tage bis zur Prüfung: 2 Themen passen nicht in den Tagesplan. Sie stehen unten als Zusatz und werden nicht auf die Tage gestapelt."
+    },
+    {
+      "name": "FinalExam Start: sichere Liste mit 1 Thema",
+      "pass": true,
+      "detail": "{\"open\":6,\"plan\":4,\"extra\":2,\"safe\":1,\"safeCount\":\"1\",\"warning\":\"6 offene Themen, aber nur 4 Tage bis zur Prüfung: 2 Themen passen nicht in den Tagesplan. Sie stehen unten als Zusatz und werden nicht auf die Tage gestapelt.\",\"toast\":\"\",\"note\":\"\",\"undoButtons\":0}"
+    },
+    {
+      "name": "Nach Abhaken: 5 offen, 2 sicher",
+      "pass": true,
+      "detail": "{\"open\":5,\"plan\":4,\"extra\":1,\"safe\":2,\"safeCount\":\"2\",\"warning\":\"5 offene Themen, aber nur 4 Tage bis zur Prüfung: 1 Thema passt nicht in den Tagesplan. Es steht unten als Zusatz und wird nicht auf die Tage gestapelt.\",\"toast\":\"„Ableitungen“ als sicher abgehakt. Rückgängig ×\",\"note\":\"„Ableitungen“ als sicher abgehakt.\",\"undoButtons\":1}"
+    },
+    {
+      "name": "Nach Abhaken: Hinweis mit Rückgängig",
+      "pass": true,
+      "detail": "„Ableitungen“ als sicher abgehakt. Rückgängig ×"
+    },
+    {
+      "name": "Nach Abhaken: Status safe",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Undo-Hinweis sichtbar im Viewport",
+      "pass": true,
+      "detail": "{\"x\":12,\"y\":682,\"width\":366,\"height\":66}"
+    },
+    {
+      "name": "Nach Rückgängig: wieder 6 offen, 1 sicher",
+      "pass": true,
+      "detail": "{\"open\":6,\"plan\":4,\"extra\":2,\"safe\":1,\"safeCount\":\"1\",\"warning\":\"6 offene Themen, aber nur 4 Tage bis zur Prüfung: 2 Themen passen nicht in den Tagesplan. Sie stehen unten als Zusatz und werden nicht auf die Tage gestapelt.\",\"toast\":\"\",\"note\":\"„Ableitungen“ wieder auf „unsicher“ gesetzt.\",\"undoButtons\":0}"
+    },
+    {
+      "name": "Nach Rückgängig: Status unsure",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Nach Rückgängig: Bestätigung nennt unsicher",
+      "pass": true,
+      "detail": "„Ableitungen“ wieder auf „unsicher“ gesetzt."
+    },
+    {
+      "name": "Stochastik abgehakt: safe",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Rückgängig stellt „kann ich nicht“ exakt wieder her",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Sichere Liste wächst auf 2",
+      "pass": true,
+      "detail": "{\"open\":5,\"plan\":4,\"extra\":1,\"safe\":2,\"safeCount\":\"2\",\"warning\":\"5 offene Themen, aber nur 4 Tage bis zur Prüfung: 1 Thema passt nicht in den Tagesplan. Es steht unten als Zusatz und wird nicht auf die Tage gestapelt.\",\"toast\":\"„Integralrechnung“ als sicher abgehakt. Rückgängig ×\",\"note\":\"„Integralrechnung“ als sicher abgehakt.\",\"undoButtons\":1}"
+    },
+    {
+      "name": "Touch-Ziel „Auf unsicher setzen“ >= 44 px",
+      "pass": true,
+      "detail": "{\"x\":45,\"y\":493.53125,\"width\":303,\"height\":44}"
+    },
+    {
+      "name": "Auf unsicher setzen: 6 offen, 1 sicher",
+      "pass": true,
+      "detail": "{\"open\":6,\"plan\":4,\"extra\":2,\"safe\":1,\"safeCount\":\"1\",\"warning\":\"6 offene Themen, aber nur 4 Tage bis zur Prüfung: 2 Themen passen nicht in den Tagesplan. Sie stehen unten als Zusatz und werden nicht auf die Tage gestapelt.\",\"toast\":\"„Integralrechnung“ auf „unsicher“ gesetzt. Rückgängig ×\",\"note\":\"„Integralrechnung“ auf „unsicher“ gesetzt.\",\"undoButtons\":1}"
+    },
+    {
+      "name": "Auf unsicher setzen: Status unsure",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Auf unsicher setzen: Bestätigung",
+      "pass": true,
+      "detail": "„Integralrechnung“ auf „unsicher“ gesetzt."
+    },
+    {
+      "name": "Kettenregel abgehakt: Hinweis da",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Undo-Hinweis verschwindet nach 6,5 s",
+      "pass": true,
+      "detail": "{\"open\":5,\"plan\":4,\"extra\":1,\"safe\":2,\"safeCount\":\"2\",\"warning\":\"5 offene Themen, aber nur 4 Tage bis zur Prüfung: 1 Thema passt nicht in den Tagesplan. Es steht unten als Zusatz und wird nicht auf die Tage gestapelt.\",\"toast\":\"\",\"note\":\"„Kettenregel“ als sicher abgehakt.\",\"undoButtons\":0}"
+    },
+    {
+      "name": "FinalExam nach Neuladen: 6 offen, 1 sicher, kein Hinweis",
+      "pass": true,
+      "detail": "{\"open\":6,\"plan\":4,\"extra\":2,\"safe\":1,\"safeCount\":\"1\",\"warning\":\"6 offene Themen, aber nur 4 Tage bis zur Prüfung: 2 Themen passen nicht in den Tagesplan. Sie stehen unten als Zusatz und werden nicht auf die Tage gestapelt.\",\"toast\":\"\",\"note\":\"\",\"undoButtons\":0}"
+    },
+    {
+      "name": "FinalExam nach Neuladen: Status erhalten",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Export: ein Dayclear-JSON mit allen Bereichen",
+      "pass": true,
+      "detail": "{\"app\":\"dayclear-public\",\"kind\":\"backup\",\"version\":1,\"dataKeys\":[\"store\",\"settings\",\"reminderLog\",\"timer\",\"appearance\"],\"appearance\":{\"theme\":\"light\",\"reduceMotion\":false,\"highContrast\":false},\"tasks\":5,\"projects\":2,\"cards\":6,\"grades\":6,\"timetable\":15,\"exams\":2,\"reminderTaskTime\":\"08:15\",\"topic1\":\"unsure\"}"
+    },
+    {
+      "name": "Export: Darstellung (hell) in der Datei",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Export: Erinnerung 08:15 in der Datei",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Export: Dateiname Dayclear",
+      "pass": true,
+      "detail": "dayclear-sicherung-2026-12-24-0524.json"
+    },
+    {
+      "name": "Fremde Datei: klare Warnung",
+      "pass": true,
+      "detail": "Diese Datei passt nicht zu Dayclear. Bitte wähle eine Sicherungsdatei, die Dayclear unter Einstellungen → Sicherung erstellt hat."
+    },
+    {
+      "name": "Kaputte JSON-Datei: klare Warnung",
+      "pass": true,
+      "detail": "Diese Datei ist keine Dayclear-Sicherung: Sie enthält kein gültiges JSON. Bitte wähle eine Datei, die Dayclear unter Einstellungen → Sicherung erstellt hat."
+    },
+    {
+      "name": "Textdatei: klare Warnung",
+      "pass": true,
+      "detail": "Diese Datei passt nicht zu Dayclear. Bitte wähle eine JSON-Sicherungsdatei, die Dayclear unter Einstellungen → Sicherung erstellt hat."
+    },
+    {
+      "name": "Vorschau: Inhalt mit allen Bereichen",
+      "pass": true,
+      "detail": "dayclear-sicherung.json Diese Datei ist eine Dayclear-Sicherung und kann eingelesen werden. Was in der Datei ist Stand: 24.12.2026, 05:24 Inhalt: 5 Aufgaben, 2 Projekte, 6 Karteikarten, 6 Noten, 15 Stunden im Stundenplan, 2 Prüfungen Einstellungen: Erinnerungen und Darstellung (Hell) Außerdem: 4 Fächer · 2 Termine · 1 Notiz · 0 Tagesabschlüsse · Plan Frei Fotos und PDFs: nicht in dieser Datei; sie bleiben in diesem Browser unverändert. Was überschrieben wird Alle aktuellen Daten in Dayclear werden durch die Sicherung vom 24.12.2026, 05:24 ersetzt – nicht zusammengeführt. Danach lädt Dayclear n"
+    },
+    {
+      "name": "Vorschau: Was überschrieben wird",
+      "pass": true,
+      "detail": "dayclear-sicherung.json Diese Datei ist eine Dayclear-Sicherung und kann eingelesen werden. Was in der Datei ist Stand: 24.12.2026, 05:24 Inhalt: 5 Aufgaben, 2 Projekte, 6 Karteikarten, 6 Noten, 15 Stunden im Stundenplan, 2 Prüfungen Einstellungen: Erinnerungen und Darstellung (Hell) Außerdem: 4 Fächer · 2 Termine · 1 Notiz · 0 Tagesabschlüsse · Plan Frei Fotos und PDFs: nicht in dieser Datei; sie bleiben in diesem Browser unverändert. Was überschrieben wird Alle aktuellen Daten in Dayclear werden durch die Sicherung vom 24.12.2026, 05:24 ersetzt – nicht zusammengeführt. Danach lädt Dayclear neu. Aktuell in diesem Browser: 5 Aufgaben, 2 Projekte, 6 Karten, 6 Noten, 15 Stunden, 2 Prüfungen und Einstellungen. Die Darstellung wird auf „Hell“ gesetzt. Fotos und PDFs bleiben unverändert. Es wird nichts ins Internet hochgeladen. Die Datei bleibt auf diesem Gerät. Abbrechen Sicherung einlesen u"
+    },
+    {
+      "name": "Vor Wiederherstellen: Aufgabe angelegt (6)",
+      "pass": true,
+      "detail": "{\"tasks\":6,\"hasNewTask\":true}"
+    },
+    {
+      "name": "Vor Wiederherstellen: Darstellung dunkel",
+      "pass": true,
+      "detail": "dark"
+    },
+    {
+      "name": "Bestätigung: ersetzt alle Daten + nennt Inhalt",
+      "pass": true,
+      "detail": "Sicherung wiederherstellen? Alle aktuellen Daten in Dayclear werden durch die Sicherung vom 24.12.2026, 05:24 ersetzt (nicht zusammengeführt): 5 Aufgaben, 2 Projekte, 6 Karteikarten, 6 Noten, 15 Stunden im Stundenplan, 2 Prüfungen, Einstellungen (Erinnerungen, Darstellung Hell). Danach lädt Dayclear neu. Fotos bleiben unverändert. Abbrechen Daten ersetzen und neu laden"
+    },
+    {
+      "name": "Nach Neuladen: Aufgabe ersetzt (5), Theme hell, Erinnerung 08:15",
+      "pass": true,
+      "detail": "{\"tasks\":5,\"hasNewTask\":false,\"theme\":\"light\",\"appearance\":\"light\",\"reminderTime\":\"08:15\",\"topic1\":\"unsure\",\"topic3\":\"cannot\",\"topic7\":\"safe\",\"restoredBanner\":true}"
+    },
+    {
+      "name": "Nach Neuladen: Prüfungsthemen erhalten",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Nach Neuladen: Hinweis „Sicherung wiederhergestellt“",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Aufgaben nach Neuladen: neue Aufgabe weg",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Tagesplan: Druckknopf ruft window.print",
+      "pass": true,
+      "detail": "1"
+    },
+    {
+      "name": "Tagesplan Druck: weißer Grund, dunkler Text",
+      "pass": true,
+      "detail": "{\"rootDisplay\":\"block\",\"rootColor\":\"rgb(17, 24, 39)\",\"rootBg\":\"rgb(255, 255, 255)\",\"bodyBg\":\"rgb(255, 255, 255)\",\"bodyColor\":\"rgb(17, 24, 39)\",\"appRootDisplay\":\"none\",\"topbarVisible\":false,\"dockVisible\":false,\"triggerVisible\":false,\"rootParent\":\"body\",\"sheetText\":\"DAYCLEAR · TAGESPLAN\\n\\nTagesplan\\n\\nDonnerstag, 24. Dezember 2026\\n\\nDonnerstag\\n\\n3 Stunden · 3 offene Aufgaben · 1 Termin\\n\\nNächste Prüfung\\n\\nAbschlussprüfung Mathematik · Montag, 28. Dezember 2026 · in 4 Tagen\\n\\nAufgaben für die"
+    },
+    {
+      "name": "Tagesplan Druck: Kopfleiste und Knöpfe ausgeblendet",
+      "pass": true,
+      "detail": "{\"rootDisplay\":\"block\",\"rootColor\":\"rgb(17, 24, 39)\",\"rootBg\":\"rgb(255, 255, 255)\",\"bodyBg\":\"rgb(255, 255, 255)\",\"bodyColor\":\"rgb(17, 24, 39)\",\"appRootDisplay\":\"none\",\"topbarVisible\":false,\"dockVisible\":false,\"triggerVisible\":false,\"rootParent\":\"body\",\"sheetText\":\"DAYCLEAR · TAGESPLAN\\n\\nTagesplan\\n\\nDonnerstag, 24. Dezember 2026\\n\\nDonnerstag\\n\\n3 Stunden · 3 offene Aufgaben · 1 Termin\\n\\nNächste Prüfung\\n\\nAbschlussprüfung Mathematik · Montag, 28. Dezember 2026 · in 4 Tagen\\n\\nAufgaben für die"
+    },
+    {
+      "name": "Wochenplan: Druckknopf ruft window.print",
+      "pass": true,
+      "detail": "1"
+    },
+    {
+      "name": "Wochenplan Druck: weiß, dunkel, ohne Kopfleiste",
+      "pass": true,
+      "detail": "{\"rootDisplay\":\"block\",\"rootColor\":\"rgb(17, 24, 39)\",\"rootBg\":\"rgb(255, 255, 255)\",\"appRootDisplay\":\"none\",\"topbarVisible\":false,\"dockVisible\":false,\"sheetText\":\"DAYCLEAR · STUNDENPLAN\\n\\nWochenplan\\n\\nStand: 24.12.2026\\n\\n15 Stunden · 8 Fächer · 5 Tage · 12 Std. 45 Min.\\n\\nMontag\\n08:00–08:45\\nMathematik\\nRaum A101\\n08:50–09:35\\nDeutsch\\nRaum A101\\n10:00–11:30\\nSport\\nRaum Halle\\nDienstag\\n08:00–08:45\\nEnglisch\\nRaum B204\\n08:50–09:35\\nBiologie\\nRaum Bio1\\n09:50–10:35\\nMathematik\\nRaum A101\\nMi"
+    },
+    {
+      "name": "Prüfungsplan: Druckknopf ruft window.print",
+      "pass": true,
+      "detail": "1"
+    },
+    {
+      "name": "Prüfungsplan Druck: weiß, dunkel, ohne Kopfleiste",
+      "pass": true,
+      "detail": "{\"rootDisplay\":\"block\",\"rootBg\":\"rgb(255, 255, 255)\",\"appRootDisplay\":\"none\",\"sheetText\":\"DAYCLEAR · ABSCHLUSSPRÜFUNG\\n\\nTagesplan bis zur Prüfung\\n\\nMathematik · Montag, 28. Dezember 2026\\n\\nNoch 4 Tage\\n\\n1 von 7 Themen sicher (14 %) · 6 offen · 4 Karten\\n\\n6 offene Themen, aber nur 4 Tage bis zur Prüfung: 2 Themen passen nicht in den Tagesplan. Sie stehen unten als Zusatz und werden nicht auf die Tage gestapelt.\\n\\nTagesplan\\nHeute\\n24. Dez.\\n"
+    },
+    {
+      "name": "Dunkles Theme aktiv für Druckprobe",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Druck im dunklen Theme: weiter weiß/dunkel",
+      "pass": true,
+      "detail": "{\"rootBg\":\"rgb(255, 255, 255)\",\"rootColor\":\"rgb(17, 24, 39)\",\"bodyBg\":\"rgb(255, 255, 255)\",\"appRootDisplay\":\"none\",\"topbarVisible\":false}"
+    },
+    {
+      "name": "PDF Tagesplan: A4 hochkant, 1 Seite",
+      "pass": true,
+      "detail": "{\"pages\":1,\"size\":[594.96,841.92]}"
+    },
+    {
+      "name": "PDF Tagesplan: Inhalt da, keine Knöpfe/Kopfleiste",
+      "pass": true,
+      "detail": "DAYCLEAR · TAGESPLAN \nTagesplan \nDonnerstag, 24. Dezember 2026 \nDonnerstag\n3 Stunden · 3 offene Aufgaben · 1 Termin \nNächste Prüfung \nAbschlussprüfung Mathematik · Montag, 28. Dezember 2026 · in 4 Tagen \nAufgaben für diesen Tag \nAufgabenblatt S. 42 \nMathematik \nQuellen für Referat prüfen \nGeschichtsreferat \nAufsatz überarbeiten \nDeutsch \nStundenplan \n08:00–08:45 Mathematik \nRaum A101 \n08:50–09:35 "
+    },
+    {
+      "name": "PDF Wochenplan: A4 quer, 1 Seite",
+      "pass": true,
+      "detail": "{\"pages\":1,\"size\":[841.92,594.96]}"
+    },
+    {
+      "name": "PDF Wochenplan: alle Tage + Fächer, keine Knöpfe",
+      "pass": true,
+      "detail": "DAYCLEAR · STUNDENPLAN \nWochenplan Stand: 24.12.2026\n15 Stunden · 8 Fächer · 5 Tage · 12 Std. 45 Min. \nMontag \n08:00–08:45 \nMathematik \nRaum A101 \n08:50–09:35 \nDeutsch \nRaum A101 \n10:00–11:30 \nSport \nRaum Halle \nDienstag \n08:00–08:45 \nEnglisch \nRaum B204 \n08:50–09:35 \nBiologie \nRaum Bio1 \n09:50–10:35 \nMathematik \nRaum A101 \nMittwoch \n08:00–08:45 \nDeutsch \nRaum A101 \n09:50–10:35 \nGeschichte \nRaum C"
+    },
+    {
+      "name": "PDF Prüfungsplan: A4 hochkant, Inhalt komplett",
+      "pass": true,
+      "detail": "{\"pages\":1,\"text\":\"DAYCLEAR · ABSCHLUSSPRÜFUNG \\nTagesplan bis zur Prüfung \\nMathematik · Montag, 28. Dezember 2026 \\nNoch 4 Tage\\n1 von 7 Themen sicher (14 %) · 6 offen · 4 Karten\\n6 offene Themen, aber nur 4 Tage bis zur Prüfung: 2 Themen passen nicht in den Tagesplan. Sie stehen unten als Zusatz und\\nwerden nicht auf die\"}"
+    },
+    {
+      "name": "PDF dunkles Theme: gleiches sauberes A4",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "errors": [],
+  "passed": 52,
+  "total": 52
+}

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowRight,
   BookOpen,
@@ -22,8 +23,16 @@ import {
   updateFinalExamRecord,
   validateFinalExamDate,
 } from './finalExam.js';
-import { setTopicStatusInLearning, TOPIC_STATUS_LABELS } from './topicList.js';
+import {
+  allTopics,
+  normalizeTopicStatus,
+  setTopicStatusInLearning,
+  TOPIC_STATUS_LABELS,
+} from './topicList.js';
 import { newId } from './app/ids.js';
+import PrintButton from './PrintButton.jsx';
+
+const UNDO_MS = 6500;
 
 function countdownText(daysLeft) {
   if (daysLeft === 0) return 'Heute';
@@ -145,7 +154,14 @@ export default function FinalExamView({
   const { learning, exam, pastExam, progress } = overview;
   const [editing, setEditing] = useState(false);
   const [savedNote, setSavedNote] = useState('');
+  const [undoTopic, setUndoTopic] = useState(null);
   const action = nextFinalExamAction(overview);
+
+  useEffect(() => {
+    if (!undoTopic) return undefined;
+    const timer = window.setTimeout(() => setUndoTopic(null), UNDO_MS);
+    return () => window.clearTimeout(timer);
+  }, [undoTopic]);
 
   const canOpenLearn = selectedModules.includes('learn');
   const canOpenCards = selectedModules.includes('cards');
@@ -209,20 +225,54 @@ export default function FinalExamView({
     }
   };
 
-  const markTopicSafe = (topic, checked) => {
-    if (!checked) return;
+  const changeTopicStatus = (topic, nextStatus) => {
+    const id = String(topic?.id || '');
+    if (!id) return;
+    const currentLearning = normalizeLearning(state.learning);
+    const currentTopic = allTopics(currentLearning).find((entry) => entry.id === id);
+    const previousStatus = normalizeTopicStatus(currentTopic?.status ?? topic.status);
+    if (previousStatus === nextStatus) return;
     const now = new Date().toISOString();
-    const check = setTopicStatusInLearning(normalizeLearning(state.learning), topic.id, 'safe', {
-      now,
-    });
-    if (check.error) return;
+    const check = setTopicStatusInLearning(currentLearning, id, nextStatus, { now });
+    if (check.error) {
+      setSavedNote(check.error);
+      return;
+    }
     mutate((previous) => {
       const current = normalizeLearning(previous.learning);
-      const result = setTopicStatusInLearning(current, topic.id, 'safe', { now });
+      const result = setTopicStatusInLearning(current, id, nextStatus, { now });
       if (result.error) return {};
       return { learning: result.learning };
     });
-    setSavedNote(`„${topic.title}“ als sicher abgehakt.`);
+    setSavedNote(
+      nextStatus === 'safe'
+        ? `„${topic.title}“ als sicher abgehakt.`
+        : `„${topic.title}“ auf „unsicher“ gesetzt.`,
+    );
+    setUndoTopic({
+      topic: { id, title: topic.title },
+      previousStatus,
+      nextStatus,
+    });
+  };
+
+  const undoTopicChange = () => {
+    if (!undoTopic) return;
+    const { topic, previousStatus } = undoTopic;
+    const now = new Date().toISOString();
+    const currentLearning = normalizeLearning(state.learning);
+    const check = setTopicStatusInLearning(currentLearning, topic.id, previousStatus, { now });
+    if (check.error) return;
+    mutate((previous) => {
+      const current = normalizeLearning(previous.learning);
+      const result = setTopicStatusInLearning(current, topic.id, previousStatus, { now });
+      if (result.error) return {};
+      return { learning: result.learning };
+    });
+    setSavedNote(
+      `„${topic.title}“ wieder auf „${TOPIC_STATUS_LABELS[normalizeTopicStatus(previousStatus)]}“ gesetzt.`,
+    );
+    setUndoTopic(null);
   };
 
   if (!exam) {
@@ -353,6 +403,12 @@ export default function FinalExamView({
               <Pencil size={15} aria-hidden="true" />
               {editing ? 'Schließen' : 'Prüfungsdatum ändern'}
             </button>
+            <PrintButton
+              kind="exam"
+              state={state}
+              today={today}
+              label="Prüfungsplan drucken"
+            />
           </div>
           <p className="dc-finalexam-today-hint" data-finalexam-today-hint>
             {finalExamTodayHint(overview, action)}
@@ -443,7 +499,7 @@ export default function FinalExamView({
                         id={`finalexam-open-${topic.id}`}
                         type="checkbox"
                         checked={false}
-                        onChange={(event) => markTopicSafe(topic, event.target.checked)}
+                        onChange={() => changeTopicStatus(topic, 'safe')}
                         data-finalexam-topic={topic.id}
                       />
                       <span className="dc-finalexam-check__text">
@@ -456,7 +512,39 @@ export default function FinalExamView({
               </ul>
               <p className="dc-finalexam-topics__hint">
                 Abhaken heißt: Du kannst das Thema sicher. Es zählt dann zu „sicher“ und
-                verschwindet aus der offenen Liste.
+                verschwindet aus der offenen Liste. Mit „Rückgängig“ nimmst du es zurück; unter
+                „Sichere Themen“ kannst du es wieder auf „unsicher“ setzen.
+              </p>
+            </div>
+          ) : null}
+          {overview.safeTopics?.length ? (
+            <div className="dc-finalexam-topics dc-finalexam-safe" data-finalexam-safe-list>
+              <div className="dc-finalexam-topics__head">
+                <strong>Sichere Themen ({overview.safeTopics.length})</strong>
+                <small>Zum Zurücksetzen auf „unsicher“</small>
+              </div>
+              <ul className="dc-finalexam-safe-list">
+                {overview.safeTopics.map((topic) => (
+                  <li key={topic.id}>
+                    <span className="dc-finalexam-safe__title">
+                      <span>{topic.title}</span>
+                      <small>{TOPIC_STATUS_LABELS.safe}</small>
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn--ghost btn--sm dc-finalexam-unsure-btn"
+                      onClick={() => changeTopicStatus(topic, 'unsure')}
+                      data-finalexam-mark-unsure={topic.id}
+                      aria-label={`${topic.title} wieder auf unsicher setzen`}
+                    >
+                      Auf unsicher setzen
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <p className="dc-finalexam-topics__hint">
+                Diese Themen zählen zu „sicher“. Mit „Auf unsicher setzen“ kommen sie zurück in
+                die offene Liste und in den Tagesplan.
               </p>
             </div>
           ) : null}
@@ -557,7 +645,7 @@ export default function FinalExamView({
                                         id={`finalexam-day-${day.date}-${topic.id}`}
                                         type="checkbox"
                                         checked={false}
-                                        onChange={(event) => markTopicSafe(topic, event.target.checked)}
+                                        onChange={() => changeTopicStatus(topic, 'safe')}
                                         data-finalexam-plan-topic={topic.id}
                                         aria-label={`${topic.title} als sicher abhaken`}
                                       />
@@ -611,7 +699,7 @@ export default function FinalExamView({
                             id={`finalexam-extra-${topic.id}`}
                             type="checkbox"
                             checked={false}
-                            onChange={(event) => markTopicSafe(topic, event.target.checked)}
+                            onChange={() => changeTopicStatus(topic, 'safe')}
                             data-finalexam-extra-topic={topic.id}
                           />
                           <span className="dc-finalexam-check__text">
@@ -628,6 +716,45 @@ export default function FinalExamView({
           )}
         </section>
       </div>
+
+      {undoTopic && typeof document !== 'undefined'
+        ? createPortal(
+            <div
+              className="dc-undo-toast glass"
+              role="status"
+              aria-live="polite"
+              data-undo-toast="finalexam"
+            >
+              <span className="dc-undo-toast__icon" aria-hidden="true">
+                <CheckCircle2 size={15} />
+              </span>
+              <p className="dc-undo-toast__text">
+                „{undoTopic.topic.title}“{' '}
+                {undoTopic.nextStatus === 'safe'
+                  ? 'als sicher abgehakt.'
+                  : 'auf „unsicher“ gesetzt.'}
+              </p>
+              <button
+                type="button"
+                className="btn btn--soft btn--sm"
+                onClick={undoTopicChange}
+                data-undo-action
+              >
+                Rückgängig
+              </button>
+              <button
+                type="button"
+                className="icon-btn icon-btn--quiet"
+                onClick={() => setUndoTopic(null)}
+                aria-label="Hinweis schließen"
+                title="Schließen"
+              >
+                ×
+              </button>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

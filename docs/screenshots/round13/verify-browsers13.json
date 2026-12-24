@@ -1,0 +1,521 @@
+{
+  "results": {
+    "firefox": {
+      "landing": {
+        "mobile": {
+          "title": "Dayclear: Dein Schulalltag an einem Ort",
+          "h1": "Dein Schulalltag an einem Ort.",
+          "h2": 6,
+          "questionCount": 6,
+          "overflow": 0,
+          "scripts": 0,
+          "cssLoaded": "37.6px"
+        },
+        "images": [
+          {
+            "src": "../app/icons/dayclear-favicon.png",
+            "ok": true
+          },
+          {
+            "src": "./assets/app-heute.webp",
+            "ok": true
+          },
+          {
+            "src": "./assets/app-stundenplan.webp",
+            "ok": true
+          },
+          {
+            "src": "./assets/app-aufgaben.webp",
+            "ok": true
+          },
+          {
+            "src": "./assets/app-karten-ueben.webp",
+            "ok": true
+          },
+          {
+            "src": "./assets/app-abschlusspruefung.webp",
+            "ok": true
+          },
+          {
+            "src": "../app/icons/dayclear-favicon.png",
+            "ok": true
+          }
+        ],
+        "desktop": {
+          "h1": "Dein Schulalltag an einem Ort.",
+          "overflow": 0,
+          "featureCards": 4
+        }
+      },
+      "app": {
+        "heute": {
+          "h1": "Heute",
+          "headings": [
+            "Dein Tag auf einen Blick",
+            "Nächste Prüfung",
+            "Heute fällige Aufgaben",
+            "Lernvorschlag"
+          ],
+          "overflow": 0,
+          "textLength": 861
+        },
+        "printCalls": 1,
+        "dayPrint": {
+          "rootDisplay": "block",
+          "rootBg": "rgb(255, 255, 255)",
+          "rootColor": "rgb(17, 24, 39)",
+          "appRootDisplay": "none",
+          "text": "DAYCLEAR · TAGESPLAN Tagesplan Donnerstag, 24. Dezember 2026 Donnerstag 3 Stunden · 3 offene Aufgaben · 1 Termin Nächste Prüfung Abschlussprüfung Mathematik · Montag, 28. Dezember 2026 · in 4 Tagen Aufgaben für diesen Tag Aufgabenblatt S. 42 Mathematik Quellen für Referat prüfen Geschichtsreferat Aufsatz überarbeiten Deutsch Stundenplan 08:00–08:45 Mathematik Raum A101 08:50–09:35 Englisch "
+        },
+        "aufgaben": {
+          "h1": "Aufgaben",
+          "headings": [],
+          "overflow": 0,
+          "textLength": 300
+        },
+        "karten": {
+          "h1": "Karten",
+          "headings": [
+            "Lern-Sitzung",
+            "Letzte Sitzungen"
+          ],
+          "overflow": 0,
+          "textLength": 718
+        },
+        "pruefung": {
+          "h1": "Abschlussprüfung",
+          "headings": [
+            "Abschlussprüfung",
+            "Fortschritt",
+            "Dein Tagesplan bis zur Prüfung"
+          ],
+          "overflow": 0,
+          "textLength": 1735
+        },
+        "pruefungOpen": 6,
+        "pruefungSafe": 1,
+        "undoText": "„Ableitungen“ als sicher abgehakt.\n\nRückgängig\n×",
+        "undoBox": {
+          "x": 12,
+          "y": 682,
+          "width": 366,
+          "height": 66
+        },
+        "openAfterUndo": 6,
+        "openAfterUnsure": 6,
+        "stundenplan": {
+          "h1": "Stundenplan",
+          "headings": [
+            "Deine Woche",
+            "Montag",
+            "Dienstag",
+            "Mittwoch"
+          ],
+          "overflow": 0,
+          "textLength": 1433
+        },
+        "weekPrintCalls": 1,
+        "weekPrint": {
+          "calls": 1,
+          "rootDisplay": "block",
+          "rootBg": "rgb(255, 255, 255)",
+          "appRootDisplay": "none",
+          "text": "DAYCLEAR · STUNDENPLAN Wochenplan Stand: 24.12.2026 15 Stunden · 8 Fächer · 5 Tage · 12 Std. 45 Min. Montag 08:00–08:45 Mathematik Raum A101 08:50–09:35 Deutsch Raum A101 10:00–11:30 Sport Raum Halle Dienstag 08:00–08:45 Englisch Raum B204 08:50–09:35 Biologie Raum Bio1 09:50–10:35 Mathematik Raum A101 Mittwoch 08:00–08:45 Deutsch Raum A101 09:50–10:35 Geschichte Raum C303 11:00–11:45 Physik Raum P1 Donnerstag 08:00–08:45 Mathematik Raum A101 08:50–09:35 Englisch Raum B204 10:00–10:45 Biologie Raum Bio1 Freitag 08:00–08:45 Deutsch Raum A101 08:50–09:35 Mathematik Raum A101 10:00–11:30 Kunst Raum K2 Dayclear Wochenplan · Stand 24.12.2026"
+        },
+        "einstellungen": {
+          "h1": "Einstellungen",
+          "headings": [
+            "Dein Profil. Deine Daten."
+          ],
+          "overflow": 0,
+          "textLength": 753
+        },
+        "backup": {
+          "h1": "Einstellungen",
+          "headings": [
+            "Automatische Sicherung",
+            "Sicherung"
+          ],
+          "overflow": 0,
+          "textLength": 1287
+        },
+        "wrongFile": "Diese Datei passt nicht zu Dayclear. Bitte wähle eine Sicherungsdatei, die Dayclear unter Einstellungen → Sicherung erstellt hat.",
+        "previewText": "dayclear-sicherung.json Diese Datei ist eine Dayclear-Sicherung und kann eingelesen werden. Was in der Datei ist Stand: 24.12.2026, 05:24 Inhalt: 5 Aufgaben, 2 Projekte, 6 Karteikarten, 6 Noten, 15 Stunden im Stundenplan, 2 Prüfungen Einstellungen: Erinnerungen und Darstellung (Hell) Außerdem: 4 Fächer · 2 Termine · 1 Notiz · 0 Tagesabschlüsse · Plan Frei Fotos und PDFs: nicht in dieser Datei; sie bleiben in diesem Browser unverändert. Was überschrieben wird Alle aktuellen Daten in Dayclear werden durch die Sicherung vom 24.12.2026, 05:24 ersetzt – nicht zusammengeführt. Danach lädt Dayclear neu. Aktuell in diesem Browser: 5 Aufgaben, 2 Projekte, 6 Karten, 6 Noten, 15 Stunden, 2 Prüfungen und Einstellungen. Die Darstellung wird auf „Hell“ gesetzt. Fotos und PDFs bleiben unverändert. Es wird nichts ins Internet hochgeladen. Die Datei bleibt auf diesem Gerät. Abbrechen Sicherung einlesen und ersetzen",
+        "finalOverflow": 0
+      },
+      "messages": [
+        {
+          "type": "warning",
+          "text": "[JavaScript Warning: \"Content-Security-Policy: Ignoring unknown option 'none'\" {file: \"http://127.0.0.1:4175/daily/app/\" line: 0}]",
+          "url": "http://127.0.0.1:4175/daily/app/",
+          "line": 0
+        },
+        {
+          "type": "warning",
+          "text": "[JavaScript Warning: \"Content-Security-Policy: Ignoring unknown option 'none'\" {file: \"http://127.0.0.1:4175/daily/app/\" line: 0}]",
+          "url": "http://127.0.0.1:4175/daily/app/",
+          "line": 0
+        },
+        {
+          "type": "warning",
+          "text": "Service Worker registration blocked by Playwright",
+          "url": "debugger eval code",
+          "line": 2
+        }
+      ],
+      "errors": [],
+      "version": "162.0.1"
+    },
+    "webkit": {
+      "landing": {
+        "mobile": {
+          "title": "Dayclear: Dein Schulalltag an einem Ort",
+          "h1": "Dein Schulalltag an einem Ort.",
+          "h2": 6,
+          "questionCount": 6,
+          "overflow": 0,
+          "scripts": 0,
+          "cssLoaded": "37.599998px"
+        },
+        "images": [
+          {
+            "src": "../app/icons/dayclear-favicon.png",
+            "ok": true
+          },
+          {
+            "src": "./assets/app-heute.webp",
+            "ok": true
+          },
+          {
+            "src": "./assets/app-stundenplan.webp",
+            "ok": true
+          },
+          {
+            "src": "./assets/app-aufgaben.webp",
+            "ok": true
+          },
+          {
+            "src": "./assets/app-karten-ueben.webp",
+            "ok": true
+          },
+          {
+            "src": "./assets/app-abschlusspruefung.webp",
+            "ok": true
+          },
+          {
+            "src": "../app/icons/dayclear-favicon.png",
+            "ok": true
+          }
+        ],
+        "desktop": {
+          "h1": "Dein Schulalltag an einem Ort.",
+          "overflow": 0,
+          "featureCards": 4
+        }
+      },
+      "app": {
+        "heute": {
+          "h1": "Heute",
+          "headings": [
+            "Dein Tag auf einen Blick",
+            "Nächste Prüfung",
+            "Heute fällige Aufgaben",
+            "Lernvorschlag"
+          ],
+          "overflow": 0,
+          "textLength": 861
+        },
+        "printCalls": 1,
+        "dayPrint": {
+          "rootDisplay": "block",
+          "rootBg": "rgb(255, 255, 255)",
+          "rootColor": "rgb(17, 24, 39)",
+          "appRootDisplay": "none",
+          "text": "DAYCLEAR · TAGESPLAN Tagesplan Donnerstag, 24. Dezember 2026 Donnerstag 3 Stunden · 3 offene Aufgaben · 1 Termin Nächste Prüfung Abschlussprüfung Mathematik · Montag, 28. Dezember 2026 · in 4 Tagen Aufgaben für diesen Tag Aufgabenblatt S. 42 Mathematik Quellen für Referat prüfen Geschichtsreferat Aufsatz überarbeiten Deutsch Stundenplan 08:00–08:45 Mathematik Raum A101 08:50–09:35 Englisch "
+        },
+        "aufgaben": {
+          "h1": "Aufgaben",
+          "headings": [],
+          "overflow": 0,
+          "textLength": 300
+        },
+        "karten": {
+          "h1": "Karten",
+          "headings": [
+            "Lern-Sitzung",
+            "Letzte Sitzungen"
+          ],
+          "overflow": 0,
+          "textLength": 718
+        },
+        "pruefung": {
+          "h1": "Abschlussprüfung",
+          "headings": [
+            "Abschlussprüfung",
+            "Fortschritt",
+            "Dein Tagesplan bis zur Prüfung"
+          ],
+          "overflow": 0,
+          "textLength": 1735
+        },
+        "pruefungOpen": 6,
+        "pruefungSafe": 1,
+        "undoText": "„Ableitungen“ als sicher abgehakt.\n\nRückgängig\n×",
+        "undoBox": {
+          "x": 12,
+          "y": 682,
+          "width": 366,
+          "height": 66
+        },
+        "openAfterUndo": 6,
+        "openAfterUnsure": 6,
+        "stundenplan": {
+          "h1": "Stundenplan",
+          "headings": [
+            "Deine Woche",
+            "Montag",
+            "Dienstag",
+            "Mittwoch"
+          ],
+          "overflow": 0,
+          "textLength": 1433
+        },
+        "weekPrintCalls": 1,
+        "weekPrint": {
+          "calls": 1,
+          "rootDisplay": "block",
+          "rootBg": "rgb(255, 255, 255)",
+          "appRootDisplay": "none",
+          "text": "DAYCLEAR · STUNDENPLAN Wochenplan Stand: 24.12.2026 15 Stunden · 8 Fächer · 5 Tage · 12 Std. 45 Min. Montag 08:00–08:45 Mathematik Raum A101 08:50–09:35 Deutsch Raum A101 10:00–11:30 Sport Raum Halle Dienstag 08:00–08:45 Englisch Raum B204 08:50–09:35 Biologie Raum Bio1 09:50–10:35 Mathematik Raum A101 Mittwoch 08:00–08:45 Deutsch Raum A101 09:50–10:35 Geschichte Raum C303 11:00–11:45 Physik Raum P1 Donnerstag 08:00–08:45 Mathematik Raum A101 08:50–09:35 Englisch Raum B204 10:00–10:45 Biologie Raum Bio1 Freitag 08:00–08:45 Deutsch Raum A101 08:50–09:35 Mathematik Raum A101 10:00–11:30 Kunst Raum K2 Dayclear Wochenplan · Stand 24.12.2026"
+        },
+        "einstellungen": {
+          "h1": "Einstellungen",
+          "headings": [
+            "Dein Profil. Deine Daten."
+          ],
+          "overflow": 0,
+          "textLength": 753
+        },
+        "backup": {
+          "h1": "Einstellungen",
+          "headings": [
+            "Automatische Sicherung",
+            "Sicherung"
+          ],
+          "overflow": 0,
+          "textLength": 1287
+        },
+        "wrongFile": "Diese Datei passt nicht zu Dayclear. Bitte wähle eine Sicherungsdatei, die Dayclear unter Einstellungen → Sicherung erstellt hat.",
+        "previewText": "dayclear-sicherung.json Diese Datei ist eine Dayclear-Sicherung und kann eingelesen werden. Was in der Datei ist Stand: 24.12.2026, 05:24 Inhalt: 5 Aufgaben, 2 Projekte, 6 Karteikarten, 6 Noten, 15 Stunden im Stundenplan, 2 Prüfungen Einstellungen: Erinnerungen und Darstellung (Hell) Außerdem: 4 Fächer · 2 Termine · 1 Notiz · 0 Tagesabschlüsse · Plan Frei Fotos und PDFs: nicht in dieser Datei; sie bleiben in diesem Browser unverändert. Was überschrieben wird Alle aktuellen Daten in Dayclear werden durch die Sicherung vom 24.12.2026, 05:24 ersetzt – nicht zusammengeführt. Danach lädt Dayclear neu. Aktuell in diesem Browser: 5 Aufgaben, 2 Projekte, 6 Karten, 6 Noten, 15 Stunden, 2 Prüfungen und Einstellungen. Die Darstellung wird auf „Hell“ gesetzt. Fotos und PDFs bleiben unverändert. Es wird nichts ins Internet hochgeladen. Die Datei bleibt auf diesem Gerät. Abbrechen Sicherung einlesen und ersetzen",
+        "finalOverflow": 0
+      },
+      "messages": [
+        {
+          "type": "warning",
+          "text": "Service Worker registration blocked by Playwright",
+          "url": "web-inspector://bootstrap.js",
+          "line": 20
+        },
+        {
+          "type": "error",
+          "text": "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.",
+          "url": "http://127.0.0.1:4175/daily/app/",
+          "line": 0
+        },
+        {
+          "type": "error",
+          "text": "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.",
+          "url": "http://127.0.0.1:4175/daily/app/",
+          "line": 0
+        },
+        {
+          "type": "error",
+          "text": "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.",
+          "url": "http://127.0.0.1:4175/daily/app/",
+          "line": 0
+        },
+        {
+          "type": "error",
+          "text": "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.",
+          "url": "http://127.0.0.1:4175/daily/app/",
+          "line": 0
+        },
+        {
+          "type": "error",
+          "text": "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.",
+          "url": "http://127.0.0.1:4175/daily/app/",
+          "line": 0
+        },
+        {
+          "type": "error",
+          "text": "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.",
+          "url": "http://127.0.0.1:4175/daily/app/",
+          "line": 0
+        },
+        {
+          "type": "error",
+          "text": "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.",
+          "url": "http://127.0.0.1:4175/daily/app/",
+          "line": 0
+        },
+        {
+          "type": "error",
+          "text": "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.",
+          "url": "http://127.0.0.1:4175/daily/app/",
+          "line": 0
+        },
+        {
+          "type": "error",
+          "text": "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.",
+          "url": "http://127.0.0.1:4175/daily/app/",
+          "line": 0
+        },
+        {
+          "type": "error",
+          "text": "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.",
+          "url": "http://127.0.0.1:4175/daily/app/",
+          "line": 0
+        },
+        {
+          "type": "error",
+          "text": "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.",
+          "url": "http://127.0.0.1:4175/daily/app/",
+          "line": 0
+        },
+        {
+          "type": "error",
+          "text": "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.",
+          "url": "http://127.0.0.1:4175/daily/app/",
+          "line": 0
+        },
+        {
+          "type": "error",
+          "text": "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.",
+          "url": "http://127.0.0.1:4175/daily/app/",
+          "line": 0
+        }
+      ],
+      "errors": [],
+      "version": "27.2"
+    }
+  },
+  "summary": {
+    "passed": 40,
+    "total": 40,
+    "failed": [],
+    "pagesErrors": {
+      "firefox": {
+        "pageErrors": [],
+        "console": [
+          {
+            "type": "warning",
+            "text": "[JavaScript Warning: \"Content-Security-Policy: Ignoring unknown option 'none'\" {file: \"http://127.0.0.1:4175/daily/app/\" line: 0}]",
+            "url": "http://127.0.0.1:4175/daily/app/",
+            "line": 0
+          },
+          {
+            "type": "warning",
+            "text": "[JavaScript Warning: \"Content-Security-Policy: Ignoring unknown option 'none'\" {file: \"http://127.0.0.1:4175/daily/app/\" line: 0}]",
+            "url": "http://127.0.0.1:4175/daily/app/",
+            "line": 0
+          },
+          {
+            "type": "warning",
+            "text": "Service Worker registration blocked by Playwright",
+            "url": "debugger eval code",
+            "line": 2
+          }
+        ]
+      },
+      "webkit": {
+        "pageErrors": [],
+        "console": [
+          {
+            "type": "warning",
+            "text": "Service Worker registration blocked by Playwright",
+            "url": "web-inspector://bootstrap.js",
+            "line": 20
+          },
+          {
+            "type": "error",
+            "text": "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.",
+            "url": "http://127.0.0.1:4175/daily/app/",
+            "line": 0
+          },
+          {
+            "type": "error",
+            "text": "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.",
+            "url": "http://127.0.0.1:4175/daily/app/",
+            "line": 0
+          },
+          {
+            "type": "error",
+            "text": "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.",
+            "url": "http://127.0.0.1:4175/daily/app/",
+            "line": 0
+          },
+          {
+            "type": "error",
+            "text": "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.",
+            "url": "http://127.0.0.1:4175/daily/app/",
+            "line": 0
+          },
+          {
+            "type": "error",
+            "text": "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.",
+            "url": "http://127.0.0.1:4175/daily/app/",
+            "line": 0
+          },
+          {
+            "type": "error",
+            "text": "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.",
+            "url": "http://127.0.0.1:4175/daily/app/",
+            "line": 0
+          },
+          {
+            "type": "error",
+            "text": "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.",
+            "url": "http://127.0.0.1:4175/daily/app/",
+            "line": 0
+          },
+          {
+            "type": "error",
+            "text": "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.",
+            "url": "http://127.0.0.1:4175/daily/app/",
+            "line": 0
+          },
+          {
+            "type": "error",
+            "text": "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.",
+            "url": "http://127.0.0.1:4175/daily/app/",
+            "line": 0
+          },
+          {
+            "type": "error",
+            "text": "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.",
+            "url": "http://127.0.0.1:4175/daily/app/",
+            "line": 0
+          },
+          {
+            "type": "error",
+            "text": "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.",
+            "url": "http://127.0.0.1:4175/daily/app/",
+            "line": 0
+          },
+          {
+            "type": "error",
+            "text": "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.",
+            "url": "http://127.0.0.1:4175/daily/app/",
+            "line": 0
+          },
+          {
+            "type": "error",
+            "text": "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.",
+            "url": "http://127.0.0.1:4175/daily/app/",
+            "line": 0
+          }
+        ]
+      }
+    }
+  }
+}
