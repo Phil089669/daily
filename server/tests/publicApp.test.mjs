@@ -815,6 +815,7 @@ test('Rollen: fünf Rollen mit kurzen Sätzen und passenden Voreinstellungen', (
     'learn',
     'trainer',
     'finalexam',
+    'mistakes',
     'cards',
     'quiz',
     'topics',

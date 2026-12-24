@@ -25,6 +25,7 @@ import { formatWeekdayDate } from '../../src/lib/dates.js';
 import { cleanUserText } from '../../src/lib/cleanInput.js';
 import { TOPIC_STATUS_LABELS, withTopicStatuses } from './topicList.js';
 import { scrollProbeIntoView } from './viewportScroll.js';
+import { recordMockInStorage } from './mistakeBook.js';
 import {
   MOCK_EXAM_DEFAULT_DURATION,
   MOCK_EXAM_MAX_DURATION,
@@ -401,6 +402,7 @@ export default function PublicMockExam({
       if (currentLearning.mockAttempts.some((entry) => entry.id === attempt.id)) return {};
       return { learning: applyMockAttempt(previous.learning, attempt, { kind: 'mock' }) };
     });
+    recordMockInStorage(attempt);
     clearActiveMockSession();
     const nextTopicResults = buildMockTopicResults(attempt, snapshot.topics || []);
     const nextProposal = buildMockExamTopicProposal(learning, snapshot.subjectId, nextTopicResults);

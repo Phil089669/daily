@@ -30,6 +30,7 @@ export const VIEW_HINTS = {
   learn: 'Fächer, Arbeiten und Karten',
   trainer: 'Aufgaben und Probeklausuren',
   finalexam: 'Dein Weg bis zur Prüfung',
+  mistakes: 'Falsche Aufgaben sammeln und üben',
   cards: 'Karteikarten wiederholen',
   quiz: 'Kurz abfragen',
   topics: 'Fertige Themenlisten',

@@ -24,6 +24,7 @@ export const NotesView = lazy(() => import('../NotesView.jsx'));
 export const GradesView = lazy(() => import('../GradesView.jsx'));
 export const TopicsView = lazy(() => import('../TopicsView.jsx'));
 export const FinalExamView = lazy(() => import('../FinalExamView.jsx'));
+export const MistakeBookView = lazy(() => import('../MistakeBookView.jsx'));
 export const ExamMode = lazy(() => import('../ExamMode.jsx'));
 export const StudyPlanView = lazy(() => import('../StudyPlanView.jsx'));
 export const StudyReadinessCards = lazy(() => import('../StudyReadinessCards.jsx'));

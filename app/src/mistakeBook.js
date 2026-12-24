@@ -1,0 +1,755 @@
+/**
+ * Runde 20: Fehlerheft.
+ *
+ * Pure logic for collecting wrong answers from Prüfungstrainer, Probeklausur
+ * and Prüfungssimulation, keeping one entry per task, tracking two correct
+ * answers in a row, and building the daily practice round. Only real data
+ * from the notebook is used; nothing is estimated.
+ */
+import { demoIsolatedKey } from './demoMode.js';
+
+export const MISTAKE_BOOK_KEY = demoIsolatedKey('dayclear.mistakeBook.v1');
+export const MISTAKE_ROUND_SIZE = 3;
+export const MISTAKE_MASTERY_STREAK = 2;
+export const MISTAKE_BOOK_FILE_PREFIX = 'fehlerheft';
+
+const SOURCES = ['trainer', 'mock', 'simulation', 'manual'];
+const SOURCE_LABELS = {
+  trainer: 'Prüfungstrainer',
+  mock: 'Probeklausur',
+  simulation: 'Prüfungssimulation',
+  manual: 'Von Hand',
+};
+
+function cleanLine(value, max = 200) {
+  return String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+}
+
+function cleanBlock(value, max = 2000) {
+  return String(value ?? '')
+    .replace(/\r\n/g, '\n')
+    .replace(/[ \t]+/g, ' ')
+    .trim()
+    .slice(0, max);
+}
+
+function validIso(value, fallback = '') {
+  if (!value) return fallback;
+  const time = Date.parse(value);
+  if (!Number.isFinite(time)) return fallback;
+  return new Date(time).toISOString();
+}
+
+function laterIso(a, b) {
+  const left = validIso(a);
+  const right = validIso(b);
+  if (!left) return right;
+  if (!right) return left;
+  return Date.parse(right) >= Date.parse(left) ? right : left;
+}
+
+function roundPoints(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return 0;
+  return Math.max(0, Math.round(number * 2) / 2);
+}
+
+export function emptyMistakeBook() {
+  return { version: 1, entries: [], processed: [] };
+}
+
+export function normalizePromptKey(value) {
+  return String(value ?? '')
+    .toLocaleLowerCase('de-DE')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Same task = same subject plus same prompt, regardless of spacing/case. */
+export function mistakeTaskKey({ subjectId = '', subjectName = '', prompt = '' } = {}) {
+  // Prefer the visible subject name so a hand-written entry dedupes against a
+  // trainer task of the same subject even though it has no subject id.
+  const named = subjectName && subjectName !== 'Fach' ? subjectName : '';
+  const subject = normalizePromptKey(named || subjectId || subjectName) || 'fach';
+  return `${subject}::${normalizePromptKey(prompt)}`;
+}
+
+function stableHash(text) {
+  let hash = 5381;
+  for (let index = 0; index < text.length; index += 1) {
+    hash = ((hash << 5) + hash + text.charCodeAt(index)) >>> 0;
+  }
+  return hash.toString(36);
+}
+
+export function mistakeIdForKey(key) {
+  return `mistake-${stableHash(key)}`;
+}
+
+function normalizeOptions(value) {
+  return (Array.isArray(value) ? value : [])
+    .map((option) => cleanLine(option, 220))
+    .filter(Boolean)
+    .slice(0, 6);
+}
+
+function normalizeEntry(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const prompt = cleanBlock(raw.prompt, 1600);
+  if (!prompt) return null;
+  const subjectId = cleanLine(raw.subjectId, 80);
+  const subjectName = cleanLine(raw.subjectName, 80) || 'Fach';
+  const topic = cleanLine(raw.topic, 80) || 'Allgemein';
+  const key = mistakeTaskKey({ subjectId, subjectName, prompt });
+  const id = cleanLine(raw.id, 80) || mistakeIdForKey(key);
+  const options = normalizeOptions(raw.options);
+  const rawCorrectIndex = Number(raw.correctIndex);
+  const correctIndex =
+    Number.isInteger(rawCorrectIndex) && rawCorrectIndex >= 0 && rawCorrectIndex < options.length
+      ? rawCorrectIndex
+      : -1;
+  const type = raw.type === 'mc' && options.length >= 2 && correctIndex >= 0 ? 'mc' : 'open';
+  const createdAt = validIso(raw.createdAt) || new Date(0).toISOString();
+  const lastWrongAt = validIso(raw.lastWrongAt, createdAt) || createdAt;
+  const correctStreak = Math.max(0, Math.min(MISTAKE_MASTERY_STREAK, Math.round(Number(raw.correctStreak) || 0)));
+  const settled = raw.settled === true || correctStreak >= MISTAKE_MASTERY_STREAK;
+  return {
+    id,
+    key,
+    subjectId,
+    subjectName,
+    topic,
+    prompt,
+    type,
+    options,
+    correctIndex,
+    answer: cleanBlock(raw.answer, 2500),
+    explanation: cleanBlock(raw.explanation, 600),
+    points: roundPoints(raw.points),
+    source: SOURCES.includes(raw.source) ? raw.source : 'manual',
+    createdAt,
+    lastWrongAt,
+    lastPracticedAt: validIso(raw.lastPracticedAt),
+    lastCorrectAt: validIso(raw.lastCorrectAt),
+    wrongCount: Math.max(1, Math.round(Number(raw.wrongCount) || 1)),
+    correctStreak,
+    settled,
+    settledAt: settled ? validIso(raw.settledAt, lastWrongAt) : '',
+  };
+}
+
+export function normalizeMistakeBook(raw) {
+  const source = raw && typeof raw === 'object' ? raw : {};
+  const list = Array.isArray(source.entries) ? source.entries : [];
+  const seen = new Set();
+  const entries = [];
+  for (const item of list) {
+    const normalized = normalizeEntry(item);
+    if (!normalized || seen.has(normalized.key)) continue;
+    seen.add(normalized.key);
+    entries.push(normalized);
+  }
+  const processed = (Array.isArray(source.processed) ? source.processed : [])
+    .map((item) => cleanLine(item, 200))
+    .filter(Boolean)
+    .slice(-800);
+  return { version: 1, entries, processed };
+}
+
+export function loadMistakeBook(storage) {
+  try {
+    const store = storage || (typeof window !== 'undefined' ? window.localStorage : null);
+    const raw = store?.getItem(MISTAKE_BOOK_KEY);
+    if (!raw) return emptyMistakeBook();
+    return normalizeMistakeBook(JSON.parse(raw));
+  } catch {
+    return emptyMistakeBook();
+  }
+}
+
+export function saveMistakeBook(book, storage) {
+  try {
+    const store = storage || (typeof window !== 'undefined' ? window.localStorage : null);
+    if (!store) return false;
+    store.setItem(MISTAKE_BOOK_KEY, JSON.stringify(normalizeMistakeBook(book)));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Tasks from attempts
+// ---------------------------------------------------------------------------
+
+export function attemptTaskOutcome(task) {
+  if (!task || typeof task !== 'object') return { relevant: false, correct: false };
+  const prompt = cleanBlock(task.prompt, 1600);
+  const points = roundPoints(task.points ?? task.maxPoints);
+  if (!prompt || points <= 0) return { relevant: false, correct: false };
+  const answerText = cleanBlock(task.userAnswer, 2000);
+  const empty = task.empty === true || !answerText;
+  if (empty) return { relevant: false, correct: false };
+  const earned = roundPoints(task.earnedPoints);
+  const correct = earned >= points - 0.001;
+  return { relevant: true, correct, earned, points, prompt };
+}
+
+function normalizedAttemptTask(task, fallbackTopic = '') {
+  const options = normalizeOptions(task?.options);
+  const rawCorrect = Number(task?.correctIndex);
+  const correctIndex =
+    Number.isInteger(rawCorrect) && rawCorrect >= 0 && rawCorrect < options.length ? rawCorrect : -1;
+  const type = task?.type === 'mc' && options.length >= 2 && correctIndex >= 0 ? 'mc' : 'open';
+  return {
+    prompt: cleanBlock(task?.prompt, 1600),
+    topic: cleanLine(task?.topic, 80) || fallbackTopic || 'Allgemein',
+    type,
+    options,
+    correctIndex,
+    answer: cleanBlock(task?.answer, 2500),
+    explanation: cleanBlock(task?.explanation, 600),
+    points: roundPoints(task?.points ?? task?.maxPoints),
+    userAnswer: cleanBlock(task?.userAnswer, 2000),
+    earnedPoints: roundPoints(task?.earnedPoints),
+    empty: task?.empty === true,
+  };
+}
+
+function withProcessed(book, attemptKey) {
+  if (!attemptKey) return book;
+  if (book.processed.includes(attemptKey)) return book;
+  return { ...book, processed: [...book.processed, attemptKey].slice(-800) };
+}
+
+/**
+ * Applies one completed attempt (trainer session, mock exam or simulation).
+ * Wrong answers create or update an entry; correct answers increase the
+ * streak of an existing entry and mark it as settled at two in a row.
+ */
+export function recordMistakesFromAttemptTasks(bookInput, attempt = {}) {
+  let book = normalizeMistakeBook(bookInput);
+  const tasks = Array.isArray(attempt.tasks) ? attempt.tasks : [];
+  const source = SOURCES.includes(attempt.source) ? attempt.source : 'trainer';
+  const subjectId = cleanLine(attempt.subjectId, 80);
+  const subjectName = cleanLine(attempt.subjectName, 80) || 'Fach';
+  const completedAt =
+    validIso(attempt.completedAt) || validIso(attempt.createdAt) || new Date().toISOString();
+  const attemptKey = cleanLine(
+    `${source}:${attempt.id || attempt.runId || 'attempt'}:${completedAt}:${tasks.length}`,
+    200,
+  );
+  if (book.processed.includes(attemptKey)) return book;
+
+  const entries = [...book.entries];
+  for (const rawTask of tasks) {
+    const task = normalizedAttemptTask(rawTask, attempt.focusTopic || '');
+    const outcome = attemptTaskOutcome(task);
+    if (!outcome.relevant) continue;
+    const key = mistakeTaskKey({ subjectId, subjectName, prompt: task.prompt });
+    const index = entries.findIndex((entry) => entry.key === key);
+    const existing = index >= 0 ? entries[index] : null;
+
+    if (!outcome.correct) {
+      if (existing) {
+        const latestWrong = laterIso(existing.lastWrongAt, completedAt);
+        entries[index] = normalizeEntry({
+          ...existing,
+          subjectId: subjectId || existing.subjectId,
+          subjectName,
+          topic: task.topic || existing.topic,
+          prompt: task.prompt,
+          type: task.type,
+          options: task.options,
+          correctIndex: task.correctIndex,
+          answer: task.answer || existing.answer,
+          explanation: task.explanation || existing.explanation,
+          points: task.points || existing.points,
+          lastWrongAt: latestWrong,
+          wrongCount: existing.wrongCount + 1,
+          correctStreak: 0,
+          settled: false,
+          settledAt: '',
+        });
+      } else {
+        entries.push(
+          normalizeEntry({
+            id: mistakeIdForKey(key),
+            key,
+            subjectId,
+            subjectName,
+            topic: task.topic,
+            prompt: task.prompt,
+            type: task.type,
+            options: task.options,
+            correctIndex: task.correctIndex,
+            answer: task.answer,
+            explanation: task.explanation,
+            points: task.points,
+            source,
+            createdAt: completedAt,
+            lastWrongAt: completedAt,
+            wrongCount: 1,
+            correctStreak: 0,
+            settled: false,
+          }),
+        );
+      }
+      continue;
+    }
+
+    if (!existing) continue;
+    const nextStreak = Math.min(MISTAKE_MASTERY_STREAK, existing.correctStreak + 1);
+    const settled = nextStreak >= MISTAKE_MASTERY_STREAK;
+    const latestCorrect = laterIso(existing.lastCorrectAt, completedAt);
+    const settledAt = settled
+      ? existing.settled && existing.settledAt
+        ? existing.settledAt
+        : completedAt
+      : '';
+    entries[index] = normalizeEntry({
+      ...existing,
+      subjectId: subjectId || existing.subjectId,
+      subjectName,
+      topic: task.topic || existing.topic,
+      type: task.type || existing.type,
+      options: task.options.length ? task.options : existing.options,
+      correctIndex: task.correctIndex >= 0 ? task.correctIndex : existing.correctIndex,
+      answer: task.answer || existing.answer,
+      explanation: task.explanation || existing.explanation,
+      points: task.points || existing.points,
+      lastCorrectAt: latestCorrect,
+      correctStreak: nextStreak,
+      settled,
+      settledAt,
+    });
+  }
+  book = { ...book, entries };
+  return withProcessed(book, attemptKey);
+}
+
+export function recordTrainerAttempt(book, attempt = {}, { subjectName = '' } = {}) {
+  return recordMistakesFromAttemptTasks(book, {
+    id: attempt.runId || attempt.id,
+    source: 'trainer',
+    subjectId: attempt.subjectId,
+    subjectName: subjectName || attempt.subjectName || attempt.subject?.name || '',
+    focusTopic: attempt.focusTopic,
+    completedAt: attempt.completedAt || attempt.createdAt,
+    tasks: attempt.tasks,
+  });
+}
+
+export function recordMockAttempt(book, attempt = {}) {
+  return recordMistakesFromAttemptTasks(book, {
+    id: attempt.id,
+    source: 'mock',
+    subjectId: attempt.subjectId,
+    subjectName: attempt.subjectName || attempt.subject?.name || '',
+    completedAt: attempt.completedAt || attempt.createdAt,
+    tasks: attempt.tasks,
+  });
+}
+
+export function recordSimulationAttempt(book, attempt = {}) {
+  return recordMistakesFromAttemptTasks(book, {
+    id: attempt.id,
+    source: 'simulation',
+    subjectId: attempt.subjectId,
+    subjectName: attempt.subjectName,
+    completedAt: attempt.completedAt,
+    tasks: attempt.tasks,
+  });
+}
+
+function subjectNameFromLearning(learning, subjectId, fallback = '') {
+  const subject = (learning?.subjects || []).find((entry) => entry && entry.id === subjectId);
+  return cleanLine(subject?.name || fallback, 80) || 'Fach';
+}
+
+/**
+ * Brings existing trainer and mock-exam history into the notebook once.
+ * Processed attempt signatures stay stored, so deleted entries never return.
+ */
+export function syncMistakeBookWithLearning(bookInput, learning) {
+  let book = normalizeMistakeBook(bookInput);
+  const raw = learning && typeof learning === 'object' ? learning : {};
+  const events = [];
+
+  const trainerRecords = Array.isArray(raw.trainerAttempts) ? raw.trainerAttempts : [];
+  const groups = new Map();
+  const trainerRunIds = new Set();
+  for (const record of trainerRecords) {
+    if (!record || typeof record !== 'object') continue;
+    const completedAt = validIso(record.completedAt || record.createdAt);
+    const groupId = cleanLine(record.runId || record.id || completedAt, 120);
+    trainerRunIds.add(groupId);
+    const groupKey = `${groupId}|${completedAt}`;
+    if (!groups.has(groupKey)) groups.set(groupKey, []);
+    groups.get(groupKey).push(record);
+  }
+  for (const [groupKey, records] of groups.entries()) {
+    const first = records[0];
+    const completedAt = validIso(first.completedAt || first.createdAt);
+    // The map key uses the first record id; id itself is the run id when present.
+    const attemptId = groupKey.split('|').slice(0, -1).join('|');
+    events.push({
+      time: Date.parse(completedAt) || 0,
+      order: 0,
+      apply: (current) =>
+        recordTrainerAttempt(
+          current,
+          {
+            id: attemptId,
+            runId: first.runId,
+            subjectId: first.subjectId,
+            subjectName: subjectNameFromLearning(raw, first.subjectId, first.subjectName),
+            focusTopic: first.mode === 'single' ? first.topic : '',
+            completedAt,
+            tasks: records,
+          },
+          { subjectName: subjectNameFromLearning(raw, first.subjectId, first.subjectName) },
+        ),
+    });
+  }
+
+  const mockAttempts = Array.isArray(raw.mockAttempts) ? raw.mockAttempts : [];
+  for (const attempt of mockAttempts) {
+    if (!attempt || typeof attempt !== 'object') continue;
+    // Public trainer runs with a saved library task are also copied into
+    // mockAttempts. The trainer group above already processes them, so the
+    // copy must not count the same wrong answers a second time.
+    const attemptIds = [cleanLine(attempt.id, 120), cleanLine(attempt.runId, 120)];
+    if (attemptIds.some((id) => id && trainerRunIds.has(id))) continue;
+    const completedAt = validIso(attempt.completedAt || attempt.createdAt);
+    events.push({
+      time: Date.parse(completedAt) || 0,
+      order: 1,
+      apply: (current) =>
+        recordMockAttempt(current, {
+          ...attempt,
+          subjectName: subjectNameFromLearning(raw, attempt.subjectId, attempt.subjectName),
+          completedAt,
+        }),
+    });
+  }
+
+  events.sort((a, b) => a.time - b.time || a.order - b.order);
+  for (const event of events) book = event.apply(book);
+  return normalizeMistakeBook(book);
+}
+
+// ---------------------------------------------------------------------------
+// Manual entries, deletion and practice results
+// ---------------------------------------------------------------------------
+
+function dateInputToIso(value, fallbackIso) {
+  const text = cleanLine(value, 20);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+    const date = new Date(`${text}T12:00:00`);
+    if (!Number.isNaN(date.getTime())) return date.toISOString();
+  }
+  return fallbackIso;
+}
+
+export function addManualMistakeEntry(bookInput, input = {}, { now } = {}) {
+  const book = normalizeMistakeBook(bookInput);
+  const nowIso = validIso(now) || new Date().toISOString();
+  const prompt = cleanBlock(input.prompt, 1600);
+  const subjectName = cleanLine(input.subjectName, 80);
+  const topic = cleanLine(input.topic, 80) || 'Allgemein';
+  const answer = cleanBlock(input.answer, 2500);
+  const at = dateInputToIso(input.date, nowIso);
+  if (!prompt || !subjectName) return { book, entry: null, updated: false };
+  const key = mistakeTaskKey({ subjectName, prompt });
+  const index = book.entries.findIndex((entry) => entry.key === key);
+  if (index >= 0) {
+    const existing = book.entries[index];
+    const entry = normalizeEntry({
+      ...existing,
+      subjectName: existing.subjectName || subjectName,
+      topic,
+      prompt: existing.prompt,
+      answer: answer || existing.answer,
+      lastWrongAt: laterIso(existing.lastWrongAt, at),
+      wrongCount: existing.wrongCount + 1,
+      correctStreak: 0,
+      settled: false,
+      settledAt: '',
+    });
+    const entries = [...book.entries];
+    entries[index] = entry;
+    return { book: normalizeMistakeBook({ ...book, entries }), entry, updated: true };
+  }
+  const entry = normalizeEntry({
+    id: mistakeIdForKey(key),
+    key,
+    subjectId: '',
+    subjectName,
+    topic,
+    prompt,
+    answer,
+    type: 'open',
+    points: 0,
+    source: 'manual',
+    createdAt: at,
+    lastWrongAt: at,
+    wrongCount: 1,
+    correctStreak: 0,
+    settled: false,
+  });
+  return {
+    book: normalizeMistakeBook({ ...book, entries: [...book.entries, entry] }),
+    entry,
+    updated: false,
+  };
+}
+
+export function deleteMistakeEntry(bookInput, id) {
+  const book = normalizeMistakeBook(bookInput);
+  return { ...book, entries: book.entries.filter((entry) => entry.id !== id) };
+}
+
+export function applyMistakePracticeResult(bookInput, id, correct, { at } = {}) {
+  const book = normalizeMistakeBook(bookInput);
+  const when = validIso(at) || new Date().toISOString();
+  const index = book.entries.findIndex((entry) => entry.id === id);
+  if (index < 0) return book;
+  const existing = book.entries[index];
+  let next;
+  if (correct) {
+    const nextStreak = Math.min(MISTAKE_MASTERY_STREAK, existing.correctStreak + 1);
+    const settled = nextStreak >= MISTAKE_MASTERY_STREAK;
+    next = normalizeEntry({
+      ...existing,
+      lastPracticedAt: laterIso(existing.lastPracticedAt, when),
+      lastCorrectAt: laterIso(existing.lastCorrectAt, when),
+      correctStreak: nextStreak,
+      settled,
+      settledAt: settled
+        ? existing.settled && existing.settledAt
+          ? existing.settledAt
+          : when
+        : '',
+    });
+  } else {
+    next = normalizeEntry({
+      ...existing,
+      lastPracticedAt: laterIso(existing.lastPracticedAt, when),
+      lastWrongAt: laterIso(existing.lastWrongAt, when),
+      wrongCount: existing.wrongCount + 1,
+      correctStreak: 0,
+      settled: false,
+      settledAt: '',
+    });
+  }
+  const entries = [...book.entries];
+  entries[index] = next;
+  return normalizeMistakeBook({ ...book, entries });
+}
+
+export function isMistakePracticeCorrect(gradeResult) {
+  if (!gradeResult || gradeResult.empty === true) return false;
+  const points = roundPoints(gradeResult.points);
+  return points > 0 && roundPoints(gradeResult.earnedPoints) >= points - 0.001;
+}
+
+// ---------------------------------------------------------------------------
+// Today's round, filtering, stats and text export
+// ---------------------------------------------------------------------------
+
+function entryActivityMs(entry) {
+  const stamps = [entry.lastPracticedAt, entry.lastWrongAt, entry.lastCorrectAt, entry.createdAt]
+    .map((value) => Date.parse(value))
+    .filter((time) => Number.isFinite(time));
+  return stamps.length ? Math.max(...stamps) : 0;
+}
+
+export function mistakeTopicStats(entries) {
+  const list = Array.isArray(entries) ? entries : [];
+  const map = new Map();
+  for (const entry of list) {
+    if (!entry || entry.settled) continue;
+    const key = normalizePromptKey(entry.topic || 'Allgemein');
+    if (!map.has(key)) {
+      map.set(key, { title: entry.topic || 'Allgemein', openCount: 0, wrongCount: 0 });
+    }
+    const group = map.get(key);
+    group.openCount += 1;
+    group.wrongCount += Math.max(1, Number(entry.wrongCount) || 1);
+  }
+  return [...map.values()].sort(
+    (a, b) =>
+      b.openCount - a.openCount ||
+      b.wrongCount - a.wrongCount ||
+      a.title.localeCompare(b.title, 'de'),
+  );
+}
+
+/**
+ * "Schwache Themen zuerst, Aufgaben, die länger nicht dran waren, später."
+ * Topic weakness = number of open tasks (then total wrong answers). Inside a
+ * topic, the most recently seen task comes first and the longest unseen last.
+ */
+export function buildTodayRound(entries, { limit = MISTAKE_ROUND_SIZE } = {}) {
+  const list = Array.isArray(entries) ? entries.filter((entry) => entry && !entry.settled) : [];
+  const stats = mistakeTopicStats(list);
+  const rank = new Map(stats.map((item, index) => [normalizePromptKey(item.title), index]));
+  const sorted = [...list].sort((a, b) => {
+    const rankA = rank.get(normalizePromptKey(a.topic)) ?? 999;
+    const rankB = rank.get(normalizePromptKey(b.topic)) ?? 999;
+    if (rankA !== rankB) return rankA - rankB;
+    const activity = entryActivityMs(b) - entryActivityMs(a);
+    if (activity !== 0) return activity;
+    const created = Date.parse(b.createdAt || '') - Date.parse(a.createdAt || '');
+    if (Number.isFinite(created) && created !== 0) return created;
+    return String(a.prompt).localeCompare(String(b.prompt), 'de');
+  });
+  const max = Math.max(0, Math.round(Number(limit) || MISTAKE_ROUND_SIZE));
+  return sorted.slice(0, max);
+}
+
+export function sortMistakeEntriesForList(entries) {
+  return [...(Array.isArray(entries) ? entries : [])].sort((a, b) => {
+    if (a.settled !== b.settled) return a.settled ? 1 : -1;
+    const wrong = Date.parse(b.lastWrongAt || '') - Date.parse(a.lastWrongAt || '');
+    if (Number.isFinite(wrong) && wrong !== 0) return wrong;
+    const created = Date.parse(b.createdAt || '') - Date.parse(a.createdAt || '');
+    if (Number.isFinite(created) && created !== 0) return created;
+    return String(a.prompt).localeCompare(String(b.prompt), 'de');
+  });
+}
+
+export function mistakeBookSubjects(entries) {
+  const names = new Set();
+  for (const entry of Array.isArray(entries) ? entries : []) {
+    if (entry?.subjectName) names.add(entry.subjectName);
+  }
+  return [...names].sort((a, b) => a.localeCompare(b, 'de'));
+}
+
+export function mistakeBookTopics(entries, subject = '') {
+  const names = new Set();
+  for (const entry of Array.isArray(entries) ? entries : []) {
+    if (subject && entry.subjectName !== subject) continue;
+    if (entry?.topic) names.add(entry.topic);
+  }
+  return [...names].sort((a, b) => a.localeCompare(b, 'de'));
+}
+
+export function filterMistakeEntries(entries, { query = '', subject = '', topic = '' } = {}) {
+  const needle = normalizePromptKey(query);
+  const filtered = (Array.isArray(entries) ? entries : []).filter((entry) => {
+    if (!entry) return false;
+    if (subject && entry.subjectName !== subject) return false;
+    if (topic && entry.topic !== topic) return false;
+    if (!needle) return true;
+    return normalizePromptKey(
+      `${entry.prompt} ${entry.topic} ${entry.subjectName} ${entry.answer}`,
+    ).includes(needle);
+  });
+  return sortMistakeEntriesForList(filtered);
+}
+
+export function mistakeBookStats(entries) {
+  const list = Array.isArray(entries) ? entries.filter(Boolean) : [];
+  const settled = list.filter((entry) => entry.settled).length;
+  return {
+    total: list.length,
+    open: list.length - settled,
+    settled,
+  };
+}
+
+export function formatMistakeDate(value) {
+  if (!value) return '';
+  const text = String(value);
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  if (dateOnly) return `${dateOnly[3]}.${dateOnly[2]}.${dateOnly[1]}`;
+  const date = new Date(text);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat('de-DE', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(date);
+}
+
+export function mistakeProgressLabel(entry) {
+  if (!entry) return '';
+  if (entry.settled) return '2 von 2 richtigen Antworten in Folge';
+  const streak = Math.max(0, Math.min(MISTAKE_MASTERY_STREAK, entry.correctStreak || 0));
+  return `${streak} von 2 richtigen Antworten in Folge`;
+}
+
+export function mistakeSourceLabel(source) {
+  return SOURCE_LABELS[source] || SOURCE_LABELS.manual;
+}
+
+export function mistakeBookToText(bookInput, { today = '' } = {}) {
+  const book = normalizeMistakeBook(bookInput);
+  const stats = mistakeBookStats(book.entries);
+  const lines = [
+    'Fehlerheft',
+    today ? `Stand: ${formatMistakeDate(today) || today}` : 'Stand: ohne Datum',
+    `Einträge: ${stats.total} · Offen: ${stats.open} · Gesessen: ${stats.settled}`,
+  ];
+  if (!book.entries.length) {
+    lines.push('', 'Keine Einträge im Fehlerheft.');
+    return `${lines.join('\n')}\n`;
+  }
+  lines.push('');
+  sortMistakeEntriesForList(book.entries).forEach((entry, index) => {
+    lines.push(`${index + 1}. ${entry.subjectName} · ${entry.topic}`);
+    lines.push(`   Aufgabe: ${entry.prompt.replace(/\n/g, '\n   ')}`);
+    lines.push(`   Zuletzt falsch am: ${formatMistakeDate(entry.lastWrongAt) || entry.lastWrongAt}`);
+    lines.push(`   Datum im Heft: ${formatMistakeDate(entry.createdAt) || entry.createdAt}`);
+    lines.push(
+      `   Status: ${entry.settled ? 'gesessen' : 'offen'} (${mistakeProgressLabel(entry)}; ${entry.wrongCount}× falsch beantwortet)`,
+    );
+    lines.push(`   Quelle: ${mistakeSourceLabel(entry.source)}`);
+    if (entry.answer) lines.push(`   Musterlösung: ${entry.answer.replace(/\n/g, '\n   ')}`);
+    lines.push('');
+  });
+  return `${lines.join('\n').trimEnd()}\n`;
+}
+
+function recordInStorage(attempt, apply, { storage } = {}) {
+  if (!attempt) return null;
+  try {
+    const store = storage || (typeof window !== 'undefined' ? window.localStorage : null);
+    if (!store) return null;
+    const current = loadMistakeBook(store);
+    const next = apply(current, attempt);
+    if (JSON.stringify(next) !== JSON.stringify(current)) saveMistakeBook(next, store);
+    return next;
+  } catch {
+    return null;
+  }
+}
+
+/** Records a finished simulation directly in the browser storage. */
+export function recordSimulationInStorage(attempt, options = {}) {
+  return recordInStorage(attempt, recordSimulationAttempt, options);
+}
+
+/** Records a finished Prüfungstrainer session directly in the browser storage. */
+export function recordTrainerInStorage(attempt, { subjectName = '', subjects = [], storage } = {}) {
+  const resolved =
+    subjectName ||
+    attempt?.subjectName ||
+    attempt?.subject?.name ||
+    (Array.isArray(subjects)
+      ? subjects.find((entry) => entry && entry.id === attempt?.subjectId)?.name || ''
+      : '');
+  return recordInStorage(
+    attempt,
+    (current, value) => recordTrainerAttempt(current, value, { subjectName: resolved }),
+    { storage },
+  );
+}
+
+/** Records a finished Probeklausur directly in the browser storage. */
+export function recordMockInStorage(attempt, options = {}) {
+  return recordInStorage(attempt, recordMockAttempt, options);
+}

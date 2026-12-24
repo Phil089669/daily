@@ -128,6 +128,13 @@ export const MODULE_CATALOG = [
     preview: 'trainer',
   },
   {
+    id: 'mistakes',
+    label: 'Fehlerheft',
+    group: 'school',
+    sentence: 'Falsch beantwortete Aufgaben sammeln, üben und als gesessen abhaken.',
+    preview: 'trainer',
+  },
+  {
     id: 'cards',
     label: 'Karten',
     group: 'school',
@@ -180,6 +187,7 @@ export const ROLE_PRESETS = {
     'learn',
     'trainer',
     'finalexam',
+    'mistakes',
     'cards',
     'quiz',
     'topics',
@@ -205,6 +213,7 @@ export const LEGACY_MODULES = [
   'learn',
   'trainer',
   'finalexam',
+  'mistakes',
   'cards',
   'quiz',
   'topics',
@@ -216,7 +225,7 @@ export const LEGACY_MODULES = [
 // Modules that own the shared learning workspace (subjects, materials, notes).
 // Abschlussprüfung reads and writes that learning data; Topics and Grades are
 // school content, but do not open that workspace.
-export const LEARNING_WORKSPACE_MODULE_IDS = ['learn', 'trainer', 'finalexam', 'cards', 'quiz'];
+export const LEARNING_WORKSPACE_MODULE_IDS = ['learn', 'trainer', 'finalexam', 'mistakes', 'cards', 'quiz'];
 export const SCHOOL_LEARNING_MODULE_IDS = LEARNING_WORKSPACE_MODULE_IDS;
 
 export function normalizeRole(value) {
@@ -301,10 +310,20 @@ export function resolvePublicAccess(meta) {
   ) {
     modules = normalizeModules([...modules, 'finalexam']);
   }
+  if (
+    hasModules &&
+    role === 'schueler' &&
+    source.mistakeBookChoice !== true &&
+    (modules.includes('trainer') || modules.includes('finalexam')) &&
+    !modules.includes('mistakes')
+  ) {
+    modules = normalizeModules([...modules, 'mistakes']);
+  }
   return {
     role,
     modules,
     finalExamChoice: source.finalExamChoice === true,
+    mistakeBookChoice: source.mistakeBookChoice === true,
     // Existing users without the flag never see the first-run tour again.
     tourDone: source.tourDone !== false,
   };

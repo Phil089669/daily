@@ -605,7 +605,7 @@ export default function App() {
         typeof nextModules === 'function' ? nextModules(current) : nextModules,
       );
       if (next.join('|') === current.join('|')) return {};
-      return { meta: { ...previous.meta, modules: next, finalExamChoice: true } };
+      return { meta: { ...previous.meta, modules: next, finalExamChoice: true, mistakeBookChoice: true } };
     });
   };
 

@@ -46,6 +46,7 @@ import {
   switchSimulationTask,
   validateSimulationSetup,
 } from './examSimulation.js';
+import { recordSimulationInStorage } from './mistakeBook.js';
 
 function plural(count, one, many) {
   return count === 1 ? one : many;
@@ -94,6 +95,9 @@ export default function ExamSimulation({
   const leaveReturnRef = useRef(null);
   const submitReturnRef = useRef(null);
   const saveReturnRef = useRef(null);
+  const leaveButtonRef = useRef(null);
+  const submitButtonRef = useRef(null);
+  const pendingDialogFocusRef = useRef('');
   const overlayOpen = Boolean(session || result);
   const sessionId = session?.id || '';
 
@@ -109,7 +113,7 @@ export default function ExamSimulation({
     return fallbackRef?.current || null;
   };
   const restoreFocusTarget = (target, fallbackRef) => {
-    window.requestAnimationFrame(() => {
+    const focusTarget = () => {
       const candidate =
         target && target.isConnected && target.getClientRects().length > 0
           ? target
@@ -117,27 +121,40 @@ export default function ExamSimulation({
       if (candidate && candidate.isConnected && candidate.getClientRects().length > 0) {
         candidate.focus({ preventScroll: true });
       }
-    });
+    };
+    window.requestAnimationFrame(focusTarget);
+    // Fallback for WebKit tabs where requestAnimationFrame is delayed.
+    window.setTimeout(focusTarget, 70);
   };
-  const openLeaveConfirm = () => {
-    leaveReturnRef.current = captureFocusTarget(answerRef);
+  const openLeaveConfirm = (fromButton = false) => {
+    // WebKit does not focus buttons on mouse click, so the trigger is passed
+    // explicitly for button clicks and captured from focus for Escape.
+    leaveReturnRef.current = fromButton
+      ? leaveButtonRef.current
+      : captureFocusTarget(answerRef);
     setSubmitConfirm(false);
     setLeaveConfirm(true);
   };
   const cancelLeaveConfirm = () => {
     const target = leaveReturnRef.current;
+    // The running screen (and its buttons) remount after the confirmation
+    // closes, so focus the fresh element by ref instead of the old node.
+    pendingDialogFocusRef.current = target?.hasAttribute?.('data-exam-sim-leave')
+      ? 'leave'
+      : 'answer';
     setLeaveConfirm(false);
-    restoreFocusTarget(target, answerRef);
   };
   const openSubmitConfirm = () => {
-    submitReturnRef.current = captureFocusTarget(answerRef);
+    submitReturnRef.current = submitButtonRef.current || captureFocusTarget(answerRef);
     setLeaveConfirm(false);
     setSubmitConfirm(true);
   };
   const cancelSubmitConfirm = () => {
     const target = submitReturnRef.current;
+    pendingDialogFocusRef.current = target?.hasAttribute?.('data-exam-sim-submit')
+      ? 'submit'
+      : 'answer';
     setSubmitConfirm(false);
-    restoreFocusTarget(target, answerRef);
   };
   const openSaveConfirm = () => {
     saveReturnRef.current = saveButtonRef.current;
@@ -207,6 +224,7 @@ export default function ExamSimulation({
       submittedBecause: reason,
     });
     if (!attempt) return;
+    recordSimulationInStorage(attempt);
     clearActiveSimulation();
     savePendingSimulation({ attempt, submittedBecause: attempt.submittedBecause });
     setNowMs(now);
@@ -271,6 +289,30 @@ export default function ExamSimulation({
   useEffect(() => {
     if (confirmSave) saveConfirmRef.current?.focus({ preventScroll: true });
   }, [confirmSave]);
+
+  useEffect(() => {
+    if (submitConfirm || leaveConfirm) return undefined;
+    const kind = pendingDialogFocusRef.current;
+    if (!kind) return undefined;
+    pendingDialogFocusRef.current = '';
+    const focusTarget = () => {
+      const target =
+        kind === 'submit'
+          ? submitButtonRef.current
+          : kind === 'leave'
+            ? leaveButtonRef.current
+            : answerRef.current;
+      if (target?.isConnected) target.focus({ preventScroll: true });
+    };
+    const frame = window.requestAnimationFrame(focusTarget);
+    // WebKit can delay requestAnimationFrame in background/mobile; a short
+    // timer guarantees the focus returns to the rebuilt running screen.
+    const timer = window.setTimeout(focusTarget, 70);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [submitConfirm, leaveConfirm]);
 
   useEffect(() => {
     if (!savedFlag || confirmSave) return;
@@ -1006,7 +1048,8 @@ export default function ExamSimulation({
                       <button
                         type="button"
                         className="btn btn--ghost"
-                        onClick={openLeaveConfirm}
+                        onClick={() => openLeaveConfirm(true)}
+                        ref={leaveButtonRef}
                         data-exam-sim-leave
                       >
                         <XCircle size={16} aria-hidden="true" />
@@ -1016,6 +1059,7 @@ export default function ExamSimulation({
                         type="button"
                         className="btn btn--primary"
                         onClick={openSubmitConfirm}
+                        ref={submitButtonRef}
                         data-exam-sim-submit
                       >
                         <ListChecks size={16} aria-hidden="true" />

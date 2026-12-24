@@ -12,6 +12,7 @@ import {
   FocusView,
   GradesView,
   LearnView,
+  MistakeBookView,
   NotesView,
   PhotoExamButton,
   PhotoTimetableButton,
@@ -350,6 +351,12 @@ export default function AppViews({
             onPracticeTopic={openReadinessPractice}
             onPracticeCards={openFinalExamCards}
           />
+        </Suspense>
+      ) : null}
+
+      {view === 'mistakes' ? (
+        <Suspense fallback={<ViewLoading />}>
+          <MistakeBookView state={state} today={today} />
         </Suspense>
       ) : null}
 

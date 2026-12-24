@@ -718,6 +718,14 @@ const patchPublicLearnMockExam = patch([
 // the profile grade into AI generation. Pro links are stripped afterwards.
 const patchPublicLearnTrainer = patch([
   [
+    "import ReuseOffer from './ReuseOffer.jsx';",
+    "import ReuseOffer from './ReuseOffer.jsx';\nimport { recordTrainerInStorage } from '../../../app/src/mistakeBook.js';",
+  ],
+  [
+    "  const handleCompleted = (attempt) => {\n    if (!attempt) return;",
+    "  const handleCompleted = (attempt) => {\n    if (!attempt) return;\n    recordTrainerInStorage(attempt, { subjects: learning?.subjects || [] });",
+  ],
+  [
     "      const artifact = createMockArtifact({\n        title: nextSession.title,",
     "      const artifact = createMockArtifact({\n        origin: 'trainer',\n        title: nextSession.title,",
   ],
