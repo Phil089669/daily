@@ -87,6 +87,7 @@ function extraSummary(info) {
     `${c.events} ${c.events === 1 ? 'Termin' : 'Termine'}`,
     `${c.notes} ${c.notes === 1 ? 'Notiz' : 'Notizen'}`,
     `${c.dayClosures} ${c.dayClosures === 1 ? 'Tagesabschluss' : 'Tagesabschlüsse'}`,
+    `${Number(info.mistakeCount) || 0} ${Number(info.mistakeCount) === 1 ? 'Eintrag' : 'Einträge'} im Fehlerheft`,
   ];
   if (info.counts.plan) parts.push(`Plan ${info.counts.plan}`);
   return parts.join(' · ');
@@ -97,6 +98,16 @@ function FileFacts({ info }) {
     <ul className="backup-contents dc-backup-facts">
       <li>Stand: {info.exportedLabel}</li>
       <li>Inhalt: {contentsSummary(info, { includeSettings: false })}</li>
+      <li>
+        Fehlerheft:{' '}
+        {info.mistakeBookIncluded
+          ? `${Number(info.mistakeCount) || 0} ${Number(info.mistakeCount) === 1 ? 'Eintrag' : 'Einträge'}${
+              Number(info.mistakeSettledCount) > 0
+                ? ` (davon ${Number(info.mistakeSettledCount)} gesessen)`
+                : ''
+            }`
+          : 'nicht in dieser älteren Sicherung – startet leer'}
+      </li>
       <li>Einstellungen: {settingsSentence(info)}</li>
       <li>Außerdem: {extraSummary(info)}</li>
       <li>Fotos und PDFs: nicht in dieser Datei; sie bleiben in diesem Browser unverändert.</li>
@@ -116,7 +127,7 @@ function OverwriteFacts({ info }) {
       </p>
       <p className="dc-backup-overwrite__current" data-backup-current>
         {counts && current?.hasAnyData
-          ? `Aktuell in diesem Browser: ${counts.tasks} Aufgaben, ${counts.projects} Projekte, ${counts.cards} Karten, ${counts.grades} Noten, ${counts.lessons} Stunden, ${counts.exams} Prüfungen und Einstellungen.`
+          ? `Aktuell in diesem Browser: ${counts.tasks} Aufgaben, ${counts.projects} Projekte, ${counts.cards} Karten, ${counts.grades} Noten, ${counts.lessons} Stunden, ${counts.exams} Prüfungen, ${Number(current?.mistakeCount) || 0} Fehlerheft-Einträge und Einstellungen.`
           : 'Bisher sind in diesem Browser keine Daten gespeichert; die Sicherung wird neu eingelesen.'}
       </p>
       <p className="dc-backup-overwrite__note">
@@ -185,7 +196,7 @@ export default function PublicBackupSection({
         const nextStatus = markBackupDone(now, window.localStorage);
         onBackupStatusChange?.(nextStatus);
         setExportMessage(
-          `Sicherung „${name}“ heruntergeladen (${formatFileSize(new Blob([text]).size)}). Ohne Passwort ist die Datei im Klartext lesbar. Eine Datei mit Aufgaben, Projekten, Karten, Noten, Stundenplan, Prüfungen und Einstellungen. Fotos und KI-Schlüssel sind nicht enthalten.`,
+          `Sicherung „${name}“ heruntergeladen (${formatFileSize(new Blob([text]).size)}). Ohne Passwort ist die Datei im Klartext lesbar. Eine Datei mit Aufgaben, Projekten, Karten, Noten, Stundenplan, Prüfungen, Fehlerheft und Einstellungen. Fotos und KI-Schlüssel sind nicht enthalten.`,
         );
       }
     } catch (error) {
@@ -325,7 +336,7 @@ export default function PublicBackupSection({
     const { backup, info } = pending;
     requestConfirm({
       title: 'Sicherung wiederherstellen?',
-      message: `Alle aktuellen Daten in Dayclear werden durch die Sicherung vom ${info.exportedLabel} ersetzt (nicht zusammengeführt): ${contentsSummary(info)}. Danach lädt Dayclear neu. Fotos bleiben unverändert.`,
+      message: `Alle aktuellen Daten in Dayclear werden durch die Sicherung vom ${info.exportedLabel} ersetzt (nicht zusammengeführt): ${contentsSummary(info)}, ${Number(info.mistakeCount) || 0} ${Number(info.mistakeCount) === 1 ? 'Fehlerheft-Eintrag' : 'Fehlerheft-Einträge'}${info.mistakeBookIncluded ? '' : ' (ältere Sicherung ohne Fehlerheft: startet leer)'}. Danach lädt Dayclear neu. Fotos bleiben unverändert.`,
       confirmLabel: 'Daten ersetzen und neu laden',
       onConfirm: () => {
         void performRestore(backup);
@@ -363,8 +374,10 @@ export default function PublicBackupSection({
       <p className="settings-backup-text">
         Eine Sicherung enthält alle lokalen Daten in einer JSON-Datei: Aufgaben, Projekte,
         Karteikarten, Noten, Stundenplan, Prüfungen, Termine, Notizen, Tagesabschlüsse, Lernen,
-        Plan und KI-Aktionszähler sowie Einstellungen (Erinnerungen und Darstellung hell/dunkel).
-        Fotos und dein KI-Schlüssel werden nicht gespeichert. Alles bleibt bei dir, ohne Konto.
+        Plan und KI-Aktionszähler, das Fehlerheft (Einträge, „gesessen“-Stand und bearbeitete
+        Versuche) sowie Einstellungen (Erinnerungen und Darstellung hell/dunkel). Fotos und dein
+        KI-Schlüssel werden nie gespeichert. Ältere Sicherungen ohne Fehlerheft lassen sich weiter
+        einlesen und starten mit einem leeren Fehlerheft. Alles bleibt bei dir, ohne Konto.
       </p>
 
       <div className="field backup-password-field">

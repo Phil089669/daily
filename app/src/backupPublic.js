@@ -24,6 +24,11 @@ import {
   applyAppearance,
 } from './publicAppearance.js';
 import {
+  loadMistakeBook,
+  normalizeMistakeBook,
+  saveMistakeBook,
+} from './mistakeBook.js';
+import {
   BackupCryptoError,
   ENCRYPTED_BACKUP_DAMAGED_MESSAGE,
   ENCRYPTED_BACKUP_PASSWORD_REQUIRED_MESSAGE,
@@ -105,11 +110,13 @@ function appearanceFromRaw(raw) {
 export function buildPublicBackup({ storage = globalThis.localStorage, now = new Date() } = {}) {
   const base = buildBackup({ storage, now });
   const appearance = loadAppearance(storage);
+  const mistakeBook = loadMistakeBook(storage);
   return {
     ...base,
     data: {
       ...base.data,
       appearance,
+      mistakeBook,
     },
   };
 }
@@ -118,10 +125,12 @@ export function describeCurrentData({ storage = globalThis.localStorage } = {}) 
   const store = readJson(storage, STORAGE_KEY);
   const settings = readJson(storage, SETTINGS_KEY) || {};
   const appearance = loadAppearance(storage);
+  const mistakeCount = loadMistakeBook(storage).entries.length;
   const counts = countBackupData(store);
-  const hasAnyData = Object.values(counts).some((value) => value > 0);
+  const hasAnyData = Object.values(counts).some((value) => value > 0) || mistakeCount > 0;
   return {
     counts,
+    mistakeCount,
     hasAnyData,
     hasReminderSettings: isObject(settings) && Boolean(settings.reminders),
     theme: themeLabel(appearance),
@@ -131,6 +140,7 @@ export function describeCurrentData({ storage = globalThis.localStorage } = {}) 
 /** Adds counts and settings facts to the shared backup description. */
 export function describePublicBackup(backup, { current = null } = {}) {
   const base = describeBackup(backup);
+  const mistakeBook = normalizeMistakeBook(backup.data.mistakeBook);
   const counts = {
     ...base.counts,
     ...countBackupData(backup.data.store),
@@ -141,6 +151,9 @@ export function describePublicBackup(backup, { current = null } = {}) {
   return {
     ...base,
     counts,
+    mistakeCount: mistakeBook.entries.length,
+    mistakeSettledCount: mistakeBook.entries.filter((entry) => entry.settled).length,
+    mistakeBookIncluded: Object.hasOwn(backup.data, 'mistakeBook'),
     appearanceIncluded: Boolean(backup.data.appearance),
     themeLabel: themeLabel(backup.data.appearance),
     current,
@@ -206,11 +219,13 @@ export function inspectPublicBackup(
     return { ok: false, message: friendlyValidationError(error) };
   }
   const appearance = appearanceFromRaw(parsed);
+  const mistakeBook = normalizeMistakeBook(parsed?.data?.mistakeBook);
   const backup = {
     ...validated,
     data: {
       ...validated.data,
       appearance,
+      ...(Object.hasOwn(parsed?.data || {}, 'mistakeBook') ? { mistakeBook } : {}),
     },
   };
   const info = describePublicBackup(backup, {
@@ -219,7 +234,12 @@ export function inspectPublicBackup(
   return { ok: true, backup, info };
 }
 
-/** Writes a validated backup into local storage, including appearance. */
+/**
+ * Writes a validated backup into local storage, including appearance and the
+ * mistake book. Older backups without a mistake book stay readable: they
+ * arrive cleanly and start with an empty mistake book. The AI key is never
+ * part of a backup and stays untouched.
+ */
 export function applyPublicBackup(backup, { storage = globalThis.localStorage } = {}) {
   const validated = validateBackup(backup);
   applyBackupLocal(backup, storage);
@@ -231,6 +251,10 @@ export function applyPublicBackup(backup, { storage = globalThis.localStorage } 
       // The reload applies the stored appearance again.
     }
   }
+  const mistakeBook = Object.hasOwn(backup?.data || {}, 'mistakeBook')
+    ? normalizeMistakeBook(backup.data.mistakeBook)
+    : { version: 1, entries: [], processed: [] };
+  saveMistakeBook(mistakeBook, storage);
   return validated;
 }
 

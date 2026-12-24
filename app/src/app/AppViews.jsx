@@ -440,9 +440,16 @@ export default function AppViews({
           autoBackup={autoBackup}
           onAutoBackupChange={setAutoBackup}
           onMergeSync={async (bundle) => {
-            const { mergeSyncState } = await import('../../../src/lib/deviceSync.js');
-            const merged = mergeSyncState(state, bundle, { now: new Date() });
+            const [{ mergeSyncState }, { loadMistakeBook, saveMistakeBook }] = await Promise.all([
+              import('../../../src/lib/deviceSync.js'),
+              import('../mistakeBook.js'),
+            ]);
+            const merged = mergeSyncState(state, bundle, {
+              now: new Date(),
+              mistakeBook: loadMistakeBook(),
+            });
             mutate(merged.state);
+            if (merged.mistakeBook) saveMistakeBook(merged.mistakeBook);
             return merged.summary;
           }}
           quota={IS_PUBLIC_APP ? quota : null}

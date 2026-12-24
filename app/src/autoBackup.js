@@ -6,7 +6,8 @@
  * pure entry logic is separated from the IndexedDB adapter so Node tests can
  * cover the daily boundary, pruning and restore safety without a browser.
  */
-import { applyBackupLocal, buildBackup, validateBackup } from '../../src/lib/backup.js';
+import { validateBackup } from '../../src/lib/backup.js';
+import { applyPublicBackup, buildPublicBackup } from './backupPublic.js';
 import { dayDiff, toDateKey } from '../../src/lib/dates.js';
 import { DEMO_AUTO_BACKUP_DB, isDemoMode } from './demoMode.js';
 
@@ -104,12 +105,7 @@ function isValidStoredBackup(entry) {
 }
 
 function makeEntry(kind, now, storage) {
-  const backup = buildBackup({
-    storage,
-    now,
-    includeCredentials: false,
-    learnFilesIncluded: false,
-  });
+  const backup = buildPublicBackup({ storage, now });
   const day = toDateKey(now);
   const id =
     kind === 'auto'
@@ -347,7 +343,7 @@ export async function restoreLatestAutoBackup({
     };
   }
   try {
-    const backup = applyBackupLocal(latest.backup, storage);
+    const backup = applyPublicBackup(latest.backup, { storage });
     return {
       ok: true,
       restored: {

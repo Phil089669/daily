@@ -1774,6 +1774,240 @@ const patchPublicModal = (code) => {
   return output;
 };
 
+// deviceSync.js (public): Fehlerheft im Abgleich-Code und beim Zusammenführen.
+// Entries are matched by task key; the settled state and streak survive unless
+// the other device has a newer wrong answer.
+const patchPublicDeviceSyncMistakes = patch([
+  [
+    "import { IS_PUBLIC_APP } from './appVariant.js';",
+    "import { IS_PUBLIC_APP } from './appVariant.js';\nimport { mergeMistakeBooks, mistakeBookLatestStamp } from '../../app/src/mistakeSync.js';\nimport { normalizeMistakeBook } from '../../app/src/mistakeBook.js';",
+  ],
+  [
+    "  trainerReviews: ['Trainingswiederholung', 'Trainingswiederholungen'],\n};",
+    "  trainerReviews: ['Trainingswiederholung', 'Trainingswiederholungen'],\n  mistakes: ['Fehlerheft-Eintrag', 'Fehlerheft-Einträge'],\n};",
+  ],
+  [
+    "  trainerReviews: 'tr',\n};",
+    "  trainerReviews: 'tr',\n  mistakes: 'f',\n};",
+  ],
+  [
+    "export function latestDataStamp(state) {\n",
+    "export function latestDataStamp(state, mistakeBook = null) {\n",
+  ],
+  [
+    "    if (key === 'materials') consider(selectTextMaterials(learning.materials));\n    else consider(learning[key]);\n  }\n  return best;\n}",
+    "    if (key === 'materials') consider(selectTextMaterials(learning.materials));\n    else consider(learning[key]);\n  }\n  const mistakeStamp = mistakeBookLatestStamp(normalizeMistakeBook(mistakeBook || state?.mistakeBook));\n  if (stampMs(mistakeStamp) > bestMs) {\n    bestMs = stampMs(mistakeStamp);\n    best = mistakeStamp;\n  }\n  return best;\n}",
+  ],
+  [
+    "export function syncCounts(data) {\n  const learning = isObject(data?.learning) ? data.learning : {};\n  const tasks = Array.isArray(data?.tasks) ? data.tasks : [];\n  const counts = { tasks: tasks.length };",
+    "export function syncCounts(data) {\n  const learning = isObject(data?.learning) ? data.learning : {};\n  const tasks = Array.isArray(data?.tasks) ? data.tasks : [];\n  const counts = {\n    tasks: tasks.length,\n    mistakes: Array.isArray(data?.mistakeBook?.entries) ? data.mistakeBook.entries.length : 0,\n  };",
+  ],
+  [
+    "export function hasSyncableData(state) {\n  if (!isObject(state)) return false;\n  const tasks = cleanTasks(state.tasks);\n  const learning = cleanLearning(state.learning);\n  return countSyncData(syncCounts({ tasks, learning })) > 0;\n}",
+    "export function hasSyncableData(state, mistakeBook = null) {\n  if (!isObject(state)) return false;\n  const tasks = cleanTasks(state.tasks);\n  const learning = cleanLearning(state.learning);\n  const mistakes = normalizeMistakeBook(mistakeBook || state.mistakeBook);\n  return countSyncData(syncCounts({ tasks, learning, mistakeBook: mistakes })) > 0;\n}",
+  ],
+  [
+    "function buildPayloadData(state, scope, trainerAttempts = null) {",
+    "function buildPayloadData(state, scope, trainerAttempts = null, mistakeBook = null) {",
+  ],
+  [
+    "  return { tasks, learning: learningPart };\n}",
+    "  return {\n    tasks,\n    learning: learningPart,\n    mistakeBook: normalizeMistakeBook(mistakeBook || state?.mistakeBook),\n  };\n}",
+  ],
+  [
+    "    if (name === 'tasks') d[key] = data.tasks;\n    else if (name === 'examSubjects') d[key] = data.learning.examSubjects || {};\n    else d[key] = data.learning[name] || [];",
+    "    if (name === 'tasks') d[key] = data.tasks;\n    else if (name === 'examSubjects') d[key] = data.learning.examSubjects || {};\n    else if (name === 'mistakes') d[key] = { entries: data.mistakeBook?.entries || [], processed: data.mistakeBook?.processed || [] };\n    else d[key] = data.learning[name] || [];",
+  ],
+  [
+    "  const learning = cleanLearning(learningRaw);\n  // Only text materials are ever transferred; never accept file references.\n  learning.materials = selectTextMaterials(learning.materials);\n  const tasks = cleanTasks(d.t);\n  const scope = raw.s === 'important' ? 'important' : 'full';\n  const exportedAt = validTimestamp(raw.c) || '';\n  const updatedAt = validTimestamp(raw.u) || latestDataStamp({ tasks, learning }) || exportedAt;\n  const data = { tasks, learning };",
+    "  const learning = cleanLearning(learningRaw);\n  // Only text materials are ever transferred; never accept file references.\n  learning.materials = selectTextMaterials(learning.materials);\n  const tasks = cleanTasks(d.t);\n  const mistakeBook = normalizeMistakeBook(d.f);\n  const scope = raw.s === 'important' ? 'important' : 'full';\n  const exportedAt = validTimestamp(raw.c) || '';\n  const updatedAt = validTimestamp(raw.u) || latestDataStamp({ tasks, learning }, mistakeBook) || exportedAt;\n  const data = { tasks, learning, mistakeBook };",
+  ],
+  [
+    "export async function buildSyncCode(state, { mode = 'full', now = new Date(), preferCompress = true } = {}) {\n  if (mode !== 'full' && mode !== 'important') throw new Error('Unbekannter Abgleich-Umfang.');\n  const exportedAt = toIso(now);\n  const updatedAt = latestDataStamp(state) || exportedAt;",
+    "export async function buildSyncCode(state, { mode = 'full', now = new Date(), preferCompress = true, mistakeBook = null } = {}) {\n  if (mode !== 'full' && mode !== 'important') throw new Error('Unbekannter Abgleich-Umfang.');\n  const exportedAt = toIso(now);\n  const mistakes = normalizeMistakeBook(mistakeBook || state?.mistakeBook);\n  const updatedAt = latestDataStamp(state, mistakes) || exportedAt;",
+  ],
+  [
+    "    const data = buildPayloadData(state, mode, attempts);",
+    "    const data = buildPayloadData(state, mode, attempts, mistakes);",
+  ],
+  [
+    "export function compareSyncStamps(incomingStamp, localState) {\n  const localStamp = latestDataStamp(localState);",
+    "export function compareSyncStamps(incomingStamp, localState, mistakeBook = null) {\n  const localStamp = latestDataStamp(localState, mistakeBook);",
+  ],
+  [
+    "export function mergeSyncState(state, bundle, { now = new Date() } = {}) {",
+    "export function mergeSyncState(state, bundle, { now = new Date(), mistakeBook = null } = {}) {",
+  ],
+  [
+    "  const incomingLearning = cleanLearning(incoming.data.learning);\n  const incomingTasks = cleanTasks(incoming.data.tasks);",
+    "  const incomingLearning = cleanLearning(incoming.data.learning);\n  const incomingTasks = cleanTasks(incoming.data.tasks);\n  const mistakeMerge = mergeMistakeBooks(\n    normalizeMistakeBook(mistakeBook || state?.mistakeBook),\n    incoming.data.mistakeBook || {},\n  );",
+  ],
+  [
+    "  const added = {\n    tasks: countIds(mergedTasks, taskMerge.addedIds),\n    examSubjects: addedExamSubjects,\n  };\n  const updated = { tasks: countIds(mergedTasks, taskMerge.updatedIds), examSubjects: 0 };",
+    "  const added = {\n    tasks: countIds(mergedTasks, taskMerge.addedIds),\n    examSubjects: addedExamSubjects,\n    mistakes: mistakeMerge.added,\n  };\n  const updated = {\n    tasks: countIds(mergedTasks, taskMerge.updatedIds),\n    examSubjects: 0,\n    mistakes: mistakeMerge.updated,\n  };",
+  ],
+  [
+    "  return {\n    state: mergedState,\n    summary: {",
+    "  return {\n    state: mergedState,\n    mistakeBook: mistakeMerge.book,\n    summary: {",
+  ],
+  [
+    "export async function previewSyncCode(code, state, { now = new Date() } = {}) {\n  const bundle = await decodeSyncText(code);\n  const comparison = compareSyncStamps(bundle.updatedAt, state);\n  const merge = mergeSyncState(state, bundle, { now });",
+    "export async function previewSyncCode(code, state, { now = new Date(), mistakeBook = null } = {}) {\n  const bundle = await decodeSyncText(code);\n  const comparison = compareSyncStamps(bundle.updatedAt, state, mistakeBook);\n  const merge = mergeSyncState(state, bundle, { now, mistakeBook });",
+  ],
+  [
+    "  for (const key of ['tasks', ...LEARNING_LIST_KEYS, 'examSubjects']) {",
+    "  for (const key of ['tasks', ...LEARNING_LIST_KEYS, 'examSubjects', 'mistakes']) {",
+  ],
+]);
+
+// DeviceSyncSection.jsx (public): load the mistake book, pass it to the sync
+// helpers and show it in the preview.
+const patchPublicDeviceSyncMistakesUi = patch([
+  [
+    "import CardHead from './CardHead.jsx';",
+    "import CardHead from './CardHead.jsx';\nimport { loadMistakeBook } from '../../app/src/mistakeBook.js';",
+  ],
+  [
+    "  'trainerTopics',\n  'trainerAttempts',\n  'trainerReviews',\n];",
+    "  'trainerTopics',\n  'trainerAttempts',\n  'trainerReviews',\n  'mistakes',\n];",
+  ],
+  [
+    "  'plans',\n  'sessions',\n  'reviews',\n];",
+    "  'plans',\n  'sessions',\n  'reviews',\n  'mistakes',\n];",
+  ],
+  [
+    "export default function DeviceSyncSection({ state, onMergeSync }) {\n  const [mode, setMode] = useState('full');",
+    "export default function DeviceSyncSection({ state, onMergeSync }) {\n  const [mistakeBook, setMistakeBook] = useState(() => loadMistakeBook());\n  const [mode, setMode] = useState('full');",
+  ],
+  [
+    "  const canSync = hasSyncableData(state);",
+    "  const canSync = hasSyncableData(state, mistakeBook);",
+  ],
+  [
+    "      const next = await buildSyncCode(state, { mode: nextMode, now: new Date() });",
+    "      const currentMistakeBook = loadMistakeBook();\n      setMistakeBook(currentMistakeBook);\n      const next = await buildSyncCode(state, { mode: nextMode, now: new Date(), mistakeBook: currentMistakeBook });",
+  ],
+  [
+    "      const next = await previewSyncCode(value, state, { now: new Date() });",
+    "      const currentMistakeBook = loadMistakeBook();\n      setMistakeBook(currentMistakeBook);\n      const next = await previewSyncCode(value, state, { now: new Date(), mistakeBook: currentMistakeBook });",
+  ],
+  [
+    "      const summary = await onMergeSync(preview.bundle);\n      setMergeMessage(`Zusammengeführt. ${summarizeMerge(summary)}`);",
+    "      const summary = await onMergeSync(preview.bundle);\n      setMistakeBook(loadMistakeBook());\n      setMergeMessage(`Zusammengeführt. ${summarizeMerge(summary)}`);",
+  ],
+  [
+    "        Aufgaben, Fächer, Prüfungen, Lernfortschritt, Karteikarten und Trainingsdaten werden\n        zusammengeführt statt überschrieben. Tagesabschlüsse kommen nur über die Sicherung mit.\n        Beide Geräte brauchen dafür kein Internet und kein Konto.",
+    "        Aufgaben, Fächer, Prüfungen, Lernfortschritt, Karteikarten, Trainingsdaten und das\n        Fehlerheft (Einträge und „gesessen“-Stand) werden zusammengeführt statt überschrieben.\n        Tagesabschlüsse kommen nur über die Sicherung mit. Beide Geräte brauchen dafür kein\n        Internet und kein Konto. Dein KI-Schlüssel ist nie im Code.",
+  ],
+  [
+    "            ? 'Alles: Aufgaben, Fächer, Prüfungen, Karten, Lernfortschritt, Trainingsdaten, Lernzettel und Textmaterialien.'\n            : 'Nur Wichtiges: Aufgaben, Fächer, Prüfungen, Karten und Trainingsdaten – ohne Lernzettel, Textmaterialien, Quizverlauf, Probeklausuren, Lernpläne, Lerntimer-Sitzungen und Kartenverlauf.'}",
+    "            ? 'Alles: Aufgaben, Fächer, Prüfungen, Karten, Lernfortschritt, Trainingsdaten, Fehlerheft, Lernzettel und Textmaterialien.'\n            : 'Nur Wichtiges: Aufgaben, Fächer, Prüfungen, Karten, Trainingsdaten und Fehlerheft – ohne Lernzettel, Textmaterialien, Quizverlauf, Probeklausuren, Lernpläne, Lerntimer-Sitzungen und Kartenverlauf.'}",
+  ],
+  [
+    "          <strong>Fotos und PDFs bleiben außen vor.</strong> Termine, Projekte, Trading,\n          Tagesabschlüsse, Einstellungen und Zugänge sind ebenfalls nicht im Code.",
+    "          <strong>Fotos und PDFs bleiben außen vor.</strong> Termine, Projekte, Trading,\n          Tagesabschlüsse, Einstellungen und Zugänge (auch dein KI-Schlüssel) sind ebenfalls\n          nicht im Code. Das Fehlerheft ist in beiden Umfängen dabei.",
+  ],
+  [
+    "            Es gibt noch keine Aufgaben oder Lerndaten, die übertragen werden könnten.\n            Tagesabschlüsse überträgst du mit der Sicherungsdatei.",
+    "            Es gibt noch keine Aufgaben, Lerndaten oder Fehlerheft-Einträge, die übertragen\n            werden könnten. Tagesabschlüsse überträgst du mit der Sicherungsdatei.",
+  ],
+  [
+    "                  „Nur Wichtiges“ enthält keine Lernzettel, Textmaterialien, Quizverläufe,\n                  Probeklausuren, Lernpläne, Lerntimer-Sitzungen und keinen Kartenverlauf.",
+    "                  „Nur Wichtiges“ enthält keine Lernzettel, Textmaterialien, Quizverläufe,\n                  Probeklausuren, Lernpläne, Lerntimer-Sitzungen und keinen Kartenverlauf. Das\n                  Fehlerheft ist dabei; gesessen bleibt gesessen.",
+  ],
+]);
+
+// aiApi.js (public): route browser AI calls through the encrypted key vault and call budget wrapper.
+const patchPublicAiApiSecure = patch([
+  [
+    "import { getBrowserAiService } from './browserAi.js';",
+    "import { getBrowserAiService } from '../../app/src/publicBrowserAi.js';",
+  ],
+]);
+
+// learnApi.js (public): route browser AI calls through the encrypted key vault and call budget wrapper.
+const patchPublicLearnApiSecure = patch([
+  [
+    "import { getBrowserAiService } from './browserAi.js';",
+    "import { getBrowserAiService } from '../../app/src/publicBrowserAi.js';",
+  ],
+]);
+
+// AiPanel.jsx (public): encrypted key display (last 4 only), no-key guidance, hard call budget and honest messages.
+const AI_PANEL_R21_EDITS = [
+  [
+    "  const limitUsd = Number(settings?.limitUsd ?? ai?.defaultLimitUsd ?? 8);\n  const spent = Number(usage?.costUsd || 0);",
+    "  const limitUsd = Number(settings?.limitUsd ?? ai?.defaultLimitUsd ?? 8);\n  const budgetInfo = ai?.budget || null;\n  const dailyCalls = Number(budgetInfo?.dailyCalls || 0);\n  const dailyLimit = Number(budgetInfo?.dailyLimit || 20);\n  const monthlyCalls = Number(budgetInfo?.monthlyCalls || 0);\n  const monthlyLimit = Number(budgetInfo?.monthlyLimit || 100);\n  const callLimitReached = Boolean(ai?.callLimitReached);\n  const keyLast4ForForm =\n    typeof settings?.keysLast4?.[form.provider] === 'string' ? settings.keysLast4[form.provider] : '';\n  const keyMaskedForm = keyLast4ForForm ? '…' + keyLast4ForForm : '';\n  const keyReadError = Boolean(settings?.keyReadError);\n  const spent = Number(usage?.costUsd || 0);",
+  ],
+  [
+    "  const canAsk = hasKey && !limitReached && !quotaBlocked && !busy.generate;",
+    "  const canAsk = hasKey && !limitReached && !callLimitReached && !quotaBlocked && !busy.generate && !keyReadError;",
+  ],
+  [
+    "              'Gespeichert. Der Schlüssel bleibt nur in diesem Browser auf diesem Gerät und wird direkt an den Anbieter geschickt.',",
+    "              'Gespeichert. Der Schlüssel ist auf diesem Gerät verschlüsselt gespeichert' + (data.state.settings.keyLast4 ? ' (endet auf …' + data.state.settings.keyLast4 + ')' : '') + ' und wird nur direkt an den Anbieter geschickt. Er erscheint nie in Sicherung, Geräte-Sync oder Protokollen.',",
+  ],
+  [
+    "              <KeyRound size={16} aria-hidden=\"true\" />\n              Anbieter &amp; Schlüssel\n            </h3>",
+    "              <KeyRound size={16} aria-hidden=\"true\" />\n              Anbieter &amp; Schlüssel\n            </h3>\n            {!hasKey ? (\n              <p className=\"ai-info\" role=\"status\" data-ai-key-missing>\n                <Info size={15} aria-hidden=\"true\" />\n                <span>\n                  {keyReadError\n                    ? settings?.keyReadErrorMessage ||\n                      'Der gespeicherte KI-Schlüssel konnte auf diesem Gerät nicht entschlüsselt werden. Bitte trage ihn neu ein.'\n                    : 'Noch kein KI-Schlüssel gespeichert. KI-Knöpfe erklären kurz, dass ein Schlüssel fehlt; alles andere in Dayclear bleibt bedienbar.'}\n                </span>\n              </p>\n            ) : null}",
+  ],
+  [
+    "                    placeholder={\n                      keyStored ? 'Gespeichert – leer lassen zum Beibehalten' : 'Schlüssel hier einfügen'\n                    }",
+    "                    placeholder={\n                      keyStored\n                        ? keyMaskedForm\n                          ? 'Gespeichert (' + keyMaskedForm + ') – leer lassen zum Beibehalten'\n                          : 'Gespeichert – leer lassen zum Beibehalten'\n                        : 'Schlüssel hier einfügen'\n                    }",
+  ],
+  [
+    "                  <p className=\"field__hint\">\n                    {keyStored\n                      ? pickText(\n                          'Ein Schlüssel für diesen Anbieter ist in diesem Browser auf diesem Gerät gespeichert.',\n                          'Ein Schlüssel für diesen Anbieter ist auf diesem PC gespeichert.',\n                        )\n                      : pickText(\n                          'Bleibt nur in diesem Browser auf diesem Gerät und wird direkt an den Anbieter geschickt – nicht an Tagesklar.',\n                          'Wird nur auf diesem PC gespeichert und nie an den Browser zurückgegeben.',\n                        )}\n                  </p>",
+    "                  <p className=\"field__hint\" data-ai-key-hint data-ai-key-masked={keyLast4ForForm}>\n                    {keyStored ? (\n                      <>\n                        Verschlüsselt auf diesem Gerät gespeichert\n                        {keyMaskedForm ? ' (endet auf ' + keyMaskedForm + ')' : ''}. Der volle\n                        Schlüssel wird nie wieder angezeigt und steht nie in Sicherung, Geräte-Sync\n                        oder Protokollen. Er geht nur direkt an den Anbieter.\n                      </>\n                    ) : (\n                      'Noch kein Schlüssel gespeichert. Er wird auf diesem Gerät verschlüsselt abgelegt, nie vollständig angezeigt und nur direkt an den Anbieter geschickt.'\n                    )}\n                  </p>\n                  {keyReadError ? (\n                    <p className=\"source-feedback source-feedback--error\" role=\"alert\" data-ai-key-read-error>\n                      <TriangleAlert size={14} aria-hidden=\"true\" />\n                      <span>\n                        {settings.keyReadErrorMessage ||\n                          'Der gespeicherte Schlüssel konnte nicht entschlüsselt werden. Bitte trage ihn neu ein.'}\n                      </span>\n                    </p>\n                  ) : null}",
+  ],
+  [
+    "                <strong>Dein Schlüssel bleibt nur in diesem Browser auf diesem Gerät.</strong> Die\n                App schickt ihn nur bei einer KI-Anfrage direkt an deinen KI-Anbieter. Wer Zugriff\n                auf dieses Gerät und diesen Browser hat, kann ihn sehen und nutzen. Dayclear zeigt\n                den Schlüssel nie wieder an und schreibt ihn nicht in Sicherungen. Das Monatslimit\n                zählt Dayclear hier auf diesem Gerät.",
+    "                <strong>Dein Schlüssel bleibt nur verschlüsselt in diesem Browser auf diesem Gerät.</strong>{' '}\n                Die App schickt ihn nur bei einer KI-Anfrage direkt an deinen KI-Anbieter; sonst\n                wird er nirgendwohin geschickt. Dayclear zeigt den Schlüssel nach dem Speichern nie\n                wieder an – nur die letzten vier Zeichen. Er steht nie in der Sicherung, nie im\n                Geräte-Sync und nie in Protokollen. Wer Zugriff auf dieses Gerät und diesen Browser\n                hat, kann ihn über die App nutzen. Das Monatslimit und die Aufrufgrenzen zählt\n                Dayclear hier auf diesem Gerät.",
+  ],
+  [
+    "                  {showLearning ? 'Klasse oder Projekte' : 'Projekte oder Aufgaben'} werden nicht\n                  mitgeschickt. Der KI-Schlüssel bleibt in diesem Browser auf diesem Gerät\n                  gespeichert. Dein KI-Anbieter verarbeitet die Anfrage nach seinen eigenen Regeln.",
+    "                  {showLearning ? 'Klasse oder Projekte' : 'Projekte oder Aufgaben'} werden nicht\n                  mitgeschickt. Der KI-Schlüssel wird in diesem Browser auf diesem Gerät\n                  verschlüsselt gespeichert, nie wieder vollständig angezeigt und nie in Sicherung\n                  oder Geräte-Sync übernommen. Dein KI-Anbieter verarbeitet die Anfrage nach seinen\n                  eigenen Regeln.",
+  ],
+  [
+    "    if (limitReached) statusPill = <span className=\"pill\">Limit erreicht</span>;\n    else if (hasKey) statusPill = <span className=\"pill pill--accent\">Schlüssel gespeichert</span>;",
+    "    if (limitReached) statusPill = <span className=\"pill\">Limit erreicht</span>;\n    else if (callLimitReached)\n      statusPill = <span className=\"pill\">Aufrufgrenze erreicht</span>;\n    else if (hasKey) statusPill = <span className=\"pill pill--accent\">Schlüssel gespeichert</span>;",
+  ],
+  [
+    "                  disabled={busy.test || busy.models || limitReached}",
+    "                  disabled={busy.test || busy.models || limitReached || callLimitReached}",
+  ],
+  [
+    "                <button type=\"button\" className=\"btn btn--soft\" onClick={runLoadModels} disabled={busy.models || busy.test}>",
+    "                <button type=\"button\" className=\"btn btn--soft\" onClick={runLoadModels} disabled={busy.models || busy.test || limitReached || callLimitReached}>",
+  ],
+  [
+    "            {limitReached ? (\n              <div className=\"source-feedback source-feedback--error\" role=\"alert\">\n                <TriangleAlert size={14} aria-hidden=\"true\" />\n                <span>\n                  Monatslimit erreicht: Der geschätzte Verbrauch liegt bei {formatUsd(spent)} und",
+    "            <div className=\"ai-call-budget\" data-ai-budget>\n              <div className=\"ai-stats\">\n                <div className=\"ai-stat\">\n                  <span>KI-Aufrufe heute</span>\n                  <strong>\n                    {dailyCalls} / {dailyLimit}\n                  </strong>\n                  <small>\n                    {Math.max(0, dailyLimit - dailyCalls)} frei · harte Tagesgrenze\n                  </small>\n                </div>\n                <div className=\"ai-stat\">\n                  <span>KI-Aufrufe diesen Monat</span>\n                  <strong>\n                    {monthlyCalls} / {monthlyLimit}\n                  </strong>\n                  <small>\n                    {Math.max(0, monthlyLimit - monthlyCalls)} frei · harte Monatsgrenze\n                  </small>\n                </div>\n              </div>\n              <p className=\"source-note\">\n                Jeder Aufruf an den Anbieter zählt vorher – auch Verbindungstest und\n                fehlgeschlagene Anfragen. Ohne Schlüssel oder bei ungültiger Eingabe wird nichts\n                gezählt. Die Aufrufgrenzen sind fest (20 am Tag, 100 im Monat); zusätzlich gilt das\n                Monatslimit in US-Dollar (Standard 8,00 $).\n              </p>\n            </div>\n\n            {callLimitReached ? (\n              <div className=\"source-feedback source-feedback--error\" role=\"alert\" data-ai-call-limit>\n                <TriangleAlert size={14} aria-hidden=\"true\" />\n                <span>\n                  {ai.limitMessage ||\n                    'Die Aufrufgrenze ist erreicht. Es werden keine KI-Anfragen mehr geschickt; alles andere in Dayclear bleibt nutzbar.'}\n                </span>\n              </div>\n            ) : null}\n\n            {limitReached ? (\n              <div className=\"source-feedback source-feedback--error\" role=\"alert\">\n                <TriangleAlert size={14} aria-hidden=\"true\" />\n                <span>\n                  Monatslimit erreicht: Der geschätzte Verbrauch liegt bei {formatUsd(spent)} und",
+  ],
+  [
+    "                  {form.provider !== settings.provider\n                    ? `Für ${savedProviderName} ist noch kein Schlüssel gespeichert. Trage oben den Schlüssel für ${formProviderName} ein und klicke auf „Verbindung testen“ oder „Speichern“. Ohne Schlüssel werden keine KI-Anfragen geschickt – alles andere in Tagesklar bleibt normal bedienbar.`\n                    : 'Noch kein Schlüssel gespeichert. Trage oben deinen KI-Schlüssel ein und klicke auf „Verbindung testen“ oder „Speichern“. Ohne Schlüssel werden keine KI-Anfragen geschickt – alles andere in Tagesklar bleibt normal bedienbar.'}",
+    "                  {form.provider !== settings.provider\n                    ? `Für ${savedProviderName} ist noch kein Schlüssel gespeichert. Trage oben den Schlüssel für ${formProviderName} ein und klicke auf „Verbindung testen“ oder „Speichern“. Ohne Schlüssel werden keine KI-Anfragen geschickt – alles andere in Dayclear bleibt normal bedienbar.`\n                    : 'Noch kein Schlüssel gespeichert. Trage oben deinen KI-Schlüssel ein und klicke auf „Verbindung testen“ oder „Speichern“. Ohne Schlüssel werden keine KI-Anfragen geschickt – alles andere in Dayclear bleibt normal bedienbar.'}",
+  ],
+  [
+    "            {hasKey && limitReached ? (\n              <p className=\"ai-info\" role=\"status\">\n                <Info size={15} aria-hidden=\"true\" />\n                <span>\n                  Das Monatslimit ist erreicht. Es werden keine KI-Anfragen mehr geschickt. Erhöhe\n                  oben das Limit, um wieder Vorschläge zu erstellen.\n                </span>\n              </p>\n            ) : null}",
+    "            {hasKey && limitReached ? (\n              <p className=\"ai-info\" role=\"status\">\n                <Info size={15} aria-hidden=\"true\" />\n                <span>\n                  Das Monatslimit ist erreicht. Es werden keine KI-Anfragen mehr geschickt. Erhöhe\n                  oben das Limit, um wieder Vorschläge zu erstellen.\n                </span>\n              </p>\n            ) : null}\n            {hasKey && !limitReached && callLimitReached ? (\n              <p className=\"ai-info\" role=\"status\" data-ai-tool-call-limit>\n                <Info size={15} aria-hidden=\"true\" />\n                <span>\n                  {ai.limitMessage ||\n                    'Die Aufrufgrenze für KI ist erreicht. Es werden keine KI-Anfragen mehr geschickt; alles andere in Dayclear bleibt bedienbar.'}\n                </span>\n              </p>\n            ) : null}",
+  ],
+];
+const patchPublicAiPanelRound21 = (code) => {
+  const input = String(code || '');
+  const apply = (edits) =>
+    edits.every(([find]) => input.includes(find))
+      ? edits.reduce((next, [find, replacement]) => next.replace(find, replacement), input)
+      : input;
+  const direct = apply(AI_PANEL_R21_EDITS);
+  if (direct !== input) return direct;
+  const branded = AI_PANEL_R21_EDITS.map(([find, replacement]) => [
+    find.replaceAll('Tagesklar', 'Dayclear'),
+    replacement.replaceAll('Tagesklar', 'Dayclear'),
+  ]);
+  return apply(branded);
+};
+
+
 export const PUBLIC_VIEW_PATCHES = Object.freeze([
   target('src/lib/appVariant.js', 'appVariant.js', patchPublicAppVariant, (code) => has('isDemoSearch')(code) && has('DEMO_RUNTIME')(code)),
   target('src/hooks/useMobileViewport.js', 'useMobileViewport.js', patchPublicMobileViewport, (code) => has('adoptedStyleSheets')(code) && has('writeMetrics')(code)),
@@ -1791,8 +2025,8 @@ export const PUBLIC_VIEW_PATCHES = Object.freeze([
   target('src/components/AiPlanUi.jsx', 'AiPlanUi.jsx', (code) => patchPublicAiPlanUiStyles(patchPublicAiPlanUi(code)), (code) => !String(code).includes('Dayclear Pro ansehen') && !String(code).includes('Pläne ansehen') && has('dc-w-')(code)),
   target('src/lib/aiPlans.js', 'aiPlans.js', patchPublicAiPlans, (code) => !String(code).includes('Dayclear Pro') && !String(code).includes('größeren Plan')),
   target('src/lib/fileIntake.js', 'fileIntake.js', patchPublicFileIntake, (code) => !String(code).includes('Dayclear Pro')),
-  target('src/components/AiPanel.jsx', 'AiPanel.jsx', (code) => patchPublicAiPanelStyles(patchPublicAiPanel(code)), (code) => has("topics: 'Themenvorschlag'")(code) && !String(code).includes('Dayclear Pro ansehen') && has('cleanAndNotify(text, { maxLength: 8000 })')(code) && has('dc-w-')(code)),
-  target('src/components/DeviceSyncSection.jsx', 'DeviceSyncSection.jsx', patchPublicDeviceSyncStyles, (code) => has('dc-sync-qr-frame')(code)),
+  target('src/components/AiPanel.jsx', 'AiPanel.jsx', (code) => patchPublicAiPanelRound21(patchPublicAiPanelStyles(patchPublicAiPanel(code))), (code) => has("topics: 'Themenvorschlag'")(code) && !String(code).includes('Dayclear Pro ansehen') && has('cleanAndNotify(text, { maxLength: 8000 })')(code) && has('dc-w-')(code) && has('data-ai-budget')(code) && has('data-ai-key-hint')(code)),
+  target('src/components/DeviceSyncSection.jsx', 'DeviceSyncSection.jsx', (code) => patchPublicDeviceSyncMistakesUi(patchPublicDeviceSyncStyles(code)), (code) => has('dc-sync-qr-frame')(code) && has('loadMistakeBook')(code) && has("  'mistakes',\n];")(code)),
   target('src/lib/cleanInput.js', 'cleanInput.js', patchPublicCleanInputKey, (code) => has('dayclear.demo.input-cleaned.v1')(code)),
   target('src/lib/publicInput.js', 'publicInput.js', patchPublicInputErrors, has('NotAllowedError|NotFoundError|NetworkError')),
   target('src/lib/today.js', 'today.js', patchPublicToday, (code) => has('export function tradingGlance()')(code) && !String(code).includes('trading.js')),
@@ -1813,9 +2047,10 @@ export const PUBLIC_VIEW_PATCHES = Object.freeze([
   target('src/views/Timetable.jsx', 'Timetable.jsx', patchPublicTimetable, (code) => has('data-timetable-import-hint')(code) && has('cleanAndNotify(subject')(code)),
   target('src/components/learn/GradeUi.jsx', 'GradeUi.jsx', (code) => patchPublicGradeUiStyles(patchPublicGradeRing(code)), (code) => has("ariaLabel = ''")(code) && has('dc-grade-ring-fill')(code)),
   target('src/lib/browserAi.js', 'browserAi.js', patchPublicBrowserAi, has('async function proposeTopics(body)')),
-  target('src/lib/aiApi.js', 'aiApi.js', patchPublicAiApi, has('proposeTopics: (payload)')),
+  target('src/lib/aiApi.js', 'aiApi.js', (code) => patchPublicAiApiSecure(patchPublicAiApi(code)), (code) => has('proposeTopics: (payload)')(code) && has('../../app/src/publicBrowserAi.js')(code)),
   target('src/components/learn/ShareImportModal.jsx', 'ShareImportModal.jsx', patchPublicShareImportClean, (code) => has('cleanUserText(value')(code)),
-  target('src/lib/deviceSync.js', 'deviceSync.js', patchPublicDeviceSyncClean, (code) => has('cleanUserText(input ??')(code)),
+  target('src/lib/deviceSync.js', 'deviceSync.js', (code) => patchPublicDeviceSyncMistakes(patchPublicDeviceSyncClean(code)), (code) => has('cleanUserText(input ??')(code) && has('mistakeMerge.added')(code) && has("mistakes: 'f'")(code)),
+  target('src/lib/learnApi.js', 'learnApi.js', patchPublicLearnApiSecure, (code) => has('../../app/src/publicBrowserAi.js')(code)),
   target('src/lib/topicPackages.js', 'topicPackages.js', patchPublicTopicPackages, (code) => has('Beschleunigung berechnen sowie Weg-Zeit')(code) && has('sowie weiteren Gruppen')(code) && has('Wechselwirkungsgesetz erklären')(code)),
   target('src/data/sampleData.js', 'sampleData.js', patchPublicSampleData, (code) => has("'Die Steigung der Tangente an der Stelle x.'")(code) && has("card('card-math-1'")(code)),
 ]);
