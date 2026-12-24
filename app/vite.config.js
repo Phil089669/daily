@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { patchPublicGrades, patchPublicLearnLibrary } from './examHistoryPatch.js';
@@ -169,21 +169,94 @@ function dayclearSourcePatches() {
 }
 
 /**
+ * Keeps the frame-src/child-src CSP meta directly after </head> in the built
+ * HTML. Vite's HTML processing moves or drops meta tags outside <head>;
+ * local antivirus HTML filters skip metas there instead of inserting foreign
+ * hosts before 'none' (which triggers a Firefox console warning).
+ */
+function dayclearFrameCsp() {
+  const frameMeta =
+    "<meta\n    http-equiv=\"Content-Security-Policy\"\n    content=\"frame-src 'none'; child-src 'none'; worker-src 'self'\"\n  />";
+  const frameMetaRe =
+    /<meta\s+http-equiv="Content-Security-Policy"\s+content="frame-src 'none'; child-src 'none'; worker-src 'self'"\s*\/?>/gi;
+  const normalize = (html) => {
+    const without = html.replace(frameMetaRe, '');
+    const headEnd = without.toLowerCase().lastIndexOf('</head>');
+    if (headEnd === -1) {
+      throw new Error('Dayclear frame CSP: closing head tag missing.');
+    }
+    const insert = `\n  ${frameMeta.replace(/\n/g, '\n  ')}`;
+    return (
+      without.slice(0, headEnd + '</head>'.length) +
+      insert +
+      without.slice(headEnd + '</head>'.length)
+    );
+  };
+  return {
+    name: 'dayclear-frame-csp',
+    enforce: 'post',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        return normalize(html);
+      },
+    },
+    generateBundle(_options, bundle) {
+      for (const item of Object.values(bundle)) {
+        if (item.type === 'asset' && item.fileName === 'index.html') {
+          item.source = normalize(String(item.source));
+        }
+      }
+    },
+    writeBundle(options) {
+      const outDir = options.dir || path.resolve(appRoot, '../dist/app');
+      const file = path.join(outDir, 'index.html');
+      if (!existsSync(file)) return;
+      const html = readFileSync(file, 'utf8');
+      const next = normalize(html);
+      if (next !== html) writeFileSync(file, next, 'utf8');
+    },
+  };
+}
+
+/**
  * Fails the public build if the shipped HTML loses its strict CSP or gains
  * inline scripts, inline styles or inline event handlers.
  */
 function dayclearSecurityCheck() {
   let outDir = '';
+  let buildFailed = false;
   return {
     name: 'dayclear-security-check',
     apply: 'build',
     configResolved(config) {
       outDir = path.resolve(config.root, config.build.outDir);
     },
+    buildEnd(error) {
+      if (error) buildFailed = true;
+    },
     closeBundle() {
+      if (buildFailed) return;
       const html = readFileSync(path.join(outDir, 'index.html'), 'utf8');
-      const csp = /<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"/i.exec(html);
-      if (!csp) throw new Error('Dayclear security check: CSP meta tag is missing.');
+      const cspMetaRe = /<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"/gi;
+      const cspMetas = [...html.matchAll(cspMetaRe)].map((match) => ({
+        content: match[1],
+        index: match.index || 0,
+      }));
+      if (cspMetas.length !== 2) {
+        throw new Error('Dayclear security check: expected the split CSP meta tags (early + frame/child).');
+      }
+      const headEnd = html.toLowerCase().lastIndexOf('</head>');
+      const [earlyMeta, frameMeta] = cspMetas;
+      if (!(headEnd > 0) || earlyMeta.index > headEnd) {
+        throw new Error('Dayclear security check: early CSP meta must be inside <head>.');
+      }
+      // frame-src/child-src sit after </head> (the HTML parser moves the meta
+      // into <head>); local antivirus HTML filters skip metas there instead of
+      // inserting foreign hosts before 'none'.
+      if (frameMeta.index < headEnd) {
+        throw new Error('Dayclear security check: frame/child CSP meta must stand after </head>.');
+      }
       const expectedCsp = {
         'default-src': ["'self'"],
         // Local OCR runs a WebAssembly module from the app's own files.
@@ -201,35 +274,59 @@ function dayclearSecurityCheck() {
         'frame-src': ["'none'"],
         'child-src': ["'none'"],
       };
-      const directives = {};
-      for (const part of csp[1].split(';')) {
-        const tokens = part.trim().split(/\s+/).filter(Boolean);
-        if (!tokens.length) continue;
-        const name = tokens[0].toLowerCase();
-        if (Object.hasOwn(directives, name)) {
-          throw new Error(`Dayclear security check: duplicate CSP directive "${name}".`);
+      const frameNames = ['frame-src', 'child-src'];
+      const expectedEarly = Object.fromEntries(
+        Object.entries(expectedCsp).filter(([name]) => !frameNames.includes(name)),
+      );
+      // The late policy needs its own worker-src 'self': without it, workers
+      // would fall back to child-src 'none' and the service worker is blocked.
+      const expectedFrame = {
+        ...Object.fromEntries(
+          Object.entries(expectedCsp).filter(([name]) => frameNames.includes(name)),
+        ),
+        'worker-src': ["'self'"],
+      };
+      const parsePolicy = (policy, label) => {
+        const parsed = {};
+        for (const part of policy.split(';')) {
+          const tokens = part.trim().split(/\s+/).filter(Boolean);
+          if (!tokens.length) continue;
+          const name = tokens[0].toLowerCase();
+          if (Object.hasOwn(parsed, name)) {
+            throw new Error(`Dayclear security check: duplicate CSP directive "${name}" in ${label}.`);
+          }
+          parsed[name] = tokens.slice(1);
         }
-        directives[name] = tokens.slice(1);
-      }
-      // The built policy must match the locked allowlist exactly: no extra
-      // hosts, no 'unsafe-inline', no 'unsafe-eval', no data: scripts/styles.
-      for (const [name, expected] of Object.entries(expectedCsp)) {
-        const actual = directives[name];
-        if (!actual) throw new Error(`Dayclear security check: CSP directive "${name}" is missing.`);
-        if (
-          actual.length !== expected.length ||
-          [...actual].sort().join(' ') !== [...expected].sort().join(' ')
-        ) {
-          throw new Error(
-            `Dayclear security check: CSP directive "${name}" differs from the locked policy.`,
-          );
+        return parsed;
+      };
+      const comparePolicy = (actualPolicy, expectedPolicy, label) => {
+        // Must match the locked allowlist exactly: no extra hosts, no
+        // 'unsafe-inline', no 'unsafe-eval', no data: scripts/styles.
+        for (const [name, expected] of Object.entries(expectedPolicy)) {
+          const actual = actualPolicy[name];
+          if (!actual) {
+            throw new Error(`Dayclear security check: CSP directive "${name}" is missing in ${label}.`);
+          }
+          if (
+            actual.length !== expected.length ||
+            [...actual].sort().join(' ') !== [...expected].sort().join(' ')
+          ) {
+            throw new Error(
+              `Dayclear security check: CSP directive "${name}" differs from the locked policy in ${label}.`,
+            );
+          }
         }
-      }
-      for (const name of Object.keys(directives)) {
-        if (!Object.hasOwn(expectedCsp, name)) {
-          throw new Error(`Dayclear security check: unexpected CSP directive "${name}".`);
+        for (const name of Object.keys(actualPolicy)) {
+          if (!Object.hasOwn(expectedPolicy, name)) {
+            throw new Error(`Dayclear security check: unexpected CSP directive "${name}" in ${label}.`);
+          }
         }
-      }
+      };
+      const earlyDirectives = parsePolicy(earlyMeta.content, 'early CSP');
+      const frameDirectives = parsePolicy(frameMeta.content, 'frame/child CSP');
+      comparePolicy(earlyDirectives, expectedEarly, 'early CSP');
+      comparePolicy(frameDirectives, expectedFrame, 'frame/child CSP');
+      const directives = { ...earlyDirectives, ...frameDirectives };
       if (/<style[\s>]/i.test(html)) {
         throw new Error('Dayclear security check: inline <style> found.');
       }
@@ -290,6 +387,7 @@ export default defineConfig(({ mode }) => {
       dayclearBrand(),
       dayclearSourcePatches(),
       react(),
+      dayclearFrameCsp(),
       dayclearSecurityCheck(),
       dayclearLocalOcrAssets(),
       VitePWA({

@@ -165,7 +165,7 @@ export default function ClosureView({
               strokeWidth="8"
             />
             <circle
-              className="closure-ring__fill"
+              className={dayPct === 0 ? 'closure-ring__fill is-empty' : 'closure-ring__fill'}
               cx="60"
               cy="60"
               r="46"
@@ -176,7 +176,6 @@ export default function ClosureView({
               strokeDasharray={CLOSURE_RING_CIRCUMFERENCE}
               strokeDashoffset={CLOSURE_RING_CIRCUMFERENCE * (1 - dayPct / 100)}
               transform="rotate(-90 60 60)"
-              style={{ opacity: dayPct === 0 ? 0 : 1 }}
             />
           </svg>
           <div className="closure-ring__center">

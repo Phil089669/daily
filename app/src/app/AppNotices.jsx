@@ -76,8 +76,11 @@ export default function AppNotices({
           <div>
             <strong>Du bist offline.</strong>
             <p>
-              Dayclear läuft mit den zuletzt gespeicherten Daten weiter. Deine Eingaben bleiben in
-              diesem Browser. KI-Anfragen brauchen wieder Internet.
+              Das geht offline: App öffnen, Aufgaben, Stundenplan und Lernkarten bearbeiten sowie
+              rechtliche Seiten lesen. Deine Eingaben bleiben in diesem Browser.
+            </p>
+            <p className="offline-banner__list">
+              Das braucht Internet: KI-Funktionen, ICS-Link-Import und Foto-Erkennung.
             </p>
           </div>
         </div>

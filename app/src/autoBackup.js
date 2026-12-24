@@ -8,9 +8,10 @@
  */
 import { applyBackupLocal, buildBackup, validateBackup } from '../../src/lib/backup.js';
 import { dayDiff, toDateKey } from '../../src/lib/dates.js';
+import { DEMO_AUTO_BACKUP_DB, isDemoMode } from './demoMode.js';
 
 export const AUTO_BACKUP_LIMIT = 7;
-export const AUTO_BACKUP_DB = 'dayclear-auto-backups';
+export const AUTO_BACKUP_DB = isDemoMode() ? DEMO_AUTO_BACKUP_DB : 'dayclear-auto-backups';
 export const AUTO_BACKUP_STORE = 'backups';
 
 export const AUTO_BACKUP_ERROR =

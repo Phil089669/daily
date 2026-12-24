@@ -830,9 +830,7 @@ export default function StudyPlanView({
                               aria-label={`Prüfungsreife ${subject?.name || 'Fach'}`}
                             >
                               <span
-                                style={{
-                                  width: `${Math.max(0, Math.min(100, planReadiness.score))}%`,
-                                }}
+                                className={`dc-w-${Math.max(0, Math.min(100, Math.round(Number(planReadiness.score) || 0)))}`}
                               />
                             </div>
                           ) : null}

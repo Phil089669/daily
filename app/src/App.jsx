@@ -52,6 +52,9 @@ import { finishIntroMeta, introDue, rememberIntroSeen } from './app/onboarding.j
 import { newId } from './app/ids.js';
 import { useTaskUndo } from './app/useTaskUndo.js';
 import AppNotices from './app/AppNotices.jsx';
+import DemoBanner from './DemoBanner.jsx';
+import { isDemoMode } from './demoMode.js';
+import { useDemoExit } from './useDemoExit.js';
 import AppViews from './app/AppViews.jsx';
 import AppOverlays from './app/AppOverlays.jsx';
 import { useAiQuotaActions } from './app/useAiQuotaActions.js';
@@ -59,6 +62,7 @@ import { useAutoBackup } from './app/useAutoBackup.js';
 import { useLearningActions } from './app/useLearningActions.js';
 
 const nowIso = () => new Date().toISOString();
+const DEMO_MODE = isDemoMode();
 
 function readShareCodeFromLocation() {
   try {
@@ -116,6 +120,7 @@ export default function App() {
     typeof navigator === 'undefined' ? true : navigator.onLine !== false,
   );
   const [storageOk, setStorageOk] = useState(true);
+  const demoExit = useDemoExit();
   const [restoreNotice, setRestoreNotice] = useState(() => {
     try {
       if (sessionStorage.getItem(STORAGE_KEYS.backupRestored) === '1') {
@@ -306,6 +311,7 @@ export default function App() {
 
   const backupInfo = backupStatusInfo(backupStatus, new Date());
   const showBackupReminder =
+    !DEMO_MODE &&
     view === 'today' &&
     backupInfo.due &&
     hasBackupWorthyData(state);
@@ -1016,6 +1022,7 @@ export default function App() {
       </a>
 
       <div className="app">
+        {DEMO_MODE ? <DemoBanner onExit={demoExit.exit} exiting={demoExit.exiting} /> : null}
         <div
           className="workspace"
           onTouchStart={handleWorkspaceTouchStart}

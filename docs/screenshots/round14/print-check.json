@@ -1,0 +1,300 @@
+{
+  "chromiumLog": {
+    "weekSheetText": "Dayclear · StundenplanWochenplanStand: 24.12.202672 Stunden · 12 Fächer · 6 Tage",
+    "daySheetText": "Dayclear · TagesplanTagesplanDonnerstag, 24. Dezember 2026Donnerstag12 Stunden ·",
+    "dateAfterNext": "",
+    "saturdaySheetText": "Dayclear · TagesplanTagesplanSamstag, 26. Dezember 2026Samstag12 Stunden · 32 offene Aufgaben · 0 Te",
+    "saturdaySheetContains": {
+      "samstag": true,
+      "lessons": 12,
+      "hasFirstSatLesson": false
+    },
+    "messages": []
+  },
+  "firefoxLog": {
+    "dockReady": 14,
+    "bodyStart": "Zum Inhalt springen\nDAYCLEAR\nHeute\n\nDein Überblick\n\nDonnerstag, 24. Dezember 2026\nGestern\nHeute\nMorgen\nTAGESFORTSCHRITT\n",
+    "clickedWeek": "ok",
+    "clickedTrigger": "ok",
+    "weekSheet": "none",
+    "clickedDayTrigger": "ok",
+    "daySheet": "none"
+  },
+  "files": {
+    "weekChromium": {
+      "bytes": 46703
+    },
+    "dayChromium": {
+      "bytes": 64851
+    },
+    "daySaturdayChromium": {
+      "bytes": 71615
+    },
+    "weekFirefox": {
+      "bytes": 183494
+    },
+    "dayFirefox": {
+      "bytes": 212667
+    }
+  },
+  "checks": {
+    "weekChromium": {
+      "file": "docs/screenshots/round14/druck-wochenplan-chromium.pdf",
+      "bytes": 46703,
+      "kind": "week",
+      "pages": 3,
+      "pageSizes": [
+        "841.92x594.96",
+        "841.92x594.96",
+        "841.92x594.96"
+      ],
+      "emptyPages": [],
+      "outOfBounds": [],
+      "outOfBoundsCount": 0,
+      "noAppUi": true,
+      "dayHeadings": {
+        "Montag": 1,
+        "Dienstag": 1,
+        "Mittwoch": 1,
+        "Donnerstag": 1,
+        "Freitag": 1,
+        "Samstag": 1
+      },
+      "allDays": true,
+      "lessonTimesExpected": 72,
+      "lessonTimesFound": 72,
+      "timeCounts": {
+        "07:30–08:20": {
+          "expected": 6,
+          "found": 6
+        },
+        "08:30–09:20": {
+          "expected": 6,
+          "found": 6
+        },
+        "09:30–10:20": {
+          "expected": 6,
+          "found": 6
+        },
+        "10:30–11:20": {
+          "expected": 6,
+          "found": 6
+        },
+        "11:30–12:20": {
+          "expected": 6,
+          "found": 6
+        },
+        "12:30–13:20": {
+          "expected": 6,
+          "found": 6
+        },
+        "13:30–14:20": {
+          "expected": 6,
+          "found": 6
+        },
+        "14:30–15:20": {
+          "expected": 6,
+          "found": 6
+        },
+        "15:30–16:20": {
+          "expected": 6,
+          "found": 6
+        },
+        "16:30–17:20": {
+          "expected": 6,
+          "found": 6
+        },
+        "17:30–18:20": {
+          "expected": 6,
+          "found": 6
+        },
+        "18:30–19:20": {
+          "expected": 6,
+          "found": 6
+        }
+      },
+      "roomsExpected": 72,
+      "roomsFound": 72,
+      "footer": 1
+    },
+    "dayChromium": {
+      "file": "docs/screenshots/round14/druck-tagesplan-chromium.pdf",
+      "bytes": 64851,
+      "kind": "day",
+      "pages": 4,
+      "pageSizes": [
+        "594.96x841.92",
+        "594.96x841.92",
+        "594.96x841.92",
+        "594.96x841.92"
+      ],
+      "emptyPages": [],
+      "outOfBounds": [],
+      "outOfBoundsCount": 0,
+      "noAppUi": true,
+      "tasksExpected": 48,
+      "tasksFound": 48,
+      "tasksSplitAcrossPages": [],
+      "taskPagesUsed": {
+        "1": 20,
+        "2": 2,
+        "3": 25,
+        "4": 1
+      },
+      "dayKey": "thu",
+      "dayName": "Donnerstag",
+      "dayNameCount": 2,
+      "todayLessonsExpected": 12,
+      "todayLessonsFound": 12,
+      "todayEventsExpected": 10,
+      "todayEventsFound": 10,
+      "footer": 1,
+      "hasLastTask": true
+    },
+    "daySaturdayChromium": {
+      "file": "docs/screenshots/round14/druck-tagesplan-samstag-chromium.pdf",
+      "bytes": 71615,
+      "kind": "day-sat",
+      "pages": 3,
+      "pageSizes": [
+        "594.96x841.92",
+        "594.96x841.92",
+        "594.96x841.92"
+      ],
+      "emptyPages": [],
+      "outOfBounds": [],
+      "outOfBoundsCount": 0,
+      "noAppUi": true,
+      "tasksExpected": 48,
+      "tasksFound": 48,
+      "tasksSplitAcrossPages": [],
+      "taskPagesUsed": {
+        "1": 20,
+        "2": 12,
+        "3": 16
+      },
+      "dayKey": "sat",
+      "dayName": "Samstag",
+      "dayNameCount": 3,
+      "todayLessonsExpected": 12,
+      "todayLessonsFound": 12,
+      "todayEventsExpected": 0,
+      "todayEventsFound": 0,
+      "footer": 1,
+      "hasLastTask": true
+    },
+    "weekFirefox": {
+      "file": "docs/screenshots/round14/druck-wochenplan-firefox.pdf",
+      "bytes": 183494,
+      "kind": "week",
+      "pages": 3,
+      "pageSizes": [
+        "842x596",
+        "842x596",
+        "842x596"
+      ],
+      "emptyPages": [],
+      "outOfBounds": [],
+      "outOfBoundsCount": 0,
+      "noAppUi": true,
+      "dayHeadings": {
+        "Montag": 1,
+        "Dienstag": 1,
+        "Mittwoch": 1,
+        "Donnerstag": 1,
+        "Freitag": 1,
+        "Samstag": 1
+      },
+      "allDays": true,
+      "lessonTimesExpected": 72,
+      "lessonTimesFound": 72,
+      "timeCounts": {
+        "07:30–08:20": {
+          "expected": 6,
+          "found": 6
+        },
+        "08:30–09:20": {
+          "expected": 6,
+          "found": 6
+        },
+        "09:30–10:20": {
+          "expected": 6,
+          "found": 6
+        },
+        "10:30–11:20": {
+          "expected": 6,
+          "found": 6
+        },
+        "11:30–12:20": {
+          "expected": 6,
+          "found": 6
+        },
+        "12:30–13:20": {
+          "expected": 6,
+          "found": 6
+        },
+        "13:30–14:20": {
+          "expected": 6,
+          "found": 6
+        },
+        "14:30–15:20": {
+          "expected": 6,
+          "found": 6
+        },
+        "15:30–16:20": {
+          "expected": 6,
+          "found": 6
+        },
+        "16:30–17:20": {
+          "expected": 6,
+          "found": 6
+        },
+        "17:30–18:20": {
+          "expected": 6,
+          "found": 6
+        },
+        "18:30–19:20": {
+          "expected": 6,
+          "found": 6
+        }
+      },
+      "roomsExpected": 72,
+      "roomsFound": 72,
+      "footer": 1
+    },
+    "dayFirefox": {
+      "file": "docs/screenshots/round14/druck-tagesplan-firefox.pdf",
+      "bytes": 212667,
+      "kind": "day",
+      "pages": 4,
+      "pageSizes": [
+        "596x842",
+        "596x842",
+        "596x842",
+        "596x842"
+      ],
+      "emptyPages": [],
+      "outOfBounds": [],
+      "outOfBoundsCount": 0,
+      "noAppUi": true,
+      "tasksExpected": 48,
+      "tasksFound": 48,
+      "tasksSplitAcrossPages": [],
+      "taskPagesUsed": {
+        "1": 20,
+        "2": 2,
+        "3": 25,
+        "4": 1
+      },
+      "dayKey": "thu",
+      "dayName": "Donnerstag",
+      "dayNameCount": 2,
+      "todayLessonsExpected": 12,
+      "todayLessonsFound": 12,
+      "todayEventsExpected": 10,
+      "todayEventsFound": 10,
+      "footer": 1,
+      "hasLastTask": true
+    }
+  }
+}

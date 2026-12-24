@@ -19,7 +19,7 @@ import {
   topicStatusRank,
   withTopicStatuses,
 } from './topicList.js';
-
+import { demoIsolatedKey } from './demoMode.js';
 export const MOCK_EXAM_DEFAULT_DURATION = 45;
 export const MOCK_EXAM_MIN_DURATION = 10;
 export const MOCK_EXAM_MAX_DURATION = 180;
@@ -30,8 +30,8 @@ export const MOCK_EXAM_STRONG_PCT = 67;
 export const MOCK_EXAM_CANNOT_PCT = 40;
 export const MOCK_EXAM_WARN_5_MIN_SECONDS = 5 * 60;
 export const MOCK_EXAM_WARN_1_MIN_SECONDS = 60;
-export const MOCK_EXAM_ACTIVE_KEY = 'dayclear.probeExam.active.v1';
-export const MOCK_EXAM_PENDING_KEY = 'dayclear.probeExam.pending.v1';
+export const MOCK_EXAM_ACTIVE_KEY = demoIsolatedKey('dayclear.probeExam.active.v1');
+export const MOCK_EXAM_PENDING_KEY = demoIsolatedKey('dayclear.probeExam.pending.v1');
 export const MOCK_EXAM_LIBRARY_ID = 'probe-exam-v1';
 export const MOCK_EXAM_NO_KEY_NOTE =
   'Kein KI-Schlüssel verbunden. Die Fragen kommen aus vorhandenen Inhalten: gespeicherten Quizfragen und Prüfungstrainer-Aufgaben zu deinen Themen. Die Uhr läuft auch ohne Schlüssel.';

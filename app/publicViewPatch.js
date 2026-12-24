@@ -1110,38 +1110,212 @@ const patchPublicProjectsFold = (code) => foldProjectCard(code);
 const patchPublicWeeklyFold = (code) => foldWeeklyDays(code);
 const patchPublicLearnCardsFold = (code) => foldLearnCard(code);
 
+// Demo mode ("?demo=1"): all storage keys move to the "dayclear.demo."
+// namespace. Real Dayclear keys, settings and databases stay untouched.
+const patchPublicAppVariant = patch([
+  [
+    "/** Remembered once the four-page Dayclear intro was finished or skipped. */\nexport const INTRO_STORAGE_KEY = 'dayclear.intro.v1';\n\nexport function buildStorageKeys(variant = 'private') {\n  const publicApp = variant === 'public';\n  const prefix = publicApp ? PUBLIC_PREFIX : 'tagesklar.';",
+    "/** Demo mode (\"?demo=1\") keeps every sample-data write in its own namespace. */\nexport const DEMO_PREFIX = 'dayclear.demo.';\nexport function isDemoSearch(search = '') {\n  try {\n    return new URLSearchParams(String(search || '')).get('demo') === '1';\n  } catch {\n    return false;\n  }\n}\nconst DEMO_RUNTIME = typeof window !== 'undefined' && isDemoSearch(window.location.search);\n\n/** Remembered once the four-page Dayclear intro was finished or skipped. */\nexport const INTRO_STORAGE_KEY = DEMO_RUNTIME ? `${DEMO_PREFIX}intro.v1` : 'dayclear.intro.v1';\n\nexport function buildStorageKeys(variant = 'private', { demo = false } = {}) {\n  const publicApp = variant === 'public';\n  const prefix = publicApp ? (demo === true ? DEMO_PREFIX : PUBLIC_PREFIX) : 'tagesklar.';",
+  ],
+  [
+    'export const STORAGE_KEYS = buildStorageKeys(APP_VARIANT);',
+    'export const STORAGE_KEYS = buildStorageKeys(APP_VARIANT, { demo: APP_VARIANT === \'public\' && DEMO_RUNTIME });',
+  ],
+]);
+
+// Runde 14: WebKit/Chromium blocken Inline-Styles unter der strengen CSP.
+// Alles Dynamische läuft über feste CSS-Klassen (dc-w-*, dc-h-*) oder
+// konstruierbare Stylesheets; die Quelltexte in src/** bleiben unberührt.
+const stylePatch = (label, edits) => (code) => {
+  let input = String(code || '');
+  let changed = false;
+  for (const [find, replacement] of edits) {
+    // A replacement may repeat the anchor (e.g. lines inserted after it), so
+    // check the replacement first to keep the patch idempotent.
+    if (input.includes(replacement)) continue;
+    if (!input.includes(find)) {
+      throw new Error(`Dayclear inline-style patch did not match ${label}.`);
+    }
+    input = input.replace(find, replacement);
+    changed = true;
+  }
+  return changed ? input : String(code || '');
+};
+
+const patchPublicTopbarStyles = stylePatch('Topbar.jsx', [
+  [
+    '<span style={{ width: `${progress.pct}%` }} />',
+    '<span className={`dc-w-${Math.max(0, Math.min(100, Math.round(Number(progress.pct) || 0)))}`} />',
+  ],
+]);
+
+const patchPublicTodayViewStyles = stylePatch('TodayView.jsx', [
+  [
+    "                style={{\n                  opacity: dayPct === 0 ? 0 : 1,\n                  filter: 'drop-shadow(0 0 6px var(--ring-glow, rgba(122, 167, 255, 0.45)))',\n                  transition: 'stroke-dashoffset 0.5s ease, opacity 0.25s ease',\n                }}",
+    "                className={dayPct === 0 ? 'dc-ring-fill is-empty' : 'dc-ring-fill'}",
+  ],
+  [
+    '<span style={{ width: `${pct}%` }} />',
+    '<span className={`dc-w-${Math.max(0, Math.min(100, Math.round(Number(pct) || 0)))}`} />',
+  ],
+]);
+
+const patchPublicProjectsViewStyles = stylePatch('ProjectsView.jsx', [
+  [
+    '<span style={{ width: `${pct}%` }} />',
+    '<span className={`dc-w-${Math.max(0, Math.min(100, Math.round(Number(pct) || 0)))}`} />',
+  ],
+]);
+
+const patchPublicWeeklyViewStyles = stylePatch('WeeklyView.jsx', [
+  [
+    '<span className="weekly-bar__fill" style={{ width: `${widthPct}%` }} />',
+    '<span className={`weekly-bar__fill dc-w-${Math.max(0, Math.min(100, Math.round(Number(widthPct) || 0)))}`} />',
+  ],
+]);
+
+const patchPublicStudyTimerStyles = stylePatch('StudyTimer.jsx', [
+  [
+    "                    <span\n                      style={{\n                        width: `${phaseLimitMs > 0 ? Math.min(100, Math.round((elapsedPhaseMs / phaseLimitMs) * 100)) : 0}%`,\n                      }}\n                    />",
+    "                    <span\n                      className={`dc-w-${Math.max(0, Math.min(100, Math.round(phaseLimitMs > 0 ? (elapsedPhaseMs / phaseLimitMs) * 100 : 0)))}`}\n                    />",
+  ],
+]);
+
+const patchPublicAiPlanUiStyles = stylePatch('AiPlanUi.jsx', [
+  [
+    '<span style={{ width: `${quota.percentUsed}%` }} />',
+    '<span className={`dc-w-${Math.max(0, Math.min(100, Math.round(Number(quota.percentUsed) || 0)))}`} />',
+  ],
+]);
+
+const patchPublicAiPanelStyles = stylePatch('AiPanel.jsx', [
+  [
+    '<span style={{ width: `${percentUsed}%` }} />',
+    '<span className={`dc-w-${Math.max(0, Math.min(100, Math.round(Number(percentUsed) || 0)))}`} />',
+  ],
+]);
+
+const patchPublicPracticeSessionStyles = stylePatch('PracticeSession.jsx', [
+  [
+    '<span style={{ width: `${progress}%` }} />',
+    '<span className={`dc-w-${Math.max(0, Math.min(100, Math.round(Number(progress) || 0)))}`} />',
+  ],
+]);
+
+const patchPublicLearnQuizStyles = stylePatch('LearnQuiz.jsx', [
+  [
+    '<span style={{ width: `${Math.round((index / questions.length) * 100)}%` }} />',
+    '<span className={`dc-w-${Math.max(0, Math.min(100, Math.round((index / questions.length) * 100)))}`} />',
+  ],
+]);
+
+const patchPublicGradeUiStyles = stylePatch('GradeUi.jsx', [
+  [
+    "          style={{\n            opacity: display <= 0 ? 0 : 1,\n            filter: 'drop-shadow(0 0 8px rgba(203, 209, 219, 0.22))',\n          }}",
+    "          className={display <= 0 ? 'dc-grade-ring-fill is-empty' : 'dc-grade-ring-fill'}",
+  ],
+  [
+    '<span style={{ width: `${pct}%` }} />',
+    '<span className={`dc-w-${Math.max(0, Math.min(100, Math.round(Number(pct) || 0)))}`} />',
+  ],
+]);
+
+const patchPublicLearnProgressStyles = stylePatch('LearnProgress.jsx', [
+  [
+    '<span style={{ width: `${stats.total ? stats.pct : 0}%` }} />',
+    '<span className={`dc-w-${Math.max(0, Math.min(100, Math.round(Number(stats.total ? stats.pct : 0) || 0)))}`} />',
+  ],
+  [
+    "            const height =\n              day.focusSeconds > 0\n                ? `${Math.max(7, Math.round((day.focusSeconds / maxFocus) * 100))}%`\n                : '0%';",
+    "            const heightPct =\n              day.focusSeconds > 0\n                ? Math.max(7, Math.min(100, Math.round((day.focusSeconds / maxFocus) * 100)))\n                : 0;",
+  ],
+  [
+    '<span className="learn-history__bar" style={{ height }} />',
+    '<span className={`learn-history__bar dc-h-${heightPct}`} />',
+  ],
+]);
+
+const patchPublicDeviceSyncStyles = stylePatch('DeviceSyncSection.jsx', [
+  [
+    '                  className="sync-qr__frame"\n                  style={{ width: `min(${QR_PREVIEW_WIDTH}px, 100%)` }}\n',
+    '                  className="sync-qr__frame dc-sync-qr-frame"\n',
+  ],
+]);
+
+const patchPublicMobileViewport = stylePatch('useMobileViewport.js', [
+  [
+    '    const root = document.documentElement;\n    const viewport = window.visualViewport;\n',
+    "    const root = document.documentElement;\n    const viewport = window.visualViewport;\n    let metricsSheet = null;\n    try {\n      if (typeof CSSStyleSheet === 'function' && 'adoptedStyleSheets' in document) {\n        metricsSheet = new CSSStyleSheet();\n        document.adoptedStyleSheets = [...document.adoptedStyleSheets, metricsSheet];\n      }\n    } catch {\n      metricsSheet = null;\n    }\n    const writeMetrics = (height, offsetTop) => {\n      if (metricsSheet) {\n        metricsSheet.replaceSync(\n          `:root { --app-height: ${height}px; --vv-top: ${offsetTop}px; }`,\n        );\n        return;\n      }\n      root.style.setProperty('--app-height', `${height}px`);\n      root.style.setProperty('--vv-top', `${offsetTop}px`);\n    };\n",
+  ],
+  [
+    "      const { height, offsetTop, inset } = visualMetrics();\n      root.style.setProperty('--app-height', `${height}px`);\n      root.style.setProperty('--vv-top', `${offsetTop}px`);\n",
+    "      const { height, offsetTop, inset } = visualMetrics();\n      writeMetrics(height, offsetTop);\n",
+  ],
+  [
+    '    return () => {\n      window.clearTimeout(revealTimer);\n      window.clearTimeout(focusOutTimer);',
+    '    return () => {\n      if (metricsSheet) {\n        try {\n          document.adoptedStyleSheets = document.adoptedStyleSheets.filter(\n            (sheet) => sheet !== metricsSheet,\n          );\n        } catch {\n          // The page is unloading; the adopted sheet disappears with it.\n        }\n      }\n      window.clearTimeout(revealTimer);\n      window.clearTimeout(focusOutTimer);',
+  ],
+]);
+
+// Demo isolation for the shared input-cleanup notice key (sessionStorage).
+const patchPublicCleanInputKey = (code) => {
+  const input = String(code || '');
+  const find = "export const INPUT_CLEANED_STORAGE_KEY = 'dayclear.input-cleaned.v1';";
+  const replacement = [
+    'export const INPUT_CLEANED_STORAGE_KEY = (() => {',
+    '  try {',
+    '    const demo =',
+    "      typeof window !== 'undefined' &&",
+    "      new URLSearchParams(String(window.location.search || '')).get('demo') === '1';",
+    "    return demo ? 'dayclear.demo.input-cleaned.v1' : 'dayclear.input-cleaned.v1';",
+    '  } catch {',
+    "    return 'dayclear.input-cleaned.v1';",
+    '  }',
+    '})();',
+  ].join('\n');
+  if (input.includes(replacement)) return input;
+  if (!input.includes(find)) {
+    throw new Error('Dayclear demo patch did not match cleanInput.js.');
+  }
+  return input.replace(find, replacement);
+};
+
 export const PUBLIC_VIEW_PATCHES = Object.freeze([
+  target('src/lib/appVariant.js', 'appVariant.js', patchPublicAppVariant, (code) => has('isDemoSearch')(code) && has('DEMO_RUNTIME')(code)),
+  target('src/hooks/useMobileViewport.js', 'useMobileViewport.js', patchPublicMobileViewport, (code) => has('adoptedStyleSheets')(code) && has('writeMetrics')(code)),
   target('src/components/TaskRow.jsx', 'TaskRow.jsx', patchPublicTaskRow, (code) => has('className="tag__text"')(code) && has('title={task.title}')(code)),
-  target('src/components/Topbar.jsx', 'Topbar.jsx', patchPublicTopbar, has('data-open-search')),
-  target('src/views/TodayView.jsx', 'TodayView.jsx', patchPublicTodayView, has('data-empty-action="tasks"')),
+  target('src/components/Topbar.jsx', 'Topbar.jsx', (code) => patchPublicTopbarStyles(patchPublicTopbar(code)), (code) => has('data-open-search')(code) && has('dc-w-')(code)),
+  target('src/views/TodayView.jsx', 'TodayView.jsx', (code) => patchPublicTodayViewStyles(patchPublicTodayView(code)), (code) => has('data-empty-action="tasks"')(code) && has('dc-ring-fill')(code)),
   target('src/views/TasksView.jsx', 'TasksView.jsx', patchPublicTasksView, (code) => has('data-task-add-toggle')(code) && has('data-task-form-error')(code)),
   target('src/data/settings.js', 'settings.js', patchPublicReminderSettings, has('browserNotificationsEnabled')),
   target('src/lib/reminders.js', 'reminders.js', patchPublicReminders, (code) => has('browserNotificationsEnabled')(code) && has('loadReminders')(code)),
   target('src/hooks/useReminders.js', 'useReminders.js', patchPublicUseReminders, (code) => has('findDueReminderItems')(code) && has('getNotificationPipeline')(code)),
-  target('src/components/learn/StudyTimer.jsx', 'StudyTimer.jsx', patchPublicStudyTimer, (code) => has('advanceFocusSession')(code) && has('data-timer-block-notice')(code)),
-  target('src/views/ProjectsView.jsx', 'ProjectsView.jsx', (code) => patchPublicProjectsFold(patchPublicProjectsView(code)), has('data-project-form') && has('dc-project-fold')),
-  target('src/views/WeeklyView.jsx', 'WeeklyView.jsx', (code) => patchPublicWeeklyFold(patchPublicWeeklyView(code)), (code) => !String(code).includes('data-weekly-bars') && String(code).includes('<TopicWeeklySummary') && has('dc-weekly-days')(code)),
-  target('src/components/AiPlanUi.jsx', 'AiPlanUi.jsx', patchPublicAiPlanUi, (code) => !String(code).includes('Dayclear Pro ansehen') && !String(code).includes('Pläne ansehen')),
+  target('src/components/learn/StudyTimer.jsx', 'StudyTimer.jsx', (code) => patchPublicStudyTimerStyles(patchPublicStudyTimer(code)), (code) => has('advanceFocusSession')(code) && has('data-timer-block-notice')(code) && has('dc-w-')(code)),
+  target('src/views/ProjectsView.jsx', 'ProjectsView.jsx', (code) => patchPublicProjectsFold(patchPublicProjectsViewStyles(patchPublicProjectsView(code))), (code) => has('data-project-form')(code) && has('dc-project-fold')(code) && has('dc-w-')(code)),
+  target('src/views/WeeklyView.jsx', 'WeeklyView.jsx', (code) => patchPublicWeeklyFold(patchPublicWeeklyViewStyles(patchPublicWeeklyView(code))), (code) => !String(code).includes('data-weekly-bars') && String(code).includes('<TopicWeeklySummary') && has('dc-weekly-days')(code) && has('dc-w-')(code)),
+  target('src/components/AiPlanUi.jsx', 'AiPlanUi.jsx', (code) => patchPublicAiPlanUiStyles(patchPublicAiPlanUi(code)), (code) => !String(code).includes('Dayclear Pro ansehen') && !String(code).includes('Pläne ansehen') && has('dc-w-')(code)),
   target('src/lib/aiPlans.js', 'aiPlans.js', patchPublicAiPlans, (code) => !String(code).includes('Dayclear Pro') && !String(code).includes('größeren Plan')),
   target('src/lib/fileIntake.js', 'fileIntake.js', patchPublicFileIntake, (code) => !String(code).includes('Dayclear Pro')),
-  target('src/components/AiPanel.jsx', 'AiPanel.jsx', patchPublicAiPanel, (code) => has("topics: 'Themenvorschlag'")(code) && !String(code).includes('Dayclear Pro ansehen')),
+  target('src/components/AiPanel.jsx', 'AiPanel.jsx', (code) => patchPublicAiPanelStyles(patchPublicAiPanel(code)), (code) => has("topics: 'Themenvorschlag'")(code) && !String(code).includes('Dayclear Pro ansehen') && has('dc-w-')(code)),
+  target('src/components/DeviceSyncSection.jsx', 'DeviceSyncSection.jsx', patchPublicDeviceSyncStyles, (code) => has('dc-sync-qr-frame')(code)),
+  target('src/lib/cleanInput.js', 'cleanInput.js', patchPublicCleanInputKey, (code) => has('dayclear.demo.input-cleaned.v1')(code)),
   target('src/lib/publicInput.js', 'publicInput.js', patchPublicInputErrors, has('NotAllowedError|NotFoundError|NetworkError')),
   target('src/lib/learning.js', 'learning.js', patchPublicLearning, has('topicHistory: normalizeTopicHistory')),
   target('src/components/learn/LearnSubjects.jsx', 'LearnSubjects.jsx', patchPublicLearnSubjects, has('onRunAiAction={onRunAiAction}')),
   target('src/components/learn/LearnMaterials.jsx', 'LearnMaterials.jsx', (code) => stripProPromos(patchPublicLearnMaterials(code)), has('onPracticeStatus: setFeedback')),
   target('src/components/learn/LearnCards.jsx', 'LearnCards.jsx', (code) => stripProPromos(patchPublicLearnCardsFold(patchPublicLearnCardsUndo(patch([[LEARNCARDS_QUOTA_HINT_OLD, LEARNCARDS_QUOTA_HINT_NEW]])(code)))), (code) => /\) : quotaBlocked \? \(\s*<p>\s*Alle KI-Aktionen[\s\S]*?\) : !ai\.hasKey \? \(/.test(String(code)) && has('dc-card-fold')(code) && has('data-undo-toast="card"')(code)),
-  target('src/components/learn/PracticeSession.jsx', 'PracticeSession.jsx', patchPublicPracticeSession, has('danach ist sie morgen wieder fällig')),
-  target('src/components/learn/LearnQuiz.jsx', 'LearnQuiz.jsx', (code) => stripProPromos(patch([[LEARNQUIZ_QUOTA_HINT_OLD, LEARNQUIZ_QUOTA_HINT_NEW]])(code)), (code) => /\) : quotaBlocked \? \(\s*<p>\s*Alle KI-Aktionen[\s\S]*?\) : !ai\.hasKey \? \(/.test(String(code))),
+  target('src/components/learn/PracticeSession.jsx', 'PracticeSession.jsx', (code) => patchPublicPracticeSessionStyles(patchPublicPracticeSession(code)), (code) => has('danach ist sie morgen wieder fällig')(code) && has('dc-w-')(code)),
+  target('src/components/learn/LearnQuiz.jsx', 'LearnQuiz.jsx', (code) => patchPublicLearnQuizStyles(stripProPromos(patch([[LEARNQUIZ_QUOTA_HINT_OLD, LEARNQUIZ_QUOTA_HINT_NEW]])(code))), (code) => /\) : quotaBlocked \? \(\s*<p>\s*Alle KI-Aktionen[\s\S]*?\) : !ai\.hasKey \? \(/.test(String(code)) && has('dc-w-')(code)),
   target('src/components/learn/LearnTrainer.jsx', 'LearnTrainer.jsx', (code) => stripProPromos(patchPublicLearnTrainer(code)), has('data-trainer-panel="progress"')),
   target('src/components/learn/LearnMethods.jsx', 'LearnMethods.jsx', patchPublicLearnMethods, has('data-method-card={method.id}')),
-  target('src/components/learn/LearnProgress.jsx', 'LearnProgress.jsx', patchPublicLearnProgress, (code) => has('dc-progress-history')(code) && has('data-progress-panel={entry.subject.id}')(code)),
+  target('src/components/learn/LearnProgress.jsx', 'LearnProgress.jsx', (code) => patchPublicLearnProgressStyles(patchPublicLearnProgress(code)), (code) => has('dc-progress-history')(code) && has('data-progress-panel={entry.subject.id}')(code) && has('dc-w-')(code)),
   target('src/components/learn/LearnNotes.jsx', 'LearnNotes.jsx', patchNoProPromos, (code) => !String(code).includes('Dayclear Pro ansehen')),
   target('src/components/learn/LearnMockExam.jsx', 'LearnMockExam.jsx', patchNoProPromos, (code) => !String(code).includes('Dayclear Pro ansehen')),
   target('src/components/learn/LearnLibrary.jsx', 'LearnLibrary.jsx', patchPublicLearnLibraryLead, has('gesamt belegt')),
   target('src/views/LearnView.jsx', 'LearnView.jsx', (code) => stripProPromos(patchPublicLearnView(code)), (code) => /<LearnSubjects\b(?:(?!\/>)[\s\S])*?onAiState=\{applyAiState\}/.test(String(code)) && has('data-learn-overview')(code)),
   target('src/components/learn/LearnExams.jsx', 'LearnExams.jsx', patchPublicLearnExams, has('data-exam-origin="ics"')),
   target('src/views/Timetable.jsx', 'Timetable.jsx', patchPublicTimetable, has('data-timetable-import-hint')),
-  target('src/components/learn/GradeUi.jsx', 'GradeUi.jsx', patchPublicGradeRing, has("ariaLabel = ''")),
+  target('src/components/learn/GradeUi.jsx', 'GradeUi.jsx', (code) => patchPublicGradeUiStyles(patchPublicGradeRing(code)), (code) => has("ariaLabel = ''")(code) && has('dc-grade-ring-fill')(code)),
   target('src/lib/browserAi.js', 'browserAi.js', patchPublicBrowserAi, has('async function proposeTopics(body)')),
   target('src/lib/aiApi.js', 'aiApi.js', patchPublicAiApi, has('proposeTopics: (payload)')),
 ]);

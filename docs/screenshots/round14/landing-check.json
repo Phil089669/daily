@@ -1,0 +1,29 @@
+{
+  "chromium": {
+    "title": "Dayclear: Dein Schulalltag an einem Ort",
+    "demoText": "Demo ansehen",
+    "demoHref": "../app/?demo=1",
+    "demoVisible": true,
+    "faq": "Geht Dayclear auch offline? Ja, nach dem ersten Öffnen. Der Browser speichert die App auf deinem Gerät. Aufgaben, Stundenplan, Lernkarten, deine gespeicherten Daten und die rechtlichen Seiten funktionieren dann auch offline. Für KI-Funktionen, ICS-Link-Import und Foto-Erkennung brauchst du Internet.",
+    "overflowX": false,
+    "messages": []
+  },
+  "firefox": {
+    "title": "Dayclear: Dein Schulalltag an einem Ort",
+    "demoText": "Demo ansehen",
+    "demoHref": "../app/?demo=1",
+    "demoVisible": true,
+    "faq": "Geht Dayclear auch offline? Ja, nach dem ersten Öffnen. Der Browser speichert die App auf deinem Gerät. Aufgaben, Stundenplan, Lernkarten, deine gespeicherten Daten und die rechtlichen Seiten funktionieren dann auch offline. Für KI-Funktionen, ICS-Link-Import und Foto-Erkennung brauchst du Internet.",
+    "overflowX": false,
+    "messages": []
+  },
+  "webkit": {
+    "title": "Dayclear: Dein Schulalltag an einem Ort",
+    "demoText": "Demo ansehen",
+    "demoHref": "../app/?demo=1",
+    "demoVisible": true,
+    "faq": "Geht Dayclear auch offline? Ja, nach dem ersten Öffnen. Der Browser speichert die App auf deinem Gerät. Aufgaben, Stundenplan, Lernkarten, deine gespeicherten Daten und die rechtlichen Seiten funktionieren dann auch offline. Für KI-Funktionen, ICS-Link-Import und Foto-Erkennung brauchst du Internet.",
+    "overflowX": false,
+    "messages": []
+  }
+}

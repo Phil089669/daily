@@ -462,7 +462,7 @@ export default function FinalExamView({
                 role="img"
                 aria-label={`${progress.safe} von ${progress.total} Themen sicher`}
               >
-                <span style={{ width: `${progress.percent}%` }} />
+                <span className={`dc-w-${Math.max(0, Math.min(100, Math.round(Number(progress.percent) || 0)))}`} />
               </div>
               <p className="dc-finalexam-progress__line">
                 {progress.safe} von {progress.total} Themen sicher · {progress.percent} %

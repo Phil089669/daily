@@ -1,0 +1,136 @@
+{
+  "start": {
+    "text": "Demo ansehen",
+    "href": "../app/?demo=1",
+    "visible": true
+  },
+  "demo": {
+    "url": "http://127.0.0.1:4175/daily/app/?demo=1",
+    "bannerText": "Demo mit Beispieldaten | Nur zum Ausprobieren. Deine eigenen Daten bleiben unberührt. | Eigene Daten starten",
+    "exitText": "Eigene Daten starten",
+    "storageKeys": [
+      "dayclear.appearance.v1",
+      "dayclear.demo.settings.v1",
+      "dayclear.demo.store.v1",
+      "dayclear.settings.v1",
+      "dayclear.store.v1"
+    ],
+    "realStoreUntouched": true,
+    "realSettingsUntouched": true,
+    "realAppearanceUntouched": true,
+    "summary": {
+      "owner": "Mia",
+      "sampleData": true,
+      "tasks": 9,
+      "openToday": 7,
+      "lessons": 22,
+      "cards": 5,
+      "finalExam": {
+        "id": "demo-exam-final",
+        "title": "Abschlussprüfung Mathematik",
+        "subjectId": "subject-math",
+        "date": "2027-01-03",
+        "type": "abschlusspruefung",
+        "note": "",
+        "createdAt": "2026-12-24T06:26:05.046Z",
+        "updatedAt": "2026-12-24T06:26:05.046Z",
+        "source": "local",
+        "externalId": null
+      }
+    },
+    "todayShows": {
+      "task": true,
+      "demoTaskTitle": "Mathe-Blatt 7: Ableitungen"
+    },
+    "tasksView": {
+      "showsTask": true,
+      "title": "Mathe-Blatt 7: Ableitungen"
+    },
+    "timetableView": {
+      "showsLesson": true,
+      "lesson": {
+        "id": "mon-1",
+        "subject": "Mathematik",
+        "room": "B204",
+        "start": "08:00",
+        "end": "08:45",
+        "source": "local",
+        "externalId": null,
+        "createdAt": "2026-12-24T06:26:05.046Z",
+        "updatedAt": "2026-12-24T06:26:05.046Z"
+      }
+    },
+    "cardsView": {
+      "showsCard": true,
+      "front": "Was gibt die Ableitung an der Stelle x an?"
+    },
+    "examView": {
+      "showsExam": true,
+      "date": "2027-01-03"
+    },
+    "realStoreAfterTour": true
+  },
+  "exit": {
+    "url": "http://127.0.0.1:4175/daily/app/",
+    "bannerGone": true,
+    "storageKeys": [
+      "dayclear.appearance.v1",
+      "dayclear.settings.v1",
+      "dayclear.store.v1"
+    ],
+    "sessionKeys": [
+      "__demo14seed"
+    ],
+    "demoKeysLeft": [],
+    "databases": [
+      "dayclear-auto-backups",
+      "dayclear.learn-files"
+    ],
+    "realStoreUntouched": false,
+    "realSettingsUntouched": false,
+    "realAppearanceUntouched": true,
+    "realData": {
+      "owner": "Echt",
+      "sampleData": true,
+      "firstTask": "Eigene Aufgabe – bleibt erhalten",
+      "taskCount": 9,
+      "settingsRaw": "{\"sentinel\":\"echte-einstellungen\",\"reminders\":{\"enabled\":true,\"browserNotificationsEnabled\":true,\"eventsEnabled\":true,\"eventLeadMinutes\":15,\"tasksEnabled\":true,\"taskTime\":\"08:15\",\"learnEnabled\":true,\"learnTime\":\"17:00\",\"quietEnabled\":true,\"quietStart\":\"22:00\",\"quietEnd\":\"07:00\"}}",
+      "beforeLength": 25450,
+      "afterLength": 26144,
+      "changedKeys": [
+        "meta",
+        "sync",
+        "timetable",
+        "learning",
+        "aiQuota",
+        "timetableWeeks",
+        "notes",
+        "grades"
+      ]
+    },
+    "showsRealTask": true,
+    "showsDemoOwner": false
+  },
+  "messages": [],
+  "freshVisit": {
+    "url": "http://127.0.0.1:4175/daily/app/",
+    "bannerGone": true,
+    "storageKeys": [
+      "dayclear.settings.v1",
+      "dayclear.store.v1"
+    ],
+    "sessionKeys": [],
+    "demoKeysLeft": [],
+    "databases": [
+      "dayclear.learn-files"
+    ],
+    "bodyStart": "DAYCLEAR | Überspringen | 01 / 03 | KLASSE & PROFIL | DEIN PROFIL | Schüler | Heute · Aufgaben · Projekte | Sag kurz, wer du bist. | Vorname und Klasse reichen für den Start – du kannst beides sp",
+    "store": {
+      "exists": true,
+      "owner": "",
+      "tasks": 0,
+      "hasDemoTask": false
+    },
+    "messages": []
+  }
+}

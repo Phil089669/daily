@@ -396,7 +396,7 @@ export default function StudyPlanPractice({
         aria-valuemax={tasks.length}
         aria-valuenow={currentIndex + 1}
       >
-        <span style={{ width: `${((currentIndex + 1) / tasks.length) * 100}%` }} />
+        <span className={`dc-w-${Math.max(0, Math.min(100, Math.round(tasks.length ? ((currentIndex + 1) / tasks.length) * 100 : 0)))}`} />
       </div>
 
       {currentTask ? (

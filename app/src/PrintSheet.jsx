@@ -27,6 +27,25 @@ import {
 } from './finalExam.js';
 import { TOPIC_STATUS_LABELS, normalizeTopicStatus } from './topicList.js';
 
+// Samstag und Sonntag gehören nicht zu DAYS (Schulwoche Mo–Fr), können aber
+// aus Stundenplänen oder Importen Stunden enthalten. Der Druck zeigt sie mit,
+// sobald es dafür Stunden gibt – so bleibt auch ein 6-Tage-Plan vollständig.
+const EXTRA_DAYS = [
+  { key: 'sat', short: 'Sa', long: 'Samstag' },
+  { key: 'sun', short: 'So', long: 'Sonntag' },
+];
+
+const DAY_KEY_BY_WEEKDAY = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+
+function dayKeyForDate(value) {
+  const key = weekdayKey(value);
+  if (key) return key;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ''));
+  if (!match) return '';
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  return DAY_KEY_BY_WEEKDAY[date.getDay()] || '';
+}
+
 function sortedLessons(list) {
   return [...(Array.isArray(list) ? list : [])].sort(
     (a, b) => toMinutes(a.start) - toMinutes(b.start) || toMinutes(a.end) - toMinutes(b.end),
@@ -68,7 +87,14 @@ function PrintFooter({ note }) {
 
 function WeekSheet({ state, today }) {
   const timetable = state?.timetable && typeof state.timetable === 'object' ? state.timetable : {};
-  const days = DAYS.map((day) => ({
+  const extraDays = EXTRA_DAYS.filter(
+    (day) =>
+      !DAYS.some((base) => base.key === day.key) &&
+      Array.isArray(timetable[day.key]) &&
+      timetable[day.key].length > 0,
+  );
+  const printDays = [...DAYS, ...extraDays];
+  const days = printDays.map((day) => ({
     ...day,
     lessons: sortedLessons(timetable[day.key]),
   }));
@@ -105,15 +131,16 @@ function WeekSheet({ state, today }) {
     }
     group.items.push(item);
   }
+  const dayOrder = [...DAYS, ...EXTRA_DAYS];
   for (const group of photoGroups) {
     group.items.sort(
       (a, b) =>
-        DAYS.findIndex((day) => day.key === a.day) - DAYS.findIndex((day) => day.key === b.day) ||
+        dayOrder.findIndex((day) => day.key === a.day) - dayOrder.findIndex((day) => day.key === b.day) ||
         toMinutes(a.start) - toMinutes(b.start),
     );
   }
   photoGroups.sort((a, b) => a.week.localeCompare(b.week, 'de'));
-  const dayLong = (key) => DAYS.find((day) => day.key === key)?.long || key;
+  const dayLong = (key) => dayOrder.find((day) => day.key === key)?.long || key;
 
   return (
     <article className="dc-print-sheet dc-print-sheet--week" data-print-sheet="week">
@@ -178,8 +205,11 @@ function WeekSheet({ state, today }) {
 
 function DaySheet({ state, today, selectedDate }) {
   const date = selectedDate || today;
-  const key = weekdayKey(date) || '';
-  const weekdayLong = DAYS.find((day) => day.key === key)?.long || formatWeekdayDate(date);
+  const key = dayKeyForDate(date);
+  const weekdayLong =
+    DAYS.find((day) => day.key === key)?.long ||
+    EXTRA_DAYS.find((day) => day.key === key)?.long ||
+    formatWeekdayDate(date);
   const timetable = state?.timetable && typeof state.timetable === 'object' ? state.timetable : {};
   const lessons = sortedLessons(timetable[key]);
   const events = [...(Array.isArray(state?.events) ? state.events : [])]
@@ -201,8 +231,7 @@ function DaySheet({ state, today, selectedDate }) {
         String(a.dueDate).localeCompare(String(b.dueDate)) ||
         (PRIORITY_ORDER?.[a.priority] ?? 9) - (PRIORITY_ORDER?.[b.priority] ?? 9),
     );
-  const laterTasks = laterTasksAll.slice(0, 8);
-  const moreLaterTasks = laterTasksAll.length - laterTasks.length;
+  const laterTasks = laterTasksAll;
   const projects = new Map(
     (Array.isArray(state?.projects) ? state.projects : []).map((project) => [project.id, project]),
   );
@@ -338,12 +367,6 @@ function DaySheet({ state, today, selectedDate }) {
           ) : (
             <p className="dc-print-empty">Keine weiteren offenen Aufgaben.</p>
           )}
-          {moreLaterTasks > 0 ? (
-            <p className="dc-print-muted" data-print-later-more>
-              +{moreLaterTasks} weitere offene {moreLaterTasks === 1 ? 'Aufgabe' : 'Aufgaben'} –
-              vollständige Liste in Dayclear.
-            </p>
-          ) : null}
         </section>
       </div>
 
@@ -464,7 +487,7 @@ function ExamSheet({ state, today }) {
       ) : null}
 
       {openTopics.length ? (
-        <section className="dc-print-block dc-print-avoid-break">
+        <section className="dc-print-block">
           <h2>Offene Themen ({openTopics.length})</h2>
           <ul className="dc-print-checklist">
             {openTopics.map((topic) => (

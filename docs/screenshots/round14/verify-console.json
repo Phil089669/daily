@@ -1,0 +1,188 @@
+{
+  "chromium": {
+    "messages": [],
+    "views": {
+      "Heute": {
+        "styleCount": 0,
+        "heading": "Heute"
+      },
+      "Aufgaben": {
+        "styleCount": 0,
+        "heading": "Aufgaben"
+      },
+      "Projekte": {
+        "styleCount": 0,
+        "heading": "Projekte"
+      },
+      "Stundenplan": {
+        "styleCount": 0,
+        "heading": "Stundenplan"
+      },
+      "Lernen": {
+        "styleCount": 0,
+        "heading": "Lernen"
+      },
+      "Prüfungstrainer": {
+        "styleCount": 0,
+        "heading": "Prüfungstrainer"
+      },
+      "Abschlussprüfung": {
+        "styleCount": 0,
+        "heading": "Abschlussprüfung"
+      },
+      "Karten": {
+        "styleCount": 0,
+        "heading": "Karten"
+      },
+      "Quiz": {
+        "styleCount": 0,
+        "heading": "Quiz"
+      },
+      "Themenpakete": {
+        "styleCount": 0,
+        "heading": "Themenpakete"
+      },
+      "Noten": {
+        "styleCount": 0,
+        "heading": "Noten"
+      },
+      "Tagesabschluss": {
+        "styleCount": 0,
+        "heading": "Tagesabschluss"
+      },
+      "Wochenübersicht": {
+        "styleCount": 0,
+        "heading": "Wochenübersicht"
+      },
+      "Einstellungen": {
+        "styleCount": 0,
+        "heading": "Einstellungen"
+      }
+    },
+    "styles": []
+  },
+  "firefox": {
+    "messages": [],
+    "views": {
+      "Heute": {
+        "styleCount": 0,
+        "heading": "Heute"
+      },
+      "Aufgaben": {
+        "styleCount": 0,
+        "heading": "Aufgaben"
+      },
+      "Projekte": {
+        "styleCount": 0,
+        "heading": "Projekte"
+      },
+      "Stundenplan": {
+        "styleCount": 0,
+        "heading": "Stundenplan"
+      },
+      "Lernen": {
+        "styleCount": 0,
+        "heading": "Lernen"
+      },
+      "Prüfungstrainer": {
+        "styleCount": 0,
+        "heading": "Prüfungstrainer"
+      },
+      "Abschlussprüfung": {
+        "styleCount": 0,
+        "heading": "Abschlussprüfung"
+      },
+      "Karten": {
+        "styleCount": 0,
+        "heading": "Karten"
+      },
+      "Quiz": {
+        "styleCount": 0,
+        "heading": "Quiz"
+      },
+      "Themenpakete": {
+        "styleCount": 0,
+        "heading": "Themenpakete"
+      },
+      "Noten": {
+        "styleCount": 0,
+        "heading": "Noten"
+      },
+      "Tagesabschluss": {
+        "styleCount": 0,
+        "heading": "Tagesabschluss"
+      },
+      "Wochenübersicht": {
+        "styleCount": 0,
+        "heading": "Wochenübersicht"
+      },
+      "Einstellungen": {
+        "styleCount": 0,
+        "heading": "Einstellungen"
+      }
+    },
+    "styles": []
+  },
+  "webkit": {
+    "messages": [],
+    "views": {
+      "Heute": {
+        "styleCount": 0,
+        "heading": "Heute"
+      },
+      "Aufgaben": {
+        "styleCount": 0,
+        "heading": "Aufgaben"
+      },
+      "Projekte": {
+        "styleCount": 0,
+        "heading": "Projekte"
+      },
+      "Stundenplan": {
+        "styleCount": 0,
+        "heading": "Stundenplan"
+      },
+      "Lernen": {
+        "styleCount": 0,
+        "heading": "Lernen"
+      },
+      "Prüfungstrainer": {
+        "styleCount": 0,
+        "heading": "Prüfungstrainer"
+      },
+      "Abschlussprüfung": {
+        "styleCount": 0,
+        "heading": "Abschlussprüfung"
+      },
+      "Karten": {
+        "styleCount": 0,
+        "heading": "Karten"
+      },
+      "Quiz": {
+        "styleCount": 0,
+        "heading": "Quiz"
+      },
+      "Themenpakete": {
+        "styleCount": 0,
+        "heading": "Themenpakete"
+      },
+      "Noten": {
+        "styleCount": 0,
+        "heading": "Noten"
+      },
+      "Tagesabschluss": {
+        "styleCount": 0,
+        "heading": "Tagesabschluss"
+      },
+      "Wochenübersicht": {
+        "styleCount": 0,
+        "heading": "Wochenübersicht"
+      },
+      "Einstellungen": {
+        "styleCount": 0,
+        "heading": "Einstellungen"
+      }
+    },
+    "styles": []
+  }
+}

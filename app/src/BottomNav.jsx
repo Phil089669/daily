@@ -14,6 +14,7 @@ export default function BottomNav({ view, onNavigate, items = NAV_ITEMS }) {
   const [edges, setEdges] = useState({ left: false, right: false });
   const navRef = useRef(null);
   const buttonRefs = useRef([]);
+  const lensSheetRef = useRef(null);
   const activeId = view;
   const activeIndex = Math.max(
     0,
@@ -63,6 +64,39 @@ export default function BottomNav({ view, onNavigate, items = NAV_ITEMS }) {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
+  useEffect(() => {
+    if (typeof CSSStyleSheet !== 'function' || !('adoptedStyleSheets' in document)) {
+      return undefined;
+    }
+    let sheet = null;
+    try {
+      sheet = new CSSStyleSheet();
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+      lensSheetRef.current = sheet;
+    } catch {
+      lensSheetRef.current = null;
+    }
+    return () => {
+      lensSheetRef.current = null;
+      if (!sheet) return;
+      try {
+        document.adoptedStyleSheets = document.adoptedStyleSheets.filter((entry) => entry !== sheet);
+      } catch {
+        // The page is unloading; the sheet disappears with the document.
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    try {
+      lensSheetRef.current?.replaceSync(
+        `.dc-dock{--dc-lens-left:${Math.round(lens.left)}px;--dc-lens-width:${Math.round(lens.width)}px;}`,
+      );
+    } catch {
+      // Without constructable stylesheets the lens keeps its CSS fallback.
+    }
+  }, [lens.left, lens.width]);
 
   useLayoutEffect(() => {
     buttonRefs.current.length = items.length;
@@ -122,7 +156,6 @@ export default function BottomNav({ view, onNavigate, items = NAV_ITEMS }) {
         ref={navRef}
         className={`dc-dock${items.length > 6 ? ' dc-dock--scroll' : ''}`}
         aria-label="Hauptnavigation"
-        style={{ '--dc-lens-left': `${lens.left}px`, '--dc-lens-width': `${lens.width}px` }}
       >
         <span className="dc-dock__lens" aria-hidden="true" />
         {items.map((item, index) => {

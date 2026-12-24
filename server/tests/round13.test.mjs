@@ -159,8 +159,8 @@ test('Runde 13: Druckbögen für Tag, Woche und Prüfung sind eigenständig und 
   }
   assert.equal(sheet.includes('<button'), false, 'Druckbögen enthalten keine Knöpfe');
   assert.equal(sheet.includes('Header'), false, 'Druckbögen enthalten keine Kopfleiste');
-  assert.ok(sheet.includes('data-print-later-more'), 'gekürzte Aufgabenliste wird offen benannt');
-  assert.ok(sheet.includes('weitere offene'));
+  assert.ok(sheet.includes('const laterTasks = laterTasksAll;'), 'alle offenen Aufgaben werden gedruckt');
+  assert.equal(sheet.includes('.slice(0, 8)'), false, 'keine gekürzte Aufgabenliste');
 
   const button = read('app/src/PrintButton.jsx');
   assert.ok(button.includes('createPortal('));

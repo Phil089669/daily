@@ -303,13 +303,22 @@ test('Dayclear: öffentlicher Build sichert unter Dayclear-Namen und liest alte 
 test('Dayclear: strenge CSP im HTML, keine Inline-Skripte, kein HTML-Sink', () => {
   const root = process.cwd();
   const html = readFileSync(path.join(root, 'app/index.html'), 'utf8');
-  const csp = /<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"/i.exec(html);
-  assert.ok(csp, 'CSP meta tag fehlt');
-  const policy = csp[1];
-  assert.equal(
-    policy,
-    "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https: https://generativelanguage.googleapis.com; worker-src 'self'; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; child-src 'none'",
-  );
+  const fullPolicy =
+    "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https: https://generativelanguage.googleapis.com; worker-src 'self'; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; child-src 'none'";
+  const metas = [...html.matchAll(/<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"/gi)];
+  assert.equal(metas.length, 2, 'zwei CSP-Metas: frühe Richtlinie im <head> und frame/child danach');
+  const headEnd = html.search(/<\/head>/i);
+  assert.ok(headEnd > 0);
+  assert.ok(metas[0].index < headEnd, 'frühe CSP steht im <head>');
+  assert.ok(metas[1].index > headEnd, 'frame-src/child-src stehen nach </head> (Parser verschiebt sie in den <head>)');
+  const earlyPolicy = metas[0][1];
+  const framePolicy = metas[1][1];
+  // frame-src/child-src sind nur in der späten Richtlinie; worker-src muss dort
+  // wiederholt stehen, sonst blockiert child-src 'none' den Service Worker.
+  assert.equal(framePolicy, "frame-src 'none'; child-src 'none'; worker-src 'self'");
+  assert.equal(earlyPolicy, fullPolicy.replace("; frame-src 'none'; child-src 'none'", ''));
+  // Beide Richtlinien gelten zusammen und ergeben exakt die bisherige Policy.
+  const policy = `${earlyPolicy}; ${framePolicy}`;
   for (const rule of [
     "default-src 'self'",
     "script-src 'self' 'wasm-unsafe-eval'",

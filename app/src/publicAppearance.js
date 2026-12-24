@@ -1,8 +1,11 @@
 /**
  * Public-only appearance preferences for the "Darstellung" settings area.
- * Stored locally; never touches private Tagesklar settings keys.
+ * Stored locally; never touches private Tagesklar settings keys. Demo keeps
+ * its own appearance key so real light/dark, motion and contrast stay intact.
  */
-export const APPEARANCE_KEY = 'dayclear.appearance.v1';
+import { DEMO_APPEARANCE_KEY, isDemoMode } from './demoMode.js';
+
+export const APPEARANCE_KEY = isDemoMode() ? DEMO_APPEARANCE_KEY : 'dayclear.appearance.v1';
 
 export const DEFAULT_APPEARANCE = Object.freeze({
   theme: 'dark',

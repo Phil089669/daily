@@ -6,11 +6,12 @@
  * here charges money or switches a plan.
  */
 import { AI_PLAN_BY_ID, formatEuroCents } from '../../src/lib/aiPlans.js';
+import { demoIsolatedKey } from './demoMode.js';
 
 /** Flip only when a real payment provider is connected. */
 export const PAYMENT_CONNECTED = false;
 
-export const BILLING_STORAGE_KEY = 'dayclear.billing.v1';
+export const BILLING_STORAGE_KEY = demoIsolatedKey('dayclear.billing.v1');
 
 export const CONSENT_AGB_TEXT = 'Ich stimme den AGB und der Widerrufsbelehrung zu.';
 export const CONSENT_IMMEDIATE_TEXT =

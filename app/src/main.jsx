@@ -5,11 +5,14 @@ import '../../src/styles.css';
 import '../../src/features.css';
 import '../../src/glass.css';
 import './public.css';
+import './noInlineStyles.css';
 import App from './App.jsx';
 import { migrateDayclearStorage } from '../../src/lib/appVariant.js';
 import { initBrowserFiles } from '../../src/lib/browserFiles.js';
 import { legalRedirectTarget } from './legal.js';
 import { applyStoredAppearance } from './publicAppearance.js';
+import { isDemoMode } from './demoMode.js';
+import { ensureDemoSeed } from './demoSession.js';
 
 // When the SPA fallback or an installed app opens a legal path without its
 // trailing slash, load the standalone legal page. Those pages need no script.
@@ -17,13 +20,20 @@ const legalTarget = legalRedirectTarget(window.location.pathname, window.locatio
 if (legalTarget) {
   window.location.replace(legalTarget);
 } else {
-  // One-time data-safe move from the old public keys ("tagesklar.public.*") to
-  // the Dayclear keys. Private ("tagesklar.*") data is never touched.
-  try {
-    migrateDayclearStorage(window.localStorage);
-    migrateDayclearStorage(window.sessionStorage, { markLegacyIntro: false });
-  } catch {
-    // Blocked storage: the app still starts; old keys stay untouched.
+  // Demo („demo=1“) never migrates or opens real keys; it only writes its
+  // own seeded demo store. Real users keep the one-time legacy migration.
+  const demo = isDemoMode();
+  if (demo) {
+    ensureDemoSeed();
+  } else {
+    // One-time data-safe move from the old public keys ("tagesklar.public.*") to
+    // the Dayclear keys. Private ("tagesklar.*") data is never touched.
+    try {
+      migrateDayclearStorage(window.localStorage);
+      migrateDayclearStorage(window.sessionStorage, { markLegacyIntro: false });
+    } catch {
+      // Blocked storage: the app still starts; old keys stay untouched.
+    }
   }
 
   applyStoredAppearance();
@@ -36,5 +46,6 @@ if (legalTarget) {
 
   // Photos live in this browser's IndexedDB (Dayclear database, migrated once
   // from the old public database; private photos stay in "tagesklar-learn-files").
-  initBrowserFiles().catch(() => {});
+  // Demo skips the legacy migration so real photo databases stay untouched.
+  if (!demo) initBrowserFiles().catch(() => {});
 }

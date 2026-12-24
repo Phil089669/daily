@@ -139,7 +139,7 @@ export default function StudyReadiness({
                   aria-hidden={rowReady ? undefined : 'true'}
                   data-readiness-bar
                 >
-                  <span style={{ width: `${value}%` }} />
+                  <span className={`dc-w-${Math.max(0, Math.min(100, Math.round(Number(value) || 0)))}`} />
                 </div>
                 <p>{row.sentence}</p>
               </li>

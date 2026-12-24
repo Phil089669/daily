@@ -1,0 +1,68 @@
+{
+  "online": {
+    "controller": true,
+    "online": true,
+    "offlineBanner": false,
+    "caches": true
+  },
+  "offline": {
+    "loaded": {
+      "heading": "Heute",
+      "bodyStart": "Zum Inhalt springen | DAYCLEAR | Heute | Dein Überblick | Donnerstag, 24. Dezember 2026 | Gestern | Heute | Morgen | TAGESFORTSCHRITT | 40 % | Du bist offline. | Das geht offline: App öffnen, Aufgabe",
+      "online": false,
+      "bannerVisible": true,
+      "bannerText": "Du bist offline.\n\nDas geht offline: App öffnen, Aufgaben, Stundenplan und Lernkarten bearbeiten sowie rechtliche Seiten lesen. Deine Eingaben bleiben in diesem Browser.\n\nDas braucht Internet: KI-Funktionen, ICS-Link-Import und Foto-Erkennung."
+    },
+    "tasks": {
+      "openTitle": "„Geschichte-Zusammenfassung lesen“ als erledigt markieren",
+      "addedDoneIds": [
+        "task-history"
+      ],
+      "rows": 6,
+      "bannerVisible": true
+    },
+    "timetable": {
+      "showsLesson": true,
+      "textStart": "Du bist offline. | Das geht offline: App öffnen, Aufgaben, Stundenplan und Lernkarten bearbeiten sowi"
+    },
+    "cards": {
+      "showsCardFront": true,
+      "listCount": 5,
+      "editOpened": true,
+      "editFront": "Was gibt die Ableitung an der Stelle x an?",
+      "editSaved": true,
+      "practiced": {
+        "opened": true,
+        "front": "Was gibt die Ableitung an der Stelle x an? [offlin",
+        "back": "Die Steigung der Tangente an dieser Stelle.",
+        "practiceStyles": 0,
+        "barClass": "dc-w-0"
+      },
+      "changedCards": [
+        {
+          "id": "card-math-1",
+          "box": 2,
+          "dueDate": "2026-12-27",
+          "reps": 1
+        }
+      ]
+    },
+    "messagesApp": [],
+    "fetchOcr": {
+      "error": "TypeError: Failed to fetch"
+    },
+    "fetchExternal": {
+      "error": "TypeError: Failed to fetch"
+    },
+    "legal": {
+      "status": 200,
+      "url": "http://127.0.0.1:4175/daily/app/rechtliches/",
+      "title": "Rechtliches | Dayclear",
+      "bodyStart": "Zum Inhalt springen | DAYCLEAR | ÜBERSICHT | Rechtliches | Alle rechtlichen Angaben zu Dayclear auf einen Blick. Wähle eine Seite aus, um sie zu lesen. | Stand: – bitte ergänzen – | Impressum | Wer Dayclear a"
+    }
+  },
+  "messages": [
+    "error: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+    "error: Failed to load resource: net::ERR_INTERNET_DISCONNECTED"
+  ]
+}

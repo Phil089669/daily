@@ -157,6 +157,16 @@ a:hover {
   color: #fff;
 }
 
+.btn--green {
+  background: var(--green);
+  color: #fff;
+}
+
+.btn--green:hover {
+  background: var(--green-ink);
+  color: #fff;
+}
+
 .btn--line {
   border-color: #b9b3a8;
   background: transparent;

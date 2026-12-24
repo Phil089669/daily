@@ -10,8 +10,8 @@
 import { toDateKey, weekdayKey } from '../../src/lib/dates.js';
 import { getAllExams } from '../../src/lib/learning.js';
 import { isStudyPlanTask } from './studyPlan.js';
-
-export const GLANCE_DISMISS_KEY = 'dayclear.glance.dismiss.v1';
+import { demoIsolatedKey } from './demoMode.js';
+export const GLANCE_DISMISS_KEY = demoIsolatedKey('dayclear.glance.dismiss.v1');
 export const GLANCE_MORNING_START = 5;
 export const GLANCE_MORNING_END = 11;
 export const GLANCE_EVENING_START = 18;

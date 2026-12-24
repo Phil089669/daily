@@ -10,7 +10,7 @@ import {
 } from '../../src/lib/grades.js';
 import { learnId, nowIso } from '../../src/lib/learning.js';
 import { MAX_SOURCE_CHARS } from '../../src/lib/learnSources.js';
-
+import { demoIsolatedKey } from './demoMode.js';
 export const EXAM_DURATIONS = Object.freeze([45, 90, 135]);
 export const EXAM_DEFAULT_DURATION = 45;
 export const EXAM_MIN_DURATION = 10;
@@ -18,8 +18,8 @@ export const EXAM_MAX_DURATION = 300;
 export const EXAM_ACTION_COST = 2;
 export const EXAM_GRADING_ACTION_COST = 1;
 export const EXAM_LIBRARY_ID = 'exam-mode-v1';
-export const EXAM_ACTIVE_KEY = 'dayclear.exam.active.v2';
-export const EXAM_DETAILS_KEY = 'dayclear.exam.details.v2';
+export const EXAM_ACTIVE_KEY = demoIsolatedKey('dayclear.exam.active.v2');
+export const EXAM_DETAILS_KEY = demoIsolatedKey('dayclear.exam.details.v2');
 export const EXAM_STATUS_EVENT = 'dayclear:exam-changed';
 export const EXAM_TIMER_YELLOW_SECONDS = 10 * 60;
 export const EXAM_TIMER_RED_SECONDS = 5 * 60;

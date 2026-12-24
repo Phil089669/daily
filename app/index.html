@@ -2,9 +2,18 @@
 <html lang="de" data-design="dayclear" data-family="glass">
   <head>
     <meta charset="UTF-8" />
+    <!--
+      Zwei CSP-Metas, die zusammen exakt die bisherige strenge Richtlinie ergeben:
+      Die frühe Richtlinie im Head schützt schon beim Laden. frame-src/child-src
+      stehen direkt hinter dem Head-Element (der HTML-Parser verschiebt das Meta
+      in den Head, in Chromium, Firefox und WebKit geprüft). Virenscanner wie
+      Kaspersky tragen in CSP-Metas innerhalb des Head eigene Hosts vor 'none' ein
+      und lösen damit die Firefox-Warnung „Ignoring unknown option 'none'“ aus;
+      dieses Meta bleibt sauber.
+    -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https: https://generativelanguage.googleapis.com; worker-src 'self'; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; child-src 'none'"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https: https://generativelanguage.googleapis.com; worker-src 'self'; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"
     />
     <meta
       name="viewport"
@@ -24,6 +33,10 @@
     <link rel="apple-touch-icon" sizes="180x180" href="%BASE_URL%icons/dayclear-icon-180.png" />
     <title>Dayclear – Schule einfach im Griff</title>
   </head>
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="frame-src 'none'; child-src 'none'; worker-src 'self'"
+  />
   <body>
     <div id="root">
       <div class="boot-splash" role="status" aria-label="Dayclear wird geladen">
