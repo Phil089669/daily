@@ -1,0 +1,1219 @@
+/* --------------------------------------------------------------------------
+   Runde 19: Prüfungssimulation für die Abschlussprüfung
+   Setup card in the Abschlussprüfung view, distraction-free fullscreen overlay,
+   result view. All controls stay usable with keyboard and on 390 x 844.
+   -------------------------------------------------------------------------- */
+
+.dc-examsim-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  min-width: 0;
+}
+
+.dc-examsim-card__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  min-width: 0;
+}
+
+.dc-examsim-card__head > div {
+  min-width: 0;
+}
+
+.dc-examsim-card__head h3 {
+  margin: 0 0 3px;
+  color: var(--g-text, #f2f4f7);
+  font-size: 16px;
+  font-weight: 740;
+  letter-spacing: -0.015em;
+}
+
+.dc-examsim-card__head p {
+  max-width: 74ch;
+  margin: 0;
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.dc-examsim-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.dc-examsim-form__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+
+.dc-examsim-card .field,
+.dc-examsim-answer {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.dc-examsim-card .field label,
+.dc-examsim-answer label,
+.dc-examsim-mode legend {
+  color: var(--g-text, #f2f4f7);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.dc-examsim-card select {
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 10px 36px 10px 12px;
+  border: 1px solid var(--g-input-border, rgba(255, 255, 255, 0.13));
+  border-radius: 12px;
+  background-color: var(--g-input-bg, rgba(8, 9, 11, 0.62));
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 14px 14px;
+  color: var(--g-text, #f2f4f7);
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.dc-examsim-card input[type='number'],
+.dc-examsim-card textarea,
+.dc-examsim-answer textarea {
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--g-input-border, rgba(255, 255, 255, 0.13));
+  border-radius: 12px;
+  background-color: var(--g-input-bg, rgba(8, 9, 11, 0.62));
+  color: var(--g-text, #f2f4f7);
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.dc-examsim-card .field small,
+.dc-examsim-answer small {
+  color: var(--g-muted, #969ca7);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.dc-examsim-mode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.dc-examsim-mode legend {
+  float: left;
+  margin-right: 2px;
+  padding: 0;
+}
+
+.dc-examsim-mode__opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 7px 12px;
+  border: 1px solid var(--g-line, rgba(255, 255, 255, 0.085));
+  border-radius: 999px;
+  background: var(--g-soft-bg, rgba(255, 255, 255, 0.055));
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dc-examsim-mode__opt.is-active {
+  border-color: var(--g-border-strong, rgba(255, 255, 255, 0.24));
+  background: var(--g-primary-bg, linear-gradient(140deg, #f5f6f8 0%, #d7dbe2 52%, #b8bfca 100%));
+  color: var(--g-on-accent, #0b0c0e);
+}
+
+.dc-examsim-mode__opt input {
+  accent-color: currentColor;
+  margin: 0;
+}
+
+.dc-examsim-form__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.dc-examsim-summary {
+  flex: 1 1 230px;
+  margin: 0;
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.dc-examsim-summary.is-error {
+  color: var(--g-err, #ef9aa1);
+}
+
+.dc-examsim-hint {
+  margin: 0;
+  color: var(--g-muted, #969ca7);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.dc-examsim-empty {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  padding: 13px 14px;
+  border: 1px dashed var(--g-line-strong, rgba(255, 255, 255, 0.22));
+  border-radius: 14px;
+  color: var(--g-text-soft, #c7ccd4);
+}
+
+.dc-examsim-empty > svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--g-muted, #969ca7);
+}
+
+.dc-examsim-empty > div {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  min-width: 0;
+}
+
+.dc-examsim-empty strong {
+  color: var(--g-text, #f2f4f7);
+  font-size: 13px;
+}
+
+.dc-examsim-empty p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.dc-examsim-card .btn,
+.dc-examsim-overlay .btn {
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+}
+
+.dc-examsim-card .form-error {
+  margin: 0;
+  color: var(--g-err, #ef9aa1);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+/* --------------------------------------------------------------------------
+   Fullscreen overlay while the simulation is running or showing the result
+   -------------------------------------------------------------------------- */
+
+.dc-examsim-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 22px;
+  box-sizing: border-box;
+  background-color: var(--dc-bg, #060708);
+  background-image: var(--g-bg-image, none);
+  color: var(--g-text, #f2f4f7);
+}
+
+.dc-examsim-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 1000px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding-bottom: 20px;
+  box-sizing: border-box;
+  outline: none;
+}
+
+.dc-examsim-shell:focus-visible {
+  outline: 2px solid var(--g-accent, #e8ebef);
+  outline-offset: 6px;
+  border-radius: 16px;
+}
+
+.dc-examsim-runhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 18px;
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--g-line, rgba(255, 255, 255, 0.085));
+  border-radius: 18px;
+  background: var(--g-glass-bg, linear-gradient(155deg, rgba(31, 34, 40, 0.82), rgba(12, 13, 16, 0.92)));
+  box-shadow: var(--g-card-shadow, none);
+}
+
+.dc-examsim-runhead__copy {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.dc-examsim-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 5px;
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.dc-examsim-runhead h2,
+.dc-examsim-confirm h2,
+.dc-examsim-result__head h2 {
+  margin: 0;
+  color: var(--g-text, #f2f4f7);
+  font-size: clamp(21px, 4.6vw, 28px);
+  font-weight: 780;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.dc-examsim-runhead__meta {
+  margin: 6px 0 0;
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 12.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.dc-examsim-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  min-height: 48px;
+  padding: 9px 14px;
+  border: 1px solid var(--g-border-strong, rgba(255, 255, 255, 0.24));
+  border-radius: 14px;
+  background: var(--g-surface-soft, rgba(255, 255, 255, 0.035));
+  color: var(--g-text, #f2f4f7);
+  font-variant-numeric: tabular-nums;
+}
+
+.dc-examsim-clock strong {
+  font-size: 24px;
+  font-weight: 780;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+
+.dc-examsim-clock span {
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.dc-examsim-clock.is-yellow,
+.dc-examsim-clock.is-red,
+.dc-examsim-clock.is-over {
+  border-color: rgba(240, 212, 138, 0.62);
+  background: rgba(240, 212, 138, 0.13);
+  color: #f0d48a;
+}
+
+.dc-examsim-clock.is-red,
+.dc-examsim-clock.is-over {
+  border-color: rgba(239, 154, 161, 0.7);
+  background: rgba(239, 154, 161, 0.15);
+  color: #ffb5bc;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dc-examsim-clock.is-red,
+  .dc-examsim-clock.is-over {
+    animation: dc-examsim-pulse 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes dc-examsim-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(239, 154, 161, 0.26);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(239, 154, 161, 0);
+  }
+}
+
+.dc-examsim-warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 11px 13px;
+  border: 1px solid rgba(240, 212, 138, 0.55);
+  border-radius: 13px;
+  background: rgba(240, 212, 138, 0.11);
+  color: #f0d48a;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+.dc-examsim-warn.is-red,
+.dc-examsim-warn.is-over {
+  border-color: rgba(239, 154, 161, 0.62);
+  background: rgba(239, 154, 161, 0.13);
+  color: #ffb5bc;
+}
+
+.dc-examsim-warn svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.dc-examsim-warn span {
+  overflow-wrap: anywhere;
+}
+
+.dc-examsim-restored {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid rgba(143, 191, 174, 0.4);
+  border-radius: 12px;
+  background: rgba(143, 191, 174, 0.12);
+  color: #a9d6c6;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.dc-examsim-restored svg {
+  flex: 0 0 auto;
+}
+
+.dc-examsim-progress {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dc-examsim-progress__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.dc-examsim-progress__bar {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--g-track, rgba(255, 255, 255, 0.09));
+}
+
+.dc-examsim-progress__bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #cbd1db, #f2f4f7);
+}
+
+.dc-examsim-body {
+  display: grid;
+  grid-template-columns: 148px minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+  min-width: 0;
+}
+
+.dc-examsim-qnav {
+  min-width: 0;
+}
+
+.dc-examsim-qnav ol {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dc-examsim-qbtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 7px;
+  border: 1px solid var(--g-line, rgba(255, 255, 255, 0.085));
+  border-radius: 12px;
+  background: var(--g-soft-bg, rgba(255, 255, 255, 0.055));
+  color: var(--g-text-soft, #c7ccd4);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dc-examsim-qbtn small {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--g-muted, #969ca7);
+  white-space: nowrap;
+}
+
+.dc-examsim-qbtn svg {
+  flex: 0 0 auto;
+  color: var(--g-ok, #8fbfae);
+}
+
+.dc-examsim-qbtn.is-answered {
+  border-color: rgba(143, 191, 174, 0.42);
+}
+
+.dc-examsim-qbtn.is-active {
+  border-color: var(--g-border-strong, rgba(255, 255, 255, 0.24));
+  background: var(--g-primary-bg, linear-gradient(140deg, #f5f6f8 0%, #d7dbe2 52%, #b8bfca 100%));
+  color: var(--g-on-accent, #0b0c0e);
+}
+
+.dc-examsim-qbtn.is-active small,
+.dc-examsim-qbtn.is-active svg {
+  color: var(--g-on-accent, #0b0c0e);
+}
+
+.dc-examsim-task {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--g-line, rgba(255, 255, 255, 0.085));
+  border-radius: 18px;
+  background: var(--g-glass-bg, linear-gradient(155deg, rgba(31, 34, 40, 0.82), rgba(12, 13, 16, 0.92)));
+  box-shadow: var(--g-card-shadow, none);
+}
+
+.dc-examsim-task__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.dc-examsim-task__head h3 {
+  margin: 0;
+  color: var(--g-text, #f2f4f7);
+  font-size: 16px;
+  font-weight: 740;
+}
+
+.dc-examsim-task__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dc-examsim-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border: 1px solid var(--g-line, rgba(255, 255, 255, 0.085));
+  border-radius: 999px;
+  background: var(--g-pill-bg, rgba(255, 255, 255, 0.055));
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.dc-examsim-chip--points {
+  border-color: var(--g-border-strong, rgba(255, 255, 255, 0.24));
+  color: var(--g-text, #f2f4f7);
+}
+
+.dc-examsim-task__prompt {
+  margin: 0;
+  color: var(--g-text, #f2f4f7);
+  font-size: 15.5px;
+  line-height: 1.62;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.dc-examsim-answer textarea {
+  min-height: 180px;
+  resize: vertical;
+  line-height: 1.55;
+}
+
+.dc-examsim-card select:focus-visible,
+.dc-examsim-card input:focus-visible,
+.dc-examsim-card textarea:focus-visible,
+.dc-examsim-answer textarea:focus-visible,
+.dc-examsim-qbtn:focus-visible,
+.dc-examsim-option input:focus-visible,
+.dc-examsim-overlay .btn:focus-visible,
+.dc-examsim-mode__opt:focus-within {
+  outline: 2px solid var(--g-accent, #e8ebef);
+  outline-offset: 2px;
+}
+
+.dc-examsim-mc {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.dc-examsim-mc legend {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.dc-examsim-mc__list {
+  display: grid;
+  gap: 8px;
+}
+
+.dc-examsim-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--g-line, rgba(255, 255, 255, 0.085));
+  border-radius: 12px;
+  background: var(--g-surface-soft, rgba(255, 255, 255, 0.035));
+  color: var(--g-text, #f2f4f7);
+  font-size: 13.5px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.dc-examsim-option input {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: #cbd1db;
+}
+
+.dc-examsim-option span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dc-examsim-tasknav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dc-examsim-last {
+  color: var(--g-muted, #969ca7);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.dc-examsim-runfoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  min-width: 0;
+}
+
+.dc-examsim-confirm {
+  display: grid;
+  justify-items: start;
+  gap: 11px;
+  width: 100%;
+  max-width: 560px;
+  margin: 8vh auto 0;
+  padding: 22px;
+  box-sizing: border-box;
+  border: 1px solid var(--g-line-strong, rgba(255, 255, 255, 0.22));
+  border-radius: 18px;
+  background: var(--g-glass-strong-bg, linear-gradient(158deg, rgba(31, 34, 40, 0.98), rgba(14, 15, 18, 0.98)));
+  box-shadow: var(--g-modal-shadow, none);
+}
+
+.dc-examsim-confirm p {
+  margin: 0;
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 13.5px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.dc-examsim-confirm__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.dc-examsim-confirm__actions .btn {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
+.dc-examsim-overlay .dc-examsim-danger {
+  border-color: rgba(239, 154, 161, 0.6);
+  background: linear-gradient(135deg, #f0a4aa 0%, #d07a82 100%);
+  color: #1a0c0e;
+}
+
+/* --------------------------------------------------------------------------
+   Result view
+   -------------------------------------------------------------------------- */
+
+.dc-examsim-result {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.dc-examsim-result__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  min-width: 0;
+}
+
+.dc-examsim-result__head > div {
+  min-width: 0;
+}
+
+.dc-examsim-result__head p {
+  margin: 5px 0 0;
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 12.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.dc-examsim-result__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  min-width: 0;
+}
+
+.dc-examsim-result__stats > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 13px 14px;
+  border: 1px solid var(--g-line, rgba(255, 255, 255, 0.085));
+  border-radius: 15px;
+  background: var(--g-glass-bg, linear-gradient(155deg, rgba(31, 34, 40, 0.82), rgba(12, 13, 16, 0.92)));
+}
+
+.dc-examsim-result__stats span {
+  color: var(--g-muted, #969ca7);
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.dc-examsim-result__stats strong {
+  color: var(--g-text, #f2f4f7);
+  font-size: clamp(18px, 4vw, 24px);
+  font-weight: 780;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.dc-examsim-result__stats small {
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.dc-examsim-result__verdict {
+  margin: 0;
+  color: var(--g-text, #f2f4f7);
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.dc-examsim-panel {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+  padding: 16px 17px;
+  border: 1px solid var(--g-line, rgba(255, 255, 255, 0.085));
+  border-radius: 17px;
+  background: var(--g-glass-bg, linear-gradient(155deg, rgba(31, 34, 40, 0.82), rgba(12, 13, 16, 0.92)));
+  box-shadow: var(--g-card-shadow, none);
+}
+
+.dc-examsim-panel h3,
+.dc-examsim-actions h3 {
+  margin: 0;
+  color: var(--g-text, #f2f4f7);
+  font-size: 15px;
+  font-weight: 740;
+  letter-spacing: -0.01em;
+}
+
+.dc-examsim-panel p,
+.dc-examsim-actions p {
+  margin: 0;
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 12.5px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.dc-examsim-tablewrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.dc-examsim-table {
+  width: 100%;
+  min-width: 300px;
+  border-collapse: collapse;
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.dc-examsim-table caption {
+  padding: 0 0 7px;
+  color: var(--g-text, #f2f4f7);
+  font-size: 12px;
+  font-weight: 650;
+  text-align: left;
+}
+
+.dc-examsim-table th,
+.dc-examsim-table td {
+  padding: 7px 9px;
+  border-bottom: 1px solid var(--g-line, rgba(255, 255, 255, 0.085));
+  text-align: left;
+  vertical-align: top;
+}
+
+.dc-examsim-table th {
+  color: var(--g-muted, #969ca7);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.dc-examsim-table tr.is-active td {
+  background: rgba(143, 191, 174, 0.14);
+  color: var(--g-text, #f2f4f7);
+  font-weight: 700;
+}
+
+.dc-examsim-result__topics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+
+.dc-examsim-topiclist {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dc-examsim-topiclist li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 9px;
+  border: 1px solid var(--g-line, rgba(255, 255, 255, 0.085));
+  border-radius: 11px;
+  background: var(--g-surface-soft, rgba(255, 255, 255, 0.035));
+}
+
+.dc-examsim-topiclist li > svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--g-ok, #8fbfae);
+}
+
+.dc-examsim-topiclist--weak li > svg {
+  color: var(--g-err, #ef9aa1);
+}
+
+.dc-examsim-topiclist li > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dc-examsim-topiclist strong {
+  color: var(--g-text, #f2f4f7);
+  font-size: 12.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.dc-examsim-topiclist span {
+  color: var(--g-muted, #969ca7);
+  font-size: 11.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.dc-examsim-timelist {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dc-examsim-timelist li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  min-width: 0;
+  padding: 8px 0;
+  border-top: 1px solid var(--g-line, rgba(255, 255, 255, 0.085));
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.dc-examsim-timelist li:first-child {
+  padding-top: 2px;
+  border-top: 0;
+}
+
+.dc-examsim-timelist__task {
+  flex: 1 1 180px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dc-examsim-timelist__task strong {
+  color: var(--g-text, #f2f4f7);
+}
+
+.dc-examsim-timelist__pts {
+  flex: 0 1 auto;
+  color: var(--g-muted, #969ca7);
+}
+
+.dc-examsim-timelist__time {
+  flex: 0 0 auto;
+  min-width: 54px;
+  color: var(--g-text, #f2f4f7);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.dc-examsim-actions {
+  display: grid;
+  justify-items: start;
+  gap: 9px;
+  min-width: 0;
+  padding: 17px;
+  border: 1px solid var(--g-line-strong, rgba(255, 255, 255, 0.22));
+  border-radius: 17px;
+  background: var(--g-hero-bg, var(--g-glass-bg, transparent));
+}
+
+.dc-examsim-save .dc-examsim-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--g-ok, #8fbfae);
+  font-weight: 700;
+}
+
+.dc-examsim-saveconfirm {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--g-line-strong, rgba(255, 255, 255, 0.22));
+  border-radius: 13px;
+  background: var(--g-surface-soft, rgba(255, 255, 255, 0.035));
+}
+
+.dc-examsim-saveconfirm p strong {
+  color: var(--g-text, #f2f4f7);
+}
+
+.dc-examsim-result__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 9px;
+  min-width: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Responsive: 390 x 844 phone and narrow widths
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 760px) {
+  .dc-examsim-card {
+    padding: 16px 14px;
+  }
+
+  .dc-examsim-form__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dc-examsim-mode {
+    align-items: stretch;
+  }
+
+  .dc-examsim-mode legend {
+    float: none;
+    width: 100%;
+    margin-bottom: 2px;
+  }
+
+  .dc-examsim-mode__opt {
+    flex: 1 1 140px;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .dc-examsim-overlay {
+    padding: 12px;
+  }
+
+  .dc-examsim-shell {
+    gap: 11px;
+    padding-bottom: 14px;
+  }
+
+  .dc-examsim-runhead {
+    padding: 13px;
+  }
+
+  .dc-examsim-clock {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .dc-examsim-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dc-examsim-qnav {
+    overflow-x: auto;
+    padding-bottom: 3px;
+  }
+
+  .dc-examsim-qnav ol {
+    display: flex;
+    gap: 6px;
+    width: max-content;
+  }
+
+  .dc-examsim-qnav li {
+    flex: 0 0 auto;
+  }
+
+  .dc-examsim-qbtn {
+    width: auto;
+    min-width: 64px;
+    padding-inline: 10px;
+  }
+
+  .dc-examsim-task {
+    padding: 14px;
+  }
+
+  .dc-examsim-task__prompt {
+    font-size: 14.5px;
+  }
+
+  .dc-examsim-answer textarea {
+    min-height: 150px;
+  }
+
+  .dc-examsim-runfoot .btn,
+  .dc-examsim-result__actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .dc-examsim-confirm {
+    margin-top: 3vh;
+    padding: 17px;
+  }
+
+  .dc-examsim-result__stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dc-examsim-result__topics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dc-examsim-panel,
+  .dc-examsim-actions {
+    padding: 14px;
+  }
+
+  .dc-examsim-table {
+    min-width: 270px;
+  }
+
+  .dc-examsim-actions .btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 420px) {
+  .dc-examsim-overlay {
+    padding: 10px;
+  }
+
+  .dc-examsim-runhead h2,
+  .dc-examsim-confirm h2,
+  .dc-examsim-result__head h2 {
+    font-size: 21px;
+  }
+
+  .dc-examsim-clock strong {
+    font-size: 22px;
+  }
+
+  .dc-examsim-card .btn,
+  .dc-examsim-overlay .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .dc-examsim-tasknav .btn {
+    flex: 1 1 auto;
+  }
+
+  .dc-examsim-mode__opt {
+    flex-basis: 100%;
+  }
+}
+
+/* Light theme uses the Dayclear tokens; keep the warning contrast readable. */
+html[data-design='dayclear'][data-dc-theme='light'] .dc-examsim-warn {
+  border-color: rgba(130, 88, 10, 0.4);
+  background: rgba(150, 100, 10, 0.09);
+  color: #4a3a12;
+}
+
+html[data-design='dayclear'][data-dc-theme='light'] .dc-examsim-warn.is-red,
+html[data-design='dayclear'][data-dc-theme='light'] .dc-examsim-warn.is-over {
+  border-color: rgba(150, 45, 58, 0.42);
+  background: rgba(170, 55, 68, 0.09);
+  color: #5a1c24;
+}
+
+html[data-design='dayclear'][data-dc-theme='light'] .dc-examsim-clock.is-yellow {
+  border-color: rgba(130, 88, 10, 0.45);
+  background: rgba(150, 100, 10, 0.1);
+  color: #4a3a12;
+}
+
+html[data-design='dayclear'][data-dc-theme='light'] .dc-examsim-clock.is-red,
+html[data-design='dayclear'][data-dc-theme='light'] .dc-examsim-clock.is-over {
+  border-color: rgba(150, 45, 58, 0.45);
+  background: rgba(170, 55, 68, 0.1);
+  color: #5a1c24;
+}
+
+html[data-design='dayclear'][data-dc-theme='light'] .dc-examsim-restored {
+  border-color: rgba(44, 101, 83, 0.35);
+  background: rgba(44, 101, 83, 0.09);
+  color: #214d40;
+}
+
+html[data-design='dayclear'][data-dc-theme='light'] .dc-examsim-table tr.is-active td {
+  background: rgba(44, 101, 83, 0.1);
+}
+
+@media print {
+  .dc-examsim-overlay {
+    position: static;
+    overflow: visible;
+    padding: 0;
+    background: #fff;
+    color: #000;
+  }
+}

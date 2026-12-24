@@ -32,6 +32,7 @@ import {
 } from './topicList.js';
 import { newId } from './app/ids.js';
 import PrintButton from './PrintButton.jsx';
+import ExamSimulation from './ExamSimulation.jsx';
 
 const UNDO_MS = 6500;
 
@@ -337,6 +338,13 @@ export default function FinalExamView({
             </>
           )}
         </section>
+        <ExamSimulation
+          state={state}
+          mutate={mutate}
+          navigate={navigate}
+          onPracticeTopic={onPracticeTopic}
+          selectedModules={selectedModules}
+        />
       </div>
     );
   }
@@ -434,6 +442,14 @@ export default function FinalExamView({
           />
         </section>
       ) : null}
+
+      <ExamSimulation
+        state={state}
+        mutate={mutate}
+        navigate={navigate}
+        onPracticeTopic={onPracticeTopic}
+        selectedModules={selectedModules}
+      />
 
       <div className="dc-finalexam-layout">
         <section className="card glass dc-finalexam-progress" aria-labelledby="finalexam-progress-title" data-finalexam-progress>

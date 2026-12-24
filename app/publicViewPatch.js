@@ -704,9 +704,23 @@ function stripProPromos(code) {
 }
 const patchNoProPromos = (code) => stripProPromos(code);
 
+// Saved Probeklausur artifacts are marked so the exam simulation never treats
+// them as Prüfungstrainer tasks. Public mock exams do not create library
+// artifacts, but the marker keeps both artifact sources unambiguous.
+const patchPublicLearnMockExam = patch([
+  [
+    "      const artifact = createMockArtifact({\n        title: nextSession.title,",
+    "      const artifact = createMockArtifact({\n        origin: 'mock-exam',\n        title: nextSession.title,",
+  ],
+]);
+
 // LearnTrainer.jsx: add the compact exam-mode entry to the toolbar and pass
 // the profile grade into AI generation. Pro links are stripped afterwards.
 const patchPublicLearnTrainer = patch([
+  [
+    "      const artifact = createMockArtifact({\n        title: nextSession.title,",
+    "      const artifact = createMockArtifact({\n        origin: 'trainer',\n        title: nextSession.title,",
+  ],
   [
     '                <input\n                  id="trainer-topic-input"\n                  type="text"',
     '                <input\n                  id="trainer-topic-input"\n                  aria-label="Thema hinzufügen"\n                  type="text"',
@@ -1784,7 +1798,7 @@ export const PUBLIC_VIEW_PATCHES = Object.freeze([
   target('src/components/learn/LearnMethods.jsx', 'LearnMethods.jsx', patchPublicLearnMethods, has('data-method-card={method.id}')),
   target('src/components/learn/LearnProgress.jsx', 'LearnProgress.jsx', (code) => patchPublicLearnProgressStyles(patchPublicLearnProgress(code)), (code) => has('dc-progress-history')(code) && has('data-progress-panel={entry.subject.id}')(code) && has('dc-w-')(code)),
   target('src/components/learn/LearnNotes.jsx', 'LearnNotes.jsx', (code) => patchPublicLearnNotesClean(patchNoProPromos(code)), (code) => !String(code).includes('Dayclear Pro ansehen') && has('cleanDeepStrings')(code) && has('title: safeDraft.title')(code)),
-  target('src/components/learn/LearnMockExam.jsx', 'LearnMockExam.jsx', patchNoProPromos, (code) => !String(code).includes('Dayclear Pro ansehen')),
+  target('src/components/learn/LearnMockExam.jsx', 'LearnMockExam.jsx', (code) => patchPublicLearnMockExam(patchNoProPromos(code)), (code) => !String(code).includes('Dayclear Pro ansehen') && has("origin: 'mock-exam'")(code)),
   target('src/components/learn/LearnLibrary.jsx', 'LearnLibrary.jsx', (code) => patchPublicLearnLibraryClean(patchPublicLearnLibraryLead(code)), (code) => has('gesamt belegt')(code) && has('cleanAndNotify(renameTitle')(code)),
   target('src/views/LearnView.jsx', 'LearnView.jsx', (code) => stripProPromos(patchPublicLearnView(code)), (code) => /<LearnSubjects\b(?:(?!\/>)[\s\S])*?onAiState=\{applyAiState\}/.test(String(code)) && has('data-learn-overview')(code)),
   target('src/components/learn/LearnExams.jsx', 'LearnExams.jsx', patchPublicLearnExams, has('data-exam-origin="ics"')),
