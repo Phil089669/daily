@@ -556,13 +556,8 @@ export default function App() {
   };
 
   const saveIntroProfile = ({ name = '', grade = '' } = {}) => {
-    mutate((previous) => ({
-      meta: {
-        ...previous.meta,
-        ...normalizePublicProfileFields({ ...previous.meta, grade }),
-        ownerName: normalizeFirstName(name),
-      },
-    }));
+    const cleanIntroName = cleanAndNotify(name, { singleLine: true, maxLength: 40 }).trim();
+    mutate((previous) => ({ meta: { ...previous.meta, ...normalizePublicProfileFields({ ...previous.meta, grade }), ownerName: normalizeFirstName(cleanIntroName) } }));
   };
 
   const openCalendarFromIntro = () => {
