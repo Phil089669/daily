@@ -1,4 +1,4 @@
-import './css/lazy.css';
+import './css/intro.css';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, CalendarDays, CalendarPlus, Check, ListTodo, UserRound } from 'lucide-react';
 import { MODULE_BY_ID, moduleLabels, normalizeModules, roleById } from './modules.js';

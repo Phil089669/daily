@@ -2224,7 +2224,8 @@ test('Fünfter Durchgang: Erster Start führt in 3 Schritten durch Profil, Kalen
   assert.match(app, /onOpenCalendar=\{openCalendarFromIntro\}/);
   assert.match(app, /setCalendarImportOpen\(true\)/);
   assert.match(app, /openIcsImport=\{calendarImportOpen\}/);
-  assert.match(app, /export const IntroSlides = lazy\(\(\) => import\('\.\.\/IntroSlides\.jsx'\)\)/);
+  assert.match(app, /import IntroSlides from '\.\/IntroSlides\.jsx';/);
+  assert.equal(app.includes("lazy(() => import('../IntroSlides.jsx'))"), false);
   assert.equal(app.includes('SetupWizard'), false, 'Der alte 7-Schritte-Wizard ist entfernt.');
 
   assert.match(calendar, /openIcsImport = false/);

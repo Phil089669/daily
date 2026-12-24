@@ -1,7 +1,8 @@
 import { lazy } from 'react';
 
-// Areas other than the home page load on first open, so the start stays small.
-export const IntroSlides = lazy(() => import('../IntroSlides.jsx'));
+// Areas other than the home page and the first-run intro load on first open,
+// so the start stays small. IntroSlides ships with the startup bundle because
+// it is the first screen and avoids extra round trips on a cold first visit.
 export const SearchModal = lazy(() => import('../SearchModal.jsx'));
 export const ShareImportModal = lazy(() => import('../../../src/components/learn/ShareImportModal.jsx'));
 export const PhotoTimetableButton = lazy(() => import('../PhotoTimetable.jsx'));

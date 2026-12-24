@@ -1933,8 +1933,6 @@ input[type='time']::-webkit-calendar-picker-indicator {
     display: grid;
     place-items: center;
   }
-
-  /* Touch-friendly targets on phones and tablets */
   .icon-btn {
     width: 44px;
     height: 44px;
@@ -1943,8 +1941,6 @@ input[type='time']::-webkit-calendar-picker-indicator {
   .btn--sm {
     min-height: 42px;
   }
-
-  /* iOS must see 16px on every editable field or it zooms on focus. */
   html body input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='color']),
   html body select,
   html body textarea {
@@ -1963,8 +1959,6 @@ input[type='time']::-webkit-calendar-picker-indicator {
     height: 44px;
   }
 
-  /* Stundenplan: day tabs + one active day */
-
   .day-tab.is-active {
     border-color: rgba(167, 139, 250, 0.32);
     background: linear-gradient(160deg, rgba(139, 92, 246, 0.44), rgba(79, 140, 255, 0.2));
@@ -1981,8 +1975,6 @@ input[type='time']::-webkit-calendar-picker-indicator {
   .lesson {
     padding: 10px 4px 10px 13px;
   }
-
-  /* Quellen */
   .sources-hero {
     flex-direction: column;
     align-items: flex-start;
@@ -2174,17 +2166,6 @@ input[type='time']::-webkit-calendar-picker-indicator {
 
   .date-popover .quick-dates {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  @keyframes pop-in {
-    from {
-      opacity: 0;
-      transform: translateY(-4px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
   }
 }
 /* ---------- Keyboard & safe scrolling ---------- */

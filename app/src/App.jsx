@@ -38,7 +38,7 @@ import { whenIdle } from './app/idle.js';
 import { legalHref } from './legal.js';
 import { paymentPreviewAvailable } from './payment.js';
 
-import { IntroSlides } from './app/lazyViews.js';
+import IntroSlides from './IntroSlides.jsx';
 import { useSettingsPrefetch } from './app/hooks.js';
 import { finishIntroMeta, introDue, rememberIntroSeen } from './app/onboarding.js';
 import { cleanIntroProfileName } from './app/introProfile.js';
@@ -280,7 +280,7 @@ export default function App() {
   // planning the same slot twice. At the same time keep one safe-share value
   // per day and subject for the rings, curve and weekly summary.
   useEffect(() => {
-    if (!IS_PUBLIC_APP || !hasLearningModules(selectedModules)) return undefined;
+    if (!IS_PUBLIC_APP || !hasLearningModules(selectedModules) || showIntro) return undefined;
     let cancelled = false;
     const cancelIdle = whenIdle(async () => {
       const [{ reconcileStudyPlans }, { recordTopicHistory }] = await Promise.all([
@@ -309,7 +309,7 @@ export default function App() {
     // selectedModulesKey covers module changes; today covers a new calendar day;
     // timetable and WebUntis lessons rebuild the plan when the timetable changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.learning, state.timetable, state.schoolLessons, today, selectedModulesKey]);
+  }, [state.learning, state.timetable, state.schoolLessons, today, selectedModulesKey, showIntro]);
 
   const { quota, runAiAction, reserveAiAction, releaseAiAction, runReservedAiAction } =
     useAiQuotaActions(state, setState, mutate);
