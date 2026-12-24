@@ -634,6 +634,10 @@ const patchNoProPromos = (code) => stripProPromos(code);
 // the profile grade into AI generation. Pro links are stripped afterwards.
 const patchPublicLearnTrainer = patch([
   [
+    '                <input\n                  id="trainer-topic-input"\n                  type="text"',
+    '                <input\n                  id="trainer-topic-input"\n                  aria-label="Thema hinzufügen"\n                  type="text"',
+  ],
+  [
     "import EmptyState from '../EmptyState.jsx';",
     "import TaskOrigin from '../../../app/src/TaskOrigin.jsx';\nimport EmptyState from '../EmptyState.jsx';",
   ],
@@ -1056,6 +1060,10 @@ const patchPublicLearnMaterials = patch([
 // from title and text before duplicate checks and before saving.
 const patchPublicLearnMaterialsClean = patch([
   [
+    '        <button type="button" className="btn btn--primary" onClick={() => setAddOpen(true)}>\n          <Plus size={18} aria-hidden="true" />\n          Material hinzufügen\n        </button>',
+    '        <button type="button" data-modal-return-focus className="btn btn--primary" onClick={() => setAddOpen(true)}>\n          <Plus size={18} aria-hidden="true" />\n          Material hinzufügen\n        </button>',
+  ],
+  [
     "import { IS_PUBLIC_APP } from '../../lib/appVariant.js';",
     "import { IS_PUBLIC_APP } from '../../lib/appVariant.js';\nimport { cleanAndNotify } from '../../lib/cleanInput.js';",
   ],
@@ -1304,6 +1312,22 @@ const patchPublicTopbar = patch([
   [
     '        <h1>{viewTitle}</h1>\n        <p className="topbar__hint">{viewHint}</p>',
     '        <div className="topbar__heading">\n          <h1>{viewTitle}</h1>\n          {onOpenSearch ? (\n            <button\n              type="button"\n              className="icon-btn topbar__search"\n              onClick={onOpenSearch}\n              aria-label="Suche öffnen"\n              title="Suche"\n              data-open-search\n            >\n              <Search size={18} aria-hidden="true" />\n            </button>\n          ) : null}\n        </div>\n        <p className="topbar__hint">{viewHint}</p>',
+  ],
+  [
+    '  const dateNavRef = useRef(null);',
+    '  const dateNavRef = useRef(null);\n  const dateBtnRef = useRef(null);',
+  ],
+  [
+    "      if (event.key === 'Escape') setOpen(false);",
+    "      if (event.key === 'Escape') {\n        setOpen(false);\n        dateBtnRef.current?.focus();\n      }",
+  ],
+  [
+    '  const chooseDate = (key) => {\n    if (key) onSelectDate(key);\n    setOpen(false);\n  };',
+    '  const chooseDate = (key) => {\n    if (key) onSelectDate(key);\n    setOpen(false);\n    window.requestAnimationFrame(() => dateBtnRef.current?.focus());\n  };',
+  ],
+  [
+    '          <button\n            type="button"\n            className="date-btn"',
+    '          <button\n            ref={dateBtnRef}\n            type="button"\n            className="date-btn"',
   ],
 ]);
 
@@ -1567,11 +1591,99 @@ const patchPublicCleanInputKey = (code) => {
   return input.replace(find, replacement);
 };
 
+
+// Modal.jsx: keep keyboard focus inside the dialog and return it to the opener.
+// Native <dialog> restores focus usually; in some flows (lazy material modal)
+// focus fell to <body>. This public-only patch adds an explicit Tab loop and
+// a safe opener restore without touching src/**.
+const patchPublicModal = (code) => {
+  const input = String(code || '');
+  const refAnchor = '  const dialogRef = useRef(null);\n  const titleId = useId();';
+  const effectAnchor = '  useEffect(() => {\n    const dialog = dialogRef.current;\n    if (!dialog) return undefined;';
+  const effectEnd = '  }, []);\n';
+  if (!input.includes(refAnchor) || !input.includes(effectAnchor)) return input;
+  const start = input.indexOf(effectAnchor);
+  const end = input.indexOf(effectEnd, start);
+  if (end < 0) return input;
+  const effectBlock = input.slice(start, end + effectEnd.length);
+  const replacement = `  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return undefined;
+    const opener = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    if (!dialog.open) dialog.showModal();
+    const getFocusable = () =>
+      [...dialog.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')].filter(
+        (element) =>
+          element.getClientRects().length > 0 &&
+          element.getAttribute('aria-hidden') !== 'true' &&
+          !element.closest('[hidden]'),
+      );
+    const frame = window.requestAnimationFrame(() => {
+      const preferred =
+        dialog.querySelector('[data-autofocus]') ||
+        dialog.querySelector(
+          'input:not([aria-hidden="true"]):not(.learn-hidden-input), textarea, select',
+        );
+      if (preferred) preferred.focus();
+    });
+    const handleTab = (event) => {
+      if (event.key !== 'Tab') return;
+      const openDialogs = [...document.querySelectorAll('dialog[open]')];
+      if (openDialogs.length && openDialogs[openDialogs.length - 1] !== dialog) return;
+      const list = getFocusable();
+      if (!list.length) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const first = list[0];
+      const last = list[list.length - 1];
+      const active = document.activeElement;
+      if (!dialog.contains(active)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      } else if (event.shiftKey && active === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', handleTab, true);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      document.removeEventListener('keydown', handleTab, true);
+      document.body.style.overflow = previousOverflow;
+      if (dialog.open) dialog.close();
+      window.requestAnimationFrame(() => {
+        const fallback = document.querySelector('[data-modal-return-focus]');
+        const openerVisible =
+          opener && opener.isConnected && opener.getClientRects().length > 0;
+        const target = openerVisible ? opener : fallback;
+        if (target && target.isConnected && target.getClientRects().length > 0 && typeof target.focus === 'function') {
+          target.focus({ preventScroll: true });
+        }
+      });
+    };
+  }, []);
+`;
+  let output = input.replace(effectBlock, replacement);
+  output = output.replace(
+    '<dialog\n      ref={dialogRef}\n      className={`modal modal--${size}`}',
+    '<dialog\n      ref={dialogRef}\n      tabIndex={-1}\n      className={`modal modal--${size}`}',
+  );
+  return output;
+};
+
 export const PUBLIC_VIEW_PATCHES = Object.freeze([
   target('src/lib/appVariant.js', 'appVariant.js', patchPublicAppVariant, (code) => has('isDemoSearch')(code) && has('DEMO_RUNTIME')(code)),
   target('src/hooks/useMobileViewport.js', 'useMobileViewport.js', patchPublicMobileViewport, (code) => has('adoptedStyleSheets')(code) && has('writeMetrics')(code)),
   target('src/components/TaskRow.jsx', 'TaskRow.jsx', patchPublicTaskRow, (code) => has('className="tag__text"')(code) && has('title={task.title}')(code)),
-  target('src/components/Topbar.jsx', 'Topbar.jsx', (code) => patchPublicTopbarStyles(patchPublicTopbar(code)), (code) => has('data-open-search')(code) && has('dc-w-')(code)),
+  target('src/components/Modal.jsx', 'Modal.jsx', patchPublicModal, (code) => has('handleTab')(code) && has('openerVisible')(code) && has('data-modal-return-focus')(code) && has('target.focus')(code)),
+  target('src/components/Topbar.jsx', 'Topbar.jsx', (code) => patchPublicTopbarStyles(patchPublicTopbar(code)), (code) => has('data-open-search')(code) && has('dateBtnRef.current?.focus()')(code) && has('dc-w-')(code)),
   target('src/views/TodayView.jsx', 'TodayView.jsx', (code) => patchPublicTodayViewStyles(patchPublicTodayView(code)), (code) => has('data-empty-action="tasks"')(code) && has('dc-ring-fill')(code)),
   target('src/views/TasksView.jsx', 'TasksView.jsx', patchPublicTasksView, (code) => has('data-task-add-toggle')(code) && has('data-task-form-error')(code)),
   target('src/data/settings.js', 'settings.js', patchPublicReminderSettings, has('browserNotificationsEnabled')),

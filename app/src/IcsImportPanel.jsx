@@ -284,6 +284,7 @@ export default function IcsImportPanel({
               ref={fileRef}
               id="dc-ics-file"
               type="file"
+              aria-label="ICS-Datei auswählen"
               accept=".ics,text/calendar"
               onChange={handleFile}
               data-ics-file
@@ -298,6 +299,7 @@ export default function IcsImportPanel({
               <input
                 id="dc-ics-url"
                 type="url"
+                aria-label="ICS-Link laden"
                 inputMode="url"
                 placeholder="https://…/kalender.ics"
                 value={url}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import {
   ArrowLeft,
   BellRing,
@@ -14,8 +14,7 @@ import {
   Sparkles,
   User,
 } from 'lucide-react';
-import AiPanel from '../../src/components/AiPanel.jsx';
-import DeviceSyncSection from '../../src/components/DeviceSyncSection.jsx';
+import ViewLoading from '../../src/components/ViewLoading.jsx';
 import { PlanStatusCard } from '../../src/components/AiPlanUi.jsx';
 import CardHead from '../../src/components/CardHead.jsx';
 import {
@@ -24,13 +23,16 @@ import {
   normalizeModules,
   roleById,
 } from './modules.js';
-import AreasSection from './settings/AreasSection.jsx';
-import ProfileSection from './settings/ProfileSection.jsx';
-import RemindersSection from './settings/RemindersSection.jsx';
-import BackupSettingsSection from './settings/BackupSettingsSection.jsx';
-import AppearanceSection from './settings/AppearanceSection.jsx';
-import InstallSection from './settings/InstallSection.jsx';
-import LegalSection from './settings/LegalSection.jsx';
+// Large settings parts load only when their tile opens, not with the overview.
+const AreasSection = lazy(() => import('./settings/AreasSection.jsx'));
+const ProfileSection = lazy(() => import('./settings/ProfileSection.jsx'));
+const RemindersSection = lazy(() => import('./settings/RemindersSection.jsx'));
+const BackupSettingsSection = lazy(() => import('./settings/BackupSettingsSection.jsx'));
+const AppearanceSection = lazy(() => import('./settings/AppearanceSection.jsx'));
+const InstallSection = lazy(() => import('./settings/InstallSection.jsx'));
+const LegalSection = lazy(() => import('./settings/LegalSection.jsx'));
+const AiPanel = lazy(() => import('../../src/components/AiPanel.jsx'));
+const DeviceSyncSection = lazy(() => import('../../src/components/DeviceSyncSection.jsx'));
 
 export default function PublicSettingsView({
   reminders,
@@ -154,6 +156,7 @@ export default function PublicSettingsView({
 
   return (
     <div className="view settings-view">
+      <Suspense fallback={<ViewLoading label="Bereich wird geladen" />}>
       <div className="dc-settings-subview" data-settings-section={section} data-ai-tab={section === 'ai' ? aiTab : undefined}>
         <div className="dc-settings-bar">
           <button type="button" className="btn btn--soft btn--sm" onClick={goOverview} data-settings-back>
@@ -280,6 +283,7 @@ export default function PublicSettingsView({
         />
       ) : null}
       </div>
+      </Suspense>
     </div>
   );
 }
