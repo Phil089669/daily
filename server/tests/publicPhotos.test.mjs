@@ -983,14 +983,14 @@ test('Foto-Oberfläche: Datenschutz, Kosten, manueller Weg und ehrliche Hinweise
   assert.match(app, /onDeleteTimetableWeek=/);
   assert.doesNotMatch(app, /readTimetablePhoto\([^)]*\)[\s\S]{0,80}mutate\(/);
 
-  // One way on first start: the old 7-step wizard is removed, the 3-step intro asks name and grade once.
+  // One way on first start: the old wizard is removed; the intro is one short skippable step.
   assert.equal(existsSync(path.join(process.cwd(), 'app/src/PublicSetupWizard.jsx')), false);
   assert.doesNotMatch(app, /SetupWizard/);
   const introSlides = source('app/src/IntroSlides.jsx');
-  assert.match(introSlides, /Klasse & Profil/);
-  assert.match(introSlides, /id="dc-intro-name"/);
-  assert.match(introSlides, /id="dc-intro-grade"/);
-  assert.equal((introSlides.match(/id="dc-intro-grade"/g) || []).length, 1);
+  assert.match(introSlides, /data-intro-step="start"/);
+  assert.match(introSlides, /<SampleTrialCard/);
+  assert.match(introSlides, /Überspringen/);
+  assert.doesNotMatch(introSlides, /dc-intro-name|dc-intro-grade/);
 
   // "Über Dayclear" gives a simple privacy statement without internal details.
   assert.match(settings, /Fotos und PDFs nur zur Auswertung/);

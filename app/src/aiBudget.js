@@ -2,17 +2,20 @@
  * Runde 21: Harte Aufrufgrenzen für die Browser-KI (Kostenbremse).
  *
  * Counts every provider call on this device per local calendar day and per
- * calendar month. The limits are fixed (20 calls/day and 100 calls/month) and
- * cannot be raised in the UI; the default cost cap of 8 US-Dollar per month
- * stays in addition. Calls that fail before a provider request (missing key,
- * invalid input) are refunded by the service wrapper. Nothing here is secret;
- * the AI key lives in its own encrypted vault and is never part of this data.
+ * calendar month. The limits are fixed and derive from the plan cost model in
+ * src/lib/aiPlans.js: 8 calls/day (fair daily limit) and 248 calls/month
+ * (the arithmetic maximum of 8 calls/day over 31 days, so the daily limit
+ * always applies first). The default cost cap of 8 US-Dollar per month stays
+ * in addition. Calls that fail before a provider request (missing key, invalid
+ * input) are refunded by the service wrapper. Nothing here is secret; the AI
+ * key lives in its own encrypted vault and is never part of this data.
  */
 import { demoIsolatedKey } from './demoMode.js';
+import { AI_FAIR_DAILY_CALLS } from '../../src/lib/aiPlans.js';
 
 export const AI_BUDGET_KEY = demoIsolatedKey('dayclear.ai.budget.v1');
-export const AI_DAILY_CALL_LIMIT = 20;
-export const AI_MONTHLY_CALL_LIMIT = 100;
+export const AI_DAILY_CALL_LIMIT = AI_FAIR_DAILY_CALLS;
+export const AI_MONTHLY_CALL_LIMIT = AI_FAIR_DAILY_CALLS * 31;
 export const AI_DEFAULT_MONTHLY_USD = 8;
 export const AI_BUDGET_DAYS_KEPT = 62;
 export const AI_BUDGET_MONTHS_KEPT = 12;

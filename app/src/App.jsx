@@ -41,7 +41,6 @@ import { paymentPreviewAvailable } from './payment.js';
 import IntroSlides from './IntroSlides.jsx';
 import { useSettingsPrefetch } from './app/hooks.js';
 import { finishIntroMeta, introDue, rememberIntroSeen } from './app/onboarding.js';
-import { cleanIntroProfileName } from './app/introProfile.js';
 import { newId } from './app/ids.js';
 import { useTaskUndo } from './app/useTaskUndo.js';
 import AppNotices from './app/AppNotices.jsx';
@@ -559,25 +558,6 @@ export default function App() {
     });
   };
 
-  const saveIntroProfile = ({ name = '', grade = '' } = {}) => {
-    mutate((previous) => ({ meta: { ...previous.meta, ...normalizePublicProfileFields({ ...previous.meta, grade }), ownerName: cleanIntroProfileName(name) } }));
-  };
-
-  const openCalendarFromIntro = () => {
-    finishIntro();
-    if (!selectedModules.includes('calendar')) {
-      mutate((previous) => ({
-        meta: {
-          ...previous.meta,
-          modules: normalizeModules([...(previous.meta.modules || selectedModules), 'calendar']),
-        },
-      }));
-    }
-    setCalendarImportOpen(true);
-    setView('calendar');
-    window.scrollTo({ top: 0, behavior: 'auto' });
-  };
-
   const changeOwnerName = (name) => {
     const cleanName = cleanAndNotify(name, { singleLine: true, maxLength: 40 }).trim();
     mutate((previous) => ({ meta: { ...previous.meta, ownerName: normalizeFirstName(cleanName) } }));
@@ -990,16 +970,7 @@ export default function App() {
             </div>
           }
         >
-          <IntroSlides
-            onDone={finishIntro}
-            onSaveProfile={saveIntroProfile}
-            onOpenCalendar={openCalendarFromIntro}
-            onAddFirstTask={addFirstTask}
-            initialName={state.meta.ownerName || ''}
-            initialGrade={state.meta.grade || ''}
-            role={activeRole}
-            modules={selectedModules}
-          />
+          <IntroSlides onDone={finishIntro} onAddFirstTask={addFirstTask} />
         </Suspense>
       </div>
     );

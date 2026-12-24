@@ -7,11 +7,15 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
   AI_ACTION_COST,
+  AI_FAIR_DAILY_CALLS,
+  AI_FAIR_MONTHLY_MAX_CALLS,
   AI_PLANS,
+  AI_WORST_CASE_ACTION_CENTS,
   AI_PLAN_BY_ID,
   DEFAULT_AI_PLAN_ID,
   MAX_LOCAL_ACTIONS_USED,
   PLAN_LOW_REMAINING,
+  UNLIMITED_REMAINING,
   authorizeLocalAiAction,
   formatActionsCount,
   formatEuroCents,
@@ -36,11 +40,11 @@ import { resolveNavigation, rolePreset } from '../../app/src/modules.js';
 const NOW = new Date(2026, 11, 22, 12, 0, 0);
 const CURRENT_MONTH = monthKey(NOW);
 
-test('KI-Pläne: vier Pläne mit den vereinbarten Zahlen, Preisen und Leistungen', () => {
-  assert.equal(AI_PLANS.length, 4);
+test('KI-Pläne: fünf Pläne mit den vereinbarten Zahlen, Preisen und Leistungen', () => {
+  assert.equal(AI_PLANS.length, 5);
   assert.deepEqual(
     AI_PLANS.map((plan) => plan.id),
-    ['free', 'limited', 'pro', 'all'],
+    ['free', 'limited', 'pro', 'all', 'unlimited'],
   );
   assert.equal(DEFAULT_AI_PLAN_ID, 'free');
   assert.equal(AI_ACTION_COST, 1);
@@ -50,18 +54,21 @@ test('KI-Pläne: vier Pläne mit den vereinbarten Zahlen, Preisen und Leistungen
     AI_PLANS.map((plan) => [plan.id, plan.name, plan.actionsPerMonth, plan.priceMonthlyCents]),
     [
       ['free', 'Frei', 3, 0],
-      ['limited', 'Limited', 30, 149],
-      ['pro', 'Pro', 300, 299],
-      ['all', 'Alles', 1500, 699],
+      ['limited', 'Limited', 25, 149],
+      ['pro', 'Pro', 60, 499],
+      ['all', 'Alles', 180, 999],
+      ['unlimited', 'Unlimited', null, 1999],
     ],
   );
   assert.equal(AI_PLAN_BY_ID.free.priceYearlyCents, null);
   assert.equal(AI_PLAN_BY_ID.limited.priceYearlyCents, null);
-  assert.equal(AI_PLAN_BY_ID.pro.priceYearlyCents, 2499);
+  assert.equal(AI_PLAN_BY_ID.pro.priceYearlyCents, 3999);
   assert.equal(AI_PLAN_BY_ID.all.priceYearlyCents, null);
+  assert.equal(AI_PLAN_BY_ID.unlimited.priceYearlyCents, 14999);
   assert.equal(AI_PLAN_BY_ID.free.fairUse, false);
   assert.equal(AI_PLAN_BY_ID.pro.fairUse, false);
   assert.equal(AI_PLAN_BY_ID.all.fairUse, true);
+  assert.equal(AI_PLAN_BY_ID.unlimited.fairUse, true);
 
   assert.equal(formatEuroCents(0), '0 €');
   assert.equal(formatEuroCents(149), '1,49 €');
@@ -69,18 +76,52 @@ test('KI-Pläne: vier Pläne mit den vereinbarten Zahlen, Preisen und Leistungen
   assert.equal(formatPlanPriceLine(AI_PLAN_BY_ID.limited), '1,49 € im Monat');
   assert.equal(
     formatPlanPriceLine(AI_PLAN_BY_ID.pro),
-    '2,99 € im Monat oder 24,99 € im Jahr',
+    '4,99 € im Monat oder 39,99 € im Jahr',
   );
-  assert.equal(formatPlanPriceLine(AI_PLAN_BY_ID.all), '6,99 € im Monat');
+  assert.equal(formatPlanPriceLine(AI_PLAN_BY_ID.all), '9,99 € im Monat');
+  assert.equal(
+    formatPlanPriceLine(AI_PLAN_BY_ID.unlimited),
+    '19,99 € im Monat oder 149,99 € im Jahr',
+  );
   assert.equal(formatPlanActionLine(AI_PLAN_BY_ID.free), '3 KI-Aktionen pro Monat');
-  assert.equal(formatPlanActionLine(AI_PLAN_BY_ID.limited), '30 KI-Aktionen pro Monat');
-  assert.equal(formatPlanActionLine(AI_PLAN_BY_ID.pro), '300 KI-Aktionen pro Monat');
+  assert.equal(formatPlanActionLine(AI_PLAN_BY_ID.limited), '25 KI-Aktionen pro Monat');
+  assert.equal(formatPlanActionLine(AI_PLAN_BY_ID.pro), '60 KI-Aktionen pro Monat');
   assert.equal(
     formatPlanActionLine(AI_PLAN_BY_ID.all),
-    '1.500 KI-Aktionen pro Monat (Fair Use)',
+    '180 KI-Aktionen pro Monat (Fair Use)',
+  );
+  assert.equal(
+    formatPlanActionLine(AI_PLAN_BY_ID.unlimited),
+    'Keine Monatsgrenze in der App · eigener KI-Schlüssel oder faire Tagesgrenze',
   );
   assert.equal(planName('unbekannt'), 'Frei');
   assert.ok(AI_PLANS.every((plan) => plan.includes.length >= 3));
+
+  // Limit-Datei: der schlimmste Fall pro Nutzer bleibt unter dem Preis.
+  assert.equal(AI_WORST_CASE_ACTION_CENTS, 5);
+  assert.equal(AI_FAIR_DAILY_CALLS, 8);
+  assert.equal(AI_FAIR_MONTHLY_MAX_CALLS, 248);
+  for (const plan of AI_PLANS.filter(
+    (entry) => entry.priceMonthlyCents > 0 && entry.actionsPerMonth != null,
+  )) {
+    const worstMonth = plan.actionsPerMonth * AI_WORST_CASE_ACTION_CENTS;
+    assert.ok(
+      worstMonth < plan.priceMonthlyCents,
+      `${plan.name}: Monatskosten ${worstMonth} ct muessen unter ${plan.priceMonthlyCents} ct liegen`,
+    );
+    if (plan.priceYearlyCents != null) {
+      assert.ok(
+        worstMonth * 12 < plan.priceYearlyCents,
+        `${plan.name}: Jahreskosten ${worstMonth * 12} ct muessen unter ${plan.priceYearlyCents} ct liegen`,
+      );
+    }
+  }
+  assert.ok(AI_FAIR_MONTHLY_MAX_CALLS * AI_WORST_CASE_ACTION_CENTS < AI_PLAN_BY_ID.unlimited.priceMonthlyCents);
+  assert.ok(
+    AI_FAIR_DAILY_CALLS * 366 * AI_WORST_CASE_ACTION_CENTS <
+      AI_PLAN_BY_ID.unlimited.priceYearlyCents,
+    'Unlimited: auch 366 Tage mit 8 Aufrufen bleiben unter dem Jahrespreis',
+  );
 });
 
 test('KI-Kontingent: Normalisierung, ungültige Werte und Plan-Fallback', () => {
@@ -133,7 +174,7 @@ test('Monatswechsel: neuer Monat setzt den Zähler zurück und alte Materialien 
   assert.equal(februaryLeap.validUntilLabel, '29.02.2028');
   assert.equal(februaryLeap.resetLabel, '01.03.2028');
 
-  const usedUp = { planId: 'limited', month: '2026-12', used: 30 };
+  const usedUp = { planId: 'limited', month: '2026-12', used: 25 };
   const before = quotaSummary(usedUp, new Date(2026, 11, 31, 23, 59));
   assert.equal(before.remaining, 0);
   assert.equal(before.exhausted, true);
@@ -143,8 +184,8 @@ test('Monatswechsel: neuer Monat setzt den Zähler zurück und alte Materialien 
   const after = quotaSummary(usedUp, new Date(2027, 0, 1, 0, 1));
   assert.equal(after.month, '2027-01');
   assert.equal(after.used, 0);
-  assert.equal(after.limit, 30);
-  assert.equal(after.remaining, 30);
+  assert.equal(after.limit, 25);
+  assert.equal(after.remaining, 25);
   assert.equal(after.exhausted, false);
   assert.equal(after.validUntilLabel, '31.01.2027');
 
@@ -164,12 +205,12 @@ test('Monatswechsel: neuer Monat setzt den Zähler zurück und alte Materialien 
   assert.equal(nextState.aiQuota.used, 0);
 });
 
-test('Grenzen: 3, 30, 300 und 1.500 Aktionen werden exakt eingehalten', () => {
+test('Grenzen: 3, 25, 60 und 180 Aktionen werden exakt eingehalten, Unlimited hat keine Monatsgrenze', () => {
   const limits = [
     ['free', 3],
-    ['limited', 30],
-    ['pro', 300],
-    ['all', 1500],
+    ['limited', 25],
+    ['pro', 60],
+    ['all', 180],
   ];
   for (const [planId, limit] of limits) {
     let quota = { planId, month: CURRENT_MONTH, used: 0 };
@@ -197,17 +238,36 @@ test('Grenzen: 3, 30, 300 und 1.500 Aktionen werden exakt eingehalten', () => {
     assert.equal(denied.reason, 'quota_exhausted', planId);
     assert.deepEqual(denied.quota, quota, `${planId}: abgelehnte Aktion verändert den Zähler nicht`);
   }
+
+  let unlimited = { planId: 'unlimited', month: CURRENT_MONTH, used: 0 };
+  const start = quotaSummary(unlimited, NOW);
+  assert.equal(start.unlimited, true);
+  assert.equal(start.limit, null);
+  assert.equal(start.remaining, UNLIMITED_REMAINING);
+  assert.equal(Number.isFinite(start.remaining), true);
+  assert.equal(start.remaining <= 0, false, 'bestehende remaining <= 0-Pruefungen duerfen Unlimited nicht blockieren');
+  assert.equal(start.exhausted, false);
+  assert.equal(start.low, false);
+  for (let index = 0; index < 400; index += 1) {
+    const decision = authorizeLocalAiAction(unlimited, { now: NOW });
+    assert.equal(decision.allowed, true, `unlimited: Aktion ${index + 1}`);
+    assert.equal(decision.summary.unlimited, true);
+    assert.equal(decision.summary.exhausted, false);
+    unlimited = decision.quota;
+  }
+  assert.equal(unlimited.used, 400);
+  assert.equal(quotaSummary(unlimited, NOW).remaining, UNLIMITED_REMAINING);
 });
 
 test('Hinweise: freundlich bei 5 und bei 0 Rest, mit Weg zum Planwechsel', () => {
-  const limitedFive = quotaSummary({ planId: 'pro', month: CURRENT_MONTH, used: 295 }, NOW);
+  const limitedFive = quotaSummary({ planId: 'pro', month: CURRENT_MONTH, used: 55 }, NOW);
   assert.equal(limitedFive.remaining, 5);
   assert.equal(limitedFive.low, true);
   assert.equal(limitedFive.exhausted, false);
   assert.match(quotaLowMessage(limitedFive), /Noch 5 Aktionen in diesem Monat/);
   assert.match(quotaLowMessage(limitedFive), /Dayclear Pro/);
 
-  const plenty = quotaSummary({ planId: 'pro', month: CURRENT_MONTH, used: 294 }, NOW);
+  const plenty = quotaSummary({ planId: 'pro', month: CURRENT_MONTH, used: 54 }, NOW);
   assert.equal(plenty.remaining, 6);
   assert.equal(plenty.low, false);
   assert.equal(quotaLowMessage(plenty), '');
@@ -215,6 +275,11 @@ test('Hinweise: freundlich bei 5 und bei 0 Rest, mit Weg zum Planwechsel', () =>
   const oneLeft = quotaSummary({ planId: 'free', month: CURRENT_MONTH, used: 2 }, NOW);
   assert.equal(oneLeft.low, true);
   assert.match(quotaLowMessage(oneLeft), /Noch 1 Aktion in diesem Monat/);
+
+  const unlimitedHint = quotaSummary({ planId: 'unlimited', month: CURRENT_MONTH, used: 50 }, NOW);
+  assert.equal(unlimitedHint.unlimited, true);
+  assert.equal(quotaLowMessage(unlimitedHint), '');
+  assert.equal(quotaExhaustedMessage(unlimitedHint), '');
 
   const zero = quotaSummary({ planId: 'free', month: CURRENT_MONTH, used: 3 }, NOW);
   assert.equal(zero.remaining, 0);
@@ -525,7 +590,7 @@ test('Dayclear Sichern und Importieren: KI-Kontingent bleibt erhalten und wird b
   assert.equal(result.restoredMaterial, 'Ableitungen');
   assert.equal(result.infoPlan, 'Limited');
   assert.equal(result.infoUsed, 7);
-  assert.equal(result.infoLimit, 30);
+  assert.equal(result.infoLimit, 25);
   // Wrong plan falls back to Frei, old month resets to 0, unknown fields are dropped.
   assert.deepEqual(result.oldQuota, { planId: 'free', month: result.month, used: 0 });
   assert.deepEqual(result.currentQuota, { planId: 'limited', month: result.month, used: 7 });

@@ -9,10 +9,10 @@ const root = process.cwd();
 const read = (relative) => readFileSync(path.join(root, relative), 'utf8');
 const HIDDEN = '\u200B\u200C\u200D\u2060\uFEFF\u202E';
 
-test('Runde 16: Einführung bereinigt den Vornamen wie die Einstellungen', () => {
+test('Runde 23: Einführung fragt keinen Namen mehr ab; Bereinigung bleibt für alte Funktionen intakt', () => {
   const app = read('app/src/App.jsx');
-  assert.match(app, /import \{ cleanIntroProfileName \} from '\.\/app\/introProfile\.js';/);
-  assert.match(app, /const saveIntroProfile = \(\{ name = '', grade = '' \} = \{\}\) => \{[\s\S]{0,320}ownerName: cleanIntroProfileName\(name\)/);
+  assert.doesNotMatch(app, /saveIntroProfile|cleanIntroProfileName/);
+  assert.doesNotMatch(read('app/src/IntroSlides.jsx'), /dc-intro-name|dc-intro-grade/);
 
   let notified = 0;
   const off = subscribeInputCleaned(() => {

@@ -43,9 +43,10 @@ export default function ProView({ quota, onNavigate, hasLearning = false, paymen
         </span>
         <h2 id="pro-title">Dayclear Pro</h2>
         <p className="pro-hero__lead">
-          Vier Pläne mit klaren Preisen und einer einfachen Grenze: der Zahl der KI-Aktionen pro
-          Monat. Alle Funktionen ohne KI sind in jedem Plan frei. Es gibt keine erfundenen
-          Bewertungen und keine versteckten Unterschiede.
+          Fünf Pläne mit klaren Preisen. Bei Frei bis Alles zählt die Zahl der KI-Aktionen pro
+          Monat. Unlimited hat keine Monatsgrenze in der App; KI-Anfragen laufen über deinen
+          eigenen Schlüssel oder eine faire Tagesgrenze. Alle Funktionen ohne KI sind in jedem
+          Plan frei. Es gibt keine erfundenen Bewertungen und keine versteckten Unterschiede.
         </p>
 
         <div className="pro-current" role="status">
@@ -57,8 +58,9 @@ export default function ProView({ quota, onNavigate, hasLearning = false, paymen
             <div>
               <span>Diesen Monat</span>
               <strong>
-                {formatActionsCount(quota.used)} verbraucht · {formatActionsCount(quota.remaining)}{' '}
-                übrig
+                {quota.unlimited
+                  ? `${formatActionsCount(quota.used)} KI-Aufrufe genutzt · keine Monatsgrenze`
+                  : `${formatActionsCount(quota.used)} verbraucht · ${formatActionsCount(quota.remaining)} übrig`}
               </strong>
               <small>Zeitraum bis {quota.validUntilLabel}</small>
             </div>
@@ -99,10 +101,11 @@ export default function ProView({ quota, onNavigate, hasLearning = false, paymen
 
       <section aria-labelledby="pro-plans-title">
         <div className="pro-section-head">
-          <h3 id="pro-plans-title">Die vier Pläne</h3>
+          <h3 id="pro-plans-title">Die fünf Pläne</h3>
           <p>
-            Der Unterschied zwischen den Plänen ist die Zahl der KI-Aktionen pro Monat. Alles
-            andere bleibt gleich.
+            Der Unterschied liegt bei der Zahl der KI-Aktionen pro Monat. Unlimited hat keine
+            Monatsgrenze in der App; KI-Aufrufe laufen über deinen eigenen Schlüssel und eine
+            faire Tagesgrenze.
           </p>
         </div>
 
@@ -205,6 +208,12 @@ export default function ProView({ quota, onNavigate, hasLearning = false, paymen
             <strong>Eigener KI-Schlüssel:</strong> Für KI-Aktionen brauchst du weiterhin deinen
             KI-Schlüssel in den Einstellungen. Die Pläne begrenzen die Zahl der Aktionen, nicht
             die Kosten deines Anbieters.
+          </li>
+          <li>
+            <strong>Unlimited ehrlich erklärt:</strong> Keine Monatsgrenze in der App für
+            Aktionen. KI-Anfragen laufen über deinen eigenen Schlüssel (du zahlst direkt beim
+            Anbieter) und höchstens 8 Aufrufe pro Tag. Dayclear bezahlt keine KI und verspricht
+            keine unbegrenzten Gratis-Aufrufe.
           </li>
         </ul>
         </div>

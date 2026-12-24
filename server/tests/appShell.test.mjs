@@ -52,11 +52,12 @@ test('Sechster Durchgang: Ein Weg beim ersten Start – Wizard entfernt, Profil 
   assert.match(app, /useState\(\(\) => introDue\(state\.meta\)\)/);
   assert.match(app, /finishIntroMeta\(previous\.meta\)/);
   assert.match(app, /rememberIntroSeen\(\)/);
-  assert.equal((intro.match(/id="dc-intro-name"/g) || []).length, 1);
-  assert.equal((intro.match(/id="dc-intro-grade"/g) || []).length, 1);
-  assert.equal((intro.match(/index: '0[1-3]'/g) || []).length, 3);
-  assert.match(app, /<IntroSlides[\s\S]{0,500}onSaveProfile=\{saveIntroProfile\}/);
-  assert.match(intro, /const skipIntro = \(\) => \{[\s\S]{0,100}persistProfile\(\);[\s\S]{0,40}onDone\(\);/);
+  assert.equal(intro.includes('dc-intro-name'), false);
+  assert.equal(intro.includes('dc-intro-grade'), false);
+  assert.equal((intro.match(/index: '0[1-3]'/g) || []).length, 0, 'kein Mehrschritt-Ablauf mehr');
+  assert.match(intro, /data-intro-step="start"/);
+  assert.match(app, /<IntroSlides onDone=\{finishIntro\} onAddFirstTask=\{addFirstTask\} \/>/);
+  assert.match(intro, /const skipIntro = \(\) => \{[\s\S]{0,60}onDone\(\);[\s\S]{0,10}\};/);
   assert.match(intro, /className="dc-intro__skip" onClick=\{skipIntro\}/);
   assert.doesNotMatch(source('app/src/app/onboarding.js'), /window\.localStorage\.setItem\((?!INTRO_STORAGE_KEY)/);
 });

@@ -2193,26 +2193,22 @@ test('Fünfter Durchgang: Erinnerungen und Fokus-Timer nutzen dieselbe Pipeline'
   }
 });
 
-test('Fünfter Durchgang: Erster Start führt in 3 Schritten durch Profil, Kalender und erste Aufgabe', () => {
+test('Runde 23: Erster Start ist ein kurzer, überspringbarer Schritt mit Aufgabe und Beispiel', () => {
   const intro = round3Source('app/src/IntroSlides.jsx');
+  const introCss = round3Source('app/src/css/introRound23.css');
   const app = readAppSource();
   const calendar = round3Source('app/src/CalendarView.jsx');
   const panel = round3Source('app/src/IcsImportPanel.jsx');
-  const css = round3Source('app/src/public.css');
 
-  assert.equal((intro.match(/index: '0[1-3]'/g) || []).length, 3, 'Genau drei Schritte.');
-  assert.match(intro, /Klasse & Profil/);
-  assert.match(intro, /Kalender importieren/);
-  assert.match(intro, /Erste Aufgabe/);
+  assert.equal((intro.match(/index: '0[1-3]'/g) || []).length, 0, 'kein Mehrschritt-Ablauf mehr');
+  assert.match(intro, /data-intro-step="start"/);
   assert.match(intro, /className="dc-intro__skip"/);
   assert.match(intro, /Überspringen/);
   assert.match(intro, /onAddFirstTask/);
-  assert.match(intro, /onOpenCalendar/);
-  assert.match(intro, /id="dc-intro-name"/);
-  assert.match(intro, /id="dc-intro-grade"/);
   assert.match(intro, /id="dc-intro-task"/);
-  assert.match(intro, /PUBLIC_GRADES\.map/);
-  assert.match(intro, /data-intro-open-calendar/);
+  assert.match(intro, /<SampleTrialCard/);
+  assert.doesNotMatch(intro, /dc-intro-name|dc-intro-grade|onOpenCalendar|PUBLIC_GRADES/);
+  assert.match(introCss, /\.dc-intro__shell\s*\{/);
 
   assert.match(app, /function readIntroSeen\(\)/);
   assert.match(app, /INTRO_STORAGE_KEY\) === '1'/);
@@ -2221,9 +2217,7 @@ test('Fünfter Durchgang: Erster Start führt in 3 Schritten durch Profil, Kalen
   assert.match(app, /const finishIntro = \(\) => \{[\s\S]{0,160}finishIntroMeta\(previous\.meta\)/);
   assert.match(app, /localStorage\.setItem\(INTRO_STORAGE_KEY, '1'\)/);
   assert.match(app, /const addFirstTask = \(title\) => \{[\s\S]{0,120}addTask\(/);
-  assert.match(app, /onAddFirstTask=\{addFirstTask\}/);
-  assert.match(app, /onOpenCalendar=\{openCalendarFromIntro\}/);
-  assert.match(app, /setCalendarImportOpen\(true\)/);
+  assert.match(app, /<IntroSlides onDone=\{finishIntro\} onAddFirstTask=\{addFirstTask\} \/>/);
   assert.match(app, /openIcsImport=\{calendarImportOpen\}/);
   assert.match(app, /import IntroSlides from '\.\/IntroSlides\.jsx';/);
   assert.equal(app.includes("lazy(() => import('../IntroSlides.jsx'))"), false);
@@ -2233,8 +2227,6 @@ test('Fünfter Durchgang: Erster Start führt in 3 Schritten durch Profil, Kalen
   assert.match(calendar, /open=\{importOpen\}/);
   assert.match(panel, /open=\{isOpen\}/);
   assert.match(panel, /onToggle=/);
-  assert.match(css, /\.dc-intro__field input,/);
-  assert.match(css, /\.dc-intro__action-row\s*\{/);
 });
 
 test('Fünfter Durchgang: Einstellungen sind in klare Teile zerlegt, ohne doppelte Meldungstexte', () => {

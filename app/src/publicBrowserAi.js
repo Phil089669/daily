@@ -7,8 +7,8 @@
  *  - keys stored only as AES-GCM envelopes (legacy plaintext keys are migrated
  *    on the first load, before anything is sent to a provider);
  *  - state for the UI that never contains a full key, only the last 4 chars;
- *  - a hard call budget (20/day, 100/month) on top of the monthly cost cap
- *    (default 8 US-Dollar);
+ *  - a hard call budget (8/day, at most 248/month from the daily sum) on top
+ *    of the monthly cost cap (default 8 US-Dollar);
  *  - clear errors for missing/invalid keys and an attached state after calls.
  *
  * Calls still go directly from this device to the provider. Nothing is sent

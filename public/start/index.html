@@ -209,7 +209,8 @@
           <p class="eyebrow">Pläne</p>
           <h2 id="plaene-title">Klare Preise, einfach erklärt.</h2>
           <p class="section__lead">
-            Alles ohne KI ist in jedem Plan enthalten. Die KI-Aktionen gelten pro Monat.
+            Alles ohne KI ist in jedem Plan enthalten. KI-Aktionen gelten pro Monat; Unlimited hat
+            keine Monatsgrenze in der App.
           </p>
 
           <!-- Preise und KI-Aktionen entsprechen src/lib/aiPlans.js; round12.test.mjs prüft die Übereinstimmung. -->
@@ -218,42 +219,50 @@
               <h3>Frei</h3>
               <p class="plan__price">0 €</p>
               <p class="plan__meta">3 KI-Aktionen im Monat</p>
-              <p class="plan__desc">
-                Alles ohne KI und ein kleines Probe-Paket für KI. Für den Start.
-              </p>
+              <p class="plan__desc">Alles ohne KI und ein kleines Probe-Paket für KI.</p>
             </li>
             <li class="plan">
               <h3>Limited</h3>
               <p class="plan__price">1,49 € <span>im Monat</span></p>
-              <p class="plan__meta">30 KI-Aktionen im Monat</p>
+              <p class="plan__meta">25 KI-Aktionen im Monat</p>
               <p class="plan__desc">Für regelmäßiges Lernen mit KI.</p>
             </li>
-            <li class="plan plan--focus">
-              <p class="plan__badge">Monatlich oder jährlich</p>
+            <li class="plan">
               <h3>Pro</h3>
-              <p class="plan__price">2,99 € <span>im Monat</span></p>
-              <p class="plan__alt">oder 24,99 € im Jahr</p>
-              <p class="plan__meta">300 KI-Aktionen im Monat</p>
+              <p class="plan__price">4,99 € <span>im Monat</span></p>
+              <p class="plan__alt">oder 39,99 € im Jahr</p>
+              <p class="plan__meta">60 KI-Aktionen im Monat</p>
               <p class="plan__desc">Für mehrere Fächer und längere Prüfungsphasen.</p>
             </li>
             <li class="plan">
               <h3>Alles</h3>
-              <p class="plan__price">6,99 € <span>im Monat</span></p>
-              <p class="plan__meta">1.500 KI-Aktionen im Monat (Fair Use)</p>
+              <p class="plan__price">9,99 € <span>im Monat</span></p>
+              <p class="plan__meta">180 KI-Aktionen im Monat (Fair Use)</p>
               <p class="plan__desc">Für sehr intensives Lernen mit KI.</p>
+            </li>
+            <li class="plan plan--focus">
+              <p class="plan__badge">Alles frei</p>
+              <h3>Unlimited</h3>
+              <p class="plan__price">19,99 € <span>im Monat</span></p>
+              <p class="plan__alt">oder 149,99 € im Jahr</p>
+              <p class="plan__meta">Keine Monatsgrenze in der App</p>
+              <p class="plan__desc">
+                KI über deinen eigenen Schlüssel oder eine faire Tagesgrenze von 8 Aufrufen –
+                damit niemand draufzahlt.
+              </p>
             </li>
           </ul>
 
           <div class="plans__notes">
             <p>
-              <strong>Was ist eine KI-Aktion?</strong> Eine KI-Aktion nutzt du, wenn Dayclear mit KI
-              arbeitet, zum Beispiel beim Erzeugen von Lernzetteln oder Karteikarten aus deinem Text.
-              Alles ohne KI, also Stundenplan, Aufgaben, eigene Karten, Üben und Prüfungsmodus,
-              bleibt in jedem Plan frei.
+              <strong>Was ist eine KI-Aktion?</strong> Ein KI-Aufruf, zum Beispiel für Lernzettel,
+              Karteikarten oder eine Bewertung. Stundenplan, Aufgaben, eigene Karten, Üben und
+              Prüfungsmodus bleiben in jedem Plan frei.
             </p>
             <p>
               <strong>Gut zu wissen:</strong> Bei Alles gilt Fair Use für sehr intensives Lernen.
-              Die KI-Aktionen werden pro Monat auf deinem Gerät gezählt.
+              KI-Aufrufe laufen über deinen eigenen Schlüssel und höchstens 8 Aufrufe pro Tag.
+              Die Aktionen werden pro Monat auf deinem Gerät gezählt.
             </p>
             <p class="plans__pay">
               <strong>Die Bezahlung ist noch nicht angeschlossen.</strong> In der App siehst du die
@@ -273,9 +282,10 @@
             <details>
               <summary>Was kostet Dayclear?</summary>
               <p>
-                Der Plan Frei kostet 0 €. Limited kostet 1,49 € im Monat, Pro 2,99 € im Monat oder
-                24,99 € im Jahr, Alles 6,99 € im Monat. Die Bezahlung ist noch nicht angeschlossen.
-                Du kannst derzeit nichts kaufen, und es entstehen keine Kosten.
+                Der Plan Frei kostet 0 €. Limited kostet 1,49 € im Monat, Pro 4,99 € im Monat oder
+                39,99 € im Jahr, Alles 9,99 € im Monat, Unlimited 19,99 € im Monat oder 149,99 € im
+                Jahr. Die Bezahlung ist noch nicht angeschlossen. Du kannst derzeit nichts kaufen,
+                und es entstehen keine Kosten.
               </p>
             </details>
             <details>

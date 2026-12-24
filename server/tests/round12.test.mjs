@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { addDays } from '../../src/lib/dates.js';
-import { AI_PLANS, formatActionsCount, formatEuroCents } from '../../src/lib/aiPlans.js';
+import { AI_PLANS, formatActionsCount, formatEuroCents, formatPlanActionLine } from '../../src/lib/aiPlans.js';
 import { PAYMENT_CONNECTED } from '../../app/src/payment.js';
 import {
   buildFinalExamOverview,
@@ -278,7 +278,7 @@ test('Runde 12: Vier echte Funktionen, echte Screenshots und relative Links', ()
 
 test('Runde 12: Pläne und Preise kommen aus aiPlans.js, Bezahlung bleibt ehrlich', () => {
   assert.equal(PAYMENT_CONNECTED, false, 'Bei angeschlossener Bezahlung muss die Startseite angepasst werden');
-  assert.equal(AI_PLANS.length, 4);
+  assert.equal(AI_PLANS.length, 5);
   for (const plan of AI_PLANS) {
     const monthly = formatEuroCents(plan.priceMonthlyCents);
     assert.ok(landingText.includes(plan.name), `${plan.name} fehlt`);
@@ -286,9 +286,15 @@ test('Runde 12: Pläne und Preise kommen aus aiPlans.js, Bezahlung bleibt ehrlic
       landingText.includes(`${monthly} im Monat`) || landingText.includes(`${monthly} 3 KI-Aktionen`) || landingText.includes(` ${monthly} `),
       `${plan.name}: Monatspreis ${monthly} fehlt`,
     );
-    const actionLine = `${formatActionsCount(plan.actionsPerMonth)} KI-Aktionen im Monat`;
-    assert.ok(landingText.includes(actionLine), `${plan.name}: ${actionLine} fehlt`);
-    if (plan.fairUse) assert.ok(landingText.includes(`${actionLine} (Fair Use)`));
+    if (plan.actionsPerMonth != null) {
+      const actionLine = `${formatActionsCount(plan.actionsPerMonth)} KI-Aktionen im Monat`;
+      assert.ok(landingText.includes(actionLine), `${plan.name}: ${actionLine} fehlt`);
+      if (plan.fairUse) assert.ok(landingText.includes(`${actionLine} (Fair Use)`));
+    } else {
+      assert.ok(landingText.includes('Keine Monatsgrenze in der App'), 'Unlimited: keine Monatsgrenze fehlt');
+      assert.match(formatPlanActionLine(plan), /Keine Monatsgrenze in der App · eigener KI-Schlüssel oder faire Tagesgrenze/);
+      assert.ok(landingText.includes('KI über deinen eigenen Schlüssel oder eine faire Tagesgrenze'), 'Unlimited: ehrliche Erklaerung fehlt');
+    }
     if (plan.priceYearlyCents != null) {
       assert.ok(
         landingText.includes(`oder ${formatEuroCents(plan.priceYearlyCents)} im Jahr`),
@@ -297,10 +303,15 @@ test('Runde 12: Pläne und Preise kommen aus aiPlans.js, Bezahlung bleibt ehrlic
     }
   }
   assert.ok(landingText.includes('Limited 1,49 € im Monat'));
-  assert.ok(landingText.includes('Pro 2,99 € im Monat'));
-  assert.ok(landingText.includes('oder 24,99 € im Jahr'));
-  assert.ok(landingText.includes('Alles 6,99 € im Monat'));
+  assert.ok(landingText.includes('Pro 4,99 € im Monat'));
+  assert.ok(landingText.includes('oder 39,99 € im Jahr'));
+  assert.ok(landingText.includes('Alles 9,99 € im Monat'));
+  assert.ok(landingText.includes('Unlimited 19,99 € im Monat'));
+  assert.ok(landingText.includes('oder 149,99 € im Jahr'));
   assert.ok(landingText.includes('Frei 0 €'));
+  assert.ok(landingText.includes('eigenen Schlüssel'));
+  assert.ok(landingText.includes('faire Tagesgrenze'));
+  assert.ok(landingText.includes('damit niemand draufzahlt'));
 
   // Keine weiteren Eurobeträge, die nicht aus den echten Plänen stammen.
   const amounts = [...new Set([...landingText.matchAll(/(\d+(?:[.,]\d+)?)\s*€/g)].map((match) => `${match[1]} €`))].sort();

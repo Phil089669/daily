@@ -109,8 +109,8 @@ test('Bezahlbereich: Vorschau enthält Plan, Preis, Laufzeit und beide Häkchen,
   assert.deepEqual(
     options.map((entry) => [entry.id, entry.label, entry.priceLabel]),
     [
-      ['monthly', 'Monatlich', '2,99 € im Monat'],
-      ['yearly', 'Jährlich', '24,99 € im Jahr'],
+      ['monthly', 'Monatlich', '4,99 € im Monat'],
+      ['yearly', 'Jährlich', '39,99 € im Jahr'],
     ],
   );
   const yearly = buildCheckoutPreview({
@@ -122,8 +122,17 @@ test('Bezahlbereich: Vorschau enthält Plan, Preis, Laufzeit und beide Häkchen,
   });
   assert.equal(yearly.ok, true);
   assert.equal(yearly.preview.termLabel, 'Jährlich');
-  assert.equal(yearly.preview.priceLabel, '24,99 € im Jahr');
+  assert.equal(yearly.preview.priceLabel, '39,99 € im Jahr');
   assert.equal(planTermOptions('free').length, 0);
+  const unlimitedOptions = planTermOptions('unlimited');
+  assert.deepEqual(
+    unlimitedOptions.map((entry) => [entry.id, entry.label, entry.priceLabel]),
+    [
+      ['monthly', 'Monatlich', '19,99 € im Monat'],
+      ['yearly', 'Jährlich', '149,99 € im Jahr'],
+    ],
+  );
+  assert.equal(planTermOptions('all').length, 1);
 });
 
 test('Bezahlbereich: Doppeltipp auf den Kaufknopf löst nur einmal aus', () => {

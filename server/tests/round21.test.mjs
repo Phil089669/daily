@@ -563,8 +563,8 @@ test('Runde 21: Ohne Schlüssel gibt es klare Meldungen, keinen Anbieteraufruf u
   assert.equal(state.settings.hasKey, false);
   assert.equal(state.settings.keyLast4, '');
   assert.equal(state.settings.limitUsd, budget.AI_DEFAULT_MONTHLY_USD);
-  assert.equal(state.budget.dailyLimit, 20);
-  assert.equal(state.budget.monthlyLimit, 100);
+  assert.equal(state.budget.dailyLimit, 8);
+  assert.equal(state.budget.monthlyLimit, 248);
 
   await assert.rejects(
     () => service.generate({ kind: 'tasks', text: 'Mathe lernen' }),
@@ -645,18 +645,18 @@ test('Runde 21: Falscher Schlüssel kommt ehrlich an, zählt als Aufruf und die 
 });
 
 test('Runde 21: Harte Tages- und Monatsgrenze, Standard 8 US-Dollar und Erstattung bei lokalen Fehlern', async () => {
-  assert.equal(budget.AI_DAILY_CALL_LIMIT, 20);
-  assert.equal(budget.AI_MONTHLY_CALL_LIMIT, 100);
+  assert.equal(budget.AI_DAILY_CALL_LIMIT, 8);
+  assert.equal(budget.AI_MONTHLY_CALL_LIMIT, 248);
   assert.equal(budget.AI_DEFAULT_MONTHLY_USD, 8);
   const day = budget.aiDayKey(NOW);
   const month = budget.aiMonthKey(NOW);
 
-  // Daily cap: 19 calls already used today.
+  // Daily cap: 7 calls already used today.
   const storage = memory({
     [budget.AI_BUDGET_KEY]: JSON.stringify({
       version: 1,
-      days: { [day]: { calls: 19 } },
-      months: { [month]: { calls: 19 } },
+      days: { [day]: { calls: 7 } },
+      months: { [month]: { calls: 7 } },
     }),
   });
   let fetches = 0;
@@ -672,7 +672,7 @@ test('Runde 21: Harte Tages- und Monatsgrenze, Standard 8 US-Dollar und Erstattu
   await service.updateSettings({ provider: 'gemini', key: AI_KEY });
   const lastAllowed = await service.generate({ kind: 'tasks', text: 'Letzte Aufgabe' });
   assert.equal(fetches, 1);
-  assert.equal(lastAllowed.state.budget.dailyCalls, 20);
+  assert.equal(lastAllowed.state.budget.dailyCalls, 8);
   assert.equal(lastAllowed.state.budget.dailyExhausted, true);
   assert.equal(lastAllowed.state.callLimitReached, true);
 
@@ -681,15 +681,15 @@ test('Runde 21: Harte Tages- und Monatsgrenze, Standard 8 US-Dollar und Erstattu
     (error) =>
       error.code === 'daily_limit' &&
       error.message.includes('Tagesgrenze') &&
-      error.message.includes('20') &&
-      error.extra?.state?.budget?.dailyCalls === 20,
+      error.message.includes('8') &&
+      error.extra?.state?.budget?.dailyCalls === 8,
   );
   await assert.rejects(
     () => service.testConnection({ provider: 'gemini', model: '', baseUrl: '', key: '' }),
     (error) => error.code === 'daily_limit',
   );
   assert.equal(fetches, 1, 'Nach der harten Tagesgrenze geht kein Aufruf mehr raus');
-  assert.equal(JSON.parse(storage.getItem(budget.AI_BUDGET_KEY)).days[day].calls, 20);
+  assert.equal(JSON.parse(storage.getItem(budget.AI_BUDGET_KEY)).days[day].calls, 8);
 
   // Validation errors refund the reserved call.
   const refundStorage = memory();
@@ -723,11 +723,11 @@ test('Runde 21: Harte Tages- und Monatsgrenze, Standard 8 US-Dollar und Erstattu
     assert.equal(refundBudget.monthlyCalls, 0);
   }
 
-  // Monthly cap: 99 calls this month, 0 today.
+  // Monthly cap: 247 calls this month, 0 today.
   const monthlyStorage = memory();
   monthlyStorage.setItem(
     budget.AI_BUDGET_KEY,
-    JSON.stringify({ version: 1, days: {}, months: { [month]: { calls: 99 } } }),
+    JSON.stringify({ version: 1, days: {}, months: { [month]: { calls: 247 } } }),
   );
   let monthlyFetches = 0;
   const monthlyService = createPublicBrowserAiService({
@@ -742,7 +742,7 @@ test('Runde 21: Harte Tages- und Monatsgrenze, Standard 8 US-Dollar und Erstattu
   await monthlyService.updateSettings({ provider: 'gemini', key: AI_KEY });
   const monthlyLast = await monthlyService.generate({ kind: 'tasks', text: 'Monatsletzte' });
   assert.equal(monthlyFetches, 1);
-  assert.equal(monthlyLast.state.budget.monthlyCalls, 100);
+  assert.equal(monthlyLast.state.budget.monthlyCalls, 248);
   assert.equal(monthlyLast.state.budget.monthlyExhausted, true);
   await assert.rejects(
     () => monthlyService.generate({ kind: 'tasks', text: 'Eine zu viel' }),
@@ -759,7 +759,7 @@ test('Runde 21: Harte Tages- und Monatsgrenze, Standard 8 US-Dollar und Erstattu
   });
   const nextState = await nextDay.getState();
   assert.equal(nextState.budget.dailyCalls, 0);
-  assert.equal(nextState.budget.monthlyCalls, 100);
+  assert.equal(nextState.budget.monthlyCalls, 248);
   assert.equal(nextState.callLimitReached, true);
 });
 

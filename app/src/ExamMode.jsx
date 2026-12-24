@@ -174,8 +174,13 @@ function ExamPreview({ active, quota, busy, error, onStart, onDiscard }) {
           </p>
         </div>
         {quota ? (
-          <span className="learn-pill" data-exam-quota-remaining={quota.remaining}>
-            Noch {quota.remaining} {quota.remaining === 1 ? 'Aktion' : 'Aktionen'}
+          <span
+            className="learn-pill"
+            data-exam-quota-remaining={quota.unlimited ? 'unlimited' : quota.remaining}
+          >
+            {quota.unlimited
+              ? 'Keine Monatsgrenze'
+              : `Noch ${quota.remaining} ${quota.remaining === 1 ? 'Aktion' : 'Aktionen'}`}
           </span>
         ) : null}
       </div>
@@ -1621,8 +1626,13 @@ function ExamSetupWrapper({
                 </p>
               </div>
               {quota ? (
-                <span className="learn-pill" data-exam-quota-remaining={quota.remaining}>
-                  Noch {quota.remaining} {quota.remaining === 1 ? 'Aktion' : 'Aktionen'}
+                <span
+                  className="learn-pill"
+                  data-exam-quota-remaining={quota.unlimited ? 'unlimited' : quota.remaining}
+                >
+                  {quota.unlimited
+                    ? 'Keine Monatsgrenze'
+                    : `Noch ${quota.remaining} ${quota.remaining === 1 ? 'Aktion' : 'Aktionen'}`}
                 </span>
               ) : null}
             </div>

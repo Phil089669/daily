@@ -7,6 +7,7 @@ import {
   Info,
   Layers,
   LayoutGrid,
+  Lightbulb,
   ListTodo,
   Palette,
   QrCode,
@@ -18,6 +19,7 @@ import {
 import ViewLoading from '../../src/components/ViewLoading.jsx';
 import { PlanStatusCard } from '../../src/components/AiPlanUi.jsx';
 import CardHead from '../../src/components/CardHead.jsx';
+import SampleTrialCard from './SampleTrialCard.jsx';
 import {
   hasLearningModules,
   hasSchoolContent,
@@ -32,6 +34,7 @@ const BackupSettingsSection = lazy(() => import('./settings/BackupSettingsSectio
 const AppearanceSection = lazy(() => import('./settings/AppearanceSection.jsx'));
 const InstallSection = lazy(() => import('./settings/InstallSection.jsx'));
 const LegalSection = lazy(() => import('./settings/LegalSection.jsx'));
+const WishesSection = lazy(() => import('./settings/WishesSection.jsx'));
 const AiPanel = lazy(() => import('../../src/components/AiPanel.jsx'));
 const DeviceSyncSection = lazy(() => import('../../src/components/DeviceSyncSection.jsx'));
 
@@ -75,6 +78,7 @@ export default function PublicSettingsView({
     { id: 'order', title: 'Reihenfolge', description: 'Reihenfolge der Bereiche in der unteren Leiste', icon: ListTodo, tone: 'indigo' },
     { id: 'reminders', title: 'Erinnerungen', description: 'Termine, Aufgaben, Lernen und ruhige Zeiten', icon: BellRing, tone: 'amber' },
     { id: 'ai', title: 'KI', description: 'Plan, Schlüssel, Kostenbremse und Aufgaben aus Text', icon: Sparkles, tone: 'blue' },
+    { id: 'wishes', title: 'Wunschkasten', description: 'Wünsche ohne Server notieren und selbst an Phil schicken', icon: Lightbulb, tone: 'amber' },
     { id: 'backup', title: 'Sicherung', description: 'Sicherungsdatei und automatische Sicherung', icon: ShieldCheck, tone: 'teal' },
     { id: 'sync', title: 'Geräte-Sync', description: 'Aufgaben und Lernstand per Code übertragen', icon: QrCode, tone: 'blue' },
     { id: 'appearance', title: 'Darstellung', description: 'Hell oder dunkel, Bewegung, Kontrast und Tastaturkürzel', icon: Palette, tone: 'violet' },
@@ -91,6 +95,14 @@ export default function PublicSettingsView({
   useEffect(() => {
     if (section !== 'overview') backBtnRef.current?.focus();
   }, [section]);
+  const openAiKeyTab = () => {
+    setAiTab('key');
+    window.setTimeout(() => {
+      const input = document.getElementById('ai-key');
+      input?.scrollIntoView({ block: 'center' });
+      input?.focus({ preventScroll: true });
+    }, 80);
+  };
   const goSection = (id) => {
     lastTileRef.current = id;
     if (id === 'ai') setAiTab('plan');
@@ -206,7 +218,7 @@ export default function PublicSettingsView({
                 tone="blue"
                 titleId="plan-settings-title"
                 title="Dein Plan"
-                subtitle="KI-Aktionen pro Monat – auf diesem Gerät gezählt."
+                subtitle="KI-Aktionen pro Monat – auf diesem Gerät gezählt. Bei Unlimited ohne Monatsgrenze."
               />
               {quota ? (
                 <PlanStatusCard quota={quota} />
@@ -214,6 +226,9 @@ export default function PublicSettingsView({
                 <p className="settings-note">Der KI-Plan wird geladen.</p>
               )}
             </section>
+          ) : null}
+          {aiTab === 'plan' || aiTab === 'key' ? (
+            <SampleTrialCard compact onOpenKey={openAiKeyTab} />
           ) : null}
         </>
       ) : null}
@@ -284,6 +299,8 @@ export default function PublicSettingsView({
       ) : null}
 
       {section === 'appearance' ? <AppearanceSection /> : null}
+
+      {section === 'wishes' ? <WishesSection /> : null}
 
       {section === 'legal' ? (
         <LegalSection

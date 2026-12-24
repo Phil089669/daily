@@ -27,7 +27,7 @@ export const AI_PLANS = Object.freeze([
     name: 'Limited',
     priceMonthlyCents: 149,
     priceYearlyCents: null,
-    actionsPerMonth: 30,
+    actionsPerMonth: 25,
     fairUse: false,
     summary: 'Für regelmäßiges Lernen mit KI.',
     includes: Object.freeze([
@@ -40,9 +40,9 @@ export const AI_PLANS = Object.freeze([
   Object.freeze({
     id: 'pro',
     name: 'Pro',
-    priceMonthlyCents: 299,
-    priceYearlyCents: 2499,
-    actionsPerMonth: 300,
+    priceMonthlyCents: 499,
+    priceYearlyCents: 3999,
+    actionsPerMonth: 60,
     fairUse: false,
     summary: 'Für mehrere Fächer und längere Prüfungsphasen.',
     includes: Object.freeze([
@@ -54,9 +54,9 @@ export const AI_PLANS = Object.freeze([
   Object.freeze({
     id: 'all',
     name: 'Alles',
-    priceMonthlyCents: 699,
+    priceMonthlyCents: 999,
     priceYearlyCents: null,
-    actionsPerMonth: 1500,
+    actionsPerMonth: 180,
     fairUse: true,
     summary: 'Für sehr intensives Lernen mit KI.',
     includes: Object.freeze([
@@ -65,12 +65,54 @@ export const AI_PLANS = Object.freeze([
       'Fair Use für sehr intensives Lernen',
     ]),
   }),
+  Object.freeze({
+    id: 'unlimited',
+    name: 'Unlimited',
+    priceMonthlyCents: 1999,
+    priceYearlyCents: 14999,
+    actionsPerMonth: null,
+    fairUse: true,
+    summary:
+      'Alles frei, ohne Monatsgrenze in der App. KI läuft über deinen eigenen Schlüssel oder eine faire Tagesgrenze – damit niemand draufzahlt.',
+    includes: Object.freeze([
+      'Alle Funktionen aus dem Plan Alles',
+      'Keine Monatsgrenze für Aktionen in der App',
+      'KI-Anfragen über deinen eigenen Schlüssel – du zahlst nur beim Anbieter',
+      'Faire Tagesgrenze: 8 KI-Aufrufe pro Tag schützen vor Kosten',
+      'Monatlich oder jährlich zahlbar',
+    ]),
+  }),
 ]);
 
 export const DEFAULT_AI_PLAN_ID = 'free';
 export const AI_ACTION_COST = 1;
 export const PLAN_LOW_REMAINING = 5;
 export const MAX_LOCAL_ACTIONS_USED = 1000000;
+
+/**
+ * Limit-Datei für die Kostenrechnung: Der schlimmste Fall pro Nutzer bleibt
+ * unter dem Planpreis. Annahme ist das Standardmodell Gemini 3.8 Flash mit
+ * den Code-Obergrenzen (31.000 Eingabe- und 6.000 Ausgabe-Tokens pro Aktion):
+ * 31.000 / 1 Mio * 0,75 $ + 6.000 / 1 Mio * 3,75 $ = 0,04575 $.
+ * Aufgerundet und ohne Wechselkursvorteil (1 $ = 1 €) sind das 5 Cent je
+ * Aktion. Teurere Modelle wählt der Nutzer bewusst mit eigenem Schlüssel.
+ * Frei enthält keine vom Anbieter bezahlten Aktionen (nur eigener Schlüssel).
+ * Geprüft wird monatlich und jährlich: Limited 25 * 5 ct < 1,49 €;
+ * Pro 60 * 5 ct = 3,00 € < 4,99 € und 12 * 3,00 € = 36,00 € < 39,99 €;
+ * Alles 180 * 5 ct = 9,00 € < 9,99 €; Unlimited ohne Monatsgrenze, aber
+ * höchstens 8 Aufrufe pro Tag: 31 * 8 * 5 ct = 12,40 € < 19,99 € und
+ * 366 * 8 * 5 ct = 146,40 € < 149,99 € im Jahr.
+ */
+export const AI_WORST_CASE_ACTION_CENTS = 5;
+export const AI_FAIR_DAILY_CALLS = 8;
+export const AI_FAIR_MONTHLY_MAX_CALLS = AI_FAIR_DAILY_CALLS * 31;
+/**
+ * Numeric floor for unlimited plans so every existing `remaining <= 0` check,
+ * shortage calculation and exam quota check stays correct without a special
+ * case in each component. Unlimited is never exhausted; used still counts up
+ * to MAX_LOCAL_ACTIONS_USED.
+ */
+export const UNLIMITED_REMAINING = MAX_LOCAL_ACTIONS_USED;
 
 export const AI_PLAN_BY_ID = Object.freeze(
   Object.fromEntries(AI_PLANS.map((plan) => [plan.id, plan])),
@@ -145,6 +187,9 @@ export function formatPlanPriceLine(plan) {
 
 export function formatPlanActionLine(plan) {
   if (!plan) return '';
+  if (plan.actionsPerMonth == null) {
+    return 'Keine Monatsgrenze in der App · eigener KI-Schlüssel oder faire Tagesgrenze';
+  }
   const count = formatActionsCount(plan.actionsPerMonth);
   const noun = plan.actionsPerMonth === 1 ? 'Aktion' : 'Aktionen';
   return `${count} KI-${noun} pro Monat${plan.fairUse ? ' (Fair Use)' : ''}`;
@@ -182,10 +227,13 @@ export function quotaSummary(value, now = new Date()) {
   const period = quotaPeriod(now);
   const quota = normalizeAiQuota(value, now);
   const plan = AI_PLAN_BY_ID[quota.planId];
-  const limit = plan.actionsPerMonth;
+  const unlimited = plan.actionsPerMonth == null;
+  const limit = unlimited ? null : plan.actionsPerMonth;
   const used = quota.used;
-  const remaining = Math.max(0, limit - used);
-  const exhausted = remaining <= 0;
+  // Unlimited keeps a large finite remaining value on purpose: callers all
+  // over the app compare `remaining <= 0` or `remaining < needed`.
+  const remaining = unlimited ? UNLIMITED_REMAINING : Math.max(0, limit - used);
+  const exhausted = unlimited ? false : remaining <= 0;
   return {
     planId: quota.planId,
     plan,
@@ -193,10 +241,11 @@ export function quotaSummary(value, now = new Date()) {
     used,
     limit,
     remaining,
+    unlimited,
     exhausted,
-    low: !exhausted && remaining <= PLAN_LOW_REMAINING,
+    low: unlimited ? false : !exhausted && remaining <= PLAN_LOW_REMAINING,
     lowThreshold: PLAN_LOW_REMAINING,
-    percentUsed: limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 100,
+    percentUsed: unlimited ? 0 : limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 100,
     monthLabel: period.monthLabel,
     validUntilLabel: period.validUntilLabel,
     resetLabel: period.resetLabel,
@@ -212,6 +261,19 @@ export function authorizeLocalAiAction(value, { now = new Date(), cost = AI_ACTI
   const safeCost = Number.isInteger(cost) && cost > 0 ? cost : AI_ACTION_COST;
   const summary = quotaSummary(value, now);
   const quota = normalizeAiQuota(value, now);
+  if (summary.unlimited) {
+    const nextQuota = {
+      ...quota,
+      used: Math.min(MAX_LOCAL_ACTIONS_USED, quota.used + safeCost),
+    };
+    return {
+      allowed: true,
+      reason: '',
+      cost: safeCost,
+      quota: nextQuota,
+      summary: quotaSummary(nextQuota, now),
+    };
+  }
   if (summary.remaining < safeCost) {
     return {
       allowed: false,
@@ -242,6 +304,7 @@ export function refundLocalAiAction(value, { now = new Date(), month = '', cost 
 }
 
 export function quotaExhaustedMessage(summary) {
+  if (!summary || summary.unlimited) return '';
   const reset = summary?.resetLabel
     ? ` Neue Aktionen gibt es ab ${summary.resetLabel}`
     : ' Neue Aktionen gibt es im nächsten Monat';

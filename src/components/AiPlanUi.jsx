@@ -20,7 +20,9 @@ export function AiCost({ quota, cost = 1, free = false, className = '' }) {
   }
   if (!quota) return null;
   let text;
-  if (quota.remaining <= 0) {
+  if (quota.unlimited) {
+    text = `kostet ${formatActionsCount(cost)} ${cost === 1 ? 'KI-Aufruf' : 'KI-Aufrufe'} · keine Monatsgrenze`;
+  } else if (quota.remaining <= 0) {
     text = 'keine Aktion mehr übrig';
   } else {
     const noun = quota.remaining === 1 ? 'Aktion' : 'Aktionen';
@@ -62,24 +64,37 @@ export function PlanStatusCard({ quota, onOpenPro, compact = false }) {
 
       <div className="plan-status__main">
         <div className="plan-status__numbers">
-          <strong>
-            {formatActionsCount(quota.remaining)} von {formatActionsCount(quota.limit)}{' '}
-            {quota.limit === 1 ? 'Aktion' : 'Aktionen'} übrig
-          </strong>
-          <span>
-            {formatActionsCount(quota.used)} verbraucht · {quota.monthLabel}
-          </span>
+          {quota.unlimited ? (
+            <>
+              <strong>Keine Monatsgrenze in der App</strong>
+              <span>
+                {formatActionsCount(quota.used)} KI-Aufrufe genutzt · {quota.monthLabel}
+              </span>
+            </>
+          ) : (
+            <>
+              <strong>
+                {formatActionsCount(quota.remaining)} von {formatActionsCount(quota.limit)}{' '}
+                {quota.limit === 1 ? 'Aktion' : 'Aktionen'} übrig
+              </strong>
+              <span>
+                {formatActionsCount(quota.used)} verbraucht · {quota.monthLabel}
+              </span>
+            </>
+          )}
         </div>
-        <div
-          className="plan-status__bar"
-          role="progressbar"
-          aria-label="KI-Aktionen in diesem Monat verbraucht"
-          aria-valuemin="0"
-          aria-valuemax={quota.limit}
-          aria-valuenow={Math.min(quota.used, quota.limit)}
-        >
-          <span style={{ width: `${quota.percentUsed}%` }} />
-        </div>
+        {quota.unlimited ? null : (
+          <div
+            className="plan-status__bar"
+            role="progressbar"
+            aria-label="KI-Aktionen in diesem Monat verbraucht"
+            aria-valuemin="0"
+            aria-valuemax={quota.limit}
+            aria-valuenow={Math.min(quota.used, quota.limit)}
+          >
+            <span style={{ width: `${quota.percentUsed}%` }} />
+          </div>
+        )}
       </div>
 
       {notice ? (
