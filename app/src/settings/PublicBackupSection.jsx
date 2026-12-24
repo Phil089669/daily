@@ -20,6 +20,7 @@ import {
 import { STORAGE_KEYS } from '../../../src/lib/appVariant.js';
 import { INPUT_CLEANED_STORAGE_KEY } from '../../../src/lib/cleanInput.js';
 import { cleanPublicFileName, publicErrorMessage } from '../../../src/lib/publicInput.js';
+import { BACKUP_PASSWORD_TOO_SHORT_MESSAGE } from '../backupCrypto.js';
 import {
   ENCRYPTED_BACKUP_DAMAGED_MESSAGE,
   PUBLIC_BACKUP_MAX_BYTES,
@@ -160,7 +161,7 @@ export default function PublicBackupSection({
     setFileError('');
     const password = exportPassword;
     if (password && password.length < 8) {
-      setExportError('Bitte wähle ein Passwort mit mindestens 8 Zeichen.');
+      setExportError(BACKUP_PASSWORD_TOO_SHORT_MESSAGE);
       return;
     }
     setExporting(true);

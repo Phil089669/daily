@@ -152,6 +152,9 @@ export default function CalendarView({
           </div>
           <p className="calendar-event__meta">
             {formatWeekdayDate(entry.date)} · {formatShortDate(entry.date)}
+            {entry.allDay && entry.endDate && entry.endDate > entry.date
+              ? ` – ${formatShortDate(entry.endDate)}`
+              : ''}
             {relative ? ` · ${relative}` : ''}
           </p>
           {entry.note ? <p className="calendar-event__note" title={entry.note}>{entry.note}</p> : null}

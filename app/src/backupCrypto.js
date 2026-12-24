@@ -13,6 +13,9 @@ export const BACKUP_CIPHER = 'AES-GCM';
 export const BACKUP_KDF = 'PBKDF2';
 export const BACKUP_KDF_HASH = 'SHA-256';
 export const BACKUP_KDF_ITERATIONS = 600000;
+export const BACKUP_MIN_ITERATIONS = 10000;
+export const BACKUP_MAX_ITERATIONS = 1200000;
+export const BACKUP_MIN_PASSWORD_LENGTH = 8;
 export const BACKUP_SALT_BYTES = 16;
 export const BACKUP_IV_BYTES = 12;
 export const BACKUP_AAD = 'dayclear-encrypted-backup:v1';
@@ -25,6 +28,8 @@ export const ENCRYPTED_BACKUP_UNSUPPORTED_MESSAGE =
   'Diese verschlüsselte Sicherung nutzt ein nicht unterstütztes Format.';
 export const ENCRYPTED_BACKUP_PASSWORD_REQUIRED_MESSAGE =
   'Bitte gib das Passwort für die verschlüsselte Sicherung ein.';
+export const BACKUP_PASSWORD_TOO_SHORT_MESSAGE =
+  'Bitte wähle ein Passwort mit mindestens 8 Zeichen.';
 
 export class BackupCryptoError extends Error {
   constructor(code, message) {
@@ -110,7 +115,11 @@ export function validateEncryptedBackupEnvelope(value) {
     throw new BackupCryptoError('unsupported', ENCRYPTED_BACKUP_UNSUPPORTED_MESSAGE);
   }
   const iterations = Number(value.iterations);
-  if (!Number.isInteger(iterations) || iterations < 10000 || iterations > 5000000) {
+  if (
+    !Number.isInteger(iterations) ||
+    iterations < BACKUP_MIN_ITERATIONS ||
+    iterations > BACKUP_MAX_ITERATIONS
+  ) {
     throw new BackupCryptoError('invalid-envelope', ENCRYPTED_BACKUP_DAMAGED_MESSAGE);
   }
   const salt = base64ToBytes(value.salt);
@@ -162,12 +171,19 @@ export async function encryptBackupText(
   if (typeof password !== 'string' || !password) {
     throw new BackupCryptoError('password-required', 'Bitte gib ein Passwort für die Sicherung ein.');
   }
+  if (password.length < BACKUP_MIN_PASSWORD_LENGTH) {
+    throw new BackupCryptoError('password-too-short', BACKUP_PASSWORD_TOO_SHORT_MESSAGE);
+  }
   if (typeof text !== 'string' || !text) {
     throw new BackupCryptoError('empty-backup', 'Die Sicherung enthält keine Daten.');
   }
   const cryptoApi = cryptoProvider(cryptoImpl);
   const rounds = Number(iterations);
-  if (!Number.isInteger(rounds) || rounds < 10000 || rounds > 5000000) {
+  if (
+    !Number.isInteger(rounds) ||
+    rounds < BACKUP_MIN_ITERATIONS ||
+    rounds > BACKUP_MAX_ITERATIONS
+  ) {
     throw new BackupCryptoError('invalid-iterations', 'Ungültige Verschlüsselungsstärke.');
   }
   const salt = cryptoApi.getRandomValues(new Uint8Array(BACKUP_SALT_BYTES));

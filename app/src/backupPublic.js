@@ -285,8 +285,6 @@ export async function decryptPublicBackup(
   }
   let plainText;
   try {
-    const check = validateEncryptedBackupEnvelope(envelope);
-    void check;
     plainText = await decryptBackupText(envelope, password, { crypto: cryptoImpl });
   } catch (error) {
     if (error instanceof BackupCryptoError) {

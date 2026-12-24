@@ -128,6 +128,22 @@ test('Runde 18: Sicherung wird mit AES-GCM und PBKDF2 echt ver- und entschlüsse
     () => crypto.encryptBackupText(plain, ''),
     (error) => error.code === 'password-required',
   );
+  await assert.rejects(
+    () => crypto.encryptBackupText(plain, 'kurz'),
+    (error) =>
+      error.code === 'password-too-short' &&
+      error.message === crypto.BACKUP_PASSWORD_TOO_SHORT_MESSAGE,
+    'Auch die Krypto-Schicht selbst lehnt Passwörter unter 8 Zeichen ab',
+  );
+  await assert.rejects(
+    () => crypto.encryptBackupText(plain, password, { iterations: 1200001 }),
+    (error) => error.code === 'invalid-iterations',
+  );
+  await assert.rejects(
+    () => crypto.decryptBackupText({ ...first, iterations: 5000000 }, password),
+    (error) => error.code === 'invalid-envelope',
+    'Manipulierte Iterationszahlen über der Obergrenze werden vor PBKDF2 abgelehnt',
+  );
 });
 
 test('Runde 18: Standard-PBKDF2 nutzt 600.000 Iterationen und entschlüsselt korrekt', async () => {
@@ -486,6 +502,62 @@ test('Runde 18: ICS-Zeitzonen – Windows-TZID, X-WR-TIMEZONE und negativer BYDA
   );
 });
 
+test('Runde 18: ICS-Grenzfälle – Zeitzone pro Kalender, DST-Serie, mehrtägiger Ganztag und BYSETPOS', async () => {
+  const parsed = ics.parseIcsCalendar(fixture('edge-cases.ics'), BERLIN);
+  assert.equal(parsed.ok, true);
+  assert.deepEqual(parsed.calendarNames, ['Tokio', 'New York']);
+
+  const tokio = parsed.occurrences.find((entry) => entry.uid === 'edge-tokio-floating-1');
+  assert.ok(tokio);
+  assert.equal(tokio.date, '2027-02-10');
+  assert.equal(tokio.start, '01:00', '09:00 Tokio ist 01:00 Berlin – nicht die Zeitzone des ersten Kalenders');
+  const newYork = parsed.occurrences.find((entry) => entry.uid === 'edge-ny-floating-1');
+  assert.ok(newYork);
+  assert.equal(newYork.start, '15:00', '09:00 New York ist 15:00 Berlin');
+
+  const series = parsed.occurrences
+    .filter((entry) => entry.uid === 'edge-ny-dst-series-1')
+    .map((entry) => `${entry.date} ${entry.start}–${entry.end}`);
+  assert.deepEqual(
+    series,
+    [
+      '2027-03-08 02:00–03:00',
+      '2027-03-15 01:00–02:00',
+      '2027-03-22 01:00–02:00',
+      '2027-03-29 02:00–03:00',
+    ],
+    'Die New-York-Serie bleibt über US- und Berliner DST-Wechsel auf 20:00 New York',
+  );
+
+  const ferien = parsed.occurrences.find((entry) => entry.uid === 'edge-ferien-1');
+  assert.ok(ferien);
+  assert.equal(ferien.allDay, true);
+  assert.equal(ferien.date, '2027-03-15');
+  assert.equal(ferien.endDate, '2027-03-17', 'DTEND ist exklusiv: 15.–17.03. sind drei Ganztage');
+
+  const lastWeekdays = parsed.occurrences
+    .filter((entry) => entry.uid === 'edge-last-weekday-1')
+    .map((entry) => entry.date);
+  assert.deepEqual(
+    lastWeekdays,
+    ['2027-01-29', '2027-02-26', '2027-03-31', '2027-04-30'],
+    'BYDAY=MO..FR mit BYSETPOS=-1 trifft den letzten Werktag jedes Monats',
+  );
+  assert.equal(parsed.occurrences.some((entry) => entry.title === 'Frühstück in Tokio' && entry.start !== '01:00'), false);
+
+  const state = { events: [], timetable: {}, learning: { subjects: [], exams: [] } };
+  const plan = ics.planIcsImport(parsed, { today: '2026-12-24', state });
+  assert.equal(plan.ok, true);
+  const ferienItem = plan.items.events.find((entry) => entry.externalId.startsWith('edge-ferien-1:'));
+  assert.ok(ferienItem);
+  assert.equal(ferienItem.endDate, '2027-03-17');
+  assert.match(ferienItem.meta, /2027-03-15 – 2027-03-17 · Ganztägig/);
+  const merged = ics.mergeIcsPlan(state, plan, {}, '2027-01-01T00:00:00.000Z');
+  const ferienMerged = merged.changes.events.find((entry) => entry.title === 'Frühlingsfreizeit');
+  assert.ok(ferienMerged);
+  assert.equal(ferienMerged.endDate, '2027-03-17', 'Die mehrtägige Spanne bleibt beim Import erhalten');
+});
+
 // ---------------------------------------------------------------------------
 // Runde 18: CSS split sync and parity of the lightweight helpers
 // ---------------------------------------------------------------------------
@@ -678,6 +750,52 @@ test('Runde 18: Leichte Helfer bleiben fachlich auf Augenhöhe der großen Modul
     grades.normalizeGradeHistory(structuredClone(normalizedHistory)),
     'Gespeicherte Notenhistorie darf sich durch den leichten Helfer nicht verändern',
   );
+  const rawHistories = [
+    [
+      {
+        id: 'a',
+        kind: 'quiz',
+        subjectId: 's1',
+        libraryId: 'lib-1',
+        totalPoints: 10,
+        earnedPoints: 7,
+        grade: 2,
+        tasks: [
+          {
+            id: 't1',
+            topic: 'Algebra',
+            prompt: 'Berechne 2+2',
+            maxPoints: 5,
+            earnedPoints: 4,
+            criteria: [{ criterion: 'Inhalt', maxPoints: 5, earnedPoints: 4 }],
+          },
+          { id: 't2', topic: 'Geometrie', prompt: 'Fläche?', maxPoints: 5, earnedPoints: 3 },
+        ],
+        criteria: [{ name: 'Inhalt', punkte: 8, maxPoints: 10 }],
+      },
+      { id: 'a', kind: 'quiz', title: 'Doppelt', totalPoints: 1, earnedPoints: 1 },
+      { id: '', kind: 'mock' },
+      'kaputt',
+    ],
+    [
+      {
+        id: 'hist-3',
+        kind: 'trainer',
+        title: 'Trainer',
+        totalPoints: 5,
+        earnedPoints: 0,
+        tasks: [{ id: 'T1', prompt: 'Was?', empty: true, criteria: [] }],
+        criteria: [],
+      },
+    ],
+  ];
+  for (const raw of rawHistories) {
+    assert.deepEqual(
+      gradeLite.normalizeGradeHistory(structuredClone(raw)),
+      grades.normalizeGradeHistory(structuredClone(raw)),
+      'Auch rohe Notenhistorie wird im leichten Helfer kanonisch wie in der Fachlogik',
+    );
+  }
   const task = {
     id: 't1',
     prompt: 'Was ist X?',

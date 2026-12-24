@@ -267,9 +267,19 @@ function parseIcsDate(value, params = {}, context = {}) {
   const day = Number(d);
   if (month < 1 || month > 12 || day < 1 || day > 31) return null;
   if (day > new Date(Date.UTC(year, month, 0)).getUTCDate()) return null;
+  const sourceDate = dateKey(year, month, day);
   if (!h) {
-    return { date: dateKey(year, month, day), start: '', allDay: true, utc: false, sourceTimeZone: '' };
+    return {
+      date: sourceDate,
+      start: '',
+      allDay: true,
+      utc: false,
+      sourceDate,
+      sourceStart: '',
+      sourceTimeZone: '',
+    };
   }
+  const sourceStart = `${pad(Number(h))}:${pad(Number(mi))}`;
   const hours = Number(h);
   const minutes = Number(mi);
   const seconds = Number(s || 0);
@@ -277,16 +287,17 @@ function parseIcsDate(value, params = {}, context = {}) {
   const targetZone = browserTimeZone(context.targetTimeZone);
   const explicitZone = resolveTimeZone(params.TZID);
   const defaultZone = resolveTimeZone(context.defaultTimeZone);
-  let sourceZone = z ? 'UTC' : explicitZone || defaultZone || '';
-  if (sourceZone === targetZone) sourceZone = '';
+  const sourceZone = z ? 'UTC' : explicitZone || defaultZone || '';
   if (!sourceZone) {
     return {
-      date: dateKey(year, month, day),
-      start: `${pad(hours)}:${pad(minutes)}`,
+      date: sourceDate,
+      start: sourceStart,
       allDay: false,
       utc: Boolean(z),
       tzid: params.TZID || '',
-      sourceTimeZone: z ? 'UTC' : explicitZone || defaultZone || '',
+      sourceDate,
+      sourceStart,
+      sourceTimeZone: '',
     };
   }
   const instant = wallTimeToDate(year, month, day, hours, minutes, Math.min(seconds, 59), sourceZone);
@@ -297,6 +308,8 @@ function parseIcsDate(value, params = {}, context = {}) {
     allDay: false,
     utc: Boolean(z),
     tzid: params.TZID || '',
+    sourceDate,
+    sourceStart,
     sourceTimeZone: sourceZone,
   };
 }
@@ -307,6 +320,9 @@ function normalizeParsedDate(parsed) {
     date: parsed.date,
     start: parsed.start,
     allDay: Boolean(parsed.allDay),
+    sourceDate: parsed.sourceDate || parsed.date,
+    sourceStart: parsed.sourceStart ?? parsed.start ?? '',
+    sourceTimeZone: parsed.sourceTimeZone || '',
   };
 }
 
@@ -368,38 +384,84 @@ function parseRRule(value, context = {}) {
   return rule;
 }
 
-function readVevents(text) {
+/**
+ * Reads all VCALENDAR blocks of an ICS text. Each block keeps its own
+ * X-WR-CALNAME and X-WR-TIMEZONE so several calendars in one file do not
+ * inherit the timezone of the first calendar.
+ */
+function readCalendarBlocks(text) {
   const lines = unfoldIcs(text).split('\n');
-  const rawEvents = [];
-  let current = null;
+  const blocks = [];
+  let block = null;
+  let event = null;
+  let stack = [];
+  const ensureBlock = () => {
+    if (!block) {
+      block = { names: [], timeZones: [], events: [] };
+      blocks.push(block);
+    }
+    return block;
+  };
   for (const line of lines) {
     const trimmed = line.trim();
     if (!trimmed) continue;
     const upper = trimmed.toUpperCase();
     if (upper === 'BEGIN:VEVENT') {
-      current = [];
+      event = [];
+      stack = [];
       continue;
     }
     if (upper === 'END:VEVENT') {
-      if (current) rawEvents.push(current);
-      current = null;
+      if (event) ensureBlock().events.push(event);
+      event = null;
+      stack = [];
       continue;
     }
-    if (current && upper.startsWith('BEGIN:')) {
-      // Nested components such as VALARM are ignored until END.
-      current.push({ nested: true, end: `END:${upper.slice(6)}` });
-      continue;
-    }
-    if (current) {
-      if (current.length && current[current.length - 1]?.nested) {
-        if (upper === current[current.length - 1].end) current.pop();
+    if (event) {
+      if (upper.startsWith('BEGIN:')) {
+        // Nested components such as VALARM are ignored until their END.
+        stack.push(`END:${upper.slice(6)}`);
+        continue;
+      }
+      if (stack.length) {
+        if (upper === stack[stack.length - 1]) stack.pop();
         continue;
       }
       const parsed = splitLine(trimmed);
-      if (parsed) current.push(parsed);
+      if (parsed) event.push(parsed);
+      continue;
+    }
+    if (upper === 'BEGIN:VCALENDAR') {
+      block = { names: [], timeZones: [], events: [] };
+      blocks.push(block);
+      stack = [];
+      continue;
+    }
+    if (upper === 'END:VCALENDAR') {
+      block = null;
+      stack = [];
+      continue;
+    }
+    if (upper.startsWith('BEGIN:')) {
+      stack.push(`END:${upper.slice(6)}`);
+      continue;
+    }
+    if (stack.length) {
+      if (upper === stack[stack.length - 1]) stack.pop();
+      continue;
+    }
+    if (!block) continue;
+    const prop = splitLine(trimmed);
+    if (!prop?.name) continue;
+    if (prop.name === 'X-WR-CALNAME') {
+      const name = unescapeText(prop.value);
+      if (name && !block.names.includes(name)) block.names.push(name);
+    } else if (prop.name === 'X-WR-TIMEZONE') {
+      block.timeZones.push(prop.value.trim());
     }
   }
-  return rawEvents;
+  if (event) ensureBlock().events.push(event);
+  return blocks;
 }
 
 function eventFromProperties(props, context = {}) {
@@ -522,15 +584,32 @@ function fieldsDurationMinutes(fields) {
   return minutes > 0 ? minutes : 0;
 }
 
-function expandOccurrences(fields, { windowStart, windowEnd }) {
+function expandOccurrences(fields, { windowStart, windowEnd, targetTimeZone }) {
   const start = normalizeParsedDate(fields.start);
   if (!start || !start.date) return [];
   const isAllDay = Boolean(start.allDay);
   const durationMinutes = fieldsDurationMinutes(fields);
+  const allDaySpanDays = isAllDay ? Math.max(1, Math.round(durationMinutes / 1440)) : 1;
   const exdates = Array.isArray(fields.exdates) ? fields.exdates : [];
   const baseTitle = fields.summary?.trim() || 'Termin';
   const baseUid = fields.uid || baseTitle;
-  const baseClock = isAllDay ? '' : start.start;
+  // Recurrences are generated on the source wall clock (TZID/UTC/floating) and
+  // converted per occurrence, so a DST switch in the source zone stays correct.
+  const sourceZone = isAllDay ? '' : start.sourceTimeZone || '';
+  const seriesStartDate = isAllDay ? start.date : start.sourceDate || start.date;
+  const baseClock = isAllDay ? '' : start.sourceStart || start.start;
+  const targetZone = browserTimeZone(targetTimeZone);
+  const endWindow = addDays(windowEnd, 3);
+  const resolveCandidate = (date, clock) => {
+    if (isAllDay) return { date, clock: '' };
+    const sourceClock = clock || baseClock;
+    if (!sourceZone) return { date, clock: sourceClock };
+    const [year, month, day] = date.split('-').map(Number);
+    const [hours, minutes] = String(sourceClock).split(':').map(Number);
+    const instant = wallTimeToDate(year, month, day, hours || 0, minutes || 0, 0, sourceZone);
+    const local = localWallFromInstant(instant, targetZone);
+    return { date: local.date, clock: local.start };
+  };
   const isExcluded = (date, clock) =>
     exdates.some((entry) => entry.date === date && (entry.allDay || !entry.start || entry.start === clock));
   const seen = new Set();
@@ -541,6 +620,7 @@ function expandOccurrences(fields, { windowStart, windowEnd }) {
     if (isExcluded(date, clock)) return null;
     const endClock =
       !isAllDay && durationMinutes > 0 ? addMinutes(clock || baseClock, durationMinutes) : '';
+    const endDate = isAllDay && allDaySpanDays > 1 ? addDays(date, allDaySpanDays - 1) : '';
     return {
       uid: baseUid,
       externalId: `${baseUid}:${date}:${clock || 'all'}:${index}`,
@@ -551,7 +631,7 @@ function expandOccurrences(fields, { windowStart, windowEnd }) {
       date,
       start: isAllDay ? '' : clock || baseClock,
       end: endClock,
-      endDate: '',
+      endDate,
       allDay: isAllDay,
       recurring: Boolean(recurring),
       status: fields.status,
@@ -581,7 +661,8 @@ function expandOccurrences(fields, { windowStart, windowEnd }) {
 
   const rule = fields.rrule;
   if (!rule) {
-    pushOccurrence(makeOccurrence(start.date, 0, baseClock, false));
+    const resolved = resolveCandidate(seriesStartDate, baseClock);
+    pushOccurrence(makeOccurrence(resolved.date, 0, resolved.clock, false));
     return finish();
   }
 
@@ -599,27 +680,28 @@ function expandOccurrences(fields, { windowStart, windowEnd }) {
   };
   let seriesCount = 0;
   const tryCandidate = (date, clock = baseClock) => {
-    if (date < start.date) return false;
-    if (atUntil(date, clock)) return true;
+    if (date < seriesStartDate) return false;
+    const resolved = resolveCandidate(date, clock);
+    if (atUntil(resolved.date, resolved.clock)) return true;
     seriesCount += 1;
     if (maxCount && seriesCount > maxCount) return true;
-    pushOccurrence(makeOccurrence(date, seriesCount - 1, clock, true));
+    pushOccurrence(makeOccurrence(resolved.date, seriesCount - 1, resolved.clock, true));
     return output.length >= 600;
   };
 
   if (frequency === 'WEEKLY') {
     const weekdays = rule.BYDAY?.length
       ? [...new Set(rule.BYDAY.map((entry) => entry.weekday))]
-      : [weekdayIndex(start.date)];
+      : [weekdayIndex(seriesStartDate)];
     const wkst = Number.isInteger(rule.WKST) ? rule.WKST : 1;
     const sortedDays = [...weekdays].sort(
       (a, b) => ((a - wkst + 7) % 7) - ((b - wkst + 7) % 7),
     );
-    let weekStart = addDays(start.date, -((weekdayIndex(start.date) - wkst + 7) % 7));
-    for (let week = 0; week < 6000 && weekStart <= windowEnd; week += 1) {
+    let weekStart = addDays(seriesStartDate, -((weekdayIndex(seriesStartDate) - wkst + 7) % 7));
+    for (let week = 0; week < 6000 && weekStart <= endWindow; week += 1) {
       for (const weekday of sortedDays) {
         const date = addDays(weekStart, (weekday - wkst + 7) % 7);
-        if (date < start.date) continue;
+        if (date < seriesStartDate) continue;
         if (tryCandidate(date)) return finish();
       }
       weekStart = addDays(weekStart, 7 * interval);
@@ -628,8 +710,8 @@ function expandOccurrences(fields, { windowStart, windowEnd }) {
   }
 
   if (frequency === 'DAILY') {
-    let date = start.date;
-    for (let step = 0; step < 20000 && date <= windowEnd; step += 1) {
+    let date = seriesStartDate;
+    for (let step = 0; step < 20000 && date <= endWindow; step += 1) {
       if (tryCandidate(date)) return finish();
       date = addDays(date, interval);
     }
@@ -637,10 +719,10 @@ function expandOccurrences(fields, { windowStart, windowEnd }) {
   }
 
   if (frequency === 'MONTHLY' || frequency === 'YEARLY') {
-    const startYear = Number(start.date.slice(0, 4));
-    const startMonth = Number(start.date.slice(5, 7));
-    const startDay = Number(start.date.slice(8, 10));
-    const monthDays = (year, month) => {
+    const startYear = Number(seriesStartDate.slice(0, 4));
+    const startMonth = Number(seriesStartDate.slice(5, 7));
+    const startDay = Number(seriesStartDate.slice(8, 10));
+    const monthDays = (year, month, useSetPos = false) => {
       const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
       const days = new Set();
       if (rule.BYMONTHDAY?.length) {
@@ -672,7 +754,16 @@ function expandOccurrences(fields, { windowStart, windowEnd }) {
       } else {
         days.add(Math.min(startDay, lastDay));
       }
-      return [...days].sort((a, b) => a - b).map((day) => dateKey(year, month, day));
+      let sorted = [...days].sort((a, b) => a - b);
+      if (useSetPos && rule.BYSETPOS?.length) {
+        const picked = new Set();
+        for (const position of rule.BYSETPOS) {
+          const index = position > 0 ? position - 1 : sorted.length + position;
+          if (index >= 0 && index < sorted.length) picked.add(sorted[index]);
+        }
+        sorted = sorted.filter((day) => picked.has(day));
+      }
+      return sorted.map((day) => dateKey(year, month, day));
     };
 
     if (frequency === 'MONTHLY') {
@@ -680,26 +771,26 @@ function expandOccurrences(fields, { windowStart, windowEnd }) {
       let month = startMonth;
       for (let step = 0; step < 1200; step += 1) {
         if (!rule.BYMONTH?.length || rule.BYMONTH.includes(month)) {
-          for (const date of monthDays(year, month)) {
-            if (date < start.date) continue;
+          for (const date of monthDays(year, month, true)) {
+            if (date < seriesStartDate) continue;
             if (tryCandidate(date)) return finish();
           }
         }
         const index = year * 12 + (month - 1) + interval;
         year = Math.floor(index / 12);
         month = (index % 12) + 1;
-        if (dateKey(year, month, 1) > windowEnd) break;
+        if (dateKey(year, month, 1) > endWindow) break;
       }
     } else {
       for (let step = 0; step < 200; step += 1) {
         const year = startYear + step * interval;
-        if (dateKey(year, 1, 1) > windowEnd) break;
+        if (dateKey(year, 1, 1) > endWindow) break;
         const months = rule.BYMONTH?.length
           ? [...new Set(rule.BYMONTH)].filter((m) => m >= 1 && m <= 12).sort((a, b) => a - b)
           : [startMonth];
         for (const month of months) {
           for (const date of monthDays(year, month)) {
-            if (date < start.date) continue;
+            if (date < seriesStartDate) continue;
             if (tryCandidate(date)) return finish();
           }
         }
@@ -708,7 +799,7 @@ function expandOccurrences(fields, { windowStart, windowEnd }) {
     return finish();
   }
 
-  tryCandidate(start.date, baseClock);
+  tryCandidate(seriesStartDate, baseClock);
   return finish();
 }
 
@@ -733,27 +824,31 @@ export function parseIcsCalendar(text, { today = '', windowDays = 400, timeZone 
   if (!/BEGIN:VEVENT/i.test(source)) {
     return fail('empty-calendar', 'Der Kalender enthält keine Termine.');
   }
-  const rawEvents = readVevents(source);
+  const blocks = readCalendarBlocks(source);
+  const rawEvents = [];
+  for (const block of blocks) {
+    const defaultTimeZone =
+      block.timeZones.map((value) => resolveTimeZone(value)).find(Boolean) || '';
+    for (const props of block.events) rawEvents.push({ props, defaultTimeZone });
+  }
   if (!rawEvents.length) {
     return fail('empty-calendar', 'Der Kalender enthält keine Termine.');
   }
-  const unfolded = unfoldIcs(source);
   const todayKey = /^\d{4}-\d{2}-\d{2}$/.test(String(today)) ? today : new Date().toISOString().slice(0, 10);
   const windowStart = todayKey;
   const windowEnd = addDays(todayKey, windowDays);
   const targetTimeZone = browserTimeZone(timeZone);
-  const calendarTzMatch = /^X-WR-TIMEZONE[^:]*:(.+)$/im.exec(unfolded);
-  const calendarTimeZone = resolveTimeZone(calendarTzMatch?.[1]?.trim() || '') || '';
   const calendarNames = [];
-  for (const match of unfolded.matchAll(/^X-WR-CALNAME[^:]*:(.+)$/gim)) {
-    const name = unescapeText(match[1]);
-    if (name && !calendarNames.includes(name)) calendarNames.push(name);
+  for (const block of blocks) {
+    for (const name of block.names) {
+      if (name && !calendarNames.includes(name)) calendarNames.push(name);
+    }
   }
 
-  const parsedEvents = rawEvents.map((props) =>
+  const parsedEvents = rawEvents.map(({ props, defaultTimeZone }) =>
     eventFromProperties(props, {
       targetTimeZone,
-      defaultTimeZone: calendarTimeZone,
+      defaultTimeZone,
     }),
   );
   const masters = [];
@@ -797,7 +892,7 @@ export function parseIcsCalendar(text, { today = '', windowDays = 400, timeZone 
       durationMinutes: override.durationMinutes || fieldsDurationMinutes(master),
     };
     if (!override.end && !override.durationMinutes) merged.end = null;
-    const expanded = expandOccurrences(merged, { windowStart, windowEnd });
+    const expanded = expandOccurrences(merged, { windowStart, windowEnd, targetTimeZone });
     for (const occurrence of expanded) occurrences.push(occurrence);
   };
 
@@ -810,7 +905,7 @@ export function parseIcsCalendar(text, { today = '', windowDays = 400, timeZone 
       skipped += 1;
       continue;
     }
-    let expanded = expandOccurrences(fields, { windowStart, windowEnd });
+    let expanded = expandOccurrences(fields, { windowStart, windowEnd, targetTimeZone });
     const overrides = fields.uid ? overridesByUid.get(fields.uid) : null;
     if (overrides?.length) {
       const excludedKeys = new Set(
@@ -837,7 +932,7 @@ export function parseIcsCalendar(text, { today = '', windowDays = 400, timeZone 
     }
     const expanded = expandOccurrences(
       { ...fields, rrule: null, exdates: [], rdates: [] },
-      { windowStart, windowEnd },
+      { windowStart, windowEnd, targetTimeZone },
     );
     for (const occurrence of expanded) occurrences.push(occurrence);
   }
@@ -1145,12 +1240,15 @@ export function planIcsImport(calendar, { today = '', state = {}, now = '' } = {
     const duplicate = eventKeys.has(key) || externalDuplicate;
     if (!duplicate) eventKeys.add(key);
     const note = noteFromOccurrence(occ);
+    const endDate = occ.allDay && occ.endDate && occ.endDate > occ.date ? occ.endDate : '';
+    const dateRange = endDate ? `${occ.date} – ${endDate}` : occ.date;
     items.events.push({
       kind: 'event',
       uid: `ev-${hashString(`${occ.externalId}|${title}`)}`,
       externalId: occ.externalId,
       title,
       date: occ.date,
+      endDate,
       start: occ.allDay ? '' : occ.start || '',
       end: occ.allDay ? '' : occ.end && occ.end !== '24:00' ? occ.end : occ.end === '24:00' ? '23:59' : '',
       allDay: Boolean(occ.allDay),
@@ -1160,7 +1258,7 @@ export function planIcsImport(calendar, { today = '', state = {}, now = '' } = {
       duplicate,
       duplicateOf: duplicate ? 'Termin schon vorhanden' : '',
       label: title,
-      meta: `${occ.date}${occ.allDay ? ' · Ganztägig' : occ.start ? ` · ${occ.start}${occ.end ? `–${occ.end}` : ''}` : ''}`,
+      meta: `${dateRange}${occ.allDay ? ' · Ganztägig' : occ.start ? ` · ${occ.start}${occ.end ? `–${occ.end}` : ''}` : ''}`,
     });
   }
 
@@ -1270,6 +1368,7 @@ export function mergeIcsPlan(state, plan, selection = {}, now = '') {
         id: uniqueId(`ics-${item.uid}`, usedEventIds),
         title: item.title,
         date: item.date,
+        endDate: item.allDay ? item.endDate || '' : '',
         start: item.allDay ? '' : item.start || '',
         end: item.allDay ? '' : item.end || '',
         allDay: Boolean(item.allDay),
