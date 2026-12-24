@@ -5,10 +5,12 @@ import {
   Download,
   FileUp,
   Info,
+  LockKeyhole,
   ShieldAlert,
   ShieldCheck,
   TriangleAlert,
 } from 'lucide-react';
+import '../css/backupEncrypt.css';
 import CardHead from '../../../src/components/CardHead.jsx';
 import {
   backupStatusInfo,
@@ -19,10 +21,15 @@ import { STORAGE_KEYS } from '../../../src/lib/appVariant.js';
 import { INPUT_CLEANED_STORAGE_KEY } from '../../../src/lib/cleanInput.js';
 import { cleanPublicFileName, publicErrorMessage } from '../../../src/lib/publicInput.js';
 import {
+  ENCRYPTED_BACKUP_DAMAGED_MESSAGE,
   PUBLIC_BACKUP_MAX_BYTES,
+  WRONG_BACKUP_PASSWORD_MESSAGE,
   applyPublicBackup,
   backupFileName,
   buildPublicBackup,
+  decryptPublicBackup,
+  encryptedBackupFileName,
+  encryptPublicBackup,
   inspectPublicBackup,
 } from '../backupPublic.js';
 
@@ -134,29 +141,52 @@ export default function PublicBackupSection({
   const [exporting, setExporting] = useState(false);
   const [exportMessage, setExportMessage] = useState('');
   const [exportError, setExportError] = useState('');
+  const [exportPassword, setExportPassword] = useState('');
   const [pending, setPending] = useState(null);
+  const [pendingEncrypted, setPendingEncrypted] = useState(null);
+  const [decryptPassword, setDecryptPassword] = useState('');
+  const [decryptError, setDecryptError] = useState('');
+  const [decrypting, setDecrypting] = useState(false);
   const [fileError, setFileError] = useState('');
   const [restoreError, setRestoreError] = useState('');
   const [restoring, setRestoring] = useState(false);
   const fileInputRef = useRef(null);
+  const decryptInputRef = useRef(null);
 
   const handleDownload = async () => {
     if (exporting || restoring) return;
-    setExporting(true);
     setExportError('');
     setExportMessage('');
     setFileError('');
+    const password = exportPassword;
+    if (password && password.length < 8) {
+      setExportError('Bitte wähle ein Passwort mit mindestens 8 Zeichen.');
+      return;
+    }
+    setExporting(true);
     try {
       const now = new Date();
-      const backup = buildPublicBackup({ now });
-      const text = JSON.stringify(backup, null, 2);
-      const name = backupFileName({ now });
-      downloadTextFile(name, text);
-      const nextStatus = markBackupDone(now, window.localStorage);
-      onBackupStatusChange?.(nextStatus);
-      setExportMessage(
-        `Sicherung „${name}“ heruntergeladen (${formatFileSize(new Blob([text]).size)}). Eine Datei mit Aufgaben, Projekten, Karten, Noten, Stundenplan, Prüfungen und Einstellungen. Fotos und KI-Schlüssel sind nicht enthalten.`,
-      );
+      if (password) {
+        const result = await encryptPublicBackup({ now, password });
+        const { envelope, envelopeText, fileName } = result;
+        downloadTextFile(fileName, envelopeText);
+        const nextStatus = markBackupDone(now, window.localStorage);
+        onBackupStatusChange?.(nextStatus);
+        setExportPassword('');
+        setExportMessage(
+          `Verschlüsselte Sicherung „${fileName}“ heruntergeladen (${formatFileSize(new Blob([envelopeText]).size)}). Geschützt mit AES-GCM (256 Bit) und PBKDF2 (${envelope.iterations.toLocaleString('de-DE')} Iterationen, zufälliges Salz). Ohne Passwort nicht lesbar; das Passwort wurde nicht gespeichert.`,
+        );
+      } else {
+        const backup = buildPublicBackup({ now });
+        const text = JSON.stringify(backup, null, 2);
+        const name = backupFileName({ now });
+        downloadTextFile(name, text);
+        const nextStatus = markBackupDone(now, window.localStorage);
+        onBackupStatusChange?.(nextStatus);
+        setExportMessage(
+          `Sicherung „${name}“ heruntergeladen (${formatFileSize(new Blob([text]).size)}). Ohne Passwort ist die Datei im Klartext lesbar. Eine Datei mit Aufgaben, Projekten, Karten, Noten, Stundenplan, Prüfungen und Einstellungen. Fotos und KI-Schlüssel sind nicht enthalten.`,
+        );
+      }
     } catch (error) {
       setExportError(publicErrorMessage(error, 'Die Sicherung konnte nicht erstellt werden.'));
     }
@@ -171,6 +201,9 @@ export default function PublicBackupSection({
     setFileError('');
     setRestoreError('');
     setPending(null);
+    setPendingEncrypted(null);
+    setDecryptPassword('');
+    setDecryptError('');
     setExportMessage('');
     const isJson = file.type === '' || file.type === 'application/json' || /\.json$/i.test(file.name);
     if (!isJson) {
@@ -190,9 +223,14 @@ export default function PublicBackupSection({
         setFileError(result.message);
         return;
       }
+      const fileName = cleanPublicFileName(file.name, 'sicherung.json', 120);
+      if (result.encrypted) {
+        setPendingEncrypted({ envelope: result.envelope, fileName });
+        return;
+      }
       setPending({
         backup: result.backup,
-        fileName: cleanPublicFileName(file.name, 'sicherung.json', 120),
+        fileName,
         info: result.info,
       });
     } catch (error) {
@@ -203,6 +241,50 @@ export default function PublicBackupSection({
         ),
       );
     }
+  };
+
+  const handleDecrypt = async (event) => {
+    event?.preventDefault();
+    if (!pendingEncrypted || decrypting) return;
+    if (!decryptPassword) {
+      setDecryptError('Bitte gib das Passwort für die verschlüsselte Sicherung ein.');
+      decryptInputRef.current?.focus();
+      return;
+    }
+    setDecrypting(true);
+    setDecryptError('');
+    try {
+      const result = await decryptPublicBackup(pendingEncrypted.envelope, decryptPassword);
+      if (!result.ok) {
+        setDecryptError(result.message || ENCRYPTED_BACKUP_DAMAGED_MESSAGE);
+        setDecryptPassword('');
+        setDecrypting(false);
+        window.setTimeout(() => decryptInputRef.current?.focus(), 0);
+        return;
+      }
+      setPending({
+        backup: result.backup,
+        fileName: pendingEncrypted.fileName,
+        info: result.info,
+        encrypted: true,
+      });
+      setPendingEncrypted(null);
+      setDecryptPassword('');
+    } catch (error) {
+      setDecryptError(
+        publicErrorMessage(error, WRONG_BACKUP_PASSWORD_MESSAGE),
+      );
+      setDecryptPassword('');
+      window.setTimeout(() => decryptInputRef.current?.focus(), 0);
+    }
+    setDecrypting(false);
+  };
+
+  const cancelEncrypted = () => {
+    setPendingEncrypted(null);
+    setDecryptPassword('');
+    setDecryptError('');
+    setExportMessage('');
   };
 
   const performRestore = async (backup) => {
@@ -284,16 +366,46 @@ export default function PublicBackupSection({
         Fotos und dein KI-Schlüssel werden nicht gespeichert. Alles bleibt bei dir, ohne Konto.
       </p>
 
+      <div className="field backup-password-field">
+        <label htmlFor="backup-export-password">
+          <LockKeyhole size={14} aria-hidden="true" />
+          Passwort für die Sicherung (optional)
+        </label>
+        <input
+          id="backup-export-password"
+          type="password"
+          value={exportPassword}
+          onChange={(event) => {
+            setExportPassword(event.target.value);
+            if (exportError) setExportError('');
+          }}
+          autoComplete="new-password"
+          placeholder="Mindestens 8 Zeichen"
+          aria-describedby="backup-export-password-hint"
+          disabled={exporting || restoring || decrypting}
+          data-backup-password
+        />
+        <p className="field__hint" id="backup-export-password-hint">
+          Mit Passwort wird die Datei mit AES-GCM verschlüsselt (Schlüssel per PBKDF2 mit 600.000
+          Iterationen und zufälligem Salz). Das Passwort bleibt auf diesem Gerät, wird nirgends
+          gespeichert und nicht hochgeladen. Ohne Passwort bleibt die Datei wie bisher lesbar.
+        </p>
+      </div>
+
       <div className="backup-actions">
         <button
           type="button"
           className="btn btn--primary"
           onClick={handleDownload}
-          disabled={exporting || restoring}
+          disabled={exporting || restoring || decrypting}
           data-backup-export
         >
           <Download size={17} aria-hidden="true" />
-          {exporting ? 'Sicherung wird erstellt…' : 'Sicherung herunterladen'}
+          {exporting
+            ? 'Sicherung wird erstellt…'
+            : exportPassword
+              ? 'Verschlüsselte Sicherung herunterladen'
+              : 'Sicherung herunterladen'}
         </button>
         <button
           type="button"
@@ -335,6 +447,79 @@ export default function PublicBackupSection({
         </p>
       ) : null}
 
+      {pendingEncrypted ? (
+        <div
+          className="backup-preview"
+          role="region"
+          aria-label="Verschlüsselte Sicherung"
+          data-backup-encrypted-prompt
+        >
+          <div className="backup-preview__head">
+            <span className="icon-tile icon-tile--sm tone-blue" aria-hidden="true">
+              <LockKeyhole size={16} />
+            </span>
+            <div>
+              <strong>{pendingEncrypted.fileName}</strong>
+              <p>
+                Diese Sicherung ist mit einem Passwort geschützt (AES-GCM). Gib das Passwort ein,
+                um sie zu entschlüsseln und zu prüfen.
+              </p>
+            </div>
+          </div>
+          <form className="backup-decrypt" onSubmit={handleDecrypt}>
+            <div className="field backup-password-field">
+              <label htmlFor="backup-decrypt-password">Passwort der Sicherung</label>
+              <input
+                ref={decryptInputRef}
+                id="backup-decrypt-password"
+                type="password"
+                value={decryptPassword}
+                onChange={(event) => {
+                  setDecryptPassword(event.target.value);
+                  if (decryptError) setDecryptError('');
+                }}
+                autoComplete="current-password"
+                aria-describedby="backup-decrypt-password-hint"
+                disabled={decrypting}
+                data-backup-decrypt-password
+              />
+              <p className="field__hint" id="backup-decrypt-password-hint">
+                Das Passwort wird nur im Browser zum Entschlüsseln verwendet und weder gespeichert
+                noch gesendet.
+              </p>
+            </div>
+            {decryptError ? (
+              <p
+                className="backup-feedback backup-feedback--error"
+                role="alert"
+                data-backup-decrypt-error
+              >
+                <TriangleAlert size={15} aria-hidden="true" />
+                {decryptError}
+              </p>
+            ) : null}
+            <div className="backup-preview__actions">
+              <button
+                type="button"
+                className="btn btn--soft"
+                onClick={cancelEncrypted}
+                disabled={decrypting}
+              >
+                Abbrechen
+              </button>
+              <button
+                type="submit"
+                className="btn btn--primary"
+                disabled={decrypting}
+                data-backup-decrypt
+              >
+                {decrypting ? 'Wird entschlüsselt…' : 'Entschlüsseln und prüfen'}
+              </button>
+            </div>
+          </form>
+        </div>
+      ) : null}
+
       {pending ? (
         <div className="backup-preview" role="region" aria-label="Ausgewählte Sicherung" data-backup-preview>
           <div className="backup-preview__head">
@@ -343,7 +528,11 @@ export default function PublicBackupSection({
             </span>
             <div>
               <strong>{pending.fileName}</strong>
-              <p>Diese Datei ist eine Dayclear-Sicherung und kann eingelesen werden.</p>
+              <p>
+                {pending.encrypted
+                  ? 'Diese verschlüsselte Sicherung wurde mit deinem Passwort entschlüsselt und kann eingelesen werden.'
+                  : 'Diese Datei ist eine Dayclear-Sicherung und kann eingelesen werden.'}
+              </p>
             </div>
           </div>
 
@@ -401,7 +590,8 @@ export default function PublicBackupSection({
 
       <p className="settings-note">
         <ShieldAlert size={14} aria-hidden="true" />
-        Bewahre die Sicherungsdatei an einem sicheren Ort auf. Sie enthält deine Inhalte und
+        Bewahre die Sicherungsdatei an einem sicheren Ort auf. Ohne Passwort liegt sie im Klartext
+        vor; mit Passwort schützt AES-GCM sie vor Mitlesen. Sie enthält deine Inhalte und
         Einstellungen, aber keine Fotos und keinen KI-Schlüssel. Es wird nichts ins Internet
         hochgeladen oder veröffentlicht.
       </p>

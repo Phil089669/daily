@@ -1454,8 +1454,8 @@ test('Dritter Durchgang: ICS-Parser liest Wiederholungen, EXDATE, Dauer, UTC und
   const math = parsed.occurrences.filter((entry) => entry.title === 'Mathematik');
   assert.deepEqual(
     math.map((entry) => entry.date),
-    ['2027-01-05', '2027-01-19', '2027-01-26', '2027-02-02'],
-    'EXDATE entfernt den 12. Januar; COUNT zählt die Treffer im übernehmbaren Fenster.',
+    ['2027-01-05', '2027-01-19', '2027-01-26'],
+    'EXDATE entfernt den 12. Januar; COUNT zählt die Serienkandidaten davor (RFC 5545).',
   );
   assert.ok(math.every((entry) => entry.start === '07:30' && entry.end === '08:15' && entry.recurring));
 

@@ -352,6 +352,7 @@ export default function IcsImportPanel({
                     ? ` · ${plan.counts.subjectsNew} ${plan.counts.subjectsNew === 1 ? 'neues Fach wird' : 'neue Fächer werden'} angelegt`
                     : ''}
                   {plan.skipped ? ` · ${plan.skipped} unlesbare Zeilen übersprungen` : ''}
+                  {plan.calendarNames?.length > 1 ? ` · Kalender: ${plan.calendarNames.join(', ')}` : ''}
                 </p>
               </div>
               <button type="button" className="btn btn--ghost btn--sm" onClick={cancelPreview}>

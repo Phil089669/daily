@@ -23,6 +23,17 @@ import {
   saveAppearance,
   applyAppearance,
 } from './publicAppearance.js';
+import {
+  BackupCryptoError,
+  ENCRYPTED_BACKUP_DAMAGED_MESSAGE,
+  ENCRYPTED_BACKUP_PASSWORD_REQUIRED_MESSAGE,
+  WRONG_BACKUP_PASSWORD_MESSAGE,
+  decryptBackupText,
+  encryptBackupText,
+  isEncryptedBackupEnvelope,
+  looksLikeEncryptedBackup,
+  validateEncryptedBackupEnvelope,
+} from './backupCrypto.js';
 
 export const PUBLIC_BACKUP_MAX_BYTES = 5 * 1024 * 1024;
 export const PUBLIC_BACKUP_APPS = Object.freeze(['dayclear-public', 'tagesklar-public']);
@@ -167,6 +178,20 @@ export function inspectPublicBackup(
   } catch {
     return { ok: false, message: INVALID_JSON_MESSAGE };
   }
+  if (looksLikeEncryptedBackup(parsed)) {
+    if (!isObject(parsed) || !PUBLIC_BACKUP_APPS.includes(parsed.app)) {
+      return { ok: false, message: WRONG_BACKUP_MESSAGE };
+    }
+    if (!isEncryptedBackupEnvelope(parsed)) {
+      return { ok: false, message: ENCRYPTED_BACKUP_DAMAGED_MESSAGE };
+    }
+    try {
+      validateEncryptedBackupEnvelope(parsed);
+    } catch (error) {
+      return { ok: false, message: error.message || ENCRYPTED_BACKUP_DAMAGED_MESSAGE };
+    }
+    return { ok: true, encrypted: true, envelope: parsed };
+  }
   if (
     !isObject(parsed) ||
     !PUBLIC_BACKUP_APPS.includes(parsed.app) ||
@@ -209,4 +234,86 @@ export function applyPublicBackup(backup, { storage = globalThis.localStorage } 
   return validated;
 }
 
-export { backupFileName };
+/**
+ * Encrypts a freshly built public backup with a password. Returns the plain
+ * backup, the encrypted envelope and the ready-to-download JSON text. The
+ * plain backup never leaves this function; only the envelope is written out.
+ */
+export async function encryptPublicBackup({
+  storage = globalThis.localStorage,
+  now = new Date(),
+  password,
+  iterations,
+  crypto: cryptoImpl,
+} = {}) {
+  const backup = buildPublicBackup({ storage, now });
+  const plainText = JSON.stringify(backup, null, 2);
+  const envelope = await encryptBackupText(plainText, password, {
+    app: backup.app || 'dayclear-public',
+    iterations,
+    now,
+    crypto: cryptoImpl,
+  });
+  return {
+    backup,
+    plainText,
+    envelope,
+    envelopeText: JSON.stringify(envelope, null, 2),
+    fileName: encryptedBackupFileName({ now }),
+  };
+}
+
+/**
+ * Checks an encrypted backup with the password and returns the same preview
+ * result shape as inspectPublicBackup for plain backups.
+ */
+export async function decryptPublicBackup(
+  input,
+  password,
+  { storage = globalThis.localStorage, now = new Date(), crypto: cryptoImpl } = {},
+) {
+  let envelope = input;
+  if (typeof input === 'string') {
+    try {
+      envelope = JSON.parse(input);
+    } catch {
+      return { ok: false, code: 'damaged', message: ENCRYPTED_BACKUP_DAMAGED_MESSAGE };
+    }
+  }
+  if (!isObject(envelope) || !PUBLIC_BACKUP_APPS.includes(envelope.app)) {
+    return { ok: false, code: 'wrong-backup', message: WRONG_BACKUP_MESSAGE };
+  }
+  let plainText;
+  try {
+    const check = validateEncryptedBackupEnvelope(envelope);
+    void check;
+    plainText = await decryptBackupText(envelope, password, { crypto: cryptoImpl });
+  } catch (error) {
+    if (error instanceof BackupCryptoError) {
+      if (error.code === 'wrong-password') {
+        return { ok: false, code: 'wrong-password', message: WRONG_BACKUP_PASSWORD_MESSAGE };
+      }
+      if (error.code === 'password-required') {
+        return {
+          ok: false,
+          code: 'password-required',
+          message: ENCRYPTED_BACKUP_PASSWORD_REQUIRED_MESSAGE,
+        };
+      }
+      return { ok: false, code: 'damaged', message: error.message || ENCRYPTED_BACKUP_DAMAGED_MESSAGE };
+    }
+    return { ok: false, code: 'damaged', message: ENCRYPTED_BACKUP_DAMAGED_MESSAGE };
+  }
+  const inspected = inspectPublicBackup(plainText, { storage, now });
+  if (!inspected.ok) return inspected;
+  if (inspected.encrypted) {
+    return { ok: false, code: 'damaged', message: ENCRYPTED_BACKUP_DAMAGED_MESSAGE };
+  }
+  return { ...inspected, encrypted: true };
+}
+
+export function encryptedBackupFileName({ now = new Date() } = {}) {
+  return backupFileName({ now }).replace(/\.json$/i, '-verschluesselt.json');
+}
+
+export { backupFileName, WRONG_BACKUP_PASSWORD_MESSAGE, ENCRYPTED_BACKUP_DAMAGED_MESSAGE };

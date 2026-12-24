@@ -1,0 +1,23 @@
+/* Backup password fields (lazy settings section; keeps the start CSS small). */
+.backup-password-field {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.backup-password-field > label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.backup-password-field input {
+  width: 100%;
+}
+.backup-decrypt {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.backup-decrypt .backup-password-field {
+  margin-top: 0;
+}
