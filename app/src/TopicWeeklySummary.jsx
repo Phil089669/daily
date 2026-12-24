@@ -72,7 +72,7 @@ export default function TopicWeeklySummary({ state, today, showLearning = true }
             viewBox={`0 0 ${CHART_W} ${CHART_H}`}
             role="img"
             aria-label={`Verlauf des sicheren Anteils insgesamt in den ${label}: ${points
-              .map((point) => `${point.percent} Prozent`)
+              .map((point) => `${point.percent} Prozent (gerundet)`)
               .join(', ')}. Tage ohne Eintrag bleiben leer.`}
           >
             <line
@@ -119,8 +119,8 @@ export default function TopicWeeklySummary({ state, today, showLearning = true }
           </svg>
           <p className="topic-weekly-progress__foot">
             {curve.missingDates?.length
-              ? `Fehlende Tage (${curve.missingDates.length}) bleiben leer, statt geschätzt zu werden.`
-              : 'Alle Tage im Zeitraum haben einen Wert.'}
+              ? `Fehlende Tage (${curve.missingDates.length}) bleiben leer, statt geschätzt zu werden. Prozentwerte sind gerundet.`
+              : 'Alle Tage im Zeitraum haben einen Wert. Prozentwerte sind gerundet.'}
           </p>
         </figure>
       ) : null}

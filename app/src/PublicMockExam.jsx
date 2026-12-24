@@ -840,7 +840,7 @@ export default function PublicMockExam({
             <p className="grade-hero__verdict">{summary.verdict}</p>
             <p className="grade-hero__reason">{summary.reason}</p>
             <p className="grade-hero__meta">
-              {summary.percent || 0} % · {formatMockClock(result.timeUsedSeconds || 0)} von{' '}
+              {summary.percent || 0} % (gerundet) · {formatMockClock(result.timeUsedSeconds || 0)} von{' '}
               {result.durationMinutes} Min. genutzt
               {result.submittedBecause === 'time' ? ' · Zeit abgelaufen, automatisch abgegeben' : ''}
             </p>
@@ -866,7 +866,7 @@ export default function PublicMockExam({
                     <li key={topic.title}>
                       <span>{topic.title}</span>
                       <small>
-                        {topic.percent} % · sicher
+                        {topic.percent} % (gerundet) · sicher
                       </small>
                     </li>
                   ))}
@@ -886,7 +886,7 @@ export default function PublicMockExam({
                     <li key={topic.title}>
                       <span>{topic.title}</span>
                       <small>
-                        {topic.percent} % · {TOPIC_STATUS_LABELS[topic.suggestedStatus] || 'unsicher'}
+                        {topic.percent} % (gerundet) · {TOPIC_STATUS_LABELS[topic.suggestedStatus] || 'unsicher'}
                       </small>
                     </li>
                   ))}
@@ -909,7 +909,7 @@ export default function PublicMockExam({
               <p className="learn-quiet">
                 Diese Themen würde ich auf „unsicher“ oder „kann ich nicht“ setzen. Erst nach deiner
                 Bestätigung wird etwas geändert. Bestehende Stände werden nur schwächer gesetzt,
-                nie stärker oder überschrieben.
+                nie stärker oder überschrieben. Prozentwerte sind gerundet.
               </p>
             </div>
             <ul className="dc-probe-proposal__list">
@@ -926,7 +926,7 @@ export default function PublicMockExam({
                       <strong>{item.title}</strong>
                       <small>
                         bisher: {TOPIC_STATUS_LABELS[item.currentStatus] || 'unsicher'} → Vorschlag:{' '}
-                        {TOPIC_STATUS_LABELS[item.nextStatus] || 'unsicher'} ({item.percent} %)
+                        {TOPIC_STATUS_LABELS[item.nextStatus] || 'unsicher'} ({item.percent} % gerundet)
                       </small>
                     </span>
                   </label>

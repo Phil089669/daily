@@ -159,7 +159,7 @@ export default function ClosureView({
         <div
           className="closure-ring"
           role="img"
-          aria-label={`Tagesfortschritt: ${dayPct} Prozent, ${doneOnDay} von ${todayTasks.length} Aufgaben erledigt`}
+          aria-label={`Tagesfortschritt: ${dayPct} Prozent (gerundet), ${doneOnDay} von ${todayTasks.length} Aufgaben erledigt`}
           data-closure-ring
         >
           <svg viewBox="0 0 120 120" aria-hidden="true">
@@ -187,7 +187,7 @@ export default function ClosureView({
           </svg>
           <div className="closure-ring__center">
             <strong>{dayPct} %</strong>
-            <span>Tagesziel</span>
+            <span>Tagesziel · gerundet</span>
           </div>
           <p>
             {todayTasks.length === 0

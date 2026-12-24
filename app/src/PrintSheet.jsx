@@ -416,7 +416,7 @@ function ExamSheet({ state, today }) {
                 : `Noch ${overview.daysLeft} Tage`}
           </p>
           <p>
-            {progress.safe} von {progress.total} Themen sicher ({progress.percent} %) ·{' '}
+            {progress.safe} von {progress.total} Themen sicher ({progress.percent} % gerundet) ·{' '}
             {progress.open} offen · {overview.cardsTotal} Karten
           </p>
         </div>

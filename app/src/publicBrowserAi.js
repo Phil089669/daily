@@ -31,6 +31,7 @@ import {
 } from './aiBudget.js';
 import {
   AI_KEY_MIN_LENGTH,
+  AI_LEGACY_VAULT_SECRET_KEYS,
   aiKeyLast4,
   createAiKeyVault,
   isEncryptedAiKey,
@@ -127,6 +128,12 @@ export function createPublicBrowserAiService({
     }
   }
 
+  // Earlier builds kept a separate vault secret. It is never used any more and
+  // must not survive a key removal (or even a later page load).
+  function removeLegacyVaultSecrets() {
+    for (const key of AI_LEGACY_VAULT_SECRET_KEYS) removeStored(key);
+  }
+
   // The budget helpers expect setItem to throw on a failed write (and return
   // false from writeAiBudget); nothing is cached in memory to fake durability.
   const safeStorage = {
@@ -219,6 +226,7 @@ export function createPublicBrowserAiService({
   }
 
   async function loadFacade() {
+    removeLegacyVaultSecrets();
     const loaded = await loadRecord();
     currentKeys = loaded.decrypted;
     currentKeyError = loaded.keyError;
@@ -530,6 +538,41 @@ export function createPublicBrowserAiService({
 
   async function removeKey(body) {
     await loadFacade();
+    const storedKeys = parsePersisted(getStored(BROWSER_AI_STORAGE_KEY)).keys;
+    let targetProvider = body?.provider === undefined || body?.provider === null ? '' : String(body.provider);
+    if (!targetProvider) {
+      const before = await inner.getState();
+      targetProvider = before?.settings?.provider || 'gemini';
+    }
+    const remainingCount = Object.entries(storedKeys).filter(
+      ([provider, value]) =>
+        provider !== targetProvider && typeof value === 'string' && value.trim(),
+    ).length;
+    let vaultCleared = false;
+    if (remainingCount === 0) {
+      // The last key goes away: remove the device key first. If that fails,
+      // the stored key and the delete button stay in place for another try.
+      let clearFailure = '';
+      try {
+        const cleared = await keyVault.clearVault();
+        if (cleared && typeof cleared === 'object' ? cleared.ok : Boolean(cleared)) {
+          vaultCleared = true;
+        } else {
+          clearFailure = cleared?.reason || 'vault_clear_failed';
+        }
+      } catch {
+        clearFailure = 'vault_clear_failed';
+      }
+      if (clearFailure) {
+        const state = decorateState(await inner.getState(), currentKeys, currentKeyError);
+        throw new BrowserAiError(
+          500,
+          'Der Geräteschlüssel im sicheren Speicher konnte nicht gelöscht werden. Der Schlüssel bleibt gespeichert – bitte versuche es noch einmal. Hilft das nicht, lösche die Websitedaten für Dayclear.',
+          'vault_clear_failed',
+          { state },
+        );
+      }
+    }
     const result = await inner.removeKey(body);
     try {
       await persistFacade({ strict: true });
@@ -537,8 +580,15 @@ export function createPublicBrowserAiService({
       await loadFacade().catch(() => {});
       throw error;
     }
+    removeLegacyVaultSecrets();
+    await loadFacade();
     const state = await getState();
-    return { ...state, removedFrom: result?.removedFrom || state?.settings?.provider || 'gemini' };
+    return {
+      ...state,
+      removedFrom: result?.removedFrom || state?.settings?.provider || targetProvider,
+      vaultCleared,
+      remainingKeyCount: remainingCount,
+    };
   }
 
   async function testConnection(body) {

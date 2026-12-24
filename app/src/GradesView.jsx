@@ -183,7 +183,7 @@ export default function GradesView({ state, today, mutate, requestConfirm }) {
 
       <section className="grades-summary" aria-label="Notenübersicht">
         <article className="grades-stat glass">
-          <span className="grades-stat__label">Gewichteter Schnitt</span>
+          <span className="grades-stat__label">Gewichteter Schnitt (gerundet)</span>
           <strong>{formatAverage(average)}</strong>
           <small>{grades.length > 0 ? `${grades.length} ${grades.length === 1 ? 'Note' : 'Noten'} eingetragen` : 'Noch keine Noten'}</small>
         </article>
@@ -365,7 +365,7 @@ export default function GradesView({ state, today, mutate, requestConfirm }) {
         )}
         <p className="grades-hint">
           Der Schnitt ist ein gewichteter Mittelwert deiner Einträge (z. B. 1+ = 0,75, 1 = 1,0,
-          6 = 6,0). Er ist eine Orientierung, kein offizielles Zeugnis.
+          6 = 6,0), auf zwei Nachkommastellen gerundet. Er ist eine Orientierung, kein offizielles Zeugnis.
         </p>
       </section>
     </div>

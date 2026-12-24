@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/manrope';
 import './sharedBase.css';
 import './publicBase.css';
+import './publicContrast.css';
 import './noInlineStyles.css';
 import App from './App.jsx';
 import { migrateDayclearStorage } from '../../src/lib/appVariant.js';

@@ -42,7 +42,7 @@ export default function StudyReadiness({
           </span>
           <h2 id="dc-readiness-title">Prüfungsreife</h2>
           <p className="dc-readiness__lead">
-            Nur aus echten Ergebnissen und erledigten Lernplan-Einheiten. Keine Note ohne genug
+            Nur aus echten Ergebnissen und erledigten Lernplan-Einheiten. Gerundete Schätzwerte, keine Note ohne genug
             Daten.
           </p>
         </div>
@@ -63,7 +63,7 @@ export default function StudyReadiness({
           role="img"
           aria-label={
             ready
-              ? `Gesamtprüfungsreife ${overall.score} Prozent`
+              ? `Gesamtprüfungsreife ${overall.score} Prozent (Schätzwert, gerundet)`
               : 'Gesamtprüfungsreife: Zu wenig Daten'
           }
           data-readiness-ring
@@ -136,6 +136,7 @@ export default function StudyReadiness({
                   aria-valuemin={rowReady ? 0 : undefined}
                   aria-valuemax={rowReady ? 100 : undefined}
                   aria-valuenow={rowReady ? value : undefined}
+                  aria-valuetext={rowReady ? `${value} Prozent (Schätzwert, gerundet)` : undefined}
                   aria-label={rowReady ? `Prüfungsreife ${row.subjectName}` : undefined}
                   aria-hidden={rowReady ? undefined : 'true'}
                   data-readiness-bar
@@ -152,8 +153,8 @@ export default function StudyReadiness({
       {!hideRecommendations ? (
       <div className="dc-readiness__next" data-readiness-next>
         <div className="dc-readiness__next-head">
-          <h3>Was jetzt am meisten bringt</h3>
-          <p>Selbst als unsicher markierte Themen zuerst, danach der größte Abstand zur Prüfungsreife.</p>
+          <h3>Vorschlag: Was jetzt am meisten bringt</h3>
+          <p>Die Reihenfolge ist ein Vorschlag aus deinen Markierungen und Ergebnissen. Selbst als unsicher markierte Themen zuerst, danach der größte Abstand zur Prüfungsreife.</p>
         </div>
         {recommendations.length ? (
           <ul className="dc-readiness__topics" aria-label="Was jetzt am meisten bringt">

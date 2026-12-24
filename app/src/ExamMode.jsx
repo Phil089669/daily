@@ -467,7 +467,7 @@ function ExamResult({
           <p className="grade-hero__verdict">{summary?.verdict}</p>
           <p className="grade-hero__reason">{summary?.reason}</p>
           <p className="grade-hero__meta">
-            {summary?.percent || 0} % · {formatExamClock(result.timeUsedSeconds)} von{' '}
+            {summary?.percent || 0} % (gerundet) · {formatExamClock(result.timeUsedSeconds)} von{' '}
             {result.durationMinutes} Min. genutzt
             {result.submittedBecause === 'time' ? ' · Zeit abgelaufen, automatisch abgegeben' : ''}
           </p>
@@ -1669,7 +1669,7 @@ function ExamSetupWrapper({
             <h2 id="dc-exam-history-title">Letzte Prüfungen</h2>
             <p className="learn-quiet">
               Gespeichert werden Fach, Datum, Dauer, Note, Punkte und gebrauchte Zeit. Die
-              Prüfungen zählen im Lernfortschritt mit.
+              Prüfungen zählen im Lernfortschritt mit. Prozentwerte und Schnitt sind gerundet.
             </p>
           </div>
           {attempts.length > 0 ? (
@@ -1678,7 +1678,7 @@ function ExamSetupWrapper({
                 {attempts.length} {attempts.length === 1 ? 'Prüfung' : 'Prüfungen'}
               </span>
               {averagePercent !== null ? (
-                <span className="learn-pill">Schnitt {averagePercent} %</span>
+                <span className="learn-pill">Schnitt {averagePercent} % (gerundet)</span>
               ) : null}
               {latestGraded?.summary?.grade ? (
                 <span className="learn-pill">Letzte Note {latestGraded.summary.grade}</span>
@@ -1718,7 +1718,7 @@ function ExamSetupWrapper({
                       {formatPoints(attempt.earnedPoints)} von {formatPoints(attempt.totalPoints)} Punkten
                       {' · '}
                       {summary?.grade ? `Note ${summary.grade}` : 'keine Note'}
-                      {summary ? ` · ${summary.percent} %` : ''}
+                      {summary ? ` · ${summary.percent} % (gerundet)` : ''}
                     </span>
                   </div>
                   <button

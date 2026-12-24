@@ -16,6 +16,36 @@ export const AI_KEY_MIN_LENGTH = 8;
 export const AI_VAULT_DB_NAME = 'dayclear-ai-vault';
 export const AI_VAULT_STORE_NAME = 'keys';
 export const AI_VAULT_AAD = 'dayclear-ai-key:v1';
+/** Old secret key names from earlier builds; removed together with the vault. */
+export const AI_LEGACY_VAULT_SECRET_KEYS = Object.freeze([
+  'dayclear.ai.vault-secret.v1',
+  'dayclear.demo.ai.vault-secret.v1',
+]);
+
+function deleteVaultDb(factory) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (result) => {
+      if (settled) return;
+      settled = true;
+      resolve(result);
+    };
+    if (!factory || typeof factory.deleteDatabase !== 'function') {
+      finish({ ok: true, skipped: true, reason: 'unavailable' });
+      return;
+    }
+    let request;
+    try {
+      request = factory.deleteDatabase(AI_VAULT_DB_NAME);
+    } catch {
+      finish({ ok: false, reason: 'error' });
+      return;
+    }
+    request.onsuccess = () => finish({ ok: true, databaseDeleted: true });
+    request.onerror = () => finish({ ok: false, reason: 'error' });
+    request.onblocked = () => finish({ ok: false, reason: 'blocked' });
+  });
+}
 
 export class AiKeyVaultError extends Error {
   constructor(code, message) {
@@ -251,5 +281,23 @@ export function createAiKeyVault({ cryptoImpl = null, keyStore = null } = {}) {
     }
   }
 
-  return { encryptKey, decryptKey, getKey };
+  /**
+   * Removes the device key: the injected test store is cleared, otherwise the
+   * whole IndexedDB vault database (device key included) is deleted.
+   */
+  async function clearVault() {
+    keyPromise = null;
+    if (keyStore && typeof keyStore.clear === 'function') {
+      try {
+        await keyStore.clear();
+        return { ok: true, keyStoreCleared: true };
+      } catch {
+        return { ok: false, reason: 'key_store_failed' };
+      }
+    }
+    if (keyStore) return { ok: false, reason: 'key_store_unsupported' };
+    return deleteVaultDb(globalThis.indexedDB);
+  }
+
+  return { encryptKey, decryptKey, getKey, clearVault };
 }

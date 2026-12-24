@@ -1098,7 +1098,7 @@ export default function ExamSimulation({
                         </strong>
                       </div>
                       <div>
-                        <span>Punkte in Prozent</span>
+                        <span>Punkte in Prozent (gerundet)</span>
                         <strong data-exam-sim-percent>{summary.percent} %</strong>
                       </div>
                       <div>
@@ -1114,7 +1114,7 @@ export default function ExamSimulation({
 
                     <p className="dc-examsim-result__verdict">
                       {summary.grade
-                        ? `Aus ${summary.percent} % folgt nach dem Notenschlüssel Note ${summary.grade} (${summary.gradeLabel}).`
+                        ? `Aus ${summary.percent} % (gerundet) folgt nach dem Notenschlüssel Note ${summary.grade} (${summary.gradeLabel}).`
                         : 'Du hast keine Aufgabe beantwortet. Ohne Antwort gibt es keine Note.'}
                     </p>
 
@@ -1175,7 +1175,7 @@ export default function ExamSimulation({
                                   <strong>{entry.title}</strong>
                                   <span>
                                     {formatPointNumber(entry.earnedPoints)} von{' '}
-                                    {formatPointNumber(entry.totalPoints)} P. · {entry.percent} %
+                                    {formatPointNumber(entry.totalPoints)} P. · {entry.percent} % (gerundet)
                                   </span>
                                 </div>
                               </li>
@@ -1200,7 +1200,7 @@ export default function ExamSimulation({
                                   <strong>{entry.title}</strong>
                                   <span>
                                     {formatPointNumber(entry.earnedPoints)} von{' '}
-                                    {formatPointNumber(entry.totalPoints)} P. · {entry.percent} %
+                                    {formatPointNumber(entry.totalPoints)} P. · {entry.percent} % (gerundet)
                                   </span>
                                 </div>
                               </li>
@@ -1212,7 +1212,7 @@ export default function ExamSimulation({
                       </section>
                     </div>
                     <p className="dc-examsim-hint">
-                      „Saß“ heißt hier: mindestens 67 % der Punkte in diesem Thema. Das ist dein
+                      Alle Prozentwerte sind gerundet. „Saß“ heißt hier: mindestens 67 % der Punkte in diesem Thema. Das ist dein
                       Ergebnis in dieser Simulation und keine Aussage über die echte
                       Abschlussprüfung.
                     </p>
@@ -1262,7 +1262,7 @@ export default function ExamSimulation({
                         <>
                           <p>
                             Schwächstes Thema aus dieser Simulation:{' '}
-                            <strong>{practiceTopic.title}</strong> ({practiceTopic.percent} %).
+                            <strong>{practiceTopic.title}</strong> ({practiceTopic.percent} % gerundet).
                           </p>
                           <button
                             type="button"
@@ -1323,7 +1323,7 @@ export default function ExamSimulation({
                           <p id="examsim-save-confirm-title">
                             <strong>Ergebnis in die Notenübersicht eintragen?</strong>
                             <br />
-                            Gespeichert werden Titel, {summary.percent} %,{' '}
+                            Gespeichert werden Titel, {summary.percent} % (gerundet),{' '}
                             {summary.grade ? `Note ${summary.grade}` : 'keine Note'} und deine
                             Aufgabenbewertungen aus dieser Simulation.
                           </p>

@@ -42,7 +42,7 @@ export const READINESS_TOO_LITTLE =
   'Zu wenig Daten. Mach eine Probeklausur, dann kann ich es einschätzen.';
 export const READINESS_NO_AI = 'Keine KI verbunden.';
 export const READINESS_METHOD_NOTE =
-  'Nur Ergebnisse der letzten 60 Tage zählen; ältere fallen heraus, dazwischen zählen sie mit dem Alter weniger. Erledigte Lernplan-Einheiten geben einen kleinen Zuschlag.';
+  'Schätzwert aus deinen eigenen Ergebnissen: Nur die letzten 60 Tage zählen; ältere fallen heraus, dazwischen zählen sie mit dem Alter weniger. Erledigte Lernplan-Einheiten geben einen kleinen Zuschlag. Die Prozentwerte sind auf ganze Prozent gerundet und keine Vorhersage deiner Prüfungsnote.';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const KIND_WEIGHT = Object.freeze({ mock: 1, trainer: 0.8, quiz: 0.7 });

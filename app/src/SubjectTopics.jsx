@@ -102,7 +102,7 @@ export function TopicOverview({ learning, today }) {
         </span>
         <span className="dc-fold__meta">
           {progress.hasTopics
-            ? `${progress.safe} von ${progress.total} sicher · ${progress.percent} %`
+            ? `${progress.safe} von ${progress.total} sicher · ${progress.percent} % (gerundet)`
             : 'Noch keine Themen · Stand eintragen'}
         </span>
         <ArrowDown className="dc-fold__chevron" size={16} aria-hidden="true" />
@@ -114,7 +114,7 @@ export function TopicOverview({ learning, today }) {
           title={progress.hasTopics ? `${progress.safe}/${progress.total}` : 'Noch leer'}
           label="sicher"
           animate={false}
-          ariaLabel={`Stoffliste insgesamt: ${progress.percent} Prozent sicher`}
+          ariaLabel={`Stoffliste insgesamt: ${progress.percent} Prozent (gerundet) sicher`}
         />
         <TopicTrendBadge trend={trend.overall} />
       </div>
@@ -371,7 +371,7 @@ export default function SubjectTopics({
           <h4 id={listTitleId}>Stoffliste</h4>
           <p className="topic-list__lead">
             {progress.hasTopics
-              ? `${progress.safe} von ${progress.total} sicher · Tippe auf den Stand, um ihn zu ändern.`
+              ? `${progress.safe} von ${progress.total} sicher (Prozent gerundet) · Tippe auf den Stand, um ihn zu ändern.`
               : `Noch keine Themen für ${subject?.name || 'dieses Fach'}.`}
           </p>
         </div>
@@ -381,7 +381,7 @@ export default function SubjectTopics({
             title={progress.hasTopics ? `${progress.safe}/${progress.total}` : 'Noch leer'}
             label="sicher"
             animate={false}
-            ariaLabel={`${subject?.name || 'Fach'}: ${progress.percent} Prozent sicher`}
+            ariaLabel={`${subject?.name || 'Fach'}: ${progress.percent} Prozent (gerundet) sicher`}
           />
           <TopicTrendBadge trend={subjectTrend} />
         </div>

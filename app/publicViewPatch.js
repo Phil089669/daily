@@ -718,6 +718,10 @@ const patchPublicLearnMockExam = patch([
 // the profile grade into AI generation. Pro links are stripped afterwards.
 const patchPublicLearnTrainer = patch([
   [
+    'Ehrliche Werte aus deinen bewerteten Aufgaben. Nichts wird beschönigt.',
+    'Ehrliche Werte aus deinen bewerteten Aufgaben. Nichts wird beschönigt. Prozentwerte sind gerundet.',
+  ],
+  [
     "import ReuseOffer from './ReuseOffer.jsx';",
     "import ReuseOffer from './ReuseOffer.jsx';\nimport { recordTrainerInStorage } from '../../../app/src/mistakeBook.js';",
   ],
@@ -1207,7 +1211,7 @@ const patchPublicLearnProgress = patch([
   ],
   [
     "        <p className=\"learn-quiet learn-history__legend\">\n          Balkenhöhe: erfasste Lernzeit. Q = Quiz, P = Probeklausur, K = Kartenbewertungen. Es werden\n          keine Werte geschätzt oder aufgefüllt.\n        </p>\n      </section>\n\n      {!hasActivity ? (",
-    "        <p className=\"learn-quiet learn-history__legend\">\n          Balkenhöhe: erfasste Lernzeit. Q = Quiz, P = Probeklausur, K = Kartenbewertungen. Es werden\n          keine Werte geschätzt oder aufgefüllt.\n        </p>\n        </section>\n      </details>\n\n      {!hasActivity ? (",
+    "        <p className=\"learn-quiet learn-history__legend\">\n          Balkenhöhe: erfasste Lernzeit. Q = Quiz, P = Probeklausur, K = Kartenbewertungen. Es werden\n          keine Werte geschätzt oder aufgefüllt. Prozentwerte sind gerundet.\n        </p>\n        </section>\n      </details>\n\n      {!hasActivity ? (",
   ],
   [
     "            <section\n              key={entry.subject.id}\n              className=\"glass panel-pad learn-progress-subject\"\n              aria-labelledby={`progress-${entry.subject.id}`}\n            >\n              <div className=\"learn-progress-subject__head\">\n                <div>\n                  <SubjectBadge subject={entry.subject} />\n                  <h3 id={`progress-${entry.subject.id}`}>{entry.subject.name}</h3>\n                </div>\n                <span className=\"learn-pill\">\n                  <Timer size={12} aria-hidden=\"true\" />\n                  {formatStudyTime(entry.studySeconds)}\n                </span>\n              </div>\n\n              <div className=\"learn-progress-subject__summary\">",
@@ -1935,6 +1939,14 @@ const patchPublicLearnApiSecure = patch([
 
 // AiPanel.jsx (public): encrypted key display (last 4 only), no-key guidance, hard call budget and honest messages.
 const AI_PANEL_R21_EDITS = [
+  [
+    "                    onClick={removeKey}\n                    disabled={busy.removeKey}",
+    "                    onClick={removeKey}\n                    disabled={busy.removeKey}\n                    data-ai-key-remove",
+  ],
+  [
+    "        text: pickText(\n          'Schlüssel gelöscht. Er wurde aus diesem Browser auf diesem Gerät entfernt. Ohne Schlüssel werden keine KI-Anfragen geschickt.',\n          'Schlüssel gelöscht. Er wurde von diesem PC entfernt. Ohne Schlüssel werden keine KI-Anfragen geschickt.',\n        ),",
+    "        text: data.state.vaultCleared\n          ? pickText(\n              'Schlüssel gelöscht. Er wurde aus diesem Browser entfernt – samt verschlüsseltem Behälter und Geräteschlüssel im sicheren Speicher. Ohne Schlüssel werden keine KI-Anfragen geschickt.',\n              'Schlüssel gelöscht. Er wurde von diesem PC entfernt – samt verschlüsseltem Behälter und Geräteschlüssel im sicheren Speicher. Ohne Schlüssel werden keine KI-Anfragen geschickt.',\n            )\n          : pickText(\n              'Schlüssel gelöscht. Er wurde aus diesem Browser entfernt. Der Geräteschlüssel bleibt für weitere gespeicherte Schlüssel erhalten. Ohne Schlüssel werden keine KI-Anfragen geschickt.',\n              'Schlüssel gelöscht. Er wurde von diesem PC entfernt. Der Geräteschlüssel bleibt für weitere gespeicherte Schlüssel erhalten. Ohne Schlüssel werden keine KI-Anfragen geschickt.',\n            ),",
+  ],
   [
     "  const limitUsd = Number(settings?.limitUsd ?? ai?.defaultLimitUsd ?? 8);\n  const spent = Number(usage?.costUsd || 0);",
     "  const limitUsd = Number(settings?.limitUsd ?? ai?.defaultLimitUsd ?? 8);\n  const budgetInfo = ai?.budget || null;\n  const dailyCalls = Number(budgetInfo?.dailyCalls || 0);\n  const dailyLimit = Number(budgetInfo?.dailyLimit || 20);\n  const monthlyCalls = Number(budgetInfo?.monthlyCalls || 0);\n  const monthlyLimit = Number(budgetInfo?.monthlyLimit || 100);\n  const callLimitReached = Boolean(ai?.callLimitReached);\n  const keyLast4ForForm =\n    typeof settings?.keysLast4?.[form.provider] === 'string' ? settings.keysLast4[form.provider] : '';\n  const keyMaskedForm = keyLast4ForForm ? '…' + keyLast4ForForm : '';\n  const keyReadError = Boolean(settings?.keyReadError);\n  const spent = Number(usage?.costUsd || 0);",

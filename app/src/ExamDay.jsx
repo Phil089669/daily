@@ -51,7 +51,7 @@ function savedReadinessFor(report, result) {
 
 function readinessSentence(row) {
   return row.status === 'ready'
-    ? `Prüfungsreife ${row.subjectName}: ${row.score} %.`
+    ? `Prüfungsreife ${row.subjectName}: ${row.score} % (gerundeter Schätzwert).`
     : `Prüfungsreife ${row.subjectName}: noch zu wenig Daten für eine Schätzung.`;
 }
 

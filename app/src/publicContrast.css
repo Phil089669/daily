@@ -1,0 +1,58 @@
+/* --------------------------------------------------------------------------
+   Runde 22: Kontraste im hellen Theme (gemessen mit .dc-tmp/r22-lib.mjs)
+   -------------------------------------------------------------------------- */
+html[data-family='glass'][data-design='dayclear'][data-dc-theme='light'] {
+  --g-placeholder: #4d545f;
+}
+
+/* Nächste Arbeit im Lernüberblick: dunkler Warnton statt hellem Braun. */
+html[data-design='dayclear'][data-dc-theme='light'] .learn-subject__next.is-urgent strong,
+html[data-design='dayclear'][data-dc-theme='light'] .learn-subject__next.is-near strong {
+  color: #5a4a32;
+}
+
+/* Fällig-Badges in der Arbeiten-Liste. */
+html[data-design='dayclear'][data-dc-theme='light'] .learn-countdown-badge.is-urgent {
+  border-color: rgba(107, 86, 50, 0.42);
+  background: rgba(131, 104, 60, 0.14);
+  color: #5a4a32;
+}
+html[data-design='dayclear'][data-dc-theme='light'] .learn-countdown-badge.is-near {
+  border-color: rgba(107, 86, 50, 0.34);
+  color: #5a4a32;
+}
+
+/* Lern-Themenstatus: dunkle Schrift und kräftigere Rahmen auf hellen Pillen. */
+html[data-design='dayclear'][data-dc-theme='light'] .topic-item__status.is-safe,
+html[data-design='dayclear'][data-dc-theme='light'] .topic-week__topic.is-safe {
+  border-color: rgba(27, 74, 56, 0.5);
+  background: rgba(125, 211, 160, 0.16);
+  color: #1b4a38;
+}
+html[data-design='dayclear'][data-dc-theme='light'] .topic-item__status.is-unsure,
+html[data-design='dayclear'][data-dc-theme='light'] .topic-week__topic.is-unsure {
+  border-color: rgba(90, 67, 22, 0.48);
+  background: rgba(240, 196, 110, 0.16);
+  color: #5a4316;
+}
+html[data-design='dayclear'][data-dc-theme='light'] .topic-item__status.is-cannot,
+html[data-design='dayclear'][data-dc-theme='light'] .topic-week__topic.is-cannot {
+  border-color: rgba(122, 38, 48, 0.48);
+  background: rgba(240, 128, 128, 0.15);
+  color: #7a2630;
+}
+
+/* Probeklausur: Häkchen in ausgewählten Themenkarten sichtbar machen. */
+html[data-design='dayclear'][data-dc-theme='light'] .dc-probe-topic__check {
+  border-color: var(--g-input-border, rgba(24, 28, 35, 0.24));
+  background: rgba(24, 28, 35, 0.04);
+  color: #4f5c58;
+}
+html[data-design='dayclear'][data-dc-theme='light'] .dc-probe-topic.is-checked {
+  border-color: rgba(33, 77, 64, 0.5);
+}
+html[data-design='dayclear'][data-dc-theme='light'] .dc-probe-topic.is-checked .dc-probe-topic__check {
+  border-color: rgba(33, 77, 64, 0.55);
+  background: rgba(44, 101, 83, 0.14);
+  color: #214d40;
+}

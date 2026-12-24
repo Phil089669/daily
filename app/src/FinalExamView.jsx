@@ -288,7 +288,7 @@ export default function FinalExamView({
           <h2 id="finalexam-title">Abschlussprüfung</h2>
           <p className="dc-finalexam-lead">
             Ein klarer Ort für deine Abschlussprüfung: Datum, Tage bis dahin, Tagesplan und
-            Fortschritt – nur aus deinen vorhandenen Themen und Karten.
+            Fortschritt – nur aus deinen vorhandenen Themen und Karten; Prozente gerundet.
           </p>
           {pastExam ? (
             <p className="dc-finalexam-past" data-finalexam-past>
@@ -459,7 +459,7 @@ export default function FinalExamView({
             </span>
             <div>
               <h3 id="finalexam-progress-title">Fortschritt</h3>
-              <p>Deine Einschätzung aus der Stoffliste.</p>
+              <p>Deine Einschätzung aus der Stoffliste; Prozent gerundet.</p>
             </div>
           </header>
           {progress.total > 0 ? (
@@ -482,7 +482,7 @@ export default function FinalExamView({
                 <span className={`dc-w-${Math.max(0, Math.min(100, Math.round(Number(progress.percent) || 0)))}`} />
               </div>
               <p className="dc-finalexam-progress__line">
-                {progress.safe} von {progress.total} Themen sicher · {progress.percent} %
+                {progress.safe} von {progress.total} Themen sicher · {progress.percent} % (gerundet)
               </p>
               <p className="dc-finalexam-progress__detail">
                 {progress.unsure} unsicher · {progress.cannot} kann ich nicht

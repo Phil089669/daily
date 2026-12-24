@@ -483,7 +483,7 @@ export default function StudyPlanView({
                           {proposal.length ? (
                             <>
                               <p>
-                                Vorschlag aus deinen bisherigen Ergebnissen, schwache Themen
+                                Vorschlag aus deinen bisherigen Ergebnissen (Prozente gerundet), schwache Themen
                                 zuerst:
                               </p>
                               <ul className="dc-plan-proposal">
@@ -545,7 +545,7 @@ export default function StudyPlanView({
                             </span>
                             {option.weak ? (
                               <span className="learn-pill dc-plan-badge-weak">
-                                schwach{option.percent !== null ? ` · ${option.percent} %` : ''}
+                                schwach{option.percent !== null ? ` · ${option.percent} % (gerundet)` : ''}
                               </span>
                             ) : null}
                           </label>
@@ -839,7 +839,7 @@ export default function StudyPlanView({
                         <p>{planReadiness.sentence}</p>
                         {planReadiness.status === 'ready' ? (
                           <small>
-                            Erledigte Wiederholungen erhöhen die Prüfungsreife sichtbar.
+                            Schätzwert aus deinen Ergebnissen, Prozent gerundet. Erledigte Wiederholungen erhöhen die Prüfungsreife sichtbar.
                           </small>
                         ) : null}
                       </div>
