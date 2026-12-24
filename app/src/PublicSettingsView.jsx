@@ -1,4 +1,4 @@
-import { Suspense, lazy, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   BellRing,
@@ -64,6 +64,8 @@ export default function PublicSettingsView({
 }) {
   const [section, setSection] = useState('overview');
   const [aiTab, setAiTab] = useState('plan');
+  const backBtnRef = useRef(null);
+  const lastTileRef = useRef('');
 
   const settingsTiles = [
     { id: 'profile', title: 'Profil', description: 'Name, Klasse, Fächer und Prüfungen', icon: User, tone: 'blue' },
@@ -85,7 +87,11 @@ export default function PublicSettingsView({
     { id: 'tools', label: 'Aufgaben aus Text' },
   ];
   const activeTile = settingsTiles.find((tile) => tile.id === section) || settingsTiles[0];
+  useEffect(() => {
+    if (section !== 'overview') backBtnRef.current?.focus();
+  }, [section]);
   const goSection = (id) => {
+    lastTileRef.current = id;
     if (id === 'ai') setAiTab('plan');
     setSection(id);
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -94,6 +100,9 @@ export default function PublicSettingsView({
     setSection('overview');
     setAiTab('plan');
     window.scrollTo({ top: 0, behavior: 'auto' });
+    window.requestAnimationFrame(() => {
+      document.querySelector(`[data-settings-tile="${lastTileRef.current}"]`)?.focus();
+    });
   };
 
   const activeRole = roleById(role);
@@ -156,10 +165,9 @@ export default function PublicSettingsView({
 
   return (
     <div className="view settings-view">
-      <Suspense fallback={<ViewLoading label="Bereich wird geladen" />}>
       <div className="dc-settings-subview" data-settings-section={section} data-ai-tab={section === 'ai' ? aiTab : undefined}>
         <div className="dc-settings-bar">
-          <button type="button" className="btn btn--soft btn--sm" onClick={goOverview} data-settings-back>
+          <button ref={backBtnRef} type="button" className="btn btn--soft btn--sm" onClick={goOverview} data-settings-back>
             <ArrowLeft size={15} aria-hidden="true" />
             Einstellungen
           </button>
@@ -169,6 +177,7 @@ export default function PublicSettingsView({
           </span>
         </div>
 
+      <Suspense fallback={<ViewLoading label="Bereich wird geladen" />}>
       {section === 'ai' ? (
         <>
           <div className="dc-settings-tabs" role="tablist" aria-label="KI-Einstellungen">
@@ -282,8 +291,8 @@ export default function PublicSettingsView({
           schoolSelected={schoolSelected}
         />
       ) : null}
-      </div>
       </Suspense>
+      </div>
     </div>
   );
 }

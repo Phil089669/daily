@@ -50,6 +50,7 @@ import { paymentPreviewAvailable } from './payment.js';
 import { IntroSlides } from './app/lazyViews.js';
 import { useSettingsPrefetch } from './app/hooks.js';
 import { finishIntroMeta, introDue, rememberIntroSeen } from './app/onboarding.js';
+import { cleanIntroProfileName } from './app/introProfile.js';
 import { newId } from './app/ids.js';
 import { useTaskUndo } from './app/useTaskUndo.js';
 import AppNotices from './app/AppNotices.jsx';
@@ -556,8 +557,7 @@ export default function App() {
   };
 
   const saveIntroProfile = ({ name = '', grade = '' } = {}) => {
-    const cleanIntroName = cleanAndNotify(name, { singleLine: true, maxLength: 40 }).trim();
-    mutate((previous) => ({ meta: { ...previous.meta, ...normalizePublicProfileFields({ ...previous.meta, grade }), ownerName: normalizeFirstName(cleanIntroName) } }));
+    mutate((previous) => ({ meta: { ...previous.meta, ...normalizePublicProfileFields({ ...previous.meta, grade }), ownerName: cleanIntroProfileName(name) } }));
   };
 
   const openCalendarFromIntro = () => {
