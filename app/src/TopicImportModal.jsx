@@ -10,6 +10,7 @@ import {
 import Modal from '../../src/components/Modal.jsx';
 import { AiCost } from '../../src/components/AiPlanUi.jsx';
 import { aiApi } from '../../src/lib/aiApi.js';
+import { cleanAndNotify, cleanUserText } from '../../src/lib/cleanInput.js';
 import { PhotoAiError, PhotoAiNotice } from './photoUi.jsx';
 import { PublicIntakePicker, usePublicIntake } from './PublicFilePicker.jsx';
 import TopicProposalList from './TopicProposalList.jsx';
@@ -100,7 +101,7 @@ export default function TopicImportModal({
   const aiAvailable = Boolean(
     ai && !aiState.loading && !aiState.offline && hasKey && !aiState.limitReached && !quotaBlocked,
   );
-  const cleanText = text.trim();
+  const cleanText = cleanUserText(text, { maxLength: MAX_TOPIC_TEXT }).text.trim();
   const selectedCount = proposalSelectedCount(proposal?.items || []);
   const privacyText = mode === 'photo' ? TOPIC_IMPORT_PRIVACY_PHOTO : TOPIC_IMPORT_PRIVACY_TEXT;
   const photoNoticeManual =
@@ -135,11 +136,12 @@ export default function TopicImportModal({
     if (busy) return;
     setError('');
     setAiError(null);
+    const proposalText = cleanAndNotify(text, { maxLength: MAX_TOPIC_TEXT }).trim();
     if (mode === 'photo' && !page) {
       setError('Bitte wähle zuerst ein Foto aus.');
       return;
     }
-    if (mode === 'text' && !cleanText) {
+    if (mode === 'text' && !proposalText) {
       setError('Bitte füge zuerst Text ein.');
       return;
     }
@@ -172,7 +174,7 @@ export default function TopicImportModal({
           })
         : aiApi.proposeTopics({
             subjectName: subject?.name || '',
-            text: cleanText.slice(0, MAX_TOPIC_TEXT),
+            text: proposalText,
           });
     try {
       const data = await (typeof onRunAiAction === 'function'
@@ -197,11 +199,12 @@ export default function TopicImportModal({
   };
 
   const cleanManualText = () => {
-    if (!cleanText) {
+    const rawText = cleanAndNotify(text, { maxLength: MAX_TOPIC_TEXT }).trim();
+    if (!rawText) {
       setError('Bitte füge zuerst Text ein.');
       return;
     }
-    const cleaned = stripListMarkers(text);
+    const cleaned = stripListMarkers(rawText);
     if (!cleaned) {
       setError('Bitte füge zuerst Text mit Themenzeilen ein.');
       return;
@@ -215,7 +218,8 @@ export default function TopicImportModal({
   const proposeManual = () => {
     setError('');
     setAiError(null);
-    const lines = topicLinesFromText(text);
+    const cleanedText = cleanAndNotify(text, { maxLength: MAX_TOPIC_TEXT }).trim();
+    const lines = topicLinesFromText(cleanedText);
     if (!lines.length) {
       setError('Bitte füge zuerst Text mit Themenzeilen ein.');
       return;

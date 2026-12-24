@@ -10,6 +10,7 @@ import {
 import Modal from '../../src/components/Modal.jsx';
 import { AiCost } from '../../src/components/AiPlanUi.jsx';
 import { aiApi } from '../../src/lib/aiApi.js';
+import { cleanUserText } from '../../src/lib/cleanInput.js';
 import { EXAM_TYPES, examTypeLabel } from '../../src/lib/learning.js';
 import {
   NO_EXAM_MESSAGE,
@@ -267,7 +268,14 @@ function ExamPhotoModal({
     setExams((previous) =>
       previous.map((exam) => {
         if (exam.id !== id) return exam;
-        let next = { ...exam, [field]: value };
+        const cleanValue =
+          field === 'subject' || field === 'title' || field === 'note'
+            ? cleanUserText(value, {
+                singleLine: field !== 'note',
+                maxLength: field === 'note' ? 500 : 120,
+              }).text
+            : value;
+        let next = { ...exam, [field]: cleanValue };
         if (['subject', 'date', 'type', 'title', 'note'].includes(field)) {
           next = clearExamUnclearField(next, field);
         }
@@ -295,15 +303,15 @@ function ExamPhotoModal({
 
   const applyExams = () => {
     if (!selectedExams.length || invalidExams.length > 0 || unclearCount > 0) return;
-    onApply(
-      selectedExams.map((exam) => ({
-        subject: exam.subject.trim(),
-        date: exam.date,
-        type: exam.type,
-        title: defaultExamTitle(exam),
-        note: (exam.note || '').trim(),
-      })),
-    );
+    const cleanedExams = selectedExams.map((exam) => ({
+      subject: cleanUserText(exam.subject, { singleLine: true, maxLength: 60 }).text.trim(),
+      date: exam.date,
+      type: exam.type,
+      title: defaultExamTitle(exam),
+      note: cleanUserText(exam.note || '', { maxLength: 300 }).text.trim(),
+    }));
+    if (cleanedExams.some((exam) => !exam.subject)) return;
+    onApply(cleanedExams);
     onClose();
   };
 

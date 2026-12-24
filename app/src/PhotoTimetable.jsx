@@ -11,6 +11,7 @@ import {
 import Modal from '../../src/components/Modal.jsx';
 import { AiCost } from '../../src/components/AiPlanUi.jsx';
 import { aiApi } from '../../src/lib/aiApi.js';
+import { cleanUserText } from '../../src/lib/cleanInput.js';
 import { DAYS } from '../../src/lib/dates.js';
 import {
   NO_TIMETABLE_MESSAGE,
@@ -282,7 +283,14 @@ function TimetablePhotoModal({
     setRows((previous) =>
       previous.map((row) => {
         if (row.id !== id) return row;
-        let next = { ...row, [field]: value };
+        const cleanValue =
+          field === 'subject' || field === 'room'
+            ? cleanUserText(value, {
+                singleLine: true,
+                maxLength: field === 'subject' ? 40 : 20,
+              }).text
+            : value;
+        let next = { ...row, [field]: cleanValue };
         if (['day', 'start', 'end', 'subject', 'room', 'week'].includes(field)) {
           next = clearUnclearField(next, field);
         }
@@ -325,17 +333,16 @@ function TimetablePhotoModal({
   const applyRows = () => {
     // Nothing is saved while a cell is still marked unclear, even an empty optional one.
     if (issueCount > 0 || unclearCount > 0 || rows.length === 0) return;
-    const outcome = onApply(
-      rows.map((row) => ({
-        day: row.day,
-        start: row.start,
-        end: row.end,
-        subject: row.subject.trim(),
-        room: (row.room || '').trim(),
-        week: row.week,
-      })),
-      mode,
-    );
+    const cleanedRows = rows.map((row) => ({
+      day: row.day,
+      start: row.start,
+      end: row.end,
+      subject: cleanUserText(row.subject, { singleLine: true, maxLength: 40 }).text.trim(),
+      room: cleanUserText(row.room || '', { singleLine: true, maxLength: 20 }).text.trim(),
+      week: row.week,
+    }));
+    if (cleanedRows.some((row) => !row.subject)) return;
+    const outcome = onApply(cleanedRows, mode);
     if (outcome?.error) {
       setAiError({ message: outcome.error, code: 'error' });
       return;

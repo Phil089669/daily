@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import CardHead from '../../src/components/CardHead.jsx';
 import { formatLongDate } from '../../src/lib/dates.js';
+import { cleanAndNotify } from '../../src/lib/cleanInput.js';
 
 const stampFormatter = new Intl.DateTimeFormat('de-DE', {
   day: '2-digit',
@@ -81,8 +82,8 @@ export default function NotesView({ state, today, mutate, requestConfirm }) {
 
   const submit = (event) => {
     event.preventDefault();
-    const cleanTitle = title.trim();
-    const cleanText = text.trim();
+    const cleanTitle = cleanAndNotify(title, { singleLine: true, maxLength: 120 }).trim();
+    const cleanText = cleanAndNotify(text, { maxLength: 5000 }).trim();
     if (!cleanTitle && !cleanText) {
       setError('Bitte schreibe eine Notiz oder gib einen Titel ein.');
       return;

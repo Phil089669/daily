@@ -20,6 +20,7 @@ import { normalizeAiQuota } from '../../src/lib/aiPlans.js';
 import {
   INPUT_CLEANED_STORAGE_KEY,
   announceInputCleaned,
+  cleanAndNotify,
   cleanDeepStrings,
   subscribeInputCleaned,
 } from '../../src/lib/cleanInput.js';
@@ -580,9 +581,8 @@ export default function App() {
   };
 
   const changeOwnerName = (name) => {
-    mutate((previous) => ({
-      meta: { ...previous.meta, ownerName: normalizeFirstName(name) },
-    }));
+    const cleanName = cleanAndNotify(name, { singleLine: true, maxLength: 40 }).trim();
+    mutate((previous) => ({ meta: { ...previous.meta, ownerName: normalizeFirstName(cleanName) } }));
   };
 
   const changeProfile = (patch) => {
@@ -642,11 +642,11 @@ export default function App() {
     priority = 'normal',
     repeat = 'none',
   }) => {
-    const cleanTitle = String(title || '').trim();
+    const cleanTitle = cleanAndNotify(title || '', { singleLine: true, maxLength: 120 }).trim();
     if (!cleanTitle) return;
+    const cleanSubject = cleanAndNotify(subject || '', { singleLine: true, maxLength: 60 }).trim();
 
     mutate((previous) => {
-      const cleanSubject = String(subject || '').trim();
       let project = projectId
         ? previous.projects.find((item) => item.id === projectId) || null
         : null;
@@ -707,8 +707,8 @@ export default function App() {
   // ---------- Appointments ----------
 
   const addEvent = ({ title, date, start, end, note = '' }) => {
-    const cleanTitle = String(title || '').trim();
-    if (!cleanTitle || !date || !start) return;
+    const cleanTitle = cleanAndNotify(title || '', { singleLine: true, maxLength: 120 }).trim();
+    const cleanNote = cleanAndNotify(note || '', { maxLength: 1000 }).trim(); if (!cleanTitle || !date || !start) return;
 
     mutate((previous) => {
       const now = nowIso();
@@ -718,7 +718,7 @@ export default function App() {
         date,
         start,
         end: end || '',
-        note: String(note || '').trim(),
+        note: cleanNote,
         calendarId: null,
         createdAt: now,
         updatedAt: now,
@@ -738,11 +738,13 @@ export default function App() {
   // ---------- Timetable ----------
 
   const saveLesson = (input) => {
+    const cleanSubject = cleanAndNotify(input.subject || '', { singleLine: true, maxLength: 40 }).trim();
+    const cleanRoom = cleanAndNotify(input.room || '', { singleLine: true, maxLength: 20 }).trim(); if (!cleanSubject) return;
     mutate((previous) => {
       const now = nowIso();
       const fields = {
-        subject: input.subject.trim(),
-        room: (input.room || '').trim(),
+        subject: cleanSubject,
+        room: cleanRoom,
         start: input.start,
         end: input.end,
       };
@@ -814,6 +816,9 @@ export default function App() {
   // ---------- Projects ----------
 
   const saveProject = (input) => {
+    const cleanProjectTitle = cleanAndNotify(input.title || '', { singleLine: true, maxLength: 70 }).trim();
+    const cleanProjectNote = cleanAndNotify(input.note || '', { maxLength: 280 }).trim();
+    if (!cleanProjectTitle) return;
     mutate((previous) => {
       const now = nowIso();
       if (input.id) {
@@ -822,8 +827,8 @@ export default function App() {
             project.id === input.id
               ? {
                   ...project,
-                  title: input.title,
-                  note: input.note || '',
+                  title: cleanProjectTitle,
+                  note: cleanProjectNote,
                   link: input.link || '',
                   status: input.status,
                   updatedAt: now,
@@ -835,8 +840,8 @@ export default function App() {
 
       const project = {
         id: newId('project'),
-        title: input.title,
-        note: input.note || '',
+        title: cleanProjectTitle,
+        note: cleanProjectNote,
         link: input.link || '',
         status: input.status || 'Idee',
         createdAt: now,
@@ -880,9 +885,9 @@ export default function App() {
     const now = nowIso();
     const tasks = [];
     for (const row of list) {
-      const title = String(row?.title || '').trim().slice(0, 120);
+      const title = cleanAndNotify(row?.title || '', { singleLine: true, maxLength: 120 }).trim();
       if (!title) continue;
-      const subjectInput = String(row?.subject || '').trim().slice(0, 60);
+      const subjectInput = cleanAndNotify(row?.subject || '', { singleLine: true, maxLength: 60 }).trim();
       const project = subjectInput
         ? state.projects.find((item) => item.title.toLowerCase() === subjectInput.toLowerCase()) ||
           null
@@ -910,13 +915,12 @@ export default function App() {
   };
 
   const addAiProject = (input) => {
-    const title = String(input?.title || '').trim().slice(0, 70);
-    if (!title) return 0;
+    const title = cleanAndNotify(input?.title || '', { singleLine: true, maxLength: 70 }).trim(); if (!title) return 0;
     const now = nowIso();
     const project = {
       id: newId('project'),
       title,
-      note: String(input?.note || '').trim().slice(0, 280),
+      note: cleanAndNotify(input?.note || '', { maxLength: 280 }).trim(),
       link: '',
       status: 'Idee',
       createdAt: now,
@@ -926,7 +930,7 @@ export default function App() {
     };
     const steps = [];
     for (const step of Array.isArray(input?.steps) ? input.steps : []) {
-      const stepTitle = String(step?.title || '').trim().slice(0, 120);
+      const stepTitle = cleanAndNotify(step?.title || '', { singleLine: true, maxLength: 120 }).trim();
       if (!stepTitle) continue;
       const due = /^\d{4}-\d{2}-\d{2}$/.test(step?.dueDate || '') ? step.dueDate : selectedDate;
       steps.push({

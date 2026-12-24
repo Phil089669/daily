@@ -1185,6 +1185,14 @@ html[data-design='dayclear'] .reminder-toast {
   border-radius: 20px;
 }
 
+/* On desktop the reminder cards sit above the floating dock instead of
+   covering its right-hand buttons. */
+@media (min-width: 861px) {
+  html[data-design='dayclear'] .reminder-stack {
+    bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 html[data-design='dayclear'] .reminder-toast__icon {
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.06);

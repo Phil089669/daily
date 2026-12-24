@@ -8,6 +8,7 @@ import {
 import CardHead from '../../src/components/CardHead.jsx';
 import { formatShortDate } from '../../src/lib/dates.js';
 import { formatGermanDate, formatGermanDateInput, parseGermanDate } from './gradeDate.js';
+import { cleanAndNotify } from '../../src/lib/cleanInput.js';
 
 // On phones the empty form starts folded so the card and its button stay in view.
 function compactGradesLayout() {
@@ -95,7 +96,7 @@ export default function GradesView({ state, today, mutate, requestConfirm }) {
 
   const submit = (event) => {
     event.preventDefault();
-    const cleanSubject = subject.trim().slice(0, 60);
+    const cleanSubject = cleanAndNotify(subject, { singleLine: true, maxLength: 60 }).trim();
     if (!cleanSubject) {
       setError('Bitte gib ein Fach oder eine Gruppe ein.');
       return;
@@ -104,14 +105,20 @@ export default function GradesView({ state, today, mutate, requestConfirm }) {
       setError('Bitte wähle eine Note aus.');
       return;
     }
+    const dateInput = dateText.trim();
+    const parsedDate = parseGermanDate(dateText);
+    if (dateInput && !parsedDate) {
+      setError('Bitte gib ein gültiges Datum ein (TT.MM.JJJJ), z. B. 24.12.2026.');
+      return;
+    }
     const now = new Date().toISOString();
     const record = {
       id: newGradeId(),
       subject: cleanSubject,
       grade,
       weight: Math.max(1, Math.min(5, Number(weight) || 1)),
-      date: parseGermanDate(dateText) || today || '',
-      note: note.trim().slice(0, 200),
+      date: dateInput ? parsedDate : today || '',
+      note: cleanAndNotify(note, { maxLength: 200 }).trim(),
       createdAt: now,
       updatedAt: now,
     };
@@ -272,7 +279,10 @@ export default function GradesView({ state, today, mutate, requestConfirm }) {
                   placeholder="TT.MM.JJJJ"
                   maxLength={10}
                   value={dateText}
-                  onChange={(event) => setDateText(formatGermanDateInput(event.target.value))}
+                  onChange={(event) => {
+                    setDateText(formatGermanDateInput(event.target.value));
+                    setError('');
+                  }}
                 />
               </div>
               <div className="field grades-form__note">

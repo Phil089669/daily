@@ -17,6 +17,7 @@ import {
 import { GradeRing, TaskGradeCard } from '../../src/components/learn/GradeUi.jsx';
 import TaskOrigin from './TaskOrigin.jsx';
 import { aiApi } from '../../src/lib/aiApi.js';
+import { cleanUserText } from '../../src/lib/cleanInput.js';
 import { learnApi } from '../../src/lib/learnApi.js';
 import { applyMockAttempt } from '../../src/lib/library.js';
 import {
@@ -1116,7 +1117,10 @@ export default function ExamMode({
   const updateAnswer = (taskId, value) => {
     commitActive((previous) => ({
       ...previous,
-      answers: { ...previous.answers, [taskId]: String(value || '').slice(0, 2000) },
+      answers: {
+        ...previous.answers,
+        [taskId]: String(cleanUserText(value || '', { maxLength: 2000 }).text),
+      },
     }));
   };
 

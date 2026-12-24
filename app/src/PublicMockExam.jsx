@@ -22,6 +22,7 @@ import { evaluateAttemptSummary } from '../../src/lib/grades.js';
 import { formatPoints } from '../../src/lib/study.js';
 import { nowIso, normalizeLearning } from '../../src/lib/learning.js';
 import { formatWeekdayDate } from '../../src/lib/dates.js';
+import { cleanUserText } from '../../src/lib/cleanInput.js';
 import { TOPIC_STATUS_LABELS, withTopicStatuses } from './topicList.js';
 import { scrollProbeIntoView } from './viewportScroll.js';
 import {
@@ -314,10 +315,13 @@ export default function PublicMockExam({
       const answer = answers[task.id] ?? '';
       if (task.type === 'mc') {
         evaluated[index] = gradeMockTaskLocally(task, answer);
-      } else if (!String(answer || '').trim()) {
-        evaluated[index] = gradeMockTaskLocally(task, '');
       } else {
-        openForAi.push({ task, index, userAnswer: String(answer) });
+        const cleanAnswer = cleanUserText(answer, { maxLength: 2000 }).text.trim();
+        if (!cleanAnswer) {
+          evaluated[index] = gradeMockTaskLocally(task, '');
+        } else {
+          openForAi.push({ task, index, userAnswer: cleanAnswer });
+        }
       }
     });
 
@@ -376,7 +380,10 @@ export default function PublicMockExam({
 
     tasks.forEach((task, index) => {
       if (!evaluated[index]) {
-        evaluated[index] = gradeMockTaskLocally(task, answers[task.id] ?? '');
+        evaluated[index] = gradeMockTaskLocally(
+          task,
+          cleanUserText(answers[task.id] ?? '', { maxLength: 2000 }).text.trim(),
+        );
       }
     });
 

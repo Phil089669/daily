@@ -15,6 +15,7 @@ import {
   formatWeekdayDate,
   relativeDayLabel,
 } from '../../src/lib/dates.js';
+import { cleanAndNotify } from '../../src/lib/cleanInput.js';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -82,7 +83,7 @@ export default function CalendarView({
 
   const submit = (event) => {
     event.preventDefault();
-    const cleanTitle = title.trim();
+    const cleanTitle = cleanAndNotify(title, { singleLine: true, maxLength: 60 }).trim();
     if (!cleanTitle) {
       setError('Bitte gib einen Titel für den Termin ein.');
       return;
@@ -104,7 +105,7 @@ export default function CalendarView({
       date,
       start,
       end: end || '',
-      note: note.trim(),
+      note: cleanAndNotify(note, { maxLength: 500 }).trim(),
     });
     resetForm();
     setFormOpen(false);

@@ -185,6 +185,10 @@ const patchPublicTaskRow = patch([
 ]);
 
 const patchPublicProjectsView = patch([
+  [
+    '    const cleanTitle = quickTitle.trim();',
+    "    const cleanTitle = cleanAndNotify(quickTitle, { singleLine: true, maxLength: 120 });",
+  ],
   ['      <form className="form-stack" onSubmit={handleSubmit}>', '      <form className="form-stack" onSubmit={handleSubmit} noValidate data-project-form>'],
   [
     '                  <span className="mini-task__title">{task.title}</span>',
@@ -229,6 +233,34 @@ const patchPublicFileIntake = patch([
 ]);
 
 const patchPublicAiPanelBase = patch([
+  [
+    "import { IS_PUBLIC_APP } from '../lib/appVariant.js';",
+    "import { IS_PUBLIC_APP } from '../lib/appVariant.js';\nimport { cleanAndNotify, cleanUserText } from '../lib/cleanInput.js';",
+  ],
+  [
+    '  const saveConfig = async (event) => {',
+    "  const cleanAiLine = (value, maxLength = 200) =>\n    cleanUserText(value, { singleLine: true, maxLength }).text.trim();\n  const saveConfig = async (event) => {",
+  ],
+  [
+    '      const data = await aiApi.saveSettings({\n        provider: form.provider,\n        model: form.model.trim(),\n        baseUrl: form.baseUrl.trim(),\n        key: form.key,\n      });',
+    "      const data = await aiApi.saveSettings({\n        provider: form.provider,\n        model: cleanAiLine(form.model),\n        baseUrl: cleanAiLine(form.baseUrl, 500),\n        key: cleanAndNotify(form.key, { singleLine: true, maxLength: 4000 }),\n      });",
+  ],
+  [
+    '      const data = await aiApi.testConnection({\n        provider: form.provider,\n        model: form.model.trim(),\n        baseUrl: form.baseUrl.trim(),\n        key: form.key,\n      });',
+    "      const data = await aiApi.testConnection({\n        provider: form.provider,\n        model: cleanAiLine(form.model),\n        baseUrl: cleanAiLine(form.baseUrl, 500),\n        key: cleanAndNotify(form.key, { singleLine: true, maxLength: 4000 }),\n      });",
+  ],
+  [
+    '      const data = await aiApi.listModels({\n        provider: form.provider,\n        model: form.model.trim(),\n        baseUrl: form.baseUrl.trim(),\n        key: form.key,\n      });',
+    "      const data = await aiApi.listModels({\n        provider: form.provider,\n        model: cleanAiLine(form.model),\n        baseUrl: cleanAiLine(form.baseUrl, 500),\n        key: cleanAndNotify(form.key, { singleLine: true, maxLength: 4000 }),\n      });",
+  ],
+  [
+    "    const trimmed = text.trim();\n    if (!trimmed) {\n      setFeedbackFor('tool', { type: 'error', text: 'Bitte füge zuerst eine Liste oder einen Text ein.' });",
+    "    const trimmed = cleanAndNotify(text, { maxLength: 8000 }).trim();\n    if (!trimmed) {\n      setFeedbackFor('tool', { type: 'error', text: 'Bitte füge zuerst eine Liste oder einen Text ein.' });",
+  ],
+  [
+    '      const title = preview.project.title.trim();',
+    "      const title = cleanUserText(preview.project.title, { singleLine: true, maxLength: 70 }).text.trim();",
+  ],
   ['              <div className="ai-prices__scroll">', '              <div className="ai-prices__scroll" tabIndex={0} role="region" aria-label="Preistabelle der KI-Anbieter">'],
   [
     "  extract: 'Text auslesen',\n  notes: 'Lernzettel',",
@@ -248,6 +280,198 @@ const patchPublicAiPanelBase = patch([
   ],
 ]);
 const patchPublicAiPanel = (code) => stripProPromos(patchPublicAiPanelBase(code));
+
+// LearnNotes.jsx: note drafts lose hidden characters before content checks and saving.
+const patchPublicLearnNotesClean = patch([
+  [
+    "import { IS_PUBLIC_APP } from '../../lib/appVariant.js';",
+    "import { IS_PUBLIC_APP } from '../../lib/appVariant.js';\nimport { cleanAndNotify, cleanDeepStrings } from '../../lib/cleanInput.js';",
+  ],
+  [
+    "          title: customTitle.trim() || data.result.title || examTitle || subjectName || 'Lernzettel',",
+    "          title: cleanAndNotify(customTitle, { singleLine: true, maxLength: 120 }).trim() || data.result.title || examTitle || subjectName || 'Lernzettel',",
+  ],
+  [
+    '    const cleaned = normalizeNoteDraft({\n      ...draft,\n      title: draft.title.trim() || \'Lernzettel\',',
+    "    const safeDraft = cleanDeepStrings({\n      ...draft,\n      title: cleanAndNotify(draft.title, { singleLine: true, maxLength: 120 }),\n    }).value;\n    const cleaned = normalizeNoteDraft({\n      ...safeDraft,\n      title: safeDraft.title || 'Lernzettel',",
+  ],
+]);
+
+// ShareImportModal.jsx: pasted share codes lose invisible characters before decoding.
+const patchPublicShareImportClean = patch([
+  [
+    "import Modal from '../Modal.jsx';",
+    "import Modal from '../Modal.jsx';\nimport { cleanUserText } from '../../lib/cleanInput.js';",
+  ],
+  [
+    '    const result = decodeShareCode(value);',
+    '    const result = decodeShareCode(cleanUserText(value).text);',
+  ],
+]);
+
+// LearnQuiz.jsx: quiz answers lose hidden characters before grading and saving.
+const patchPublicLearnQuizClean = patch([
+  [
+    "import { IS_PUBLIC_APP } from '../../lib/appVariant.js';",
+    "import { IS_PUBLIC_APP } from '../../lib/appVariant.js';\nimport { cleanAndNotify, cleanUserText } from '../../lib/cleanInput.js';",
+  ],
+  [
+    '    const text = answerText.trim();',
+    "    const text = cleanAndNotify(answerText, { maxLength: 4000 }).trim();",
+  ],
+  [
+    "    applyResult({ correct: false, feedback: 'Ohne Bewertung übersprungen.' }, answerText.trim());",
+    "    applyResult({ correct: false, feedback: 'Ohne Bewertung übersprungen.' }, cleanUserText(answerText, { maxLength: 4000 }).text.trim());",
+  ],
+  [
+    "    applyResult({ correct, feedback: 'Selbst eingeschätzt nach der Musterantwort.' }, answerText.trim());",
+    "    applyResult({ correct, feedback: 'Selbst eingeschätzt nach der Musterantwort.' }, cleanUserText(answerText, { maxLength: 4000 }).text.trim());",
+  ],
+]);
+
+// deviceSync.js: pasted codes lose invisible characters before decoding.
+const patchPublicDeviceSyncClean = patch([
+  [
+    "import { IS_PUBLIC_APP } from './appVariant.js';",
+    "import { IS_PUBLIC_APP } from './appVariant.js';\nimport { cleanUserText } from './cleanInput.js';",
+  ],
+  [
+    "  const rawInput = String(input ?? '');",
+    "  const rawInput = IS_PUBLIC_APP\n    ? cleanUserText(input ?? '', { maxLength: SYNC_MAX_CHARS * 2 + 100 }).text\n    : String(input ?? '');",
+  ],
+]);
+
+// topicPackages.js (public): reviewed wording and factual precision for class 10.
+const patchPublicTopicPackages = patch([
+  [
+    "          'Wortarten, Satzglieder und Nebensätze bestimmen sowie Aktiv und Passiv, Konjunktiv und Satzreihen sicher bilden.',",
+    "          'Wortarten, Satzglieder und Nebensätze bestimmen sowie Aktiv und Passiv, Konjunktiv, Satzreihen und Satzgefüge sicher bilden.',",
+  ],
+  [
+    "          'Indirekte Rede mit Backshift der Zeiten und den nötigen Änderungen bei Pronomen und Orts- und Zeitangaben.',",
+    "          'Indirekte Rede mit Backshift der Zeiten und den nötigen Änderungen bei Pronomen sowie Orts- und Zeitangaben.',",
+  ],
+  [
+    "          'Weg, Zeit und Geschwindigkeit berechnen sowie Weg-Zeit- und Geschwindigkeits-Zeit-Diagramme lesen.',",
+    "          'Weg, Zeit, Geschwindigkeit und Beschleunigung berechnen sowie Weg-Zeit- und Geschwindigkeits-Zeit-Diagramme lesen.',",
+  ],
+  [
+    "          'Kräfte als gerichtete Größen darstellen, Kräfte addieren und das newtonsche Gesetz F = m · a anwenden.',",
+    "          'Kräfte als gerichtete Größen darstellen, Kräfte addieren, das newtonsche Gesetz F = m · a anwenden und das Wechselwirkungsgesetz erklären.',",
+  ],
+  [
+    "          'Arbeit W = F · s, Lage- und Bewegungsenergie sowie Leistung P = W / t berechnen und die Energieerhaltung erklären.',",
+    "          'Arbeit W = F · s (Kraft in Wegrichtung), Lage- und Bewegungsenergie sowie Leistung P = W / t berechnen und die Energieerhaltung erklären.',",
+  ],
+  [
+    "          'Atomaufbau, Isotope und radioaktiven Zerfall erklären, die Halbwertszeit berechnen und Strahlenschutz bewerten.',",
+    "          'Atomaufbau und Isotope erklären, den radioaktiven Zerfall sowie die Halbwertszeit berechnen und Strahlenschutz bewerten.',",
+  ],
+  [
+    "          'Fossilien, Selektion, Anpassung und Artbildung als Belege und Mechanismen der Evolution erklären.',",
+    "          'Fossilien und weitere Belege für die Evolution erklären sowie Selektion, Anpassung und Artbildung als Mechanismen beschreiben.',",
+  ],
+  [
+    "          'Angeborene und erworbene Abwehr, Impfung, Antibiotika und Allergien verstehen.',",
+    "          'Angeborene und erworbene Immunabwehr, Impfungen, Antibiotika und Allergien erklären.',",
+  ],
+  [
+    "          'Ursachen, Verlauf und Folgen des Ersten Weltkriegs sowie Ziele und Kritik am Versailler Vertrag.',",
+    "          'Ursachen, Verlauf und Folgen des Ersten Weltkriegs erklären sowie Ziele und Kritik am Versailler Vertrag bewerten.',",
+  ],
+  [
+    "          'NS-Ideologie, Propaganda und Führerkult sowie die Auflösung der Demokratie 1933.',",
+    "          'NS-Ideologie, Propaganda und Führerkult erklären sowie die Auflösung der Demokratie 1933 beschreiben.',",
+  ],
+  [
+    "          'Verfolgung und Völkermord an Juden, Sinti und Roma und anderen Gruppen, Widerstand und Erinnerungskultur.',",
+    "          'Verfolgung und Völkermord an Juden, Sinti und Roma sowie weiteren Gruppen, Widerstand und Erinnerungskultur.',",
+  ],
+  [
+    "          'Potsdamer Konferenz, Entnazifizierung, Berliner Blockade und die Gründung von BRD und DDR.',",
+    "          'Potsdamer Konferenz, Entnazifizierung und Berliner Blockade erklären sowie die Gründung von BRD und DDR beschreiben.',",
+  ],
+  [
+    "          'Ost-West-Konflikt, Kuba-Krise, Wettrüsten und der Bau der Berliner Mauer 1961.',",
+    "          'Den Ost-West-Konflikt, die Kuba-Krise und das Wettrüsten beschreiben sowie den Bau der Berliner Mauer 1961 erklären.',",
+  ],
+  [
+    "          'Staat und Wirtschaft der DDR, Alltag, Jugend, Opposition und die Arbeit der Stasi.',",
+    "          'Staat und Wirtschaft der DDR, Alltag, Jugend und Opposition beschreiben sowie die Arbeit der Stasi bewerten.',",
+  ],
+  [
+    "          'Proteste, Mauerfall 1989 und die deutsche Einheit 1990.',",
+    "          'Proteste und Mauerfall 1989 erklären sowie die deutsche Einheit 1990 bewerten.',",
+  ],
+  [
+    "          'Europäische Einigung, NATO und UNO sowie Globalisierung und ihre Folgen.',",
+    "          'Europäische Einigung, NATO und UNO beschreiben sowie Globalisierung und ihre Folgen bewerten.',",
+  ],
+  [
+    "          'Artikel 1 und 20 des Grundgesetzes, Volkssouveränität und Gewaltenteilung.',",
+    "          'Artikel 1 und 20 des Grundgesetzes erklären: Menschenwürde, Grundrechte, Volkssouveränität und Gewaltenteilung.',",
+  ],
+  [
+    "          'Aufgaben der Parteien, Wahlsystem, Wahlkampf und die Bildung von Mehrheiten und Koalitionen.',",
+    "          'Aufgaben der Parteien, Wahlsystem und Wahlkampf erklären sowie die Bildung von Mehrheiten und Koalitionen beschreiben.',",
+  ],
+  [
+    "description: 'Aufgaben von Bund und Ländern, Länderhoheit und Finanzausgleich.'",
+    "description: 'Aufgaben von Bund und Ländern verteilen sowie Länderhoheit und Finanzausgleich erklären.'",
+  ],
+  [
+    "          'Rechtsordnung, Aufbau und Aufgaben der Gerichte sowie wichtige Regeln des Jugendrechts.',",
+    "          'Rechtsordnung sowie Aufbau und Aufgaben der Gerichte erklären und wichtige Regeln des Jugendrechts anwenden.',",
+  ],
+  [
+    "          'Sozialversicherungen, Solidarprinzip und die Herausforderungen des demografischen Wandels.',",
+    "          'Sozialversicherungen und Solidarprinzip erklären sowie die Herausforderungen des demografischen Wandels diskutieren.',",
+  ],
+  [
+    "          'Angebot und Nachfrage, Gleichgewichtspreis und die Rolle des Wettbewerbs.',",
+    "          'Angebot und Nachfrage sowie den Gleichgewichtspreis erklären und die Rolle des Wettbewerbs untersuchen.',",
+  ],
+  [
+    "          'Wirtschaftsordnung, Aufgaben des Staates und Konjunktur am Beispiel Deutschlands.',",
+    "          'Wirtschaftsordnung und Aufgaben des Staates erklären sowie Konjunktur am Beispiel Deutschlands untersuchen.',",
+  ],
+  [
+    "          'Aufgaben der Europäischen Zentralbank, Geldwert und die Folgen von Inflation.',",
+    "          'Aufgaben der Europäischen Zentralbank und den Geldwert erklären sowie die Folgen von Inflation bewerten.',",
+  ],
+  [
+    "          'Pressefreiheit, Medienvielfalt, Meinungsbildung und der Umgang mit Falschnachrichten.',",
+    "          'Pressefreiheit, Medienvielfalt und Meinungsbildung erklären und den Umgang mit Falschnachrichten bewerten.',",
+  ],
+  [
+    "          'UNO, EU, Welthandel und globale Herausforderungen wie Klimaschutz und Migration.',",
+    "          'UNO, EU und Welthandel erklären sowie globale Herausforderungen wie Klimaschutz und Migration diskutieren.',",
+  ],
+  [
+    "          'Fossile und erneuerbare Energieträger, Rohstoffe und die Folgen ihrer Nutzung.',",
+    "          'Fossile und erneuerbare Energieträger und Rohstoffe vergleichen und die Folgen ihrer Nutzung bewerten.',",
+  ],
+  [
+    "          'Kunstwerke genau beschreiben, formal aufbauen und mit Fachbegriffen deuten.',",
+    "          'Kunstwerke genau beschreiben, formal analysieren und mit Fachbegriffen deuten.',",
+  ],
+  [
+    "          'Zentral- und Vogelperspektive, Fluchtpunkte und Schatten einsetzen, um Räumlichkeit darzustellen.',",
+    "          'Zentralperspektive mit Fluchtpunkten sowie Überschneidung, Größenunterschiede und Schatten einsetzen, um Räumlichkeit darzustellen.',",
+  ],
+  [
+    "          'Intervalle bestimmen und Dur- und Mollakkorde sowie Dreiklänge bilden.',",
+    "          'Intervalle bestimmen sowie Dur-, Moll- und verminderte Dreiklänge bilden.',",
+  ],
+]);
+
+// sampleData.js (public): precise sample quiz and card answers.
+const patchPublicSampleData = patch([
+  [
+    "    card('card-math-1', 'Was gibt die Ableitung an der Stelle x an?', 'Die Steigung der Tangente an dieser Stelle.', {",
+    "    card('card-math-1', 'Was gibt die Ableitung an der Stelle x an?', 'Die Steigung der Tangente an der Stelle x.', {",
+  ],
+]);
 
 // Short English system errors fall back to German text.
 const TECHNICAL_OLD = `  const technical =
@@ -414,6 +638,14 @@ const patchPublicLearnTrainer = patch([
     "import TaskOrigin from '../../../app/src/TaskOrigin.jsx';\nimport EmptyState from '../EmptyState.jsx';",
   ],
   [
+    "import EmptyState from '../EmptyState.jsx';",
+    "import { cleanAndNotify } from '../../lib/cleanInput.js';\nimport EmptyState from '../EmptyState.jsx';",
+  ],
+  [
+    "    const title = topicDraft.replace(/\\s+/g, ' ').trim().slice(0, 90);",
+    "    const title = cleanAndNotify(topicDraft, { singleLine: true, maxLength: 90 });",
+  ],
+  [
     'function TrainerSession({ session, onComplete, onClose, requestConfirm, onAiState, quota = null, onRunAiAction, onNavigatePlans, learning = null }) {',
     "function TrainerSession({ session, onComplete, onClose, requestConfirm, onAiState, quota = null, onRunAiAction, onNavigatePlans, learning = null, grade = '' }) {",
   ],
@@ -534,6 +766,18 @@ const patchPublicTimetable = patch([
   [
     "import { toneFor } from '../lib/format.js';",
     "import { toneFor } from '../lib/format.js';\nimport IcsImportPanel from '../../app/src/IcsImportPanel.jsx';",
+  ],
+  [
+    "import { toneFor } from '../lib/format.js';",
+    "import { toneFor } from '../lib/format.js';\nimport { cleanAndNotify } from '../lib/cleanInput.js';",
+  ],
+  [
+    '    const cleanSubject = subject.trim();',
+    "    const cleanSubject = cleanAndNotify(subject, { singleLine: true, maxLength: 40 });",
+  ],
+  [
+    '      room: room.trim(),',
+    "      room: cleanAndNotify(room, { singleLine: true, maxLength: 20 }),",
   ],
   [
     '  photoImport = null,\n  onDeleteTimetableWeek,\n}) {',
@@ -671,6 +915,16 @@ const LEARNQUIZ_QUOTA_HINT_NEW = "            ) : quotaBlocked ? (\n            
 const LEARN_LIBRARY_LEAD_OLD = "          {total} gespeicherte {total === 1 ? 'Sache' : 'Sachen'} · {formatFileSize(storage.totalBytes)} belegt";
 const LEARN_LIBRARY_LEAD_NEW = "          {total} gespeicherte {total === 1 ? 'Sache' : 'Sachen'} · {formatFileSize(storage.totalBytes)} gesamt belegt";
 const patchPublicLearnLibraryLead = patch([[LEARN_LIBRARY_LEAD_OLD, LEARN_LIBRARY_LEAD_NEW]]);
+const patchPublicLearnLibraryClean = patch([
+  [
+    "import { IS_PUBLIC_APP } from '../../lib/appVariant.js';",
+    "import { IS_PUBLIC_APP } from '../../lib/appVariant.js';\nimport { cleanAndNotify } from '../../lib/cleanInput.js';",
+  ],
+  [
+    '    const title = renameTitle.trim();',
+    "    const title = cleanAndNotify(renameTitle, { singleLine: true, maxLength: 120 }).trim();",
+  ],
+]);
 
 // GradeUi.jsx: the existing ring and delta can describe topic safety instead
 // of a grade, including an honest "Noch zu wenig Daten" neutral state.
@@ -795,6 +1049,39 @@ const patchPublicLearnMaterials = patch([
   [
     "            onCreatedMany: addMaterials,\n            onOpenExisting: openExistingMaterial,",
     "            onCreatedMany: addMaterials,\n            mutate,\n            onPracticeStatus: setFeedback,\n            onOpenExisting: openExistingMaterial,",
+  ],
+]);
+
+// LearnMaterials.jsx: the shared material dialog removes invisible characters
+// from title and text before duplicate checks and before saving.
+const patchPublicLearnMaterialsClean = patch([
+  [
+    "import { IS_PUBLIC_APP } from '../../lib/appVariant.js';",
+    "import { IS_PUBLIC_APP } from '../../lib/appVariant.js';\nimport { cleanAndNotify } from '../../lib/cleanInput.js';",
+  ],
+  [
+    "    const cleanTitle =\n      title.trim() ||\n      (file ? baseFromName(file.name) : '') ||\n      (mode === 'text' ? 'Notiz' : mode === 'pdf' ? 'PDF' : 'Foto');",
+    "    const cleanTitle =\n      cleanAndNotify(title, { singleLine: true, maxLength: 120 }).trim() ||\n      (file ? baseFromName(file.name) : '') ||\n      (mode === 'text' ? 'Notiz' : mode === 'pdf' ? 'PDF' : 'Foto');",
+  ],
+  [
+    "    if (mode === 'text') {\n      if (!text.trim()) {\n        setError('Bitte füge den Text ein.');\n        return;\n      }\n      const cleanText = text.trim().slice(0, MAX_TEXT);",
+    "    if (mode === 'text') {\n      const cleanText = cleanAndNotify(text, { maxLength: MAX_TEXT }).trim();\n      if (!cleanText) {\n        setError('Bitte füge den Text ein.');\n        return;\n      }",
+  ],
+  [
+    "      const previewText = mode === 'image' ? text.trim().slice(0, MAX_TEXT) : '';",
+    "      const previewText = mode === 'image' ? cleanAndNotify(text, { maxLength: MAX_TEXT }).trim() : '';",
+  ],
+  [
+    "        IS_PUBLIC_APP && mode === 'image' ? text.trim().slice(0, MAX_TEXT) : '';",
+    "        IS_PUBLIC_APP && mode === 'image' ? cleanAndNotify(text, { maxLength: MAX_TEXT }).trim() : '';",
+  ],
+  [
+    "  const handleSave = (event) => {\n    event.preventDefault();\n    const cleanTitle = title.trim();\n    if (!cleanTitle) {\n      setError('Bitte gib einen Titel für das Material ein.');\n      return;\n    }\n    if (!subjectId && !examId) {\n      setError('Bitte wähle ein Fach oder eine Arbeit aus.');\n      return;\n    }\n    if (material.kind === 'text' && !text.trim()) {\n      setError('Der Text ist leer. Bitte füge einen Text ein oder lösche das Material.');\n      return;\n    }\n    if (IS_PUBLIC_APP && text.trim()) {\n      const existing = findDuplicateMaterial(learning, text.trim(), material.id);\n      if (existing) {\n        setDuplicate(existing);\n        setError('');\n        return;\n      }\n    }",
+    "  const handleSave = (event) => {\n    event.preventDefault();\n    const cleanTitle = cleanAndNotify(title, { singleLine: true, maxLength: 120 }).trim();\n    const cleanText = cleanAndNotify(text, { maxLength: MAX_TEXT }).trim();\n    if (!cleanTitle) {\n      setError('Bitte gib einen Titel für das Material ein.');\n      return;\n    }\n    if (!subjectId && !examId) {\n      setError('Bitte wähle ein Fach oder eine Arbeit aus.');\n      return;\n    }\n    if (material.kind === 'text' && !cleanText) {\n      setError('Der Text ist leer. Bitte füge einen Text ein oder lösche das Material.');\n      return;\n    }\n    if (IS_PUBLIC_APP && cleanText) {\n      const existing = findDuplicateMaterial(learning, cleanText, material.id);\n      if (existing) {\n        setDuplicate(existing);\n        setError('');\n        return;\n      }\n    }",
+  ],
+  [
+    "                  title: cleanTitle,\n                  subjectId,\n                  examId: examId || null,\n                  text: text.trim(),\n                  textOrigin: text.trim() ? (origin === 'ai' ? 'ai' : 'manual') : 'none',",
+    "                  title: cleanTitle,\n                  subjectId,\n                  examId: examId || null,\n                  text: cleanText,\n                  textOrigin: cleanText ? (origin === 'ai' ? 'ai' : 'manual') : 'none',",
   ],
 ]);
 
@@ -1291,31 +1578,35 @@ export const PUBLIC_VIEW_PATCHES = Object.freeze([
   target('src/lib/reminders.js', 'reminders.js', patchPublicReminders, (code) => has('browserNotificationsEnabled')(code) && has('loadReminders')(code)),
   target('src/hooks/useReminders.js', 'useReminders.js', patchPublicUseReminders, (code) => has('findDueReminderItems')(code) && has('getNotificationPipeline')(code)),
   target('src/components/learn/StudyTimer.jsx', 'StudyTimer.jsx', (code) => patchPublicStudyTimerStyles(patchPublicStudyTimer(code)), (code) => has('advanceFocusSession')(code) && has('data-timer-block-notice')(code) && has('dc-w-')(code)),
-  target('src/views/ProjectsView.jsx', 'ProjectsView.jsx', (code) => patchPublicProjectsFold(patchPublicProjectsViewStyles(patchPublicProjectsView(code))), (code) => has('data-project-form')(code) && has('dc-project-fold')(code) && has('dc-w-')(code)),
+  target('src/views/ProjectsView.jsx', 'ProjectsView.jsx', (code) => patchPublicProjectsFold(patchPublicProjectsViewStyles(patchPublicProjectsView(code))), (code) => has('data-project-form')(code) && has('dc-project-fold')(code) && has('cleanAndNotify(quickTitle')(code) && has('dc-w-')(code)),
   target('src/views/WeeklyView.jsx', 'WeeklyView.jsx', (code) => patchPublicWeeklyFold(patchPublicWeeklyViewStyles(patchPublicWeeklyView(code))), (code) => !String(code).includes('data-weekly-bars') && String(code).includes('<TopicWeeklySummary') && has('dc-weekly-days')(code) && has('dc-w-')(code)),
   target('src/components/AiPlanUi.jsx', 'AiPlanUi.jsx', (code) => patchPublicAiPlanUiStyles(patchPublicAiPlanUi(code)), (code) => !String(code).includes('Dayclear Pro ansehen') && !String(code).includes('Pläne ansehen') && has('dc-w-')(code)),
   target('src/lib/aiPlans.js', 'aiPlans.js', patchPublicAiPlans, (code) => !String(code).includes('Dayclear Pro') && !String(code).includes('größeren Plan')),
   target('src/lib/fileIntake.js', 'fileIntake.js', patchPublicFileIntake, (code) => !String(code).includes('Dayclear Pro')),
-  target('src/components/AiPanel.jsx', 'AiPanel.jsx', (code) => patchPublicAiPanelStyles(patchPublicAiPanel(code)), (code) => has("topics: 'Themenvorschlag'")(code) && !String(code).includes('Dayclear Pro ansehen') && has('dc-w-')(code)),
+  target('src/components/AiPanel.jsx', 'AiPanel.jsx', (code) => patchPublicAiPanelStyles(patchPublicAiPanel(code)), (code) => has("topics: 'Themenvorschlag'")(code) && !String(code).includes('Dayclear Pro ansehen') && has('cleanAndNotify(text, { maxLength: 8000 })')(code) && has('dc-w-')(code)),
   target('src/components/DeviceSyncSection.jsx', 'DeviceSyncSection.jsx', patchPublicDeviceSyncStyles, (code) => has('dc-sync-qr-frame')(code)),
   target('src/lib/cleanInput.js', 'cleanInput.js', patchPublicCleanInputKey, (code) => has('dayclear.demo.input-cleaned.v1')(code)),
   target('src/lib/publicInput.js', 'publicInput.js', patchPublicInputErrors, has('NotAllowedError|NotFoundError|NetworkError')),
   target('src/lib/learning.js', 'learning.js', patchPublicLearning, has('topicHistory: normalizeTopicHistory')),
   target('src/components/learn/LearnSubjects.jsx', 'LearnSubjects.jsx', patchPublicLearnSubjects, has('onRunAiAction={onRunAiAction}')),
-  target('src/components/learn/LearnMaterials.jsx', 'LearnMaterials.jsx', (code) => stripProPromos(patchPublicLearnMaterials(code)), has('onPracticeStatus: setFeedback')),
+  target('src/components/learn/LearnMaterials.jsx', 'LearnMaterials.jsx', (code) => stripProPromos(patchPublicLearnMaterialsClean(patchPublicLearnMaterials(code))), (code) => has('onPracticeStatus: setFeedback')(code) && has('cleanAndNotify(title, { singleLine: true, maxLength: 120 })')(code) && has('text: cleanText')(code)),
   target('src/components/learn/LearnCards.jsx', 'LearnCards.jsx', (code) => stripProPromos(patchPublicLearnCardsFold(patchPublicLearnCardsUndo(patch([[LEARNCARDS_QUOTA_HINT_OLD, LEARNCARDS_QUOTA_HINT_NEW]])(code)))), (code) => /\) : quotaBlocked \? \(\s*<p>\s*Alle KI-Aktionen[\s\S]*?\) : !ai\.hasKey \? \(/.test(String(code)) && has('dc-card-fold')(code) && has('data-undo-toast="card"')(code)),
   target('src/components/learn/PracticeSession.jsx', 'PracticeSession.jsx', (code) => patchPublicPracticeSessionStyles(patchPublicPracticeSession(code)), (code) => has('danach ist sie morgen wieder fällig')(code) && has('dc-w-')(code)),
-  target('src/components/learn/LearnQuiz.jsx', 'LearnQuiz.jsx', (code) => patchPublicLearnQuizStyles(stripProPromos(patch([[LEARNQUIZ_QUOTA_HINT_OLD, LEARNQUIZ_QUOTA_HINT_NEW]])(code))), (code) => /\) : quotaBlocked \? \(\s*<p>\s*Alle KI-Aktionen[\s\S]*?\) : !ai\.hasKey \? \(/.test(String(code)) && has('dc-w-')(code)),
-  target('src/components/learn/LearnTrainer.jsx', 'LearnTrainer.jsx', (code) => stripProPromos(patchPublicLearnTrainer(code)), has('data-trainer-panel="progress"')),
+  target('src/components/learn/LearnQuiz.jsx', 'LearnQuiz.jsx', (code) => patchPublicLearnQuizClean(patchPublicLearnQuizStyles(stripProPromos(patch([[LEARNQUIZ_QUOTA_HINT_OLD, LEARNQUIZ_QUOTA_HINT_NEW]])(code)))), (code) => /\) : quotaBlocked \? \(\s*<p>\s*Alle KI-Aktionen[\s\S]*?\) : !ai\.hasKey \? \(/.test(String(code)) && has('cleanAndNotify(answerText')(code) && has('dc-w-')(code)),
+  target('src/components/learn/LearnTrainer.jsx', 'LearnTrainer.jsx', (code) => stripProPromos(patchPublicLearnTrainer(code)), (code) => has('data-trainer-panel="progress"')(code) && has('cleanAndNotify(topicDraft')(code)),
   target('src/components/learn/LearnMethods.jsx', 'LearnMethods.jsx', patchPublicLearnMethods, has('data-method-card={method.id}')),
   target('src/components/learn/LearnProgress.jsx', 'LearnProgress.jsx', (code) => patchPublicLearnProgressStyles(patchPublicLearnProgress(code)), (code) => has('dc-progress-history')(code) && has('data-progress-panel={entry.subject.id}')(code) && has('dc-w-')(code)),
-  target('src/components/learn/LearnNotes.jsx', 'LearnNotes.jsx', patchNoProPromos, (code) => !String(code).includes('Dayclear Pro ansehen')),
+  target('src/components/learn/LearnNotes.jsx', 'LearnNotes.jsx', (code) => patchPublicLearnNotesClean(patchNoProPromos(code)), (code) => !String(code).includes('Dayclear Pro ansehen') && has('cleanDeepStrings')(code) && has('title: safeDraft.title')(code)),
   target('src/components/learn/LearnMockExam.jsx', 'LearnMockExam.jsx', patchNoProPromos, (code) => !String(code).includes('Dayclear Pro ansehen')),
-  target('src/components/learn/LearnLibrary.jsx', 'LearnLibrary.jsx', patchPublicLearnLibraryLead, has('gesamt belegt')),
+  target('src/components/learn/LearnLibrary.jsx', 'LearnLibrary.jsx', (code) => patchPublicLearnLibraryClean(patchPublicLearnLibraryLead(code)), (code) => has('gesamt belegt')(code) && has('cleanAndNotify(renameTitle')(code)),
   target('src/views/LearnView.jsx', 'LearnView.jsx', (code) => stripProPromos(patchPublicLearnView(code)), (code) => /<LearnSubjects\b(?:(?!\/>)[\s\S])*?onAiState=\{applyAiState\}/.test(String(code)) && has('data-learn-overview')(code)),
   target('src/components/learn/LearnExams.jsx', 'LearnExams.jsx', patchPublicLearnExams, has('data-exam-origin="ics"')),
-  target('src/views/Timetable.jsx', 'Timetable.jsx', patchPublicTimetable, has('data-timetable-import-hint')),
+  target('src/views/Timetable.jsx', 'Timetable.jsx', patchPublicTimetable, (code) => has('data-timetable-import-hint')(code) && has('cleanAndNotify(subject')(code)),
   target('src/components/learn/GradeUi.jsx', 'GradeUi.jsx', (code) => patchPublicGradeUiStyles(patchPublicGradeRing(code)), (code) => has("ariaLabel = ''")(code) && has('dc-grade-ring-fill')(code)),
   target('src/lib/browserAi.js', 'browserAi.js', patchPublicBrowserAi, has('async function proposeTopics(body)')),
   target('src/lib/aiApi.js', 'aiApi.js', patchPublicAiApi, has('proposeTopics: (payload)')),
+  target('src/components/learn/ShareImportModal.jsx', 'ShareImportModal.jsx', patchPublicShareImportClean, (code) => has('cleanUserText(value')(code)),
+  target('src/lib/deviceSync.js', 'deviceSync.js', patchPublicDeviceSyncClean, (code) => has('cleanUserText(input ??')(code)),
+  target('src/lib/topicPackages.js', 'topicPackages.js', patchPublicTopicPackages, (code) => has('Beschleunigung berechnen sowie Weg-Zeit')(code) && has('sowie weiteren Gruppen')(code) && has('Wechselwirkungsgesetz erklären')(code)),
+  target('src/data/sampleData.js', 'sampleData.js', patchPublicSampleData, (code) => has("'Die Steigung der Tangente an der Stelle x.'")(code) && has("card('card-math-1'")(code)),
 ]);

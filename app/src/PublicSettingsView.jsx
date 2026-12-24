@@ -8,12 +8,14 @@ import {
   LayoutGrid,
   ListTodo,
   Palette,
+  QrCode,
   ShieldCheck,
   Smartphone,
   Sparkles,
   User,
 } from 'lucide-react';
 import AiPanel from '../../src/components/AiPanel.jsx';
+import DeviceSyncSection from '../../src/components/DeviceSyncSection.jsx';
 import { PlanStatusCard } from '../../src/components/AiPlanUi.jsx';
 import CardHead from '../../src/components/CardHead.jsx';
 import {
@@ -54,6 +56,7 @@ export default function PublicSettingsView({
   onBackupStatusChange,
   autoBackup = null,
   onAutoBackupChange,
+  onMergeSync,
   quota = null,
   onRunAiAction,
 }) {
@@ -68,6 +71,7 @@ export default function PublicSettingsView({
     { id: 'reminders', title: 'Erinnerungen', description: 'Termine, Aufgaben, Lernen und ruhige Zeiten', icon: BellRing, tone: 'amber' },
     { id: 'ai', title: 'KI', description: 'Plan, Schlüssel, Kostenbremse und Aufgaben aus Text', icon: Sparkles, tone: 'blue' },
     { id: 'backup', title: 'Sicherung', description: 'Sicherungsdatei und automatische Sicherung', icon: ShieldCheck, tone: 'teal' },
+    { id: 'sync', title: 'Geräte-Sync', description: 'Aufgaben und Lernstand per Code übertragen', icon: QrCode, tone: 'blue' },
     { id: 'appearance', title: 'Darstellung', description: 'Hell oder dunkel, Bewegung, Kontrast und Tastaturkürzel', icon: Palette, tone: 'violet' },
     { id: 'install', title: 'Installation', description: 'Dayclear aufs Handy', icon: Smartphone, tone: 'teal' },
     { id: 'legal', title: 'Rechtliches', description: 'Über Dayclear, Sicherheit und Rechtstexte', icon: Info, tone: 'teal' },
@@ -113,7 +117,7 @@ export default function PublicSettingsView({
             <h2 id="settings-hero-title">Dein Profil. Deine Daten.</h2>
             <p>
               Wähle einen Bereich. Alles bleibt in diesem Browser auf diesem Gerät gespeichert;
-              für ein anderes Gerät gibt es eine Sicherungsdatei.
+              für ein anderes Gerät gibt es Sicherungsdatei und Geräte-Sync.
             </p>
           </div>
           <span className="icon-tile tone-violet settings-hero__icon" aria-hidden="true">
@@ -250,6 +254,10 @@ export default function PublicSettingsView({
 
       {section === 'install' ? (
         <InstallSection canInstall={canInstall} installed={installed} onInstall={onInstall} />
+      ) : null}
+
+      {section === 'sync' ? (
+        <DeviceSyncSection state={state} onMergeSync={onMergeSync} />
       ) : null}
 
       {section === 'backup' ? (

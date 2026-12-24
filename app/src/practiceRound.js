@@ -8,6 +8,7 @@
  * answers at the end. Leaving the round before that uses no action at all.
  */
 import { toDateKey } from '../../src/lib/dates.js';
+import { cleanAndNotify, cleanUserText } from '../../src/lib/cleanInput.js';
 import { normalizeLearning } from '../../src/lib/learning.js';
 import {
   appendGradeHistory,
@@ -68,12 +69,12 @@ const PRACTICE_TIERS = Object.freeze([
     difficulty: 'light',
     difficultyLabel: 'Leicht',
     focusLabel: 'Kernidee',
-    prompt: (topic) => `Nenne die Kernidee von „${topic}“ in ein bis zwei Sätzen.`,
+    prompt: (topic) => `Erkläre die Kernidee von „${topic}“ in ein bis zwei Sätzen.`,
     criteria: [
       {
         criterion: 'Kernidee',
         maxPoints: 3,
-        expectation: 'Die zentrale Aussage ist fachlich richtig und knapp formuliert.',
+        expectation: 'Die zentrale Aussage ist fachlich richtig und knapp erklärt.',
       },
       {
         criterion: 'Fachbegriffe',
@@ -93,12 +94,12 @@ const PRACTICE_TIERS = Object.freeze([
     difficultyLabel: 'Leicht bis mittel',
     focusLabel: 'Erklärung mit Beispiel',
     prompt: (topic) =>
-      `Erkläre „${topic}“ mit den wichtigsten Regeln oder dem Ablauf und nenne ein Beispiel.`,
+      `Erkläre „${topic}“ mit den wichtigsten Regeln, Schritten oder Aussagen und nenne ein Beispiel.`,
     criteria: [
       {
         criterion: 'Inhalt',
         maxPoints: 3,
-        expectation: 'Regeln oder Ablauf sind fachlich richtig und vollständig erklärt.',
+        expectation: 'Regeln, Schritte oder Aussagen sind fachlich richtig und vollständig erklärt.',
       },
       {
         criterion: 'Beispiel',
@@ -118,12 +119,12 @@ const PRACTICE_TIERS = Object.freeze([
     difficultyLabel: 'Mittel',
     focusLabel: 'Anwendung',
     prompt: (topic) =>
-      `Wende „${topic}“ auf ein eigenes Beispiel an und erkläre, worauf du dabei besonders achten musst.`,
+      `Erkläre „${topic}“ an einem eigenen Beispiel und beschreibe, worauf du dabei besonders achten musst.`,
     criteria: [
       {
-        criterion: 'Anwendung',
+        criterion: 'Eigenes Beispiel',
         maxPoints: 3,
-        expectation: 'Die Anwendung ist fachlich richtig und passt zum Thema.',
+        expectation: 'Das Beispiel ist fachlich richtig und passt zum Thema.',
       },
       {
         criterion: 'Begründung',
@@ -411,7 +412,7 @@ export function buildPracticeRoundRequest(round, answers = {}) {
   const answered = [];
   for (let index = 0; index < (round?.tasks || []).length; index += 1) {
     const task = round.tasks[index];
-    const answer = String(answers?.[task.id] ?? '').trim();
+    const answer = cleanAndNotify(answers?.[task.id] ?? '', { maxLength: 2000 }).trim();
     if (!answer) continue;
     answered.push({ task, index, answer });
   }
@@ -567,7 +568,7 @@ export async function evaluatePracticeRound({
 
   if (local) {
     for (const task of round?.tasks || []) {
-      const answerText = String(answers?.[task.id] ?? '').trim();
+      const answerText = cleanUserText(answers?.[task.id] ?? '', { maxLength: 2000 }).text.trim();
       if (!answerText) continue;
       const localResult = task.referenceFallback
         ? gradeFallbackPracticeTask(task, answerText)

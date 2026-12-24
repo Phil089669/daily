@@ -10,6 +10,7 @@ import {
 } from '../../src/lib/grades.js';
 import { learnId, nowIso } from '../../src/lib/learning.js';
 import { MAX_SOURCE_CHARS } from '../../src/lib/learnSources.js';
+import { cleanUserText } from '../../src/lib/cleanInput.js';
 import { demoIsolatedKey } from './demoMode.js';
 export const EXAM_DURATIONS = Object.freeze([45, 90, 135]);
 export const EXAM_DEFAULT_DURATION = 45;
@@ -407,7 +408,9 @@ export function buildExamGradePayload(active) {
   }));
   const answers = {};
   (Array.isArray(active?.tasks) ? active.tasks : []).forEach((task, index) => {
-    answers[`T${index + 1}`] = cleanBlock(active?.answers?.[task.id] || '', 2500);
+    answers[`T${index + 1}`] = cleanUserText(cleanBlock(active?.answers?.[task.id] || '', 2500), {
+      maxLength: 2500,
+    }).text.trim();
   });
   return { tasks, answers };
 }

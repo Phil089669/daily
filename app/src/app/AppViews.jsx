@@ -424,6 +424,12 @@ export default function AppViews({
           onBackupStatusChange={setBackupStatus}
           autoBackup={autoBackup}
           onAutoBackupChange={setAutoBackup}
+          onMergeSync={async (bundle) => {
+            const { mergeSyncState } = await import('../../../src/lib/deviceSync.js');
+            const merged = mergeSyncState(state, bundle, { now: new Date() });
+            mutate(merged.state);
+            return merged.summary;
+          }}
           quota={IS_PUBLIC_APP ? quota : null}
           onRunAiAction={runAiAction}
         />

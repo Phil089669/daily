@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import CardHead from '../../src/components/CardHead.jsx';
 import { formatLongDate, formatShortDate, relativeDayLabel } from '../../src/lib/dates.js';
+import { cleanAndNotify } from '../../src/lib/cleanInput.js';
 import { PRIORITY_LABELS } from '../../src/lib/format.js';
 import { focusDueState, pickTomorrowFocus } from './tomorrowFocus.js';
 import {
@@ -100,11 +101,16 @@ export default function ClosureView({
 
   const submit = (event) => {
     event.preventDefault();
-    if (!closureHasContent(draft)) {
+    const cleanedDraft = {
+      achieved: cleanAndNotify(draft.achieved, { maxLength: 500 }).trim(),
+      hard: cleanAndNotify(draft.hard, { maxLength: 500 }).trim(),
+      tomorrow: cleanAndNotify(draft.tomorrow, { maxLength: 500 }).trim(),
+    };
+    if (!closureHasContent(cleanedDraft)) {
       setNote('Schreib zu mindestens einer Frage etwas.');
       return;
     }
-    onSaveDayClosure?.(today, draft);
+    onSaveDayClosure?.(today, cleanedDraft);
     setEditing(false);
     setNote('');
     setSaved(true);

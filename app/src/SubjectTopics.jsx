@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { GradeDelta, GradeRing } from '../../src/components/learn/GradeUi.jsx';
+import { cleanAndNotify } from '../../src/lib/cleanInput.js';
 import {
   TOPIC_STATUS_LABELS,
   TOPIC_TITLE_MAX,
@@ -203,7 +204,11 @@ export default function SubjectTopics({
 
   const submitSingle = (event) => {
     event.preventDefault();
-    const result = addTopicsToSubject(learning, subjectId, single, { now: nowIso() });
+    const cleanSingle = cleanAndNotify(single, {
+      singleLine: true,
+      maxLength: TOPIC_TITLE_MAX,
+    }).trim();
+    const result = addTopicsToSubject(learning, subjectId, cleanSingle, { now: nowIso() });
     if (result.error) {
       announce('error', result.error);
       return;
@@ -220,7 +225,8 @@ export default function SubjectTopics({
 
   const submitBulk = (event) => {
     event.preventDefault();
-    const result = addTopicsToSubject(learning, subjectId, bulk, { now: nowIso() });
+    const cleanBulk = cleanAndNotify(bulk).trim();
+    const result = addTopicsToSubject(learning, subjectId, cleanBulk, { now: nowIso() });
     if (result.error) {
       announce('error', result.error);
       return;
@@ -267,7 +273,8 @@ export default function SubjectTopics({
   const saveEdit = (event) => {
     event.preventDefault();
     const id = editingId;
-    const result = renameTopicInLearning(learning, id, editTitle, { now: nowIso() });
+    const cleanEditTitle = cleanAndNotify(editTitle, { singleLine: true, maxLength: TOPIC_TITLE_MAX }).trim();
+    const result = renameTopicInLearning(learning, id, cleanEditTitle, { now: nowIso() });
     if (result.error) {
       setEditError(result.error);
       return;
