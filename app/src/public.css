@@ -15964,7 +15964,9 @@ html[data-design='dayclear'][data-dc-theme='light'] .dc-backup-overwrite .dc-bac
     color: #111827 !important;
   }
 
-  body > *:not(.dc-print-root) {
+  /* Only hide the app when a dedicated sheet is actually mounted. A normal
+     Ctrl+P / browser-menu print without a sheet prints the current view. */
+  body:has(> .dc-print-root) > *:not(.dc-print-root) {
     display: none !important;
   }
 

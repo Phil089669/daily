@@ -259,8 +259,6 @@ export default function PublicSettingsView({
           onBackupStatusChange={onBackupStatusChange}
           requestConfirm={requestConfirm}
           backupStatus={backupStatus}
-          learningSelected={learningSelected}
-          showGrades={selectedModules.includes('grades')}
         />
       ) : null}
 

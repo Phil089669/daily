@@ -159,6 +159,8 @@ test('Runde 13: Druckbögen für Tag, Woche und Prüfung sind eigenständig und 
   }
   assert.equal(sheet.includes('<button'), false, 'Druckbögen enthalten keine Knöpfe');
   assert.equal(sheet.includes('Header'), false, 'Druckbögen enthalten keine Kopfleiste');
+  assert.ok(sheet.includes('data-print-later-more'), 'gekürzte Aufgabenliste wird offen benannt');
+  assert.ok(sheet.includes('weitere offene'));
 
   const button = read('app/src/PrintButton.jsx');
   assert.ok(button.includes('createPortal('));
@@ -167,6 +169,8 @@ test('Runde 13: Druckbögen für Tag, Woche und Prüfung sind eigenständig und 
   assert.ok(button.includes('window.print()'));
   assert.ok(button.includes('data-print-trigger={kind}'));
   assert.ok(button.includes('dc-print-trigger'));
+  assert.match(button, /window\.setTimeout\(clear,\s*2500\)/, 'Fallback verhindert dauerhaft deaktivierten Knopf');
+  assert.ok(button.includes('if (!closed) fallback'));
 
   const today = read('app/src/TodayPage.jsx');
   assert.match(today, /<PrintButton[\s\S]{0,160}kind="day"[\s\S]{0,200}label="Tagesplan drucken"/);
@@ -194,7 +198,8 @@ test('Runde 13: Druck-CSS erzwingt A4, weißen Grund, dunklen Text und blendet d
   assert.match(css, /@page dc-portrait\s*\{\s*size:\s*A4 portrait;\s*margin:\s*14mm 15mm 16mm;\s*\}/);
   assert.match(css, /@page dc-week\s*\{\s*size:\s*A4 landscape;\s*margin:\s*10mm 11mm 12mm;\s*\}/);
   assert.match(css, /@media print\s*\{/);
-  assert.match(css, /body > \*:not\(\.dc-print-root\)\s*\{\s*display:\s*none !important;\s*\}/);
+  assert.match(css, /body:has\(> \.dc-print-root\) > \*:not\(\.dc-print-root\)\s*\{\s*display:\s*none !important;\s*\}/);
+  assert.ok(css.includes('Only hide the app when a dedicated sheet is actually mounted'), 'normaler Browserdruck bleibt sichtbar');
   assert.match(css, /\.dc-print-root\s*\{[^}]*display:\s*block !important;[^}]*page:\s*dc-portrait;[^}]*background:\s*#fff !important;[^}]*color:\s*#111827 !important;/s);
   assert.match(css, /\.dc-print-root\[data-print-kind='week'\]\s*\{\s*page:\s*dc-week;\s*\}/);
   assert.match(css, /\.dc-print-sheet\s*\{[^}]*background:\s*#fff;[^}]*color:\s*#111827;/s);
@@ -453,6 +458,10 @@ test('Runde 13: Sicherungskarte nutzt die öffentliche Vorschau mit Inhalt, Übe
   assert.ok(wrapper.includes("import PublicBackupSection from './PublicBackupSection.jsx'"));
   assert.ok(wrapper.includes('<PublicBackupSection'));
   assert.equal(wrapper.includes('/components/BackupSection.jsx'), false, 'keine alte private Sicherungskarte mehr');
+  const settingsView = read('app/src/PublicSettingsView.jsx');
+  const backupCall = /<BackupSettingsSection[\s\S]*?\/>/.exec(settingsView)?.[0] || '';
+  assert.equal(backupCall.includes('learningSelected'), false, 'keine toten Props an die Sicherungskarte');
+  assert.equal(backupCall.includes('showGrades'), false, 'keine toten Props an die Sicherungskarte');
 
   const css = read('app/src/public.css');
   for (const selector of [

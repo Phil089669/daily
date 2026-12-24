@@ -20,18 +20,28 @@ export default function PrintButton({
 
   useEffect(() => {
     if (!active) return undefined;
-    const clear = () => setActive(false);
+    let closed = false;
+    let fallback = 0;
+    const clear = () => {
+      closed = true;
+      setActive(false);
+    };
     window.addEventListener('afterprint', clear);
     const timer = window.setTimeout(() => {
       try {
         window.print();
       } catch {
         // If printing is blocked, the sheet stays hidden on screen; close it.
-        setActive(false);
+        clear();
+        return;
       }
+      // Some browsers never send afterprint (or close the dialog silently).
+      // Reset after a short pause so the button can never stay disabled.
+      if (!closed) fallback = window.setTimeout(clear, 2500);
     }, 80);
     return () => {
       window.clearTimeout(timer);
+      window.clearTimeout(fallback);
       window.removeEventListener('afterprint', clear);
     };
   }, [active]);

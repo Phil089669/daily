@@ -194,14 +194,15 @@ function DaySheet({ state, today, selectedDate }) {
         (PRIORITY_ORDER?.[a.priority] ?? 9) - (PRIORITY_ORDER?.[b.priority] ?? 9) ||
         String(a.title).localeCompare(String(b.title), 'de'),
     );
-  const laterTasks = allTasks
+  const laterTasksAll = allTasks
     .filter((task) => task && !task.done && task.dueDate && task.dueDate > date)
     .sort(
       (a, b) =>
         String(a.dueDate).localeCompare(String(b.dueDate)) ||
         (PRIORITY_ORDER?.[a.priority] ?? 9) - (PRIORITY_ORDER?.[b.priority] ?? 9),
-    )
-    .slice(0, 8);
+    );
+  const laterTasks = laterTasksAll.slice(0, 8);
+  const moreLaterTasks = laterTasksAll.length - laterTasks.length;
   const projects = new Map(
     (Array.isArray(state?.projects) ? state.projects : []).map((project) => [project.id, project]),
   );
@@ -337,6 +338,12 @@ function DaySheet({ state, today, selectedDate }) {
           ) : (
             <p className="dc-print-empty">Keine weiteren offenen Aufgaben.</p>
           )}
+          {moreLaterTasks > 0 ? (
+            <p className="dc-print-muted" data-print-later-more>
+              +{moreLaterTasks} weitere offene {moreLaterTasks === 1 ? 'Aufgabe' : 'Aufgaben'} –
+              vollständige Liste in Dayclear.
+            </p>
+          ) : null}
         </section>
       </div>
 
