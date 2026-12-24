@@ -304,13 +304,17 @@ const patchPublicLearning = patch([
     "      completedAt: item.completedAt || item.createdAt || '',\n      ...(['ai', 'stored', 'local'].includes(item.origin) ? { origin: item.origin } : {}),\n      ...(item.gradingMode === 'local' || item.gradingMode === 'ai' ? { gradingMode: item.gradingMode } : {}),\n    };\n    trainerAttempts.push({",
   ],
   [
+    "  if (rating === 'again') return { box: 1, days: 0 };",
+    "  if (rating === 'again') return { box: 1, days: 1 };",
+  ],
+  [
     "  if (rating === 'again') return 'heute erneut';",
-    "  if (rating === 'again') return 'heute erneut, sonst morgen';",
+    "  if (rating === 'again') return 'heute erneut, dann morgen';",
   ],
 ]);
 
-// PracticeSession.jsx: count cards, not ratings, and explain that "Nochmal" keeps
-// a card due today and brings it back at the latest tomorrow.
+// PracticeSession.jsx: count cards, not ratings, and explain that "Nochmal"
+// repeats the card in this round and schedules it for tomorrow.
 const patchPublicPracticeSession = patch([
   [
     '          <p>\n            Du hast {rated} {rated === 1 ? \'Karte\' : \'Karten\'} bewertet. Die nächsten Wiederholungen\n            richten sich nach deiner Bewertung.\n          </p>',
@@ -318,7 +322,7 @@ const patchPublicPracticeSession = patch([
   ],
   [
     '          <p className="learn-practice-note">\n            „Nochmal“ legt die Karte zurück in diese Runde. „Schwer“ wiederholt sie im gleichen\n            Abstand, „Gut“ und „Leicht“ verschieben sie weiter nach hinten.\n          </p>',
-    '          <p className="learn-practice-note">\n            „Nochmal“ legt die Karte zurück in diese Runde; sie bleibt heute fällig und kommt\n            spätestens morgen wieder. „Schwer“ behält den Abstand, „Gut“ und „Leicht“ verschieben\n            sie weiter nach hinten.\n          </p>',
+    '          <p className="learn-practice-note">\n            „Nochmal“ legt die Karte zurück in diese Runde; danach ist sie morgen wieder fällig.\n            „Schwer“ behält den Abstand, „Gut“ und „Leicht“ verschieben sie weiter nach hinten.\n          </p>',
   ],
 ]);
 
@@ -481,20 +485,177 @@ const patchPublicLearnExams = patch([
 ]);
 
 // Timetable.jsx: imported ICS lessons show their origin, and the timetable
-// points to the calendar import without adding another long panel.
+// has a short WebUntis/IServ guide with the existing ICS import panel. No
+// external login, no credentials: the student exports the plan on their own.
+const TIMETABLE_GUIDE = `      </section>
+
+      <details className="dc-timetable-guide glass" data-timetable-import-hint data-timetable-guide open>
+        <summary>
+          <span className="dc-timetable-guide__title">
+            <CalendarDays size={16} aria-hidden="true" />
+            <strong>So bekommst du deinen Plan aus WebUntis</strong>
+          </span>
+          <span className="dc-timetable-guide__meta">
+            ICS-Datei oder Link importieren – ohne Login in fremde Konten
+          </span>
+          <span className="dc-fold__chevron" aria-hidden="true">›</span>
+        </summary>
+        <div className="dc-timetable-guide__body">
+          <ol className="dc-timetable-guide__steps">
+            <li>
+              <strong>Selbst bei WebUntis oder IServ anmelden.</strong> Öffne dort deinen
+              Stundenplan. Dayclear fragt nie nach Zugangsdaten und meldet sich nicht in fremden
+              Konten an.
+            </li>
+            <li>
+              <strong>Stundenplan als ICS exportieren.</strong> Suche in WebUntis nach „Kalender“
+              oder „Export“ und wähle die ICS-Datei bzw. kopiere den ICS-/Kalender-Link. In IServ
+              findest du den Export oft im Stundenplan-Menü; wenn deine Schule keinen Export
+              anbietet, hilft ein Screenshot über „Stundenplan abfotografieren“ oben.
+            </li>
+            <li>
+              <strong>Hier importieren.</strong> Wähle unten „ICS-Datei auswählen“ oder füge den
+              Link ein. Du siehst vorher eine Vorschau und übernimmst nur Stunden, Termine und
+              Klausuren. Doppelte Einträge werden erkannt.
+            </li>
+          </ol>
+          <p className="dc-timetable-guide__note">
+            Der Import läuft auf diesem Gerät. Dein Stundenplan erscheint danach mit dem Hinweis
+            „aus Kalender importiert“; du kannst die Datei jederzeit erneut laden.
+          </p>
+          {onImportIcs ? (
+            <IcsImportPanel state={state} today={today} onImport={onImportIcs} />
+          ) : null}
+        </div>
+      </details>
+
+      <div className="day-tabs" role="group" aria-label="Wochentag wählen">`;
 const patchPublicTimetable = patch([
   [
+    "import { toneFor } from '../lib/format.js';",
+    "import { toneFor } from '../lib/format.js';\nimport IcsImportPanel from '../../app/src/IcsImportPanel.jsx';",
+  ],
+  [
     '  photoImport = null,\n  onDeleteTimetableWeek,\n}) {',
-    '  photoImport = null,\n  onDeleteTimetableWeek,\n  onNavigate = null,\n}) {',
+    '  photoImport = null,\n  onDeleteTimetableWeek,\n  today = \'\',\n  onImportIcs = null,\n}) {',
   ],
   [
     '      </section>\n\n      <div className="day-tabs" role="group" aria-label="Wochentag wählen">',
-    '      </section>\n\n      <div className="dc-calendar-hint glass" data-timetable-import-hint>\n        <CalendarDays size={16} aria-hidden="true" />\n        <p>\n          Termine, Klausuren und Stundenplan aus WebUntis oder jeder Kalender-App lädst du im\n          Kalender unter „Kalender importieren“ als ICS-Datei oder Link – mit Vorschau und Herkunft\n          „aus Kalender importiert“.{\' \'}\n          {onNavigate ? (\n            <button type="button" className="text-link" onClick={() => onNavigate(\'calendar\')}>\n              Zum Kalender\n            </button>\n          ) : null}\n        </p>\n      </div>\n\n      <div className="day-tabs" role="group" aria-label="Wochentag wählen">',
+    TIMETABLE_GUIDE,
   ],
   [
     '                        <span className="lesson__subject">{lesson.subject}</span>\n                        {lesson.room ? (',
     '                        <span className="lesson__subject">{lesson.subject}</span>\n                        {lesson.source === \'ics-import\' ? (\n                          <em className="dc-import-tag" data-timetable-origin="ics">aus Kalender importiert</em>\n                        ) : null}\n                        {lesson.room ? (',
   ],
+]);
+
+// LearnCards.jsx: short undo after deleting a card (same position, 6.5 s).
+const LEARNCARDS_UNDO_DELETE_OLD = `  const deleteCard = (cardId) => {
+    mutate((previous) => {
+      const current = normalizeLearning(previous.learning);
+      return { learning: { ...current, cards: current.cards.filter((card) => card.id !== cardId) } };
+    });
+    setFeedback('Karte gelöscht.');
+  };`;
+const LEARNCARDS_UNDO_DELETE_NEW = `  const deleteCard = (cardId) => {
+    const result = removeCardForUndo(learning.cards, cardId);
+    if (!result.removed) return;
+    mutate((previous) => {
+      const current = normalizeLearning(previous.learning);
+      return {
+        learning: {
+          ...current,
+          cards: current.cards.filter((card) => card.id !== cardId),
+        },
+      };
+    });
+    setFeedback('Karte gelöscht.');
+    setUndoCard({
+      item: result.removed,
+      index: result.index,
+      message: \`Karte „\${textPreview(result.removed.front, 50)}“ gelöscht.\`,
+    });
+  };
+
+  const undoCardDelete = () => {
+    if (!undoCard?.item) return;
+    const { item, index } = undoCard;
+    mutate((previous) => {
+      const current = normalizeLearning(previous.learning);
+      return { learning: { ...current, cards: restoreCardFromUndo(current.cards, item, index) } };
+    });
+    setUndoCard(null);
+    setFeedback('Karte wiederhergestellt.');
+  };`;
+const LEARNCARDS_UNDO_TOAST = `      {undoCard ? (
+        <div className="dc-undo-toast glass" role="status" aria-live="polite" data-undo-toast="card">
+          <span className="dc-undo-toast__icon" aria-hidden="true">
+            <Trash2 size={15} />
+          </span>
+          <p className="dc-undo-toast__text">{undoCard.message}</p>
+          <button
+            type="button"
+            className="btn btn--soft btn--sm"
+            onClick={undoCardDelete}
+            data-undo-action
+          >
+            Rückgängig
+          </button>
+          <button
+            type="button"
+            className="icon-btn icon-btn--quiet"
+            onClick={() => setUndoCard(null)}
+            aria-label="Hinweis schließen"
+            title="Schließen"
+          >
+            ×
+          </button>
+        </div>
+      ) : null}
+
+      {practice ? (
+        <PracticeSession
+          cards={practice}
+          today={today}
+          onRate={rateCard}
+          onClose={() => setPractice(null)}
+        />
+      ) : null}
+    </div>
+  );
+}`;
+const LEARNCARDS_UNDO_PRACTICE_OLD = `      {practice ? (
+        <PracticeSession
+          cards={practice}
+          today={today}
+          onRate={rateCard}
+          onClose={() => setPractice(null)}
+        />
+      ) : null}
+    </div>
+  );
+}`;
+const patchPublicLearnCardsUndo = patch([
+  ["import { useState } from 'react';", "import { useEffect, useState } from 'react';"],
+  [
+    "import PracticeSession from './PracticeSession.jsx';",
+    "import PracticeSession from './PracticeSession.jsx';\nimport { removeCardForUndo, restoreCardFromUndo } from '../../../app/src/undo.js';",
+  ],
+  [
+    `  const [practice, setPractice] = useState(null);
+  const [feedback, setFeedback] = useState('');`,
+    `  const [practice, setPractice] = useState(null);
+  const [feedback, setFeedback] = useState('');
+  const [undoCard, setUndoCard] = useState(null);
+
+  useEffect(() => {
+    if (!undoCard) return undefined;
+    const timer = window.setTimeout(() => setUndoCard(null), 6500);
+    return () => window.clearTimeout(timer);
+  }, [undoCard]);`,
+  ],
+  [LEARNCARDS_UNDO_DELETE_OLD, LEARNCARDS_UNDO_DELETE_NEW],
+  [LEARNCARDS_UNDO_PRACTICE_OLD, LEARNCARDS_UNDO_TOAST],
 ]);
 
 const LEARNCARDS_QUOTA_HINT_OLD = "            ) : !ai.hasKey ? (\n              <p>\n                Karteikarten mit KI brauchen einen KI-Schl\u00fcssel. Eigene Karten kannst du immer\n                anlegen und \u00fcben.{' '}\n                <button type=\"button\" className=\"text-link\" onClick={() => onNavigate('settings')}>\n                  KI in den Einstellungen einrichten\n                </button>\n              </p>\n            ) : quotaBlocked ? (\n              <p>\n                Alle KI-Aktionen f\u00fcr diesen Monat sind aufgebraucht. Eigene Karten, gespeicherte\n                Kartensets und das \u00dcben gehen weiter.{' '}\n                <button type=\"button\" className=\"text-link\" onClick={() => onNavigate('plans')}>\n                  Dayclear Pro ansehen\n                </button>\n              </p>\n            ) : (\n";
@@ -964,8 +1125,8 @@ export const PUBLIC_VIEW_PATCHES = Object.freeze([
   target('src/lib/learning.js', 'learning.js', patchPublicLearning, has('topicHistory: normalizeTopicHistory')),
   target('src/components/learn/LearnSubjects.jsx', 'LearnSubjects.jsx', patchPublicLearnSubjects, has('onRunAiAction={onRunAiAction}')),
   target('src/components/learn/LearnMaterials.jsx', 'LearnMaterials.jsx', (code) => stripProPromos(patchPublicLearnMaterials(code)), has('onPracticeStatus: setFeedback')),
-  target('src/components/learn/LearnCards.jsx', 'LearnCards.jsx', (code) => stripProPromos(patchPublicLearnCardsFold(patch([[LEARNCARDS_QUOTA_HINT_OLD, LEARNCARDS_QUOTA_HINT_NEW]])(code))), (code) => /\) : quotaBlocked \? \(\s*<p>\s*Alle KI-Aktionen[\s\S]*?\) : !ai\.hasKey \? \(/.test(String(code)) && has('dc-card-fold')(code)),
-  target('src/components/learn/PracticeSession.jsx', 'PracticeSession.jsx', patchPublicPracticeSession, has('spätestens morgen wieder')),
+  target('src/components/learn/LearnCards.jsx', 'LearnCards.jsx', (code) => stripProPromos(patchPublicLearnCardsFold(patchPublicLearnCardsUndo(patch([[LEARNCARDS_QUOTA_HINT_OLD, LEARNCARDS_QUOTA_HINT_NEW]])(code)))), (code) => /\) : quotaBlocked \? \(\s*<p>\s*Alle KI-Aktionen[\s\S]*?\) : !ai\.hasKey \? \(/.test(String(code)) && has('dc-card-fold')(code) && has('data-undo-toast="card"')(code)),
+  target('src/components/learn/PracticeSession.jsx', 'PracticeSession.jsx', patchPublicPracticeSession, has('danach ist sie morgen wieder fällig')),
   target('src/components/learn/LearnQuiz.jsx', 'LearnQuiz.jsx', (code) => stripProPromos(patch([[LEARNQUIZ_QUOTA_HINT_OLD, LEARNQUIZ_QUOTA_HINT_NEW]])(code)), (code) => /\) : quotaBlocked \? \(\s*<p>\s*Alle KI-Aktionen[\s\S]*?\) : !ai\.hasKey \? \(/.test(String(code))),
   target('src/components/learn/LearnTrainer.jsx', 'LearnTrainer.jsx', (code) => stripProPromos(patchPublicLearnTrainer(code)), has('data-trainer-panel="progress"')),
   target('src/components/learn/LearnMethods.jsx', 'LearnMethods.jsx', patchPublicLearnMethods, has('data-method-card={method.id}')),

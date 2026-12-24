@@ -50,6 +50,7 @@ import { IntroSlides } from './app/lazyViews.js';
 import { useSettingsPrefetch } from './app/hooks.js';
 import { finishIntroMeta, introDue, rememberIntroSeen } from './app/onboarding.js';
 import { newId } from './app/ids.js';
+import { useTaskUndo } from './app/useTaskUndo.js';
 import AppNotices from './app/AppNotices.jsx';
 import AppViews from './app/AppViews.jsx';
 import AppOverlays from './app/AppOverlays.jsx';
@@ -271,6 +272,11 @@ export default function App() {
     });
   };
 
+  const { undoNotice, deleteTask, undoDelete, dismissUndo } = useTaskUndo({
+    tasks: state.tasks,
+    mutate,
+  });
+
   // Weak results can appear at any time (trainer, quiz, mock exam, exam mode).
   // Rebuild future plan units automatically, keeping completed units and never
   // planning the same slot twice. At the same time keep one safe-share value
@@ -374,6 +380,18 @@ export default function App() {
     setExamInitialSubjectId,
     setStudyPlanOpen,
   });
+
+  // Starts the card round for the Abschlussprüfung mode with the cards that
+  // are currently due for the exam subject, without inventing extra cards.
+  const openFinalExamCards = (cards, subjectName = '') => {
+    if (!Array.isArray(cards) || cards.length === 0) return;
+    setStudyPlanOpen(false);
+    setExamOpen(false);
+    setExamInitialSubjectId('');
+    setPlanPractice(null);
+    setReadinessHandoff(null);
+    setReadinessCards({ cards, subjectName: subjectName || 'Fach', topic: '' });
+  };
 
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
@@ -583,7 +601,7 @@ export default function App() {
         typeof nextModules === 'function' ? nextModules(current) : nextModules,
       );
       if (next.join('|') === current.join('|')) return {};
-      return { meta: { ...previous.meta, modules: next } };
+      return { meta: { ...previous.meta, modules: next, finalExamChoice: true } };
     });
   };
 
@@ -660,12 +678,6 @@ export default function App() {
         today: todayKey(),
         makeId: newId,
       }),
-    }));
-  };
-
-  const deleteTask = (taskId) => {
-    mutate((previous) => ({
-      tasks: previous.tasks.filter((task) => task.id !== taskId),
     }));
   };
 
@@ -1085,6 +1097,7 @@ export default function App() {
                 skipTodayForPlans={skipTodayForPlans}
                 openReadinessPractice={openReadinessPractice}
                 openReadinessCards={openReadinessCards}
+                openFinalExamCards={openFinalExamCards}
                 openReadinessMock={openReadinessMock}
                 importTimetable={importTimetable}
                 saveLesson={saveLesson}
@@ -1165,6 +1178,9 @@ export default function App() {
         confirm={confirm}
         handleConfirm={handleConfirm}
         setConfirm={setConfirm}
+        undoNotice={undoNotice}
+        onUndoDelete={undoDelete}
+        onDismissUndo={dismissUndo}
       />
     </>
   );

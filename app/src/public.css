@@ -23,7 +23,7 @@ html[data-family='glass'][data-design='dayclear'] {
   --text: #f2f4f7;
   --text-soft: #c7ccd4;
   --muted: #969ca7;
-  --faint: #767c87;
+  --faint: #8a919d;
   --violet: #e8ebef;
   --violet-light: #e8ebef;
   --blue: #cbd1db;
@@ -51,7 +51,7 @@ html[data-family='glass'][data-design='dayclear'] {
   --g-text: #f2f4f7;
   --g-text-soft: #c7ccd4;
   --g-muted: #969ca7;
-  --g-faint: #767c87;
+  --g-faint: #8a919d;
   --g-accent: #e8ebef;
   --g-accent-rgb: 232, 235, 239;
   --g-on-accent: #0b0c0e;
@@ -1721,7 +1721,7 @@ html[data-design='dayclear'] .setup {
 }
 
 .dc-intro__count span {
-  color: #6f7681;
+  color: #8a919d;
 }
 
 .dc-intro__area {
@@ -14316,8 +14316,8 @@ html[data-family='glass'][data-design='dayclear'][data-dc-theme='light'] .tone-i
 }
 
 html[data-family='glass'][data-design='dayclear'][data-dc-theme='light'] .tone-amber {
-  --tone: #6b6252;
-  --tone-rgb: 107, 98, 82;
+  --tone: #554c3d;
+  --tone-rgb: 85, 76, 61;
   --tone-strong: #3a342a;
 }
 
@@ -14762,3 +14762,927 @@ html[data-design='dayclear'][data-dc-theme='light'] .learn-trainer-countdown.is-
 html[data-design='dayclear'][data-dc-theme='light'] .learn-trainer-countdown.is-urgent strong {
   color: #4c3a20;
 }
+
+/* ==========================================================================
+   Runde 11: Light-Theme-Kontraste, Abschlussprüfung, Undo, ICS-Anleitung
+   ========================================================================== */
+
+/* Mobile Topbar bleibt auch im hellen Theme hell (vorher festes #08090b). */
+@media (max-width: 860px) {
+  html[data-design='dayclear'][data-dc-theme='light'] .topbar {
+    background: rgba(240, 240, 237, 0.96);
+  }
+}
+
+/* Intro im hellen Theme: alle Texte, Felder und Hinweise lesbar. */
+html[data-design='dayclear'][data-dc-theme='light'] .dc-intro__skip {
+  border-color: var(--g-line);
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--g-text-soft);
+}
+
+html[data-design='dayclear'][data-dc-theme='light'] .dc-intro__skip:hover {
+  border-color: var(--g-hover-border);
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--g-text);
+}
+
+html[data-design='dayclear'][data-dc-theme='light'] .dc-intro__count span {
+  color: var(--g-muted);
+}
+
+html[data-design='dayclear'][data-dc-theme='light'] .dc-intro__area {
+  border-color: var(--g-line);
+  background: rgba(255, 255, 255, 0.45);
+  color: #4f5661;
+}
+
+html[data-design='dayclear'][data-dc-theme='light'] .dc-intro__sentence {
+  color: var(--g-text-soft);
+}
+
+html[data-design='dayclear'][data-dc-theme='light'] .dc-intro__field > span {
+  color: var(--g-text-soft);
+}
+
+html[data-design='dayclear'][data-dc-theme='light'] .dc-intro__hint,
+html[data-design='dayclear'][data-dc-theme='light'] .dc-intro__action-hint {
+  color: var(--g-muted);
+}
+
+html[data-design='dayclear'][data-dc-theme='light'] .dc-intro__legal a {
+  color: #4f5661;
+}
+
+html[data-design='dayclear'][data-dc-theme='light'] .dc-intro__legal a:hover {
+  color: #1b1e23;
+}
+
+/* Projekt-Status: dunkle Schrift auf hellen Pillen. */
+html[data-design='dayclear'][data-dc-theme='light'] [data-status='Idee'] {
+  --status: #3f4753;
+}
+
+html[data-design='dayclear'][data-dc-theme='light'] [data-status='Läuft'] {
+  --status: #2f3f52;
+}
+
+html[data-design='dayclear'][data-dc-theme='light'] [data-status='Pausiert'] {
+  --status: #4a4132;
+}
+
+html[data-design='dayclear'][data-dc-theme='light'] [data-status='Fertig'] {
+  --status: #214d40;
+}
+
+/* Gewählte Dauer-Chips in Probe-Klausur und Prüfungsmodus. */
+html[data-design='dayclear'][data-dc-theme='light'] .dc-probe-duration .dc-exam-chip.is-active {
+  border-color: rgba(24, 28, 35, 0.36);
+  background: linear-gradient(140deg, #ffffff 0%, #e4e5e3 60%, #d4d5d3 100%);
+  color: #111317;
+}
+
+/* Warnhinweise im Prüfungsmodus. */
+html[data-design='dayclear'][data-dc-theme='light'] .dc-exam-note.is-warn,
+html[data-design='dayclear'][data-dc-theme='light'] .dc-exam-rules {
+  border-color: rgba(120, 96, 60, 0.32);
+  background: rgba(160, 132, 84, 0.1);
+  color: #4c3a20;
+}
+
+html[data-design='dayclear'][data-dc-theme='light'] .dc-exam-note.is-warn svg,
+html[data-design='dayclear'][data-dc-theme='light'] .dc-exam-rules svg {
+  color: #6b5632;
+}
+
+/* Fällig-Badge im Lernüberblick. */
+html[data-design='dayclear'][data-dc-theme='light'] .learn-countdown__badge.is-urgent {
+  border-color: rgba(107, 86, 50, 0.42);
+  background: rgba(131, 104, 60, 0.14);
+  color: #5a4a32;
+}
+
+/* Kleine Tageszahlen im Stundenplan: volle Deckkraft statt 72 %. */
+html[data-family='glass'] .day-tab small {
+  color: var(--g-muted);
+  opacity: 1;
+}
+
+html[data-family='glass'] .day-tab.is-active small {
+  color: inherit;
+  opacity: 0.88;
+}
+
+/* Deaktivierte Knöpfe: flach und ruhig, aber messbar lesbar (beide Themes). */
+html[data-design='dayclear'] .btn--primary:disabled {
+  border-color: var(--g-line);
+  background: var(--g-track);
+  box-shadow: none;
+  color: var(--g-muted);
+  opacity: 1;
+  filter: none;
+}
+
+html[data-design='dayclear'] .btn:disabled,
+html[data-design='dayclear'] .btn--disabled {
+  border-color: var(--g-line);
+  background-color: var(--g-track);
+  box-shadow: none;
+  color: var(--g-muted);
+  opacity: 1;
+}
+
+html[data-design='dayclear'][data-dc-theme='light'] .btn:disabled,
+html[data-design='dayclear'][data-dc-theme='light'] .btn--disabled {
+  background-color: rgba(24, 28, 35, 0.08);
+  color: #454c56;
+}
+
+/* ---------- Rückgängig-Hinweis (Karten & Aufgaben) ---------- */
+
+.dc-undo-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  z-index: 96;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(540px, calc(100vw - 24px));
+  padding: 10px 12px;
+  border: 1px solid var(--g-line, rgba(255, 255, 255, 0.12));
+  border-radius: 18px;
+  background: var(--g-glass-strong-bg, #1c1f24);
+  box-shadow: var(--g-modal-shadow, 0 22px 50px -20px rgba(0, 0, 0, 0.5));
+  color: var(--g-text, #f2f4f7);
+  transform: translateX(-50%);
+  animation: dc-undo-in 180ms cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+
+@keyframes dc-undo-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dc-undo-toast {
+    animation: none;
+  }
+}
+
+.dc-undo-toast__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--g-line, rgba(255, 255, 255, 0.12));
+  border-radius: 10px;
+  background: var(--g-surface-soft, rgba(255, 255, 255, 0.05));
+  color: var(--g-text-soft, #c7ccd4);
+}
+
+.dc-undo-toast__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.dc-undo-toast .btn {
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 0 12px;
+}
+
+.dc-undo-toast .icon-btn {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  min-height: 38px;
+  color: var(--g-text-soft, #c7ccd4);
+}
+
+/* ---------- Stundenplan: WebUntis/IServ-Anleitung + ICS-Import ---------- */
+
+details.dc-timetable-guide {
+  padding: 0 16px;
+  border: 1px solid var(--g-line, rgba(255, 255, 255, 0.12));
+  border-radius: var(--dc-radius-card, 22px);
+  background: var(--g-glass-bg, rgba(20, 22, 27, 0.72));
+  box-shadow: var(--g-card-shadow, none);
+}
+
+details.dc-timetable-guide > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 14px 0;
+  list-style: none;
+  cursor: pointer;
+}
+
+details.dc-timetable-guide > summary::-webkit-details-marker {
+  display: none;
+}
+
+.dc-timetable-guide__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--g-text, #f2f4f7);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.dc-timetable-guide__title svg {
+  flex: 0 0 auto;
+  color: var(--g-text-soft, #c7ccd4);
+}
+
+.dc-timetable-guide__meta {
+  flex: 1 1 100%;
+  padding-left: 24px;
+  color: var(--g-muted, #969ca7);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+details.dc-timetable-guide > summary .dc-fold__chevron {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: var(--g-muted, #969ca7);
+  transition: transform 180ms ease;
+}
+
+details.dc-timetable-guide[open] > summary .dc-fold__chevron {
+  transform: rotate(90deg);
+}
+
+.dc-timetable-guide__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 0 16px;
+  border-top: 1px solid var(--g-line, rgba(255, 255, 255, 0.1));
+}
+
+.dc-timetable-guide__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 12px 0 0;
+  padding-left: 20px;
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.dc-timetable-guide__steps li::marker {
+  color: var(--g-muted, #969ca7);
+  font-weight: 750;
+}
+
+.dc-timetable-guide__steps strong {
+  color: var(--g-text, #f2f4f7);
+  font-weight: 700;
+}
+
+.dc-timetable-guide__note {
+  margin: 0;
+  color: var(--g-muted, #969ca7);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+details.dc-timetable-guide details.dc-ics {
+  margin: 0;
+}
+
+.dc-import-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border: 1px solid rgba(var(--g-ok-rgb, 44, 101, 83), 0.3);
+  border-radius: 999px;
+  background: rgba(var(--g-ok-rgb, 44, 101, 83), 0.1);
+  color: var(--g-ok, #2c6553);
+  font-size: 10.5px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+/* ---------- Abschlussprüfung ---------- */
+
+.finalexam-view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dc-finalexam-hero {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 20px 28px;
+  padding: 24px;
+  border-radius: var(--dc-radius-card, 26px);
+}
+
+.dc-finalexam-hero__main {
+  display: flex;
+  flex: 1 1 300px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+}
+
+.dc-finalexam-hero h2 {
+  margin: 4px 0 0;
+  color: var(--g-text, #f2f4f7);
+  font-size: clamp(28px, 4vw, 38px);
+  font-weight: 780;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+}
+
+.dc-finalexam-subject {
+  margin: 0;
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.dc-finalexam-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 3px 0 0;
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.dc-finalexam-count {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.dc-finalexam-count__number {
+  color: var(--g-text, #f2f4f7);
+  font-size: clamp(46px, 8vw, 68px);
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 0.95;
+}
+
+.dc-finalexam-count strong:not(.dc-finalexam-count__number) {
+  color: var(--g-text, #f2f4f7);
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+
+.dc-finalexam-count__unit {
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.dc-finalexam-when {
+  margin: 0;
+  color: var(--g-muted, #969ca7);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.dc-finalexam-hero__side {
+  display: flex;
+  flex: 1 1 250px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 10px;
+  min-width: 0;
+}
+
+.dc-finalexam-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dc-finalexam-today-hint {
+  margin: 0;
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.dc-finalexam-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--g-ok, #3f8a72);
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.dc-finalexam-past {
+  margin: 4px 0 0;
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.dc-finalexam-lead {
+  max-width: 62ch;
+  margin: 2px 0 0;
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.dc-finalexam-setup,
+.dc-finalexam-edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px 20px;
+}
+
+.dc-finalexam-setup__copy {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.dc-finalexam-setup__copy strong {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--g-text, #f2f4f7);
+  font-size: 14.5px;
+}
+
+.dc-finalexam-setup__copy p {
+  margin: 0;
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.dc-finalexam-form {
+  display: flex;
+  flex: 1 1 100%;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.dc-finalexam-form__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.dc-finalexam-form__head strong {
+  display: block;
+  color: var(--g-text, #f2f4f7);
+  font-size: 14px;
+}
+
+.dc-finalexam-form__head p {
+  margin: 2px 0 0;
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.dc-finalexam-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dc-finalexam-form__note {
+  margin: 0;
+  color: var(--g-muted, #969ca7);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.dc-finalexam-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.35fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.dc-finalexam-progress,
+.dc-finalexam-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  min-width: 0;
+}
+
+.dc-finalexam-cardhead {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.dc-finalexam-cardhead h3 {
+  margin: 0;
+  color: var(--g-text, #f2f4f7);
+  font-size: 16px;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+}
+
+.dc-finalexam-cardhead p {
+  margin: 2px 0 0;
+  color: var(--g-muted, #969ca7);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.dc-finalexam-progress__numbers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.dc-finalexam-progress__numbers > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 12px;
+  border: 1px solid var(--g-line, rgba(255, 255, 255, 0.1));
+  border-radius: 14px;
+  background: rgba(var(--g-accent-rgb, 255, 255, 255), 0.045);
+}
+
+.dc-finalexam-progress__numbers strong {
+  color: var(--g-text, #f2f4f7);
+  font-size: 28px;
+  font-weight: 780;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.dc-finalexam-progress__numbers span {
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.dc-finalexam-progress__bar {
+  height: 9px;
+  border-radius: 999px;
+  background: var(--g-track, rgba(255, 255, 255, 0.1));
+  overflow: hidden;
+}
+
+.dc-finalexam-progress__bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--g-ok, #3f8a72), var(--g-text-soft, #c7ccd4));
+}
+
+.dc-finalexam-progress__line {
+  margin: 0;
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.dc-finalexam-progress__detail,
+.dc-finalexam-empty-line {
+  margin: 0;
+  color: var(--g-muted, #969ca7);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.dc-finalexam-cards-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-top: 12px;
+  border-top: 1px solid var(--g-line, rgba(255, 255, 255, 0.1));
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.dc-finalexam-cards-line svg {
+  flex: 0 0 auto;
+  color: var(--g-muted, #969ca7);
+}
+
+.dc-finalexam-topics {
+  border-top: 1px solid var(--g-line, rgba(255, 255, 255, 0.1));
+  padding-top: 10px;
+}
+
+.dc-finalexam-topics > summary {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  color: var(--g-text, #f2f4f7);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.dc-finalexam-topics ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dc-finalexam-topic {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 11px;
+  border: 1px solid var(--g-line, rgba(255, 255, 255, 0.1));
+  border-radius: 12px;
+  background: rgba(var(--g-accent-rgb, 255, 255, 255), 0.04);
+  color: var(--g-text, #f2f4f7);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dc-finalexam-topic:hover {
+  border-color: var(--g-hover-border, rgba(255, 255, 255, 0.24));
+  background: var(--g-hover-bg, rgba(255, 255, 255, 0.07));
+}
+
+.dc-finalexam-topic small {
+  flex: 0 0 auto;
+  color: var(--g-muted, #969ca7);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.dc-finalexam-topics__hint {
+  margin: 8px 0 0;
+  color: var(--g-muted, #969ca7);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.dc-finalexam-plan__note {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(var(--g-ok-rgb, 44, 101, 83), 0.3);
+  border-radius: 12px;
+  background: rgba(var(--g-ok-rgb, 44, 101, 83), 0.08);
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.dc-finalexam-days {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dc-finalexam-day {
+  display: grid;
+  grid-template-columns: 86px minmax(0, 1fr);
+  gap: 10px 12px;
+  padding: 11px 12px;
+  border: 1px solid var(--g-line, rgba(255, 255, 255, 0.1));
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.dc-finalexam-day.is-today {
+  border-color: rgba(var(--g-accent-rgb, 255, 255, 255), 0.42);
+  background: rgba(var(--g-accent-rgb, 255, 255, 255), 0.07);
+}
+
+.dc-finalexam-day.is-exam {
+  border-color: rgba(var(--g-ok-rgb, 44, 101, 83), 0.38);
+  background: rgba(var(--g-ok-rgb, 44, 101, 83), 0.09);
+}
+
+.dc-finalexam-day__date {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dc-finalexam-day__date strong {
+  color: var(--g-text, #f2f4f7);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.dc-finalexam-day__date small {
+  color: var(--g-muted, #969ca7);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.dc-finalexam-day__body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dc-finalexam-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border: 1px solid var(--g-line, rgba(255, 255, 255, 0.14));
+  border-radius: 999px;
+  background: var(--g-pill-bg, rgba(255, 255, 255, 0.07));
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+}
+
+.dc-finalexam-badge.is-exam {
+  border-color: rgba(var(--g-ok-rgb, 44, 101, 83), 0.38);
+  background: rgba(var(--g-ok-rgb, 44, 101, 83), 0.14);
+  color: var(--g-ok, #3f8a72);
+}
+
+.dc-finalexam-day__topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dc-finalexam-topic-chip {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  max-width: 100%;
+  padding: 3px 8px;
+  border: 1px solid var(--g-line, rgba(255, 255, 255, 0.12));
+  border-radius: 9px;
+  background: rgba(var(--g-accent-rgb, 255, 255, 255), 0.045);
+  color: var(--g-text, #f2f4f7);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.dc-finalexam-topic-chip small {
+  color: var(--g-muted, #969ca7);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.dc-finalexam-day__cards {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.dc-finalexam-day__cards svg {
+  flex: 0 0 auto;
+  color: var(--g-muted, #969ca7);
+}
+
+.dc-finalexam-day__puffer,
+.dc-finalexam-day__exam {
+  margin: 0;
+  color: var(--g-muted, #969ca7);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.dc-finalexam-day__exam {
+  color: var(--g-text-soft, #c7ccd4);
+  font-weight: 600;
+}
+
+.dc-finalexam-empty {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px;
+  border: 1px dashed var(--g-line-strong, rgba(255, 255, 255, 0.22));
+  border-radius: 14px;
+  color: var(--g-text-soft, #c7ccd4);
+}
+
+.dc-finalexam-empty > svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--g-muted, #969ca7);
+}
+
+.dc-finalexam-empty strong {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--g-text, #f2f4f7);
+  font-size: 13px;
+}
+
+.dc-finalexam-empty p {
+  margin: 0;
+  color: var(--g-text-soft, #c7ccd4);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.dc-finalexam-empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+html[data-design='dayclear'][data-dc-theme='light'] .dc-finalexam-day {
+  background: rgba(24, 28, 35, 0.035);
+}
+
+html[data-design='dayclear'][data-dc-theme='light'] .dc-finalexam-progress__numbers > div {
+  background: rgba(24, 28, 35, 0.04);
+}
+
+html[data-design='dayclear'][data-dc-theme='light'] .dc-finalexam-topic-chip {
+  background: rgba(24, 28, 35, 0.045);
+}
+
+@media (max-width: 900px) {
+  .dc-finalexam-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .dc-finalexam-hero,
+  .dc-finalexam-progress,
+  .dc-finalexam-plan {
+    padding: 18px;
+  }
+
+  .dc-finalexam-day {
+    grid-template-columns: 74px minmax(0, 1fr);
+    padding: 10px;
+  }
+}
+

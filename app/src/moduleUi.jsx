@@ -13,6 +13,7 @@ import {
   NotebookPen,
   Settings,
   Sparkles,
+  Target,
   Timer,
 } from 'lucide-react';
 import { MODULE_BY_ID, ROLES, moduleById, normalizeModules } from './modules.js';
@@ -28,6 +29,7 @@ const MODULE_ICONS = {
   notes: NotebookPen,
   learn: BookOpen,
   trainer: GraduationCap,
+  finalexam: Target,
   cards: Layers,
   quiz: ListChecks,
   topics: BookOpenCheck,

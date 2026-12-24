@@ -121,6 +121,13 @@ export const MODULE_CATALOG = [
     preview: 'trainer',
   },
   {
+    id: 'finalexam',
+    label: 'Abschlussprüfung',
+    group: 'school',
+    sentence: 'Prüfungsdatum, Tagesplan und Fortschritt bis zur Abschlussprüfung.',
+    preview: 'trainer',
+  },
+  {
     id: 'cards',
     label: 'Karten',
     group: 'school',
@@ -172,6 +179,7 @@ export const ROLE_PRESETS = {
     'timetable',
     'learn',
     'trainer',
+    'finalexam',
     'cards',
     'quiz',
     'topics',
@@ -196,6 +204,7 @@ export const LEGACY_MODULES = [
   'timetable',
   'learn',
   'trainer',
+  'finalexam',
   'cards',
   'quiz',
   'topics',
@@ -205,8 +214,9 @@ export const LEGACY_MODULES = [
 ];
 
 // Modules that own the shared learning workspace (subjects, materials, notes).
-// Topics and Grades are school content, but do not open that workspace.
-export const LEARNING_WORKSPACE_MODULE_IDS = ['learn', 'trainer', 'cards', 'quiz'];
+// Abschlussprüfung reads and writes that learning data; Topics and Grades are
+// school content, but do not open that workspace.
+export const LEARNING_WORKSPACE_MODULE_IDS = ['learn', 'trainer', 'finalexam', 'cards', 'quiz'];
 export const SCHOOL_LEARNING_MODULE_IDS = LEARNING_WORKSPACE_MODULE_IDS;
 
 export function normalizeRole(value) {
@@ -279,9 +289,22 @@ export function resolvePublicAccess(meta) {
   if (hasModules) modules = normalizeModules(source.modules);
   else if (hasRole) modules = rolePreset(role);
   else modules = normalizeModules(LEGACY_MODULES);
+  // Existing student profiles get the new Abschlussprüfung entry once. After
+  // any explicit module choice the flag keeps it off if the user removes it.
+  if (
+    hasModules &&
+    role === 'schueler' &&
+    source.finalExamChoice !== true &&
+    modules.includes('learn') &&
+    modules.includes('trainer') &&
+    !modules.includes('finalexam')
+  ) {
+    modules = normalizeModules([...modules, 'finalexam']);
+  }
   return {
     role,
     modules,
+    finalExamChoice: source.finalExamChoice === true,
     // Existing users without the flag never see the first-run tour again.
     tourDone: source.tourDone !== false,
   };

@@ -805,6 +805,7 @@ test('Rollen: fünf Rollen mit kurzen Sätzen und passenden Voreinstellungen', (
   assert.deepEqual(school, [
     'learn',
     'trainer',
+    'finalexam',
     'cards',
     'quiz',
     'topics',
@@ -2588,8 +2589,8 @@ test('Runde 10: Karten-Wording, Arbeiten-Modal, Themenpaket-Fortschritt, Countdo
   assert.ok(practicePatch, 'PracticeSession-Patch fehlt.');
   const patchedSession = practicePatch.patch(round3Source('src/components/learn/PracticeSession.jsx'));
   assert.ok(patchedSession.includes('cards.length'));
-  assert.ok(patchedSession.includes('spätestens morgen wieder'));
+  assert.ok(patchedSession.includes('danach ist sie morgen wieder fällig'));
   const learningPatch = patches.find((item) => item.name === 'learning.js');
   const patchedLearning = learningPatch.patch(round3Source('src/lib/learning.js'));
-  assert.ok(patchedLearning.includes("heute erneut, sonst morgen"));
+  assert.ok(patchedLearning.includes("heute erneut, dann morgen"));
 });

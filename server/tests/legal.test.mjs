@@ -69,8 +69,16 @@ test('Rechtliches: fünf eigenständige Seiten, ohne Login und ohne JavaScript n
     assert.equal((html.match(/Stand:/g) || []).length, 1, `${name}: genau ein Stand-Hinweis erwartet`);
     assert.ok(html.includes(PLACEHOLDER), `${name}: sichtbarer Platzhalter fehlt`);
 
-    // Static pages must work without the app shell, login or scripts.
-    assert.doesNotMatch(html, /<script\b/i, `${name}: darf kein JavaScript enthalten`);
+    // Static pages must work without the app shell or login. The only script is the
+    // optional external theme helper; all content works without it.
+    const scripts = html.match(/<script\b[^>]*>\s*<\/script>/gi) || [];
+    assert.equal(scripts.length, 1, `${name}: genau das externe Theme-Skript erwartet`);
+    assert.match(
+      scripts[0],
+      /^<script src="(?:\.\.\/)?theme\.js" defer><\/script>$/,
+      `${name}: Theme-Skript muss extern und relativ geladen werden`,
+    );
+    assert.equal((html.match(/<script\b/gi) || []).length, 1, `${name}: kein weiteres JavaScript`);
     assert.doesNotMatch(html, /<form\b/i, `${name}: darf kein Login-Formular enthalten`);
     assert.doesNotMatch(html, /type="password"/i, `${name}: darf kein Passwortfeld enthalten`);
     assert.doesNotMatch(html, /\son[a-z]+\s*=/i, `${name}: keine Inline-Ereignisse`);

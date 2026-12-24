@@ -7,6 +7,7 @@ import {
   CalendarView,
   ClosureView,
   ExamMode,
+  FinalExamView,
   FocusView,
   GradesView,
   LearnView,
@@ -72,6 +73,7 @@ export default function AppViews({
   skipTodayForPlans,
   openReadinessPractice,
   openReadinessCards,
+  openFinalExamCards,
   openReadinessMock,
   importTimetable,
   saveLesson,
@@ -157,7 +159,9 @@ export default function AppViews({
       {view === 'timetable' ? (
         <Timetable
           state={state}
+          today={today}
           selectedDate={selectedDate}
+          onImportIcs={applyIcsImport}
           onSaveLesson={saveLesson}
           onDeleteLesson={deleteLesson}
           photoImport={
@@ -174,7 +178,6 @@ export default function AppViews({
             />
           }
           onDeleteTimetableWeek={deleteTimetableWeek}
-          onNavigate={navigate}
         />
       ) : null}
 
@@ -316,6 +319,20 @@ export default function AppViews({
             />
           </>
         )
+      ) : null}
+
+      {view === 'finalexam' ? (
+        <Suspense fallback={<ViewLoading />}>
+          <FinalExamView
+            state={state}
+            today={today}
+            mutate={mutate}
+            navigate={navigate}
+            selectedModules={selectedModules}
+            onPracticeTopic={openReadinessPractice}
+            onPracticeCards={openFinalExamCards}
+          />
+        </Suspense>
       ) : null}
 
       {view === 'calendar' ? (

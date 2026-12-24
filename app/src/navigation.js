@@ -29,6 +29,7 @@ export const VIEW_HINTS = {
   notes: 'Gedanken und Merkzettel',
   learn: 'Fächer, Arbeiten und Karten',
   trainer: 'Aufgaben und Probeklausuren',
+  finalexam: 'Dein Weg bis zur Prüfung',
   cards: 'Karteikarten wiederholen',
   quiz: 'Kurz abfragen',
   topics: 'Fertige Themenlisten',

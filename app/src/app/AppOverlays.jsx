@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { Undo2, X } from 'lucide-react';
 import ConfirmDialog from '../../../src/components/ConfirmDialog.jsx';
 import ReminderToast from '../../../src/components/ReminderToast.jsx';
 import { IS_PUBLIC_APP } from '../../../src/lib/appVariant.js';
@@ -32,9 +33,42 @@ export default function AppOverlays({
   confirm,
   handleConfirm,
   setConfirm,
+  undoNotice,
+  onUndoDelete,
+  onDismissUndo,
 }) {
   return (
     <>
+      {undoNotice ? (
+        <div
+          className="dc-undo-toast glass"
+          role="status"
+          aria-live="polite"
+          data-undo-toast={undoNotice.kind || 'undo'}
+        >
+          <span className="dc-undo-toast__icon" aria-hidden="true">
+            <Undo2 size={16} />
+          </span>
+          <p className="dc-undo-toast__text">{undoNotice.message || 'Gelöscht.'}</p>
+          <button
+            type="button"
+            className="btn btn--soft btn--sm"
+            onClick={onUndoDelete}
+            data-undo-action
+          >
+            Rückgängig
+          </button>
+          <button
+            type="button"
+            className="icon-btn icon-btn--quiet"
+            onClick={onDismissUndo}
+            aria-label="Hinweis schließen"
+            title="Schließen"
+          >
+            <X size={15} />
+          </button>
+        </div>
+      ) : null}
       <ReminderToast reminders={activeReminders} onDismiss={dismissReminder} />
 
       {IS_PUBLIC_APP && searchOpen ? (
