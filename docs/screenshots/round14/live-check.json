@@ -1,0 +1,25 @@
+{
+  "messages": [],
+  "start": {
+    "title": "Dayclear: Dein Schulalltag an einem Ort",
+    "demoText": "Demo ansehen",
+    "demoHref": "../app/?demo=1",
+    "demoVisible": true,
+    "faq": "Geht Dayclear auch offline? Ja, nach dem ersten Öffnen. Der Browser speichert die App auf deinem Gerät. Aufgaben, Stundenplan, Lernkarten, deine gespeicherten Daten und die rechtlichen Seiten funktionieren dann auch offline. Für KI-Funktionen, ICS-Link-Import und Foto-Erkennung brauchst du Internet.",
+    "overflowX": false
+  },
+  "demo": {
+    "url": "https://phil089669.github.io/daily/app/?demo=1&r=14",
+    "banner": "Demo mit Beispieldaten Nur zum Ausprobieren. Deine eigenen Daten bleiben unberührt. Eigene Daten starten",
+    "bodyStart": "Zum Inhalt springen Demo mit Beispieldaten Nur zum Ausprobieren. Deine eigenen Daten bleiben unberührt. Eigene Daten starten DAYCLEAR Heute Dein Überblick Donnerstag, 24. Dezembe",
+    "styleElements": 0,
+    "demoStore": true,
+    "realStoreExists": false
+  },
+  "exit": {
+    "url": "https://phil089669.github.io/daily/app/",
+    "bannerGone": true,
+    "demoKeysLeft": [],
+    "bodyStart": "DAYCLEAR Überspringen 01 / 03 KLASSE & PROFIL DEIN PROFIL Schüler Heute · Aufgaben · Projekte Sag kurz, wer du bist. Vorname und Klasse reichen für den Start –"
+  }
+}
