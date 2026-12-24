@@ -18,6 +18,13 @@
 - `desktop/` und `mobile/`: 18 PNG je Größe aus dem R23-Lauf (Intro, Intro-Beispiel, Einstellungen-Übersicht, Wunschkasten leer/gefüllt, KI-Plan, KI-Beispiel, KI-Schlüssel, KI-Unlimited, Pläne, Pläne-Karten, Pläne-Erklärung, Landing, Landing-Pläne, Landing-FAQ).
 - `regression/{desktop,mobile}/`: 94 PNG aus dem breiten Kontrastlauf (bestehende Ansichten, unverändert grün).
 
+## Live-Nachweis (Deploy)
+
+- Commit `57fdccb` auf `main`, GitHub-Actions-Lauf `51672412893` (Build und Deploy) erfolgreich.
+- Live-Hashes: 240 Dateien geprüft, 238 MATCH, 0 Fehler, 2 ORDER-ONLY (beide Service-Worker mit gleicher Eintragsmenge 65/65 und 147/147).
+- Live-Probe im echten Browser gegen `https://phil089669.github.io/daily/`: Landing mit 5 Plänen und neuen Preisen, Ein-Schritt-Intro mit Gratis-Testlauf, erster Task gespeichert, Unlimited „Keine Monatsgrenze in der App“, Wunschkasten mit Kopieren und Mail-Entwurf ohne Adresse, Testlauf ohne Gemini-Anfrage, Fokus auf dem Schlüsselfeld; 0 Konsolenfehler/Seitenfehler.
+- `live/`: 10 PNG (`live-start`, `live-start-plans`, `live-start-faq`, `live-intro`, `live-intro-sample`, `live-nach-intro`, `live-wishes`, `live-unlimited`, `live-ai-sample`, `live-ai-key`), zusammen mit Desktop, Mobil und Regression 140 PNG unter `round23/`.
+
 ## Ergebnis
 
 Die neuen Abläufe funktionieren im echten Browser, das helle Theme ist in den geprüften Ansichten kontraststark und ohne Überlauf. Nicht geprüft: echte KI-Antworten mit Schlüssel, echtes Bezahlverfahren, Firefox/WebKit, echte Geräte.
