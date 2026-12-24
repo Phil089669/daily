@@ -169,8 +169,27 @@ const patchPublicTasksView = patch([
   ],
 ]);
 
+const patchPublicTaskRow = patch([
+  [
+    '        <p className="task-row__title">{task.title}</p>',
+    '        <p className="task-row__title" title={task.title}>{task.title}</p>',
+  ],
+  [
+    '            <span className={`tag tone-${tone}`}>',
+    '            <span className={`tag tone-${tone}`} title={contextLabel}>',
+  ],
+  [
+    '              )}\n              {contextLabel}\n            </span>',
+    '              )}\n              <span className="tag__text">{contextLabel}</span>\n            </span>',
+  ],
+]);
+
 const patchPublicProjectsView = patch([
   ['      <form className="form-stack" onSubmit={handleSubmit}>', '      <form className="form-stack" onSubmit={handleSubmit} noValidate data-project-form>'],
+  [
+    '                  <span className="mini-task__title">{task.title}</span>',
+    '                  <span className="mini-task__title" title={task.title}>{task.title}</span>',
+  ],
 ]);
 
 // AiPlanUi.jsx (public): the shared plan card loses its two Pro buttons;
@@ -288,6 +307,10 @@ const patchPublicLearning = patch([
 
 // LearnSubjects.jsx: topic list, overall ring and weekly plan per subject.
 const patchPublicLearnSubjects = patch([
+  [
+    '                  <h3>{subject.name}</h3>',
+    '                  <h3 title={subject.name}>{subject.name}</h3>',
+  ],
   [
     "import Modal from '../Modal.jsx';\nimport { SubjectGlyph } from './SubjectGlyph.jsx';",
     "import Modal from '../Modal.jsx';\nimport SubjectTopics, { TopicOverview } from '../../../app/src/SubjectTopics.jsx';\nimport { SubjectGlyph } from './SubjectGlyph.jsx';",
@@ -770,7 +793,7 @@ const foldProjectCard = (code) => {
     .join('\n');
   const body = [
     '        <span className="dc-project-fold__title">',
-    '          <strong>{project.title}</strong>',
+    '          <strong title={project.title}>{project.title}</strong>',
     '          <small>',
     "            {linked.length ? `${done} von ${linked.length} erledigt · ${open} offen` : 'Noch keine Aufgaben'}",
     '          </small>',
@@ -799,6 +822,22 @@ const foldProjectCard = (code) => {
     );
 };
 
+// Topbar (public): compact search trigger for the overlay search.
+const patchPublicTopbar = patch([
+  [
+    "import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';",
+    "import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Search } from 'lucide-react';",
+  ],
+  [
+    '  progress,\n  showCalendar = true,\n}) {',
+    '  progress,\n  showCalendar = true,\n  onOpenSearch = null,\n}) {',
+  ],
+  [
+    '        <h1>{viewTitle}</h1>\n        <p className="topbar__hint">{viewHint}</p>',
+    '        <div className="topbar__heading">\n          <h1>{viewTitle}</h1>\n          {onOpenSearch ? (\n            <button\n              type="button"\n              className="icon-btn topbar__search"\n              onClick={onOpenSearch}\n              aria-label="Suche öffnen"\n              title="Suche"\n              data-open-search\n            >\n              <Search size={18} aria-hidden="true" />\n            </button>\n          ) : null}\n        </div>\n        <p className="topbar__hint">{viewHint}</p>',
+  ],
+]);
+
 const foldWeeklyDays = (code) => {
   const input = String(code || '');
   const headOpen = '                <div className="weekly-day__head">\n';
@@ -811,7 +850,7 @@ const foldWeeklyDays = (code) => {
   if (headAt < 0 || headEnd < 0 || statsAt < 0 || !input.includes(close)) return input;
   const headBlock = input.slice(headAt, headEnd + '                </div>'.length);
   const foldedHead =
-    '                <details className="weekly-day__fold" name="dc-weekly-days" open={day.isToday}>\n' +
+    '                <details className="weekly-day__fold" name="dc-weekly-days">\n' +
     '                <summary className="weekly-day__summary">\n' +
     indentBlock(headBlock, 2) +
     '\n' +
@@ -890,6 +929,8 @@ const patchPublicWeeklyFold = (code) => foldWeeklyDays(code);
 const patchPublicLearnCardsFold = (code) => foldLearnCard(code);
 
 export const PUBLIC_VIEW_PATCHES = Object.freeze([
+  target('src/components/TaskRow.jsx', 'TaskRow.jsx', patchPublicTaskRow, (code) => has('className="tag__text"')(code) && has('title={task.title}')(code)),
+  target('src/components/Topbar.jsx', 'Topbar.jsx', patchPublicTopbar, has('data-open-search')),
   target('src/views/TodayView.jsx', 'TodayView.jsx', patchPublicTodayView, has('data-empty-action="tasks"')),
   target('src/views/TasksView.jsx', 'TasksView.jsx', patchPublicTasksView, (code) => has('data-task-add-toggle')(code) && has('data-task-form-error')(code)),
   target('src/data/settings.js', 'settings.js', patchPublicReminderSettings, has('browserNotificationsEnabled')),

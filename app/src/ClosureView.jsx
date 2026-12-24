@@ -2,10 +2,13 @@ import { useEffect, useState } from 'react';
 import {
   ArrowRight,
   CircleCheckBig,
+  ListTodo,
   NotebookPen,
 } from 'lucide-react';
 import CardHead from '../../src/components/CardHead.jsx';
-import { formatLongDate, relativeDayLabel } from '../../src/lib/dates.js';
+import { formatLongDate, formatShortDate, relativeDayLabel } from '../../src/lib/dates.js';
+import { PRIORITY_LABELS } from '../../src/lib/format.js';
+import { focusDueState, pickTomorrowFocus } from './tomorrowFocus.js';
 import {
   buildTomorrowPreview,
   closureHasContent,
@@ -62,6 +65,35 @@ export default function ClosureView({
 
   const updateDraft = (field) => (event) => {
     setDraft((previous) => ({ ...previous, [field]: event.target.value }));
+    setNote('');
+    setSaved(false);
+  };
+
+  const focusTask = pickTomorrowFocus(state?.tasks, today);
+  const focusTitle = focusTask ? String(focusTask.title || '').trim().slice(0, 500) : '';
+  const focusDue = focusTask ? focusDueState(focusTask, today) : '';
+  const focusDueText =
+    focusDue === 'overdue'
+      ? 'überfällig'
+      : focusDue === 'today'
+        ? 'heute fällig'
+        : focusDue === 'tomorrow'
+          ? 'morgen fällig'
+          : focusTask?.dueDate
+            ? `fällig am ${formatShortDate(focusTask.dueDate)}`
+            : '';
+  const focusMeta = focusTask
+    ? [
+        focusTask.subject,
+        focusDueText,
+        `Priorität ${PRIORITY_LABELS[focusTask.priority] || 'Normal'}`,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : '';
+  const applyFocus = () => {
+    if (!focusTitle) return;
+    setDraft((previous) => ({ ...previous, tomorrow: focusTitle }));
     setNote('');
     setSaved(false);
   };
@@ -184,6 +216,31 @@ export default function ClosureView({
             <p className="day-closure__intro">
               Keine Pflicht – schreib nur, was dir hilft.
             </p>
+            {focusTask ? (
+              <div className="day-closure__suggestion" data-tomorrow-suggestion>
+                <span className="day-closure__suggestion-icon" aria-hidden="true">
+                  <ListTodo size={16} />
+                </span>
+                <span className="day-closure__suggestion-copy">
+                  <span className="day-closure__suggestion-label">Für morgen zuerst</span>
+                  <strong title={focusTask.title}>{focusTask.title}</strong>
+                  <small>{focusMeta}</small>
+                </span>
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--sm day-closure__suggestion-apply"
+                  onClick={applyFocus}
+                  disabled={Boolean(focusTitle) && draft.tomorrow.trim() === focusTitle}
+                  data-tomorrow-suggestion-apply
+                >
+                  Als Vorsatz übernehmen
+                </button>
+              </div>
+            ) : (
+              <p className="day-closure__suggestion-empty" data-tomorrow-suggestion-empty>
+                Keine offene Aufgabe bis morgen.
+              </p>
+            )}
             <div className="day-closure__field">
               <label htmlFor="closure-page-achieved">Was hast du heute geschafft?</label>
               <textarea

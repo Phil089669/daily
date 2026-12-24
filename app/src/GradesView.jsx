@@ -9,6 +9,15 @@ import CardHead from '../../src/components/CardHead.jsx';
 import { formatShortDate } from '../../src/lib/dates.js';
 import { formatGermanDate, formatGermanDateInput, parseGermanDate } from './gradeDate.js';
 
+// On phones the empty form starts folded so the card and its button stay in view.
+function compactGradesLayout() {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(max-width: 760px)').matches
+  );
+}
+
 export const GRADE_OPTIONS = [
   { label: '1+', value: 0.75 },
   { label: '1', value: 1 },
@@ -71,7 +80,7 @@ export default function GradesView({ state, today, mutate, requestConfirm }) {
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
-  const [formOpen, setFormOpen] = useState(grades.length === 0);
+  const [formOpen, setFormOpen] = useState(() => !compactGradesLayout());
 
   let weightSum = 0;
   let valueSum = 0;
@@ -113,7 +122,8 @@ export default function GradesView({ state, today, mutate, requestConfirm }) {
     setNote('');
     setError('');
     setFeedback('Note gespeichert.');
-    setFormOpen(false);
+    // Mobile keeps the form folded so the button stays in view; desktop can add another grade right away.
+    if (compactGradesLayout()) setFormOpen(false);
   };
 
   const remove = (entry) => {
@@ -192,13 +202,15 @@ export default function GradesView({ state, today, mutate, requestConfirm }) {
                 setError('');
               }}
               aria-expanded={formOpen}
+              aria-controls="grades-form"
+              data-grades-form-toggle
             >
-              {formOpen ? 'Schließen' : 'Neue Note'}
+              {formOpen ? 'Schließen' : 'Note eintragen'}
             </button>
           }
         />
         {formOpen ? (
-          <form className="grades-form" onSubmit={submit} noValidate>
+          <form id="grades-form" className="grades-form" onSubmit={submit} noValidate>
             <div className="form-row">
               <div className="field">
                 <label htmlFor="grade-subject-input">Fach oder Gruppe</label>
@@ -320,7 +332,7 @@ export default function GradesView({ state, today, mutate, requestConfirm }) {
               <li key={entry.id} className="grades-row glass">
                 <span className="grades-row__grade tone-violet">{entry.grade}</span>
                 <div className="grades-row__body">
-                  <strong>{entry.subject}</strong>
+                  <strong title={entry.subject}>{entry.subject}</strong>
                   <p>
                     {entry.weight > 1 ? `${entry.weight}× gewichtet` : '1× gewichtet'}
                     {entry.date ? ` · ${formatShortDate(entry.date)}` : ''}

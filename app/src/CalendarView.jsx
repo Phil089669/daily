@@ -137,7 +137,7 @@ export default function CalendarView({
         </span>
         <div className="calendar-event__body">
           <div className="calendar-event__top">
-            <strong>{entry.title}</strong>
+            <strong title={entry.title}>{entry.title}</strong>
             <span className="pill">
               <Clock size={12} aria-hidden="true" />
               {eventTime(entry)}
@@ -152,7 +152,7 @@ export default function CalendarView({
             {formatWeekdayDate(entry.date)} · {formatShortDate(entry.date)}
             {relative ? ` · ${relative}` : ''}
           </p>
-          {entry.note ? <p className="calendar-event__note">{entry.note}</p> : null}
+          {entry.note ? <p className="calendar-event__note" title={entry.note}>{entry.note}</p> : null}
         </div>
         <button
           type="button"

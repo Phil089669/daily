@@ -2,7 +2,7 @@ import { Suspense } from 'react';
 import ConfirmDialog from '../../../src/components/ConfirmDialog.jsx';
 import ReminderToast from '../../../src/components/ReminderToast.jsx';
 import { IS_PUBLIC_APP } from '../../../src/lib/appVariant.js';
-import { ShareImportModal, StudyPlanPractice, StudyReadinessCards } from './lazyViews.js';
+import { SearchModal, ShareImportModal, StudyPlanPractice, StudyReadinessCards } from './lazyViews.js';
 
 /** Floating layers above the app: reminders, practice, cards, share import, confirm. */
 export default function AppOverlays({
@@ -27,6 +27,8 @@ export default function AppOverlays({
   rateReadinessCard,
   handleShareImported,
   closeShareImport,
+  searchOpen,
+  onCloseSearch,
   confirm,
   handleConfirm,
   setConfirm,
@@ -34,6 +36,18 @@ export default function AppOverlays({
   return (
     <>
       <ReminderToast reminders={activeReminders} onDismiss={dismissReminder} />
+
+      {IS_PUBLIC_APP && searchOpen ? (
+        <Suspense fallback={null}>
+          <SearchModal
+            state={state}
+            today={today}
+            selectedModules={selectedModules}
+            onNavigate={navigate}
+            onClose={onCloseSearch}
+          />
+        </Suspense>
+      ) : null}
 
       {IS_PUBLIC_APP && planPractice ? (
         <Suspense fallback={null}>

@@ -2,6 +2,7 @@ import { lazy } from 'react';
 
 // Areas other than the home page load on first open, so the start stays small.
 export const IntroSlides = lazy(() => import('../IntroSlides.jsx'));
+export const SearchModal = lazy(() => import('../SearchModal.jsx'));
 export const ShareImportModal = lazy(() => import('../../../src/components/learn/ShareImportModal.jsx'));
 export const PhotoTimetableButton = lazy(() => import('../PhotoTimetable.jsx'));
 export const PhotoExamButton = lazy(() => import('../PhotoExam.jsx'));

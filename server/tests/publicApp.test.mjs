@@ -2058,7 +2058,7 @@ test('Vierter Durchgang: Fokus-Timer, Browser-Hinweise, Aufgabenformular und Kla
   const weekly = patched('WeeklyView.jsx');
   assert.ok(weekly.includes('name="dc-weekly-days"'));
   assert.ok(weekly.includes('className="weekly-day__fold"'));
-  assert.ok(weekly.includes('open={day.isToday}'));
+  assert.ok(!weekly.includes('open={day.isToday}'), 'Alle Tage starten eingeklappt.');
   assert.ok(weekly.includes('day.closure.tomorrow'), 'Tagesabschluss bleibt erhalten.');
   const cards = patched('LearnCards.jsx');
   assert.ok(cards.includes('dc-card-fold'));
@@ -2302,4 +2302,191 @@ test('Achter Durchgang: Einführung überdeckt nichts, Notendatum bleibt deutsch
   assert.doesNotMatch(grades, /id="grade-date-input"[\s\S]{0,120}type="date"/);
   assert.match(grades, /placeholder="TT\.MM\.JJJJ"/);
   assert.match(grades, /inputMode="numeric"/);
+});
+
+test('Neunter Durchgang: Langwort-Karten, kompakte Woche, Handy-Noten, umbrechende Tabs, Suche und Morgen-Vorschlag', async () => {
+  const css = round3Source('app/src/public.css');
+  const roundNine = css.slice(css.indexOf('/* Runde 9:'));
+  assert.ok(roundNine.length > 500, 'Runde-9-Regeln fehlen in public.css');
+
+  const titleCss = roundNine.slice(0, roundNine.indexOf('/* Chips:'));
+  for (const selector of [
+    '.task-row__title',
+    '.mini-task__title',
+    '.dc-project-fold__title strong',
+    '.grades-row__body strong',
+    '.topic-item__title',
+    '.topic-package__copy strong',
+    '.topic-list strong',
+    '.calendar-event__top strong',
+    '.learn-subject__body h3',
+  ]) {
+    assert.ok(titleCss.includes(selector), `Langwort-Regel für ${selector} fehlt`);
+  }
+  assert.match(titleCss, /overflow-wrap: anywhere;/);
+  assert.match(titleCss, /hyphens: auto;/);
+  assert.match(titleCss, /-webkit-hyphens: auto;/);
+  assert.match(titleCss, /-webkit-line-clamp: 3;/);
+  assert.match(titleCss, /\.learn-subject__body h3 \{[\s\S]*?white-space: normal;/);
+  assert.match(titleCss, /\.calendar-event__note \{[\s\S]*?hyphens: auto;/);
+
+  const chipCss = roundNine.slice(roundNine.indexOf('/* Chips:'), roundNine.indexOf('/* Wochenübersicht'));
+  assert.match(chipCss, /\.tag \{[\s\S]*?max-width: 100%;[\s\S]*?white-space: nowrap;[\s\S]*?overflow: hidden;[\s\S]*?text-overflow: ellipsis;/);
+  assert.match(chipCss, /\.tag__text \{[\s\S]*?min-width: 0;[\s\S]*?white-space: nowrap;[\s\S]*?overflow: hidden;[\s\S]*?text-overflow: ellipsis;/);
+
+  const tabsCss = roundNine.slice(roundNine.indexOf('/* Lernen und Prüfungstrainer'), roundNine.indexOf('/* Suche in der Topbar'));
+  assert.match(tabsCss, /flex-wrap: wrap;/);
+  assert.match(tabsCss, /overflow-x: visible;/);
+  assert.match(tabsCss, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
+  assert.match(tabsCss, /\.learn-tab:last-child:nth-child\(odd\) \{\s*grid-column: 1 \/ -1;/);
+  assert.match(tabsCss, /min-height: 44px;/);
+  assert.ok(roundNine.includes('.weekly-day__fold > summary'));
+  assert.ok(roundNine.includes('.day-closure__suggestion'));
+  assert.match(roundNine, /\.dc-search-result__title \{[\s\S]*?overflow-wrap: anywhere;[\s\S]*?hyphens: auto;/);
+
+  const { PUBLIC_VIEW_PATCHES } = await import('../../app/publicViewPatch.js');
+  const patched = (name) => {
+    const entry = PUBLIC_VIEW_PATCHES.find((item) => item.name === name);
+    assert.ok(entry, `Patch ${name} fehlt`);
+    const shared = round3Source(entry.file);
+    const out = entry.patch(shared);
+    assert.notEqual(out, shared, `${name}: Patch hat nichts geändert`);
+    assert.equal(entry.applied(out), true, `${name}: Patch gilt nicht als angewendet`);
+    return out;
+  };
+  const taskRow = patched('TaskRow.jsx');
+  assert.ok(taskRow.includes('title={task.title}'));
+  assert.ok(taskRow.includes('title={contextLabel}'));
+  assert.ok(taskRow.includes('<span className="tag__text">{contextLabel}</span>'));
+  const projects = patched('ProjectsView.jsx');
+  assert.ok(projects.includes('<strong title={project.title}>{project.title}</strong>'));
+  assert.ok(projects.includes('<span className="mini-task__title" title={task.title}>{task.title}</span>'));
+  const weekly = patched('WeeklyView.jsx');
+  assert.ok(weekly.includes('name="dc-weekly-days"'));
+  assert.ok(!weekly.includes('open={day.isToday}'));
+  assert.ok(weekly.includes('day.closure.tomorrow'));
+  const topbar = patched('Topbar.jsx');
+  assert.ok(topbar.includes('onOpenSearch'));
+  assert.ok(topbar.includes('data-open-search'));
+  assert.ok(topbar.includes('aria-label="Suche öffnen"'));
+  const learnSubjects = patched('LearnSubjects.jsx');
+  assert.ok(learnSubjects.includes('<h3 title={subject.name}>{subject.name}</h3>'));
+
+  const grades = round3Source('app/src/GradesView.jsx');
+  assert.match(grades, /matchMedia\('\(max-width: 760px\)'\)/);
+  assert.ok(grades.includes('useState(() => !compactGradesLayout())'));
+  assert.match(grades, /if \(compactGradesLayout\(\)\) setFormOpen\(false\);/);
+  assert.ok(grades.includes('data-grades-form-toggle'));
+  assert.ok(grades.includes("'Note eintragen'"));
+  assert.ok(grades.includes('title={entry.subject}'));
+  assert.ok(!grades.includes("'Neue Note'"));
+
+  const calendar = round3Source('app/src/CalendarView.jsx');
+  assert.ok(calendar.includes('<strong title={entry.title}>{entry.title}</strong>'));
+  assert.ok(calendar.includes('title={entry.note}'));
+  const topics = round3Source('app/src/TopicsView.jsx');
+  assert.ok(topics.includes('<strong title={pkg.subject}>{pkg.subject}</strong>'));
+  assert.ok(topics.includes('<strong title={topic.title}>{topic.title}</strong>'));
+
+  const closure = round3Source('app/src/ClosureView.jsx');
+  assert.ok(closure.includes('pickTomorrowFocus'));
+  assert.ok(closure.includes('data-tomorrow-suggestion'));
+  assert.ok(closure.includes('data-tomorrow-suggestion-apply'));
+  assert.ok(closure.includes('Als Vorsatz übernehmen'));
+  assert.ok(closure.includes('Für morgen zuerst'));
+  assert.match(closure, /setDraft\(\(previous\) => \(\{ \.\.\.previous, tomorrow: focusTitle \}\)\)/);
+
+  const app = readAppSource();
+  assert.ok(app.includes('onOpenSearch={() => setSearchOpen(true)}'));
+  assert.ok(app.includes('searchOpen={searchOpen}'));
+  assert.ok(app.includes('onCloseSearch={() => setSearchOpen(false)}'));
+  const overlays = round3Source('app/src/app/AppOverlays.jsx');
+  assert.ok(overlays.includes('<SearchModal'));
+  assert.ok(overlays.includes('selectedModules={selectedModules}'));
+  assert.ok(round3Source('app/src/app/lazyViews.js').includes("import('../SearchModal.jsx')"));
+  const searchModal = round3Source('app/src/SearchModal.jsx');
+  assert.ok(searchModal.includes('searchDayclear'));
+  assert.ok(searchModal.includes('data-global-search'));
+  assert.ok(searchModal.includes("onNavigate?.(view)"));
+  assert.ok(searchModal.includes("onClose?.()"));
+
+  const { normalizeSearchText, searchDayclear } = await import('../../app/src/globalSearch.js');
+  assert.equal(normalizeSearchText('  Prüfung   Straße '), 'prufung strasse');
+  const searchState = {
+    tasks: [
+      { id: 't1', title: 'Pythagoras wiederholen', subject: 'Mathematik', dueDate: '2026-12-24', priority: 'high', done: false },
+      { id: 't2', title: 'Donaudampfschifffahrtsgesellschaftskapitänsmützenabzeichen erklären', subject: 'Deutsch', dueDate: '2026-12-25', priority: 'normal', done: false },
+      { id: 't3', title: 'Mathe alt', subject: 'Mathematik', dueDate: '2026-12-20', priority: 'normal', done: true },
+      { id: 't4', title: 'Mathe offen', subject: 'Mathematik', dueDate: '2026-12-23', priority: 'normal', done: false },
+      { id: 't5', title: 'Mathe morgen', subject: 'Mathematik', dueDate: '2026-12-25', priority: 'normal', done: false },
+    ],
+    learning: {
+      subjects: [{ id: 's1', name: 'Mathematik' }, { id: 's2', name: 'Deutsch' }],
+      cards: [
+        { id: 'c1', front: 'Satz des Pythagoras?', back: 'a² + b² = c²', subjectId: 's1' },
+        { id: 'c2', front: 'Lange Wörter', back: 'Donaudampfschifffahrtsgesellschaftskapitänsmützenabzeichen', subjectId: 's2' },
+      ],
+    },
+  };
+  const modules = ['tasks', 'cards', 'topics'];
+  assert.equal(searchDayclear(searchState, 'p', { modules }).totals.all, 0, 'Erst ab zwei Zeichen suchen');
+  assert.equal(searchDayclear(searchState, '  ', { modules }).active, false);
+  const pythagoras = searchDayclear(searchState, 'pythagoras', { modules });
+  assert.deepEqual(pythagoras.tasks.map((task) => task.id), ['t1']);
+  assert.deepEqual(pythagoras.cards.map((card) => card.id), ['c1']);
+  assert.ok(pythagoras.packages.some((entry) => entry.title === 'Satz des Pythagoras' && entry.kind === 'topic'));
+  assert.equal(pythagoras.totals.all, pythagoras.totals.tasks + pythagoras.totals.cards + pythagoras.totals.packages);
+  const longWord = searchDayclear(searchState, 'donaudampfschifffahrtsgesellschaftskapitänsmützenabzeichen', { modules });
+  assert.deepEqual(longWord.tasks.map((task) => task.id), ['t2']);
+  assert.deepEqual(longWord.cards.map((card) => card.id), ['c2']);
+  const onlyTasks = searchDayclear(searchState, 'pythagoras', { modules: ['tasks'] });
+  assert.ok(onlyTasks.tasks.length > 0);
+  assert.equal(onlyTasks.cards.length, 0);
+  assert.equal(onlyTasks.packages.length, 0);
+  assert.equal(onlyTasks.totals.packages, 0);
+  const onlyMath = searchDayclear(searchState, 'mathe', { modules: ['tasks'], limit: 2 });
+  assert.equal(onlyMath.tasks.length, 2);
+  assert.equal(onlyMath.totals.tasks, 4);
+  assert.equal(onlyMath.tasks[0].done, false, 'Offene Aufgaben stehen vor erledigten');
+  const umlaut = searchDayclear(searchState, 'prufung', { modules: ['tasks'] });
+  assert.equal(umlaut.tasks.length, 0);
+  assert.equal(
+    searchDayclear({ tasks: [{ id: 'u1', title: 'Prüfung vorbereiten', subject: 'Mathematik' }] }, 'prufung', { modules: ['tasks'] }).tasks.length,
+    1,
+  );
+  const mathPackage = searchDayclear(searchState, 'mathematik', { modules });
+  assert.ok(mathPackage.packages.some((entry) => entry.kind === 'package' && entry.packageId === 'mathematik'));
+  assert.equal(searchDayclear({ tasks: searchState.tasks }, 'pythagoras', {}).tasks.length, 1, 'Ohne Modulangabe werden alle Bereiche durchsucht');
+  assert.equal(searchDayclear({ tasks: searchState.tasks }, 'pythagoras', { modules: [] }).totals.all, 0);
+
+  const { focusDueState, pickTomorrowFocus } = await import('../../app/src/tomorrowFocus.js');
+  const focusToday = '2026-12-24';
+  const focusTasks = [
+    { id: 'normal-morgen', title: 'Normal morgen', priority: 'normal', dueDate: '2026-12-25' },
+    { id: 'hoch-heute', title: 'Hoch heute', priority: 'high', dueDate: '2026-12-24' },
+    { id: 'hoch-ueberfaellig', title: 'Hoch überfällig', priority: 'high', dueDate: '2026-12-20' },
+    { id: 'hoch-erledigt', title: 'Hoch erledigt', priority: 'high', dueDate: '2026-12-24', done: true },
+    { id: 'hoch-spaeter', title: 'Hoch später', priority: 'high', dueDate: '2026-12-26' },
+    { id: 'hoch-ohne-datum', title: 'Hoch ohne Datum', priority: 'high' },
+  ];
+  const focusFirst = pickTomorrowFocus(focusTasks, focusToday);
+  assert.equal(focusFirst.id, 'hoch-ueberfaellig');
+  assert.equal(focusDueState(focusFirst, focusToday), 'overdue');
+  const focusTodayTask = pickTomorrowFocus(focusTasks.filter((task) => task.id !== 'hoch-ueberfaellig'), focusToday);
+  assert.equal(focusTodayTask.id, 'hoch-heute');
+  assert.equal(focusDueState(focusTodayTask, focusToday), 'today');
+  const focusNormal = pickTomorrowFocus(focusTasks.filter((task) => task.priority !== 'high'), focusToday);
+  assert.equal(focusNormal.id, 'normal-morgen');
+  assert.equal(focusDueState(focusNormal, focusToday), 'tomorrow');
+  assert.equal(pickTomorrowFocus([], focusToday), null);
+  assert.equal(pickTomorrowFocus(null, focusToday), null);
+  assert.equal(pickTomorrowFocus(focusTasks, 'unbekannt'), null);
+  assert.equal(
+    pickTomorrowFocus([
+      { id: 'b', title: 'Beta', priority: 'medium', dueDate: '2026-12-25' },
+      { id: 'a', title: 'Alpha', priority: 'medium', dueDate: '2026-12-25' },
+    ], focusToday).id,
+    'a',
+    'Gleiche Priorität und Fälligkeit entscheidet der Titel',
+  );
 });

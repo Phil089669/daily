@@ -93,6 +93,7 @@ export default function App() {
   const [navDir, setNavDir] = useState('next');
   const [showIntro, setShowIntro] = useState(() => introDue(state.meta));
   const [calendarImportOpen, setCalendarImportOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [learnTab, setLearnTab] = useState('subjects');
   const [examOpen, setExamOpen] = useState(false);
   const [examInitialSubjectId, setExamInitialSubjectId] = useState('');
@@ -964,6 +965,7 @@ export default function App() {
             onSelectDate={setSelectedDate}
             progress={progress}
             showCalendar={view === 'today' || view === 'tasks' || view === 'timetable'}
+            onOpenSearch={() => setSearchOpen(true)}
           />
 
           <main className="main" id="main" tabIndex={-1}>
@@ -1105,6 +1107,8 @@ export default function App() {
         rateReadinessCard={rateReadinessCard}
         handleShareImported={handleShareImported}
         closeShareImport={closeShareImport}
+        searchOpen={searchOpen}
+        onCloseSearch={() => setSearchOpen(false)}
         confirm={confirm}
         handleConfirm={handleConfirm}
         setConfirm={setConfirm}

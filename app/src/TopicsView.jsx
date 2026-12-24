@@ -100,7 +100,7 @@ export default function TopicsView({ state, today, mutate, onNavigate, canTrain 
             <BookOpenCheck size={16} />
           </span>
           <span className="topic-package__copy">
-            <strong>{pkg.subject}</strong>
+            <strong title={pkg.subject}>{pkg.subject}</strong>
             <small>
               {pkg.topics.length} {pkg.topics.length === 1 ? 'Thema' : 'Themen'}
               {subject
@@ -204,7 +204,7 @@ export default function TopicsView({ state, today, mutate, onNavigate, canTrain 
             <ul className="topic-list">
               {openPackage.topics.map((topic) => (
                 <li key={topic.id}>
-                  <strong>{topic.title}</strong>
+                  <strong title={topic.title}>{topic.title}</strong>
                   {topic.description ? <p>{topic.description}</p> : null}
                 </li>
               ))}
