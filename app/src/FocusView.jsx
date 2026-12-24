@@ -1,3 +1,4 @@
+import './css/lazy.css';
 import { Timer } from 'lucide-react';
 import StudyTimer from '../../src/components/learn/StudyTimer.jsx';
 import '../../src/learn.css';

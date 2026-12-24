@@ -2,9 +2,9 @@
  * Generic setup data and pure helpers for the public Dayclear app.
  * No React, no DOM: settings, profile fields and Node tests share these helpers.
  */
-import { EXAM_TYPES, examTypeLabel } from '../../src/lib/learning.js';
+import { EXAM_TYPES, examTypeLabel } from './app/learningLite.js';
 import { isValidSetupDate, normalizeSubjectName } from '../../src/lib/setup.js';
-import { normalizeExamDayState } from './examDay.js';
+import { normalizeExamDayState } from './app/examDayLite.js';
 import { resolvePublicAccess } from './modules.js';
 
 export const PUBLIC_GRADES = ['5', '6', '7', '8', '9', '10', '11', '12', '13'];

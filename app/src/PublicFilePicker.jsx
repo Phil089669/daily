@@ -379,8 +379,28 @@ export function PublicIntakePicker({
 }) {
   const imageRef = useRef(null);
   const cameraRef = useRef(null);
+  const pickButtonRef = useRef(null);
   const dragDepthRef = useRef(0);
+  const wasPreparingRef = useRef(false);
   const [dragging, setDragging] = useState(false);
+  const restorePickFocus = () => {
+    const focusPick = () => {
+      const button = pickButtonRef.current;
+      if (!button || !button.isConnected) return;
+      const dialog = button.closest('dialog[open]');
+      if (!dialog) return;
+      if (!dialog.contains(document.activeElement) || document.activeElement === document.body) {
+        button.focus({ preventScroll: true });
+      }
+    };
+    window.requestAnimationFrame(focusPick);
+    window.setTimeout(focusPick, 80);
+    window.setTimeout(focusPick, 240);
+  };
+  const handlePicked = (event) => {
+    intake.pick(event);
+    restorePickFocus();
+  };
 
   useEffect(() => {
     if (disabled) {
@@ -425,6 +445,21 @@ export function PublicIntakePicker({
     };
   }, [disabled, intake.addFiles, intake.preparing]);
 
+  useEffect(() => {
+    const wasPreparing = wasPreparingRef.current;
+    wasPreparingRef.current = Boolean(intake.preparing);
+    if (!wasPreparing || intake.preparing) return undefined;
+    const frame = window.requestAnimationFrame(() => {
+      const button = pickButtonRef.current;
+      if (!button || !button.isConnected) return;
+      const dialog = button.closest('dialog[open]');
+      if (dialog && !dialog.contains(document.activeElement)) {
+        button.focus({ preventScroll: true });
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [intake.preparing]);
+
   const selectedCount = intake.readyFiles.length;
   const totalSelected = intake.files.length;
   return (
@@ -437,10 +472,13 @@ export function PublicIntakePicker({
       </p>
       <div className="photo-pick__buttons">
         <button
+          ref={pickButtonRef}
           type="button"
           className="btn btn--soft btn--sm"
-          onClick={() => imageRef.current?.click()}
-          disabled={disabled || intake.preparing}
+          onClick={() => {
+            if (!intake.preparing) imageRef.current?.click();
+          }}
+          disabled={disabled}
         >
           <ImagePlus size={16} aria-hidden="true" />
           Datei auswählen
@@ -461,7 +499,7 @@ export function PublicIntakePicker({
           className="learn-hidden-input"
           type="file"
           accept={PUBLIC_PHOTO_ACCEPT}
-          onChange={intake.pick}
+          onChange={handlePicked}
           tabIndex={-1}
           aria-hidden="true"
         />
@@ -472,7 +510,7 @@ export function PublicIntakePicker({
           type="file"
           accept={PUBLIC_FILE_ACCEPT}
           multiple
-          onChange={intake.pick}
+          onChange={handlePicked}
           tabIndex={-1}
           aria-hidden="true"
         />
@@ -483,7 +521,7 @@ export function PublicIntakePicker({
         type="file"
         accept={PUBLIC_PHOTO_ACCEPT}
         capture="environment"
-        onChange={intake.pick}
+        onChange={handlePicked}
         tabIndex={-1}
         aria-hidden="true"
       />

@@ -20,6 +20,14 @@ const plusButton = (action, size, label, onClick) =>
 
 const patchPublicTodayView = patch([
   [
+    "import { formatMoney, formatPercent, pnlTone } from '../lib/trading.js';",
+    "const formatMoney = () => '';\nconst formatPercent = () => '';\nconst pnlTone = () => '';",
+  ],
+  [
+    "  const glance = showTrading && !IS_PUBLIC_APP ? tradingGlance(state, today) : null;",
+    "  const glance = null;",
+  ],
+  [
     '  showTrainerPlan = true,\n}) {',
     '  showTrainerPlan = true,\n  hideWeekAheadOverlaps = false,\n  weekAheadSlot = null,\n  afterWeekSlot = null,\n}) {',
   ],
@@ -46,6 +54,14 @@ const patchPublicTodayView = patch([
   [
     '              ) : null}\n            </>\n          ) : (\n            <>\n              <strong className="today-tile__title today-tile__title--soft">',
     '              ) : null}\n              {hideWeekAheadOverlaps && nextAgenda.editable ? (\n                <button\n                  type="button"\n                  className="text-link today-tile__delete"\n                  onClick={() => onDeleteEvent(nextAgenda.id)}\n                  aria-label={`Termin „${nextAgenda.title}“ löschen`}\n                >\n                  Termin löschen\n                </button>\n              ) : null}\n            </>\n          ) : (\n            <>\n              <strong className="today-tile__title today-tile__title--soft">',
+  ],
+  [
+    "import { examDisplayTitle, normalizeLearning } from '../lib/learning.js';",
+    "import { examDisplayTitle } from '../../app/src/app/learningLite.js';",
+  ],
+  [
+    '  const learningSubjects = normalizeLearning(state.learning).subjects;',
+    '  const learningSubjects = Array.isArray(state?.learning?.subjects) ? state.learning.subjects : [];',
   ],
   [
     '  const nextAgenda = agenda.item;',
@@ -129,7 +145,7 @@ const patchPublicTodayView = patch([
 const patchPublicTasksView = patch([
   [
     "import { CircleCheckBig, Filter, ListChecks, Plus } from 'lucide-react';",
-    "import { CircleCheckBig, Filter, ListChecks, Plus, X } from 'lucide-react';",
+    "import { CircleCheckBig, Filter, ListChecks, Plus, X } from 'lucide-react';\nimport '../../app/src/css/lazy.css';",
   ],
   [
     '  const titleRef = useRef(null);\n',
@@ -185,6 +201,10 @@ const patchPublicTaskRow = patch([
 ]);
 
 const patchPublicProjectsView = patch([
+  [
+    "import EmptyState from '../components/EmptyState.jsx';",
+    "import EmptyState from '../components/EmptyState.jsx';\nimport '../../app/src/css/lazy.css';",
+  ],
   [
     '    const cleanTitle = quickTitle.trim();',
     "    const cleanTitle = cleanAndNotify(quickTitle, { singleLine: true, maxLength: 120 });",
@@ -301,7 +321,7 @@ const patchPublicLearnNotesClean = patch([
 const patchPublicShareImportClean = patch([
   [
     "import Modal from '../Modal.jsx';",
-    "import Modal from '../Modal.jsx';\nimport { cleanUserText } from '../../lib/cleanInput.js';",
+    "import Modal from '../Modal.jsx';\nimport { cleanUserText } from '../../lib/cleanInput.js';\nimport '../../../app/src/css/lazy.css';",
   ],
   [
     '    const result = decodeShareCode(value);',
@@ -487,7 +507,7 @@ const WEEKLY_END = '      <section className="weekly-days glass" aria-labelledby
 const patchPublicWeeklyTopic = patch([
   [
     "import { IS_PUBLIC_APP } from '../lib/appVariant.js';\n\nconst longWeekday = new Intl.DateTimeFormat('de-DE', { weekday: 'long' });",
-    "import { IS_PUBLIC_APP } from '../lib/appVariant.js';\nimport TopicWeeklySummary from '../../app/src/TopicWeeklySummary.jsx';\n\nconst longWeekday = new Intl.DateTimeFormat('de-DE', { weekday: 'long' });",
+    "import { IS_PUBLIC_APP } from '../lib/appVariant.js';\nimport TopicWeeklySummary from '../../app/src/TopicWeeklySummary.jsx';\nimport '../../app/src/css/lazy.css';\n\nconst longWeekday = new Intl.DateTimeFormat('de-DE', { weekday: 'long' });",
   ],
   [
     '        </span>\n      </section>\n\n      {!hasAnyEntry ? (',
@@ -505,6 +525,56 @@ const patchPublicWeeklyView = (code) => {
   return patchPublicWeeklyTopic(next);
 };
 
+// today.js: the public start page never shows trading, so the trading glance
+// stays out of the first bundle.
+const TODAY_TRADING_IMPORT = `import {
+  daySummary,
+  marketBreakdown,
+  normalizeTrading,
+  summarizeTrades,
+  tradePnl,
+} from './trading.js';
+`;
+const TODAY_LEARNING_IMPORT = `import {
+  dueCards,
+  examCountdown,
+  examDisplayTitle,
+  getAllExams,
+  normalizeLearning,
+  sortExamsByDate,
+} from './learning.js';
+`;
+const TODAY_LEARNING_LITE = `import {
+  dueCards,
+  examCountdown,
+  examDisplayTitle,
+  getAllExams,
+  sortExamsByDate,
+} from '../../app/src/app/learningLite.js';
+`;
+const TODAY_LEARNING_CALL = '  const learning = normalizeLearning(state?.learning);';
+const TODAY_LEARNING_CALL_LITE = `  const rawLearning = state?.learning && typeof state.learning === 'object' ? state.learning : {};
+  const learning = {
+    subjects: Array.isArray(rawLearning.subjects) ? rawLearning.subjects : [],
+    exams: Array.isArray(rawLearning.exams) ? rawLearning.exams : [],
+    materials: Array.isArray(rawLearning.materials) ? rawLearning.materials : [],
+    notes: Array.isArray(rawLearning.notes) ? rawLearning.notes : [],
+    cards: Array.isArray(rawLearning.cards) ? rawLearning.cards : [],
+    missedQuestions: Array.isArray(rawLearning.missedQuestions) ? rawLearning.missedQuestions : [],
+    plans: Array.isArray(rawLearning.plans) ? rawLearning.plans : [],
+    sessions: Array.isArray(rawLearning.sessions) ? rawLearning.sessions : [],
+    reviews: Array.isArray(rawLearning.reviews) ? rawLearning.reviews : [],
+  };`;
+const patchPublicToday = patch([
+  [TODAY_TRADING_IMPORT, ''],
+  [TODAY_LEARNING_IMPORT, TODAY_LEARNING_LITE],
+  [TODAY_LEARNING_CALL, TODAY_LEARNING_CALL_LITE],
+  [
+    '/** Short trading summary for the start page; null when there are no trades. */\nexport function tradingGlance(state, today) {\n  const trading = normalizeTrading(state?.trading);\n  if (!trading.trades.length) return null;\n  const summary = summarizeTrades(trading.trades, \'all\');\n  const markets = marketBreakdown(trading.trades);\n  const day = daySummary(trading.trades, today, \'all\');\n  const closedToday = day.trades.filter((trade) => tradePnl(trade) !== null);\n  return {\n    totalCount: summary.count,\n    closedCount: summary.closedCount,\n    openCount: summary.openCount,\n    pnl: summary.pnl,\n    winRate: summary.winRate,\n    markets,\n    todayClosedCount: closedToday.length,\n    todayPnl: day.closedCount ? day.pnl : null,\n  };\n}',
+    '/** Trading is hidden in the public app. */\nexport function tradingGlance() {\n  return null;\n}',
+  ],
+]);
+
 // learning.js: keep the topic self-assessment and the daily topic history
 // while normalising (backup/import keeps both).
 const LEARNING_OLD = "        : 'manual',\n      createdAt: item.createdAt || '',";
@@ -512,7 +582,11 @@ const LEARNING_NEW = "        : 'manual',\n      status: ['safe', 'unsure', 'can
 const patchPublicLearning = patch([
   [
     "import { IS_PUBLIC_APP } from './appVariant.js';\nimport {\n  normalizeGradeHistory,",
-    "import { IS_PUBLIC_APP } from './appVariant.js';\nimport { normalizeTopicHistory } from '../../app/src/topicHistory.js';\nimport {\n  normalizeGradeHistory,",
+    "import { IS_PUBLIC_APP } from './appVariant.js';\nimport { normalizeTopicHistory } from '../../app/src/app/topicHistoryLite.js';\nimport {\n  normalizeGradeHistory,",
+  ],
+  [
+    "  normalizeStoredGradeFields,\n} from './grades.js';",
+    "  normalizeStoredGradeFields,\n} from '../../app/src/app/gradeLite.js';",
   ],
   [LEARNING_OLD, LEARNING_NEW],
   [
@@ -579,7 +653,7 @@ const patchPublicLearnSubjects = patch([
 const patchPublicLearnView = patch([
   [
     "const LearnMockExam = lazy(() => import('../components/learn/LearnMockExam.jsx'));",
-    "import { scrollIntoViewBelowTopbar } from '../../app/src/viewportScroll.js';\nconst LearnMockExam = lazy(() => import('../../app/src/PublicMockExam.jsx'));",
+    "import { scrollIntoViewBelowTopbar } from '../../app/src/viewportScroll.js';\nimport '../../app/src/css/lazy.css';\nconst LearnMockExam = lazy(() => import('../../app/src/PublicMockExam.jsx'));",
   ],
   [
     "    if (onTabChange) onTabChange(nextTab);\n    window.scrollTo({ top: 0, behavior: 'auto' });\n  };",
@@ -769,7 +843,7 @@ const TIMETABLE_GUIDE = `      </section>
 const patchPublicTimetable = patch([
   [
     "import { toneFor } from '../lib/format.js';",
-    "import { toneFor } from '../lib/format.js';\nimport IcsImportPanel from '../../app/src/IcsImportPanel.jsx';",
+    "import { toneFor } from '../lib/format.js';\nimport '../../app/src/css/lazy.css';\nimport IcsImportPanel from '../../app/src/IcsImportPanel.jsx';",
   ],
   [
     "import { toneFor } from '../lib/format.js';",
@@ -1699,6 +1773,7 @@ export const PUBLIC_VIEW_PATCHES = Object.freeze([
   target('src/components/DeviceSyncSection.jsx', 'DeviceSyncSection.jsx', patchPublicDeviceSyncStyles, (code) => has('dc-sync-qr-frame')(code)),
   target('src/lib/cleanInput.js', 'cleanInput.js', patchPublicCleanInputKey, (code) => has('dayclear.demo.input-cleaned.v1')(code)),
   target('src/lib/publicInput.js', 'publicInput.js', patchPublicInputErrors, has('NotAllowedError|NotFoundError|NetworkError')),
+  target('src/lib/today.js', 'today.js', patchPublicToday, (code) => has('export function tradingGlance()')(code) && !String(code).includes('trading.js')),
   target('src/lib/learning.js', 'learning.js', patchPublicLearning, has('topicHistory: normalizeTopicHistory')),
   target('src/components/learn/LearnSubjects.jsx', 'LearnSubjects.jsx', patchPublicLearnSubjects, has('onRunAiAction={onRunAiAction}')),
   target('src/components/learn/LearnMaterials.jsx', 'LearnMaterials.jsx', (code) => stripProPromos(patchPublicLearnMaterialsClean(patchPublicLearnMaterials(code))), (code) => has('onPracticeStatus: setFeedback')(code) && has('cleanAndNotify(title, { singleLine: true, maxLength: 120 })')(code) && has('text: cleanText')(code)),

@@ -1,3 +1,4 @@
+import './css/lazy.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
@@ -763,7 +764,17 @@ export default function ExamMode({
   const [feedback, setFeedback] = useState('');
   const submittingRef = useRef(false);
   const activeRef = useRef(null);
+  const closeButtonRef = useRef(null);
   activeRef.current = active;
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      if (closeButtonRef.current?.isConnected) {
+        closeButtonRef.current.focus({ preventScroll: true });
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -1179,6 +1190,25 @@ export default function ExamMode({
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (event.defaultPrevented || event.isComposing || event.repeat || event.key !== 'Escape') return;
+      if (document.querySelector('dialog[open]')) return;
+      event.preventDefault();
+      if (repeatView) {
+        setRepeatView(null);
+        return;
+      }
+      if (resultDetail) {
+        backToHome();
+        return;
+      }
+      if (onClose) onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose, repeatView, resultDetail]);
+
   // Generation needs the setup's local selection. ExamSetup is wrapped below so
   // it can pass its selected values up without storing secrets or drafts.
   return (
@@ -1194,7 +1224,7 @@ export default function ExamMode({
             Unter Prüfungsbedingungen, mit Uhr, gespeicherten Antworten und ehrlicher Auswertung.
           </p>
         </div>
-        <button type="button" className="btn btn--ghost btn--sm" onClick={onClose}>
+        <button ref={closeButtonRef} type="button" className="btn btn--ghost btn--sm" onClick={onClose}>
           <X size={16} aria-hidden="true" />
           Zurück zum Lernen
         </button>

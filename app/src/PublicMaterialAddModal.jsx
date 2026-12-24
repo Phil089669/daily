@@ -1,3 +1,4 @@
+import './css/lazy.css';
 import { useEffect, useState } from 'react';
 import { ImagePlus, Info, NotebookPen } from 'lucide-react';
 import Modal from '../../src/components/Modal.jsx';

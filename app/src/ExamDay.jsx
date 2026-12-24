@@ -1,3 +1,4 @@
+import './css/lazy.css';
 import { useEffect, useMemo, useState } from 'react';
 import {
   CalendarDays,

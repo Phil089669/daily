@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -9,23 +9,23 @@ import {
   ListTodo,
   Sparkles,
 } from 'lucide-react';
-import TodayView from '../../src/views/TodayView.jsx';
 import TaskRow from '../../src/components/TaskRow.jsx';
-import DayGlance from './DayGlance.jsx';
-import ExamDay from './ExamDay.jsx';
-import StudyReadiness from './StudyReadiness.jsx';
-import WeekAhead from './WeekAhead.jsx';
-import { buildReadinessReport } from './readiness.js';
+import ViewLoading from '../../src/components/ViewLoading.jsx';
 import PrintButton from './PrintButton.jsx';
-import { buildWeekAhead } from './weekAhead.js';
-import { todayStudyTasks } from './studyPlan.js';
-import { examStudySuggestion } from './examStudySuggestion.js';
+const TodayOverview = lazy(() => import('./TodayOverview.jsx'));
+const ExamDay = lazy(() => import('./ExamDay.jsx'));
+const StudyReadiness = lazy(() => import('./StudyReadiness.jsx'));
+const WeekAhead = lazy(() => import('./WeekAhead.jsx'));
+// The secondary views (exam day, week ahead, readiness) load on demand.
+// A tiny suggestion helper keeps the top card instant without the planner.
+// The full examStudySuggestion helper loads with the lazy exam views below.
+import { quickTodaySuggestion } from './todayQuickSuggestion.js';
 import {
   examDisplayTitle,
   examTypeLabel,
   getAllExams,
   sortExamsByDate,
-} from '../../src/lib/learning.js';
+} from './app/learningLite.js';
 import { dayDiff, formatShortDate, formatWeekdayDate, relativeDayLabel } from '../../src/lib/dates.js';
 import { PRIORITY_ORDER } from '../../src/lib/format.js';
 
@@ -93,23 +93,8 @@ export default function TodayPage({
 }) {
   const [moreView, setMoreView] = useState(initialMoreView);
   const dayKey = selectedDate || today;
-  const readiness = useMemo(
-    () => (showLearning ? buildReadinessReport(state, today) : null),
-    [state, today, showLearning],
-  );
-  const week = useMemo(
-    () =>
-      showLearning || showTasks
-        ? buildWeekAhead(state, today, {
-            showLearning,
-            showTasks,
-            recommendations: readiness?.recommendations || [],
-          })
-        : null,
-    [state, today, showLearning, showTasks, readiness],
-  );
-  const planToday = useMemo(
-    () => (showLearning ? todayStudyTasks(state, today) : null),
+  const quickSuggestion = useMemo(
+    () => (showLearning ? quickTodaySuggestion(state, today) : null),
     [state, today, showLearning],
   );
 
@@ -143,8 +128,20 @@ export default function TodayPage({
     : null;
   const nextExamDays = nextExam ? dayDiff(nextExam.date, today) : null;
   const examStudy = useMemo(
-    () => (showLearning && nextExam ? examStudySuggestion(state, { today, exam: nextExam }) : null),
-    [state, today, showLearning, nextExam],
+    () =>
+      showLearning && nextExam
+        ? {
+            action: 'exams',
+            when: nextExamDays === 0 ? 'Heute' : nextExamDays === 1 ? 'Morgen' : `in ${nextExamDays} Tagen`,
+            label: 'Prüfung öffnen',
+            accessibleLabel: `Prüfung öffnen: ${examDisplayTitle(nextExam, nextExamSubject?.name || '')}`,
+            note: 'Alle Unterlagen und der Lernplan stehen im Lernbereich bereit.',
+            subjectId: nextExam.subjectId || '',
+            subjectName: nextExamSubject?.name || 'Fach',
+            topic: '',
+          }
+        : null,
+    [showLearning, nextExam, nextExamDays, nextExamSubject],
   );
 
   const rawState = sharedState || state || {};
@@ -167,41 +164,12 @@ export default function TodayPage({
     [tasks, dayKey],
   );
 
-  const openPlanTask = planToday?.tasks?.find((task) => !task.done) || null;
-  const suggestedTopic = week?.topics?.[0] || null;
-  let suggestion = null;
-  if (showLearning) {
-    if (openPlanTask) {
-      suggestion = planSuggestion(openPlanTask);
-    } else if (suggestedTopic) {
-      const planTask =
-        suggestedTopic.planTask ||
-        (Array.isArray(suggestedTopic.planTasks) ? suggestedTopic.planTasks[0] : null);
-      if (planTask) {
-        suggestion = planSuggestion(planTask);
-      } else if (suggestedTopic.recommendation) {
-        suggestion = {
-          kind: 'recommendation',
-          subjectName: suggestedTopic.subjectName || 'Fach',
-          topic: suggestedTopic.title || 'Thema',
-          reason:
-            suggestedTopic.recommendation.reason ||
-            suggestedTopic.statusLabel ||
-            'Empfohlen für heute',
-          recommendation: suggestedTopic.recommendation,
-          label: 'Jetzt üben',
-        };
-      } else {
-        suggestion = {
-          kind: 'topic',
-          subjectName: suggestedTopic.subjectName || 'Fach',
-          topic: suggestedTopic.title || 'Thema',
-          reason: suggestedTopic.statusLabel || 'Offenes Thema',
-          label: 'Zum Lernen',
-        };
-      }
-    }
-  }
+  const suggestion = quickSuggestion
+    ? quickSuggestion.kind === 'practice' || quickSuggestion.kind === 'exam'
+      ? planSuggestion(quickSuggestion.task, quickSuggestion.kind)
+      : quickSuggestion
+    : null;
+  const showWeekTile = Boolean(showLearning || showTasks);
 
   const startSuggestion = () => {
     if (!suggestion) {
@@ -237,6 +205,7 @@ export default function TodayPage({
   };
 
   const examDaySlot = showLearning ? (
+    <Suspense fallback={<ViewLoading label="Prüfungstag wird geladen" />}>
     <ExamDay
       state={state}
       today={today}
@@ -250,9 +219,11 @@ export default function TodayPage({
       }
       onOpenPlan={onOpenPlan}
     />
+    </Suspense>
   ) : null;
 
   const studyReadinessSlot = showLearning ? (
+    <Suspense fallback={<ViewLoading label="Prüfungsreife wird geladen" />}>
     <StudyReadiness
       state={state}
       today={today}
@@ -262,15 +233,17 @@ export default function TodayPage({
       onOpenMock={hasTrainer ? onOpenMock : undefined}
       hideRecommendations
     />
+    </Suspense>
   ) : null;
 
-  const weekAheadSlot = week ? (
+  const weekAheadSlot = showWeekTile ? (
+    <Suspense fallback={<ViewLoading label="Woche wird geladen" />}>
     <WeekAhead
       state={state}
       today={today}
       showLearning={showLearning}
       showTasks={showTasks}
-      recommendations={readiness?.recommendations || []}
+      recommendations={[]}
       onOpenExams={showLearning ? () => onNavigate?.('learn', 'exams') : undefined}
       onOpenTopics={showLearning ? () => onNavigate?.('learn', 'subjects') : undefined}
       onOpenTasks={showTasks ? () => onNavigate?.('tasks') : undefined}
@@ -283,41 +256,44 @@ export default function TodayPage({
       onOpenCards={hasCards ? onOpenCards : undefined}
       onOpenMock={hasTrainer ? onOpenMock : undefined}
     />
+    </Suspense>
   ) : null;
 
   const todayViewSlot = (
-    <>
-      <DayGlance
-        state={state}
-        today={today}
-        showLearning={showLearning}
-        showTasks={showTasks}
-        showTimetable={showTimetable}
+    <Suspense fallback={<ViewLoading label="Tagesübersicht wird geladen" />}>
+      <TodayOverview
+        glanceProps={{
+          state,
+          today,
+          showLearning,
+          showTasks,
+          showTimetable,
+        }}
+        viewProps={{
+          state: sharedState,
+          selectedDate,
+          today,
+          onSetPriority,
+          onToggleTask,
+          onDeleteTask,
+          onAddEvent,
+          onDeleteEvent,
+          onSaveDayClosure,
+          onNavigate,
+          showTrading: false,
+          showLearning,
+          showTimetable,
+          showClosureCard,
+          showWeeklyLink,
+          showTasks,
+          showProjects,
+          showTrainerPlan,
+          hideWeekAheadOverlaps: true,
+          weekAheadSlot: null,
+          afterWeekSlot: null,
+        }}
       />
-      <TodayView
-        state={sharedState}
-        selectedDate={selectedDate}
-        today={today}
-        onSetPriority={onSetPriority}
-        onToggleTask={onToggleTask}
-        onDeleteTask={onDeleteTask}
-        onAddEvent={onAddEvent}
-        onDeleteEvent={onDeleteEvent}
-        onSaveDayClosure={onSaveDayClosure}
-        onNavigate={onNavigate}
-        showTrading={false}
-        showLearning={showLearning}
-        showTimetable={showTimetable}
-        showClosureCard={showClosureCard}
-        showWeeklyLink={showWeeklyLink}
-        showTasks={showTasks}
-        showProjects={showProjects}
-        showTrainerPlan={showTrainerPlan}
-        hideWeekAheadOverlaps
-        weekAheadSlot={null}
-        afterWeekSlot={null}
-      />
-    </>
+    </Suspense>
   );
 
   const subTitle =
@@ -646,7 +622,7 @@ export default function TodayPage({
                 <ArrowRight size={16} aria-hidden="true" />
               </button>
             ) : null}
-            {week ? (
+            {showWeekTile ? (
               <button
                 type="button"
                 className="dc-more-tile glass tone-blue"

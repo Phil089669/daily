@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import './css/lazy.css';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
@@ -59,6 +60,10 @@ export default function StudyPlanPractice({
   const [ai, setAi] = useState(EMPTY_AI_SUMMARY);
   const [session, setSession] = useState(null);
   const [cancelConfirm, setCancelConfirm] = useState(false);
+  const answerRef = useRef(null);
+  const cancelNoRef = useRef(null);
+  const resultCloseRef = useRef(null);
+  const cancelOpenRef = useRef(false);
   const aiReady = !ai.loading && !ai.offline && ai.hasKey && !ai.limitReached;
   const aiMissing = !ai.loading && !ai.offline && !ai.hasKey;
   const aiLimitReached = !ai.loading && !ai.offline && ai.hasKey && ai.limitReached;
@@ -100,17 +105,86 @@ export default function StudyPlanPractice({
     };
   }, []);
 
+  const hookPhase = session?.phase || 'intro';
+  const hookIndex = session
+    ? Math.max(0, Math.min(session.step, Math.max(0, (round?.tasks?.length || 1) - 1)))
+    : 0;
+
+  useEffect(() => {
+    if (!entry || !round) return undefined;
+    const target = hookPhase === 'running' ? answerRef : hookPhase === 'result' ? resultCloseRef : null;
+    if (!target) return undefined;
+    const focusTarget = () => {
+      const element = target.current;
+      if (!element || !element.isConnected) return;
+      const dialog = element.closest('dialog[open]');
+      if (!dialog) return;
+      const active = document.activeElement;
+      if (dialog.contains(active) && active !== document.body) return;
+      element.focus({ preventScroll: true });
+    };
+    focusTarget();
+    const frame = window.requestAnimationFrame(focusTarget);
+    const timerA = window.setTimeout(focusTarget, 120);
+    const timerB = window.setTimeout(focusTarget, 320);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(timerA);
+      window.clearTimeout(timerB);
+    };
+  }, [hookPhase, hookIndex, entry, round]);
+
+  useEffect(() => {
+    if (cancelConfirm && !cancelOpenRef.current) {
+      cancelOpenRef.current = true;
+      const focusConfirm = () => {
+        const element = cancelNoRef.current;
+        if (!element || !element.isConnected) return;
+        const box = element.closest('[data-practice-cancel-confirm]');
+        if (box && !box.contains(document.activeElement)) {
+          element.focus({ preventScroll: true });
+        }
+      };
+      focusConfirm();
+      const frame = window.requestAnimationFrame(focusConfirm);
+      const timer = window.setTimeout(focusConfirm, 90);
+      return () => {
+        window.cancelAnimationFrame(frame);
+        window.clearTimeout(timer);
+      };
+    }
+    if (!cancelConfirm && cancelOpenRef.current) {
+      cancelOpenRef.current = false;
+      const focusAnswer = () => {
+        const element = answerRef.current;
+        if (!element || !element.isConnected) return;
+        const dialog = element.closest('dialog[open]');
+        if (dialog && !dialog.contains(document.activeElement)) {
+          element.focus({ preventScroll: true });
+        }
+      };
+      focusAnswer();
+      const frame = window.requestAnimationFrame(focusAnswer);
+      const timer = window.setTimeout(focusAnswer, 90);
+      return () => {
+        window.cancelAnimationFrame(frame);
+        window.clearTimeout(timer);
+      };
+    }
+    return undefined;
+  }, [cancelConfirm]);
+
   if (!entry || !round) return null;
 
   const isFinal = entry.kind === 'final';
   const title = isFinal ? 'Alles wiederholen' : `Jetzt üben: ${entry.topic}`;
   const subtitle = `${entry.subjectName || 'Fach'} · ${entry.minutes || 15} Min. · ${planEntryLabel(entry)}`;
-  const phase = session?.phase || 'intro';
+  const phase = hookPhase;
   const hasTasks = round.tasks.length === PRACTICE_ROUND_TASKS;
   const canStart = ((aiReady && !quotaBlocked) || localMode) && hasTasks;
   const canCompletePlan = Boolean(entry.planId && entry.planEntryId);
   const tasks = round.tasks;
-  const currentIndex = session ? Math.min(session.step, tasks.length - 1) : 0;
+  const currentIndex = hookIndex;
   const currentTask = session ? tasks[currentIndex] : null;
   const currentAnswer = currentTask ? session.answers?.[currentTask.id] || '' : '';
   const isLastStep = session ? currentIndex >= tasks.length - 1 : false;
@@ -184,6 +258,10 @@ export default function StudyPlanPractice({
 
   const requestClose = () => {
     if (isGrading) return;
+    if (cancelConfirm) {
+      setCancelConfirm(false);
+      return;
+    }
     if (phase === 'running') {
       setCancelConfirm(true);
       return;
@@ -417,6 +495,7 @@ export default function StudyPlanPractice({
               Deine Antwort zu Aufgabe {currentIndex + 1}
             </label>
             <textarea
+              ref={answerRef}
               id="dc-study-practice-answer"
               rows={6}
               value={currentAnswer}
@@ -460,6 +539,7 @@ export default function StudyPlanPractice({
           </p>
           <div className="dc-practice__actions">
             <button
+              ref={cancelNoRef}
               type="button"
               className="btn btn--primary btn--sm"
               onClick={() => setCancelConfirm(false)}
@@ -619,6 +699,7 @@ export default function StudyPlanPractice({
           Nochmal üben
         </button>
         <button
+          ref={resultCloseRef}
           type="button"
           className="btn btn--ghost"
           onClick={onClose}

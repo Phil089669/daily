@@ -898,8 +898,8 @@ test('Detail-Durchgang: öffentliche Patches liefern Laufzeitverhalten für leer
       learning
         .replace("from './dates.js'", `from '${url('src/lib/dates.js')}'`)
         .replace("from './appVariant.js'", `from '${url('src/lib/appVariant.js')}'`)
-        .replace("from './grades.js'", `from '${url('src/lib/grades.js')}'`)
-        .replace("from '../../app/src/topicHistory.js'", `from '${url('app/src/topicHistory.js')}'`),
+        .replace("from '../../app/src/app/gradeLite.js'", `from '${url('app/src/app/gradeLite.js')}'`)
+        .replace("from '../../app/src/app/topicHistoryLite.js'", `from '${url('app/src/app/topicHistoryLite.js')}'`),
       'utf8',
     ).toString('base64')}`
   );

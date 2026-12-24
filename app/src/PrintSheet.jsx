@@ -5,6 +5,7 @@
  * reach the paper. All colours are fixed dark text on white, independent of
  * the chosen app theme.
  */
+import './css/lazy.css';
 import {
   DAYS,
   dayDiff,

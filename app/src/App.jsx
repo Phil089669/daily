@@ -3,18 +3,13 @@ import BottomNav from './BottomNav.jsx';
 import Topbar from '../../src/components/Topbar.jsx';
 import ViewLoading from '../../src/components/ViewLoading.jsx';
 import useMobileViewport from '../../src/hooks/useMobileViewport.js';
-import { loadState, saveState } from '../../src/data/store.js';
+import { loadState, saveState } from './app/publicStore.js';
 import { useReminders } from '../../src/hooks/useReminders.js';
-import {
-  backupStatusInfo,
-  hasBackupWorthyData,
-  loadBackupStatus,
-} from '../../src/lib/backupStatus.js';
+import { backupStatusInfo, hasBackupWorthyData, loadBackupStatus } from '../../src/lib/backupStatus.js';
 import { DAY_KEYS, todayKey } from '../../src/lib/dates.js';
 import { normalizeRepeat } from '../../src/lib/format.js';
 import { normalizeFirstName } from '../../src/lib/setup.js';
 import { toggleTaskOccurrence } from '../../src/lib/tasks.js';
-import { buildDayClosure } from '../../src/lib/weekly.js';
 import { IS_PUBLIC_APP, STORAGE_KEYS } from '../../src/lib/appVariant.js';
 import { normalizeAiQuota } from '../../src/lib/aiPlans.js';
 import {
@@ -25,10 +20,7 @@ import {
   subscribeInputCleaned,
 } from '../../src/lib/cleanInput.js';
 import { VIEW_HINTS } from './navigation.js';
-import {
-  normalizePublicProfileFields,
-  withPublicProfile,
-} from './publicSetup.js';
+import { normalizePublicProfileFields, withPublicProfile } from './publicSetup.js';
 import {
   hasLearningModules,
   hasSchoolContent,
@@ -41,9 +33,8 @@ import {
   toggleModule,
 } from './modules.js';
 import { buildNavItems, moduleTitle } from './moduleUi.jsx';
-import { isStudyPlanTask, reconcileStudyPlans } from './studyPlan.js';
-import { recordTopicHistory } from './topicHistory.js';
-import { applyTimetableRows } from '../../src/lib/photoImport.js';
+import { isStudyPlanTask } from './app/studyPlanFlags.js';
+import { whenIdle } from './app/idle.js';
 import { legalHref } from './legal.js';
 import { paymentPreviewAvailable } from './payment.js';
 
@@ -289,20 +280,32 @@ export default function App() {
   // planning the same slot twice. At the same time keep one safe-share value
   // per day and subject for the rings, curve and weekly summary.
   useEffect(() => {
-    if (!IS_PUBLIC_APP || !hasLearningModules(selectedModules)) return;
-    setState((previous) => {
-      const result = reconcileStudyPlans(previous, today);
-      const learning = recordTopicHistory(result.learning, today);
-      const historyChanged = learning !== result.learning;
-      if (!result.changed && !historyChanged) return previous;
-      return {
-        ...previous,
-        learning,
-        tasks: result.tasks,
-        meta: { ...previous.meta, updatedAt: nowIso() },
-        sync: { ...previous.sync, revision: (previous.sync?.revision || 0) + 1 },
-      };
-    });
+    if (!IS_PUBLIC_APP || !hasLearningModules(selectedModules)) return undefined;
+    let cancelled = false;
+    const cancelIdle = whenIdle(async () => {
+      const [{ reconcileStudyPlans }, { recordTopicHistory }] = await Promise.all([
+        import('./studyPlan.js'),
+        import('./topicHistory.js'),
+      ]);
+      if (cancelled) return;
+      setState((previous) => {
+        const result = reconcileStudyPlans(previous, today);
+        const learning = recordTopicHistory(result.learning, today);
+        const historyChanged = learning !== result.learning;
+        if (!result.changed && !historyChanged) return previous;
+        return {
+          ...previous,
+          learning,
+          tasks: result.tasks,
+          meta: { ...previous.meta, updatedAt: nowIso() },
+          sync: { ...previous.sync, revision: (previous.sync?.revision || 0) + 1 },
+        };
+      });
+    }, { timeout: 5000, fallbackDelay: 2200 });
+    return () => {
+      cancelled = true;
+      cancelIdle();
+    };
     // selectedModulesKey covers module changes; today covers a new calendar day;
     // timetable and WebUntis lessons rebuild the plan when the timetable changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -689,14 +692,12 @@ export default function App() {
 
   const saveDayClosure = (date, draft) => {
     const now = nowIso();
-    mutate((previous) => {
-      const entry = buildDayClosure(draft, {
-        now,
-        previous: previous.dayClosures?.[date] || null,
+    import('../../src/lib/weekly.js').then(({ buildDayClosure }) => {
+      mutate((previous) => {
+        const entry = buildDayClosure(draft, { now, previous: previous.dayClosures?.[date] || null });
+        return entry ? { dayClosures: { ...(previous.dayClosures || {}), [date]: entry } } : {};
       });
-      if (!entry) return {};
-      return { dayClosures: { ...(previous.dayClosures || {}), [date]: entry } };
-    });
+    }).catch(() => {});
   };
 
   // ---------- Appointments ----------
@@ -787,12 +788,13 @@ export default function App() {
   };
 
   // Confirmed timetable photo rows; nothing is saved before this call.
-  const importTimetable = (rows, mode = 'add') => {
-    const outcome = applyTimetableRows(state, rows, { mode, makeId: newId, now: nowIso() });
-    if (outcome.error) return outcome;
-    mutate({ timetable: outcome.timetable, timetableWeeks: outcome.timetableWeeks });
-    return outcome;
-  };
+  const importTimetable = (rows, mode = 'add') =>
+    import('../../src/lib/photoImport.js').then(({ applyTimetableRows }) => {
+      const outcome = applyTimetableRows(state, rows, { mode, makeId: newId, now: nowIso() });
+      if (outcome.error) return outcome;
+      mutate({ timetable: outcome.timetable, timetableWeeks: outcome.timetableWeeks });
+      return outcome;
+    });
 
   const deleteTimetableWeek = (lessonId) => {
     mutate((previous) => ({

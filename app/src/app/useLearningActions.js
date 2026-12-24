@@ -1,10 +1,15 @@
 import { toDateKey } from '../../../src/lib/dates.js';
-import { learnId, normalizeLearning } from '../../../src/lib/learning.js';
-import { completeStudyPlanEntry, setStudyPlanSkipDate } from '../studyPlan.js';
-import { readinessTopicKey } from '../readiness.js';
+import { learnId } from './learningLite.js';
 import { newId } from './ids.js';
 
 const nowIso = () => new Date().toISOString();
+const readinessTopicKey = (value) =>
+  String(value ?? '')
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 110)
+    .toLowerCase();
 
 /** Exam mode, practice rounds, readiness recommendations and study-plan skipping. */
 export function useLearningActions({
@@ -40,8 +45,9 @@ export function useLearningActions({
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
-  const completePracticeTask = (entry) => {
+  const completePracticeTask = async (entry) => {
     if (!entry) return;
+    const { completeStudyPlanEntry } = await import('../studyPlan.js');
     mutate((previous) => {
       const result = completeStudyPlanEntry({
         learning: previous.learning,
@@ -61,6 +67,7 @@ export function useLearningActions({
   const assessPracticeTask = async (entry, attempt) => {
     if (!entry || !attempt) return;
     const { savePracticeRound } = await import('../practiceRound.js');
+    const { completeStudyPlanEntry } = await import('../studyPlan.js');
     mutate((previous) => {
       const now = nowIso();
       const learning = savePracticeRound(previous.learning, {
@@ -103,8 +110,8 @@ export function useLearningActions({
   // mention the topic. Without any cards it opens the normal cards view.
   const openReadinessCards = (rec) => {
     if (!rec) return;
-    const learning = normalizeLearning(state.learning);
-    const subjectCards = learning.cards.filter(
+    const learning = state?.learning && typeof state.learning === 'object' ? state.learning : {};
+    const subjectCards = (Array.isArray(learning.cards) ? learning.cards : []).filter(
       (card) => card.subjectId === (rec.subjectId || ''),
     );
     const topicKey = readinessTopicKey(rec.topic);
@@ -157,7 +164,12 @@ export function useLearningActions({
         }
       : null;
     mutate((previous) => {
-      const current = normalizeLearning(previous.learning);
+      const raw = previous.learning && typeof previous.learning === 'object' ? previous.learning : {};
+      const current = {
+        ...raw,
+        cards: Array.isArray(raw.cards) ? raw.cards : [],
+        reviews: Array.isArray(raw.reviews) ? raw.reviews : [],
+      };
       return {
         learning: {
           ...current,
@@ -169,7 +181,8 @@ export function useLearningActions({
   };
 
   const skipTodayForPlans = (skip) => {
-    const apply = () =>
+    const apply = async () => {
+      const { setStudyPlanSkipDate } = await import('../studyPlan.js');
       mutate((previous) => {
         const result = setStudyPlanSkipDate({
           state: previous,
@@ -180,8 +193,9 @@ export function useLearningActions({
         });
         return { learning: result.learning, tasks: result.tasks };
       });
+    };
     if (!skip) {
-      apply();
+      void apply();
       return;
     }
     setConfirm({

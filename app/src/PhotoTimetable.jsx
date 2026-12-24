@@ -1,3 +1,4 @@
+import './css/lazy.css';
 import { useState } from 'react';
 import {
   Camera,
@@ -330,7 +331,7 @@ function TimetablePhotoModal({
     );
   };
 
-  const applyRows = () => {
+  const applyRows = async () => {
     // Nothing is saved while a cell is still marked unclear, even an empty optional one.
     if (issueCount > 0 || unclearCount > 0 || rows.length === 0) return;
     const cleanedRows = rows.map((row) => ({
@@ -342,7 +343,7 @@ function TimetablePhotoModal({
       week: row.week,
     }));
     if (cleanedRows.some((row) => !row.subject)) return;
-    const outcome = onApply(cleanedRows, mode);
+    const outcome = await onApply(cleanedRows, mode);
     if (outcome?.error) {
       setAiError({ message: outcome.error, code: 'error' });
       return;

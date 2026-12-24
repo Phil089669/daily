@@ -1,3 +1,4 @@
+import './css/lazy.css';
 import { useState } from 'react';
 import {
   ArrowLeft,
@@ -922,6 +923,7 @@ export default function StudyPlanView({
                                 ) : (
                                   <button
                                     type="button"
+                                    data-modal-return-focus="plan-practice"
                                     className="btn btn--primary btn--sm dc-study-today__action"
                                     onClick={() =>
                                       task.kind === 'final'

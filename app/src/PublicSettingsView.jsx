@@ -1,3 +1,4 @@
+import './css/lazy.css';
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,

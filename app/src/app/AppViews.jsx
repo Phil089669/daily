@@ -246,6 +246,14 @@ export default function AppViews({
             onClose={() => {
               setExamOpen(false);
               setExamInitialSubjectId('');
+              window.requestAnimationFrame(() => {
+                window.requestAnimationFrame(() => {
+                  const trigger = document.querySelector('[data-open-exam]');
+                  if (trigger && typeof trigger.focus === 'function') {
+                    trigger.focus({ preventScroll: true });
+                  }
+                });
+              });
             }}
           />
         ) : (

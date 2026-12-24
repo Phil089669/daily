@@ -346,7 +346,11 @@ test('Heute gerendert: drei Karten, Kacheln und Unteransichten halten Prüfungen
   });
   try {
     const { default: TodayPage } = await vite.ssrLoadModule('/src/TodayPage.jsx');
+    const { default: WeekAhead } = await vite.ssrLoadModule('/src/WeekAhead.jsx');
+    const { default: TodayOverview } = await vite.ssrLoadModule('/src/TodayOverview.jsx');
     assert.equal(typeof TodayPage, 'function');
+    assert.equal(typeof WeekAhead, 'function');
+    assert.equal(typeof TodayOverview, 'function');
     const state = makeState();
     const sharedState = { ...state, tasks: state.tasks.filter((task) => !task.planId) };
     const noop = () => {};
@@ -416,6 +420,30 @@ test('Heute gerendert: drei Karten, Kacheln und Unteransichten halten Prüfungen
     render(h(TodayPage, { ...baseProps, initialMoreView: 'week' }), weekBox);
     const weekText = weekBox.textContent.replace(/\s+/g, ' ').trim();
     assert.ok(weekText.includes('Zurück zu Heute'), 'Unteransicht braucht einen Zurück-Weg.');
+    // WeekAhead loads on demand (lazy) and is rendered directly for its content.
+    const weekContentBox = documentShim.createElement('div');
+    render(
+      h(WeekAhead, {
+        state,
+        today: TODAY,
+        showLearning: true,
+        showTasks: true,
+        recommendations: [],
+        onOpenExams: noop,
+        onOpenTopics: noop,
+        onOpenTasks: noop,
+        onOpenPlan: noop,
+        onSkipToday: noop,
+        onPracticeTask: noop,
+        onOpenExam: noop,
+        onToggleTask: noop,
+        onPracticeReadiness: noop,
+        onOpenCards: noop,
+        onOpenMock: noop,
+      }),
+      weekContentBox,
+    );
+    const weekContentText = weekContentBox.textContent.replace(/\s+/g, ' ').trim();
     const uniqueEntries = [
       'Klausur Analysis',
       'Test Wahrscheinlichkeit',
@@ -427,8 +455,8 @@ test('Heute gerendert: drei Karten, Kacheln und Unteransichten halten Prüfungen
     ];
     for (const entry of uniqueEntries) {
       assert.ok(
-        countOccurrences(weekText, entry) >= 1,
-        `"${entry}" muss in der Wochen-Unteransicht stehen (gefunden: ${countOccurrences(weekText, entry)}).`,
+        countOccurrences(weekContentText, entry) >= 1,
+        `"${entry}" muss in der Wochen-Unteransicht stehen (gefunden: ${countOccurrences(weekContentText, entry)}).`,
       );
     }
     const weekNodes = collectNodes(weekBox);
@@ -437,11 +465,25 @@ test('Heute gerendert: drei Karten, Kacheln und Unteransichten halten Prüfungen
       'Wochen-Unteransicht braucht data-today-sub="week".',
     );
     const overviewBox = documentShim.createElement('div');
-    render(h(TodayPage, { ...baseProps, initialMoreView: 'overview' }), overviewBox);
+    render(
+      h(TodayOverview, {
+        glanceProps: { state, today: TODAY, showLearning: true, showTasks: true, showTimetable: true },
+        viewProps: {
+          ...baseProps,
+          state: sharedState,
+          showTrading: false,
+          hideWeekAheadOverlaps: true,
+          weekAheadSlot: null,
+          afterWeekSlot: null,
+        },
+      }),
+      overviewBox,
+    );
     const overviewText = overviewBox.textContent.replace(/\s+/g, ' ').trim();
     assert.ok(overviewText.includes('Zahnarzt Termin'), 'Heutiger Termin fehlt in der Tagesübersicht.');
     assert.ok(overviewText.includes('Nächste Termine'), 'Terminbereich fehlt in der Tagesübersicht.');
     render(null, weekBox);
+    render(null, weekContentBox);
     render(null, overviewBox);
 
     // DOM: the top area and three essentials are real elements; both secondary

@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-import { exitDemo } from './demoSession.js';
 
 /**
  * Leaves the demo once: removes every demo key/database and navigates to the
@@ -14,6 +13,7 @@ export function useDemoExit() {
     busyRef.current = true;
     setExiting(true);
     try {
+      const { exitDemo } = await import('./demoSession.js');
       await exitDemo();
     } catch {
       busyRef.current = false;

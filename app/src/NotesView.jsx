@@ -1,3 +1,4 @@
+import './css/lazy.css';
 import { useState } from 'react';
 import {
   Check,

@@ -1,3 +1,4 @@
+import './css/lazy.css';
 import { useState } from 'react';
 import { ArrowLeft, Check, ChevronDown, Info, Sparkles } from 'lucide-react';
 import {

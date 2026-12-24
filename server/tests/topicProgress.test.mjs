@@ -687,7 +687,7 @@ test('Themen-Import und Fortschritt: Oberfläche, Datenschutz und 44-px-Ziele si
 
   const app = readAppSource();
   assert.ok(app.includes('recordTopicHistory(result.learning, today)'));
-  assert.ok(app.includes("import { recordTopicHistory } from './topicHistory.js';"));
+  assert.ok(app.includes("import('./topicHistory.js')"));
 
   const picker = source('app/src/PublicFilePicker.jsx');
   assert.ok(picker.includes('photoOnly ? ('));

@@ -1,3 +1,4 @@
+import './css/lazy.css';
 import PracticeSession from '../../src/components/learn/PracticeSession.jsx';
 import '../../src/learn.css';
 

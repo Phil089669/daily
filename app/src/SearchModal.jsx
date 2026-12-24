@@ -1,3 +1,4 @@
+import './css/lazy.css';
 import { useMemo, useState } from 'react';
 import {
   ArrowRight,

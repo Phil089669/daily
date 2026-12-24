@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Printer } from 'lucide-react';
-import PrintSheet from './PrintSheet.jsx';
+
+const PrintSheet = lazy(() => import('./PrintSheet.jsx'));
 
 /**
  * Opens the browser print preview (and "Save as PDF") for a dedicated sheet.
@@ -65,12 +66,14 @@ export default function PrintButton({
       {trigger}
       {typeof document !== 'undefined'
         ? createPortal(
-            <PrintSheet
-              kind={kind}
-              state={state}
-              today={today}
-              selectedDate={selectedDate || today}
-            />,
+            <Suspense fallback={null}>
+              <PrintSheet
+                kind={kind}
+                state={state}
+                today={today}
+                selectedDate={selectedDate || today}
+              />
+            </Suspense>,
             document.body,
           )
         : null}
