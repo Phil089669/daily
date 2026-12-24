@@ -1,0 +1,37 @@
+{
+  "checks": [
+    {
+      "name": "Live Startseite 390: H1, 6 FAQ, kein JS, kein Querscrollen",
+      "pass": true,
+      "detail": "{\"h1\":\"Dein Schulalltag an einem Ort.\",\"faq\":6,\"overflow\":0,\"scripts\":0}"
+    },
+    {
+      "name": "Live App Heute: geladen, Druckknopf da, kein Querscrollen",
+      "pass": true,
+      "detail": "{\"h1\":\"Heute\",\"overflow\":0,\"printButton\":true}"
+    },
+    {
+      "name": "Live Browserdruck ohne Bogen (Ctrl+P): App bleibt sichtbar",
+      "pass": true,
+      "detail": "{\"appDisplay\":\"block\",\"sheets\":0,\"bodyText\":915,\"hasToday\":true}"
+    },
+    {
+      "name": "Live Tagesplan-Druck: window.print, weiß, App ausgeblendet, Inhalt da",
+      "pass": true,
+      "detail": "{\"calls\":1,\"rootBg\":\"rgb(255, 255, 255)\",\"appDisplay\":\"none\",\"hasTask\":true}"
+    },
+    {
+      "name": "Live Prüfungsmodus: Undo-Toast, Rückgängig, Auf unsicher setzen",
+      "pass": true,
+      "detail": "6/6/6 „Ableitungen“ als sicher abgehakt.\n\nRückgängig\n× {\"x\":45,\"y\":493.53125,\"width\":303,\"height\":44}"
+    },
+    {
+      "name": "Live Sicherung: Fremddatei-Warnung und Vorschau mit Inhalt/Überschreiben",
+      "pass": true,
+      "detail": "Diese Datei passt nicht zu Dayclear. Bitte wähle eine Sicherungsdatei, die Dayclear unter Einstellungen → Sicherung erstellt hat. | dayclear-sicherung.json Diese Datei ist eine Dayclear-Sicherung und kann eingelesen werden. Was in der Datei ist Stand: 24.12.2026, 05:52 Inhalt: 5 Aufgaben, 2 Projekte"
+    }
+  ],
+  "passed": 6,
+  "total": 6,
+  "errors": []
+}

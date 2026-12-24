@@ -67,6 +67,10 @@
           "appRootDisplay": "none",
           "text": "DAYCLEAR · TAGESPLAN Tagesplan Donnerstag, 24. Dezember 2026 Donnerstag 3 Stunden · 3 offene Aufgaben · 1 Termin Nächste Prüfung Abschlussprüfung Mathematik · Montag, 28. Dezember 2026 · in 4 Tagen Aufgaben für diesen Tag Aufgabenblatt S. 42 Mathematik Quellen für Referat prüfen Geschichtsreferat Aufsatz überarbeiten Deutsch Stundenplan 08:00–08:45 Mathematik Raum A101 08:50–09:35 Englisch "
         },
+        "dayPrintReset": {
+          "disabled": false,
+          "sheets": 0
+        },
         "aufgaben": {
           "h1": "Aufgaben",
           "headings": [],
@@ -140,7 +144,7 @@
           "textLength": 1287
         },
         "wrongFile": "Diese Datei passt nicht zu Dayclear. Bitte wähle eine Sicherungsdatei, die Dayclear unter Einstellungen → Sicherung erstellt hat.",
-        "previewText": "dayclear-sicherung.json Diese Datei ist eine Dayclear-Sicherung und kann eingelesen werden. Was in der Datei ist Stand: 24.12.2026, 05:24 Inhalt: 5 Aufgaben, 2 Projekte, 6 Karteikarten, 6 Noten, 15 Stunden im Stundenplan, 2 Prüfungen Einstellungen: Erinnerungen und Darstellung (Hell) Außerdem: 4 Fächer · 2 Termine · 1 Notiz · 0 Tagesabschlüsse · Plan Frei Fotos und PDFs: nicht in dieser Datei; sie bleiben in diesem Browser unverändert. Was überschrieben wird Alle aktuellen Daten in Dayclear werden durch die Sicherung vom 24.12.2026, 05:24 ersetzt – nicht zusammengeführt. Danach lädt Dayclear neu. Aktuell in diesem Browser: 5 Aufgaben, 2 Projekte, 6 Karten, 6 Noten, 15 Stunden, 2 Prüfungen und Einstellungen. Die Darstellung wird auf „Hell“ gesetzt. Fotos und PDFs bleiben unverändert. Es wird nichts ins Internet hochgeladen. Die Datei bleibt auf diesem Gerät. Abbrechen Sicherung einlesen und ersetzen",
+        "previewText": "dayclear-sicherung.json Diese Datei ist eine Dayclear-Sicherung und kann eingelesen werden. Was in der Datei ist Stand: 24.12.2026, 05:52 Inhalt: 5 Aufgaben, 2 Projekte, 6 Karteikarten, 6 Noten, 15 Stunden im Stundenplan, 2 Prüfungen Einstellungen: Erinnerungen und Darstellung (Hell) Außerdem: 4 Fächer · 2 Termine · 1 Notiz · 0 Tagesabschlüsse · Plan Frei Fotos und PDFs: nicht in dieser Datei; sie bleiben in diesem Browser unverändert. Was überschrieben wird Alle aktuellen Daten in Dayclear werden durch die Sicherung vom 24.12.2026, 05:52 ersetzt – nicht zusammengeführt. Danach lädt Dayclear neu. Aktuell in diesem Browser: 5 Aufgaben, 2 Projekte, 6 Karten, 6 Noten, 15 Stunden, 2 Prüfungen und Einstellungen. Die Darstellung wird auf „Hell“ gesetzt. Fotos und PDFs bleiben unverändert. Es wird nichts ins Internet hochgeladen. Die Datei bleibt auf diesem Gerät. Abbrechen Sicherung einlesen und ersetzen",
         "finalOverflow": 0
       },
       "messages": [
@@ -233,6 +237,10 @@
           "appRootDisplay": "none",
           "text": "DAYCLEAR · TAGESPLAN Tagesplan Donnerstag, 24. Dezember 2026 Donnerstag 3 Stunden · 3 offene Aufgaben · 1 Termin Nächste Prüfung Abschlussprüfung Mathematik · Montag, 28. Dezember 2026 · in 4 Tagen Aufgaben für diesen Tag Aufgabenblatt S. 42 Mathematik Quellen für Referat prüfen Geschichtsreferat Aufsatz überarbeiten Deutsch Stundenplan 08:00–08:45 Mathematik Raum A101 08:50–09:35 Englisch "
         },
+        "dayPrintReset": {
+          "disabled": false,
+          "sheets": 0
+        },
         "aufgaben": {
           "h1": "Aufgaben",
           "headings": [],
@@ -306,7 +314,7 @@
           "textLength": 1287
         },
         "wrongFile": "Diese Datei passt nicht zu Dayclear. Bitte wähle eine Sicherungsdatei, die Dayclear unter Einstellungen → Sicherung erstellt hat.",
-        "previewText": "dayclear-sicherung.json Diese Datei ist eine Dayclear-Sicherung und kann eingelesen werden. Was in der Datei ist Stand: 24.12.2026, 05:24 Inhalt: 5 Aufgaben, 2 Projekte, 6 Karteikarten, 6 Noten, 15 Stunden im Stundenplan, 2 Prüfungen Einstellungen: Erinnerungen und Darstellung (Hell) Außerdem: 4 Fächer · 2 Termine · 1 Notiz · 0 Tagesabschlüsse · Plan Frei Fotos und PDFs: nicht in dieser Datei; sie bleiben in diesem Browser unverändert. Was überschrieben wird Alle aktuellen Daten in Dayclear werden durch die Sicherung vom 24.12.2026, 05:24 ersetzt – nicht zusammengeführt. Danach lädt Dayclear neu. Aktuell in diesem Browser: 5 Aufgaben, 2 Projekte, 6 Karten, 6 Noten, 15 Stunden, 2 Prüfungen und Einstellungen. Die Darstellung wird auf „Hell“ gesetzt. Fotos und PDFs bleiben unverändert. Es wird nichts ins Internet hochgeladen. Die Datei bleibt auf diesem Gerät. Abbrechen Sicherung einlesen und ersetzen",
+        "previewText": "dayclear-sicherung.json Diese Datei ist eine Dayclear-Sicherung und kann eingelesen werden. Was in der Datei ist Stand: 24.12.2026, 05:52 Inhalt: 5 Aufgaben, 2 Projekte, 6 Karteikarten, 6 Noten, 15 Stunden im Stundenplan, 2 Prüfungen Einstellungen: Erinnerungen und Darstellung (Hell) Außerdem: 4 Fächer · 2 Termine · 1 Notiz · 0 Tagesabschlüsse · Plan Frei Fotos und PDFs: nicht in dieser Datei; sie bleiben in diesem Browser unverändert. Was überschrieben wird Alle aktuellen Daten in Dayclear werden durch die Sicherung vom 24.12.2026, 05:52 ersetzt – nicht zusammengeführt. Danach lädt Dayclear neu. Aktuell in diesem Browser: 5 Aufgaben, 2 Projekte, 6 Karten, 6 Noten, 15 Stunden, 2 Prüfungen und Einstellungen. Die Darstellung wird auf „Hell“ gesetzt. Fotos und PDFs bleiben unverändert. Es wird nichts ins Internet hochgeladen. Die Datei bleibt auf diesem Gerät. Abbrechen Sicherung einlesen und ersetzen",
         "finalOverflow": 0
       },
       "messages": [
@@ -400,8 +408,8 @@
     }
   },
   "summary": {
-    "passed": 40,
-    "total": 40,
+    "passed": 42,
+    "total": 42,
     "failed": [],
     "pagesErrors": {
       "firefox": {

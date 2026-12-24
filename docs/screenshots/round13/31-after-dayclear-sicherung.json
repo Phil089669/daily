@@ -2,7 +2,7 @@
   "app": "dayclear-public",
   "kind": "backup",
   "version": 1,
-  "exportedAt": "2026-12-24T04:24:32.259Z",
+  "exportedAt": "2026-12-24T04:52:43.030Z",
   "includesCredentials": false,
   "data": {
     "store": {
@@ -43,7 +43,7 @@
         "finalExamChoice": false,
         "tourDone": true,
         "createdAt": "2026-12-24T08:00:00.000Z",
-        "updatedAt": "2026-12-24T04:24:29.470Z"
+        "updatedAt": "2026-12-24T04:52:40.313Z"
       },
       "sync": {
         "deviceId": "device-e1a81379-bd5f-4ea4-80df-65a4b1b76f8b",
@@ -647,7 +647,7 @@
             "source": "manual",
             "status": "unsure",
             "createdAt": "2026-12-24T08:00:00.000Z",
-            "updatedAt": "2026-12-24T04:24:20.319Z"
+            "updatedAt": "2026-12-24T04:52:31.130Z"
           },
           {
             "id": "topic-2",
@@ -656,7 +656,7 @@
             "source": "manual",
             "status": "unsure",
             "createdAt": "2026-12-24T08:00:00.000Z",
-            "updatedAt": "2026-12-24T04:24:21.925Z"
+            "updatedAt": "2026-12-24T04:52:32.747Z"
           },
           {
             "id": "topic-3",
@@ -665,7 +665,7 @@
             "source": "manual",
             "status": "cannot",
             "createdAt": "2026-12-24T08:00:00.000Z",
-            "updatedAt": "2026-12-24T04:24:20.998Z"
+            "updatedAt": "2026-12-24T04:52:31.815Z"
           },
           {
             "id": "topic-4",
@@ -674,7 +674,7 @@
             "source": "manual",
             "status": "unsure",
             "createdAt": "2026-12-24T08:00:00.000Z",
-            "updatedAt": "2026-12-24T04:24:29.461Z"
+            "updatedAt": "2026-12-24T04:52:40.299Z"
           },
           {
             "id": "topic-5",

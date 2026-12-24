@@ -43,7 +43,7 @@
     "note": "",
     "undoButtons": 0
   },
-  "exportFile": "dayclear-sicherung-2026-12-24-0524.json",
+  "exportFile": "dayclear-sicherung-2026-12-24-0552.json",
   "exportInfo": {
     "app": "dayclear-public",
     "kind": "backup",
@@ -69,17 +69,17 @@
     "reminderTaskTime": "08:15",
     "topic1": "unsure"
   },
-  "exportMessage": "Sicherung „dayclear-sicherung-2026-12-24-0524.json“ heruntergeladen (22,4 KB). Eine Datei mit Aufgaben, Projekten, Karten, Noten, Stundenplan, Prüfungen und Einstellungen. Fotos und KI-Schlüssel sind nicht enthalten.",
+  "exportMessage": "Sicherung „dayclear-sicherung-2026-12-24-0552.json“ heruntergeladen (22,4 KB). Eine Datei mit Aufgaben, Projekten, Karten, Noten, Stundenplan, Prüfungen und Einstellungen. Fotos und KI-Schlüssel sind nicht enthalten.",
   "wrongFileError": "Diese Datei passt nicht zu Dayclear. Bitte wähle eine Sicherungsdatei, die Dayclear unter Einstellungen → Sicherung erstellt hat.",
   "brokenFileError": "Diese Datei ist keine Dayclear-Sicherung: Sie enthält kein gültiges JSON. Bitte wähle eine Datei, die Dayclear unter Einstellungen → Sicherung erstellt hat.",
   "txtFileError": "Diese Datei passt nicht zu Dayclear. Bitte wähle eine JSON-Sicherungsdatei, die Dayclear unter Einstellungen → Sicherung erstellt hat.",
-  "previewText": "dayclear-sicherung.json Diese Datei ist eine Dayclear-Sicherung und kann eingelesen werden. Was in der Datei ist Stand: 24.12.2026, 05:24 Inhalt: 5 Aufgaben, 2 Projekte, 6 Karteikarten, 6 Noten, 15 Stunden im Stundenplan, 2 Prüfungen Einstellungen: Erinnerungen und Darstellung (Hell) Außerdem: 4 Fächer · 2 Termine · 1 Notiz · 0 Tagesabschlüsse · Plan Frei Fotos und PDFs: nicht in dieser Datei; sie bleiben in diesem Browser unverändert. Was überschrieben wird Alle aktuellen Daten in Dayclear werden durch die Sicherung vom 24.12.2026, 05:24 ersetzt – nicht zusammengeführt. Danach lädt Dayclear neu. Aktuell in diesem Browser: 5 Aufgaben, 2 Projekte, 6 Karten, 6 Noten, 15 Stunden, 2 Prüfungen und Einstellungen. Die Darstellung wird auf „Hell“ gesetzt. Fotos und PDFs bleiben unverändert. Es wird nichts ins Internet hochgeladen. Die Datei bleibt auf diesem Gerät. Abbrechen Sicherung einlesen und ersetzen",
+  "previewText": "dayclear-sicherung.json Diese Datei ist eine Dayclear-Sicherung und kann eingelesen werden. Was in der Datei ist Stand: 24.12.2026, 05:52 Inhalt: 5 Aufgaben, 2 Projekte, 6 Karteikarten, 6 Noten, 15 Stunden im Stundenplan, 2 Prüfungen Einstellungen: Erinnerungen und Darstellung (Hell) Außerdem: 4 Fächer · 2 Termine · 1 Notiz · 0 Tagesabschlüsse · Plan Frei Fotos und PDFs: nicht in dieser Datei; sie bleiben in diesem Browser unverändert. Was überschrieben wird Alle aktuellen Daten in Dayclear werden durch die Sicherung vom 24.12.2026, 05:52 ersetzt – nicht zusammengeführt. Danach lädt Dayclear neu. Aktuell in diesem Browser: 5 Aufgaben, 2 Projekte, 6 Karten, 6 Noten, 15 Stunden, 2 Prüfungen und Einstellungen. Die Darstellung wird auf „Hell“ gesetzt. Fotos und PDFs bleiben unverändert. Es wird nichts ins Internet hochgeladen. Die Datei bleibt auf diesem Gerät. Abbrechen Sicherung einlesen und ersetzen",
   "afterEdit": {
     "tasks": 6,
     "hasNewTask": true
   },
   "themeBeforeRestore": "dark",
-  "confirmText": "Sicherung wiederherstellen? Alle aktuellen Daten in Dayclear werden durch die Sicherung vom 24.12.2026, 05:24 ersetzt (nicht zusammengeführt): 5 Aufgaben, 2 Projekte, 6 Karteikarten, 6 Noten, 15 Stunden im Stundenplan, 2 Prüfungen, Einstellungen (Erinnerungen, Darstellung Hell). Danach lädt Dayclear neu. Fotos bleiben unverändert. Abbrechen Daten ersetzen und neu laden",
+  "confirmText": "Sicherung wiederherstellen? Alle aktuellen Daten in Dayclear werden durch die Sicherung vom 24.12.2026, 05:52 ersetzt (nicht zusammengeführt): 5 Aufgaben, 2 Projekte, 6 Karteikarten, 6 Noten, 15 Stunden im Stundenplan, 2 Prüfungen, Einstellungen (Erinnerungen, Darstellung Hell). Danach lädt Dayclear neu. Fotos bleiben unverändert. Abbrechen Daten ersetzen und neu laden",
   "afterRestore": {
     "tasks": 5,
     "hasNewTask": false,
@@ -93,6 +93,12 @@
   },
   "tasksAfterRestoreText": "Sicherung wiederhergestellt.\n\nDeine Daten, Einstellungen und Erinnerungen wurden aus der Datei geladen.\n\nAufgabe\nOffen\n4\nErledigt\n1\nAlle\n5\nAlle Fächer & Projekte\nBiologie\nDeutsch\nEnglisch\nGeschichtsreferat\nMathematik\n\nAufgabenblatt S. 42\n\nMathematik\nHeute fällig\nHoch\n\nQuellen für Referat prüfen\n\nGeschichtsreferat\nHeute fällig\nHoch\n\nAufsatz überarbeiten\n\nDeutsch\nHeute fällig\nMittel\n\nVokabeln wiederholen\n\nBiologie\nMorgen fällig\nNormal\nRechtliches\nImpressum\nDatenschutz\nAGB\nWiderruf",
   "todayPrintLabel": "Tagesplan drucken",
+  "plainPrintCss": {
+    "appRootDisplay": "block",
+    "sheets": 0,
+    "bodyTextLength": 1020,
+    "hasToday": true
+  },
   "dayPrintCalls": 1,
   "dayPrintCss": {
     "rootDisplay": "block",
@@ -309,7 +315,7 @@
     {
       "name": "Export: Dateiname Dayclear",
       "pass": true,
-      "detail": "dayclear-sicherung-2026-12-24-0524.json"
+      "detail": "dayclear-sicherung-2026-12-24-0552.json"
     },
     {
       "name": "Fremde Datei: klare Warnung",
@@ -329,12 +335,12 @@
     {
       "name": "Vorschau: Inhalt mit allen Bereichen",
       "pass": true,
-      "detail": "dayclear-sicherung.json Diese Datei ist eine Dayclear-Sicherung und kann eingelesen werden. Was in der Datei ist Stand: 24.12.2026, 05:24 Inhalt: 5 Aufgaben, 2 Projekte, 6 Karteikarten, 6 Noten, 15 Stunden im Stundenplan, 2 Prüfungen Einstellungen: Erinnerungen und Darstellung (Hell) Außerdem: 4 Fächer · 2 Termine · 1 Notiz · 0 Tagesabschlüsse · Plan Frei Fotos und PDFs: nicht in dieser Datei; sie bleiben in diesem Browser unverändert. Was überschrieben wird Alle aktuellen Daten in Dayclear werden durch die Sicherung vom 24.12.2026, 05:24 ersetzt – nicht zusammengeführt. Danach lädt Dayclear n"
+      "detail": "dayclear-sicherung.json Diese Datei ist eine Dayclear-Sicherung und kann eingelesen werden. Was in der Datei ist Stand: 24.12.2026, 05:52 Inhalt: 5 Aufgaben, 2 Projekte, 6 Karteikarten, 6 Noten, 15 Stunden im Stundenplan, 2 Prüfungen Einstellungen: Erinnerungen und Darstellung (Hell) Außerdem: 4 Fächer · 2 Termine · 1 Notiz · 0 Tagesabschlüsse · Plan Frei Fotos und PDFs: nicht in dieser Datei; sie bleiben in diesem Browser unverändert. Was überschrieben wird Alle aktuellen Daten in Dayclear werden durch die Sicherung vom 24.12.2026, 05:52 ersetzt – nicht zusammengeführt. Danach lädt Dayclear n"
     },
     {
       "name": "Vorschau: Was überschrieben wird",
       "pass": true,
-      "detail": "dayclear-sicherung.json Diese Datei ist eine Dayclear-Sicherung und kann eingelesen werden. Was in der Datei ist Stand: 24.12.2026, 05:24 Inhalt: 5 Aufgaben, 2 Projekte, 6 Karteikarten, 6 Noten, 15 Stunden im Stundenplan, 2 Prüfungen Einstellungen: Erinnerungen und Darstellung (Hell) Außerdem: 4 Fächer · 2 Termine · 1 Notiz · 0 Tagesabschlüsse · Plan Frei Fotos und PDFs: nicht in dieser Datei; sie bleiben in diesem Browser unverändert. Was überschrieben wird Alle aktuellen Daten in Dayclear werden durch die Sicherung vom 24.12.2026, 05:24 ersetzt – nicht zusammengeführt. Danach lädt Dayclear neu. Aktuell in diesem Browser: 5 Aufgaben, 2 Projekte, 6 Karten, 6 Noten, 15 Stunden, 2 Prüfungen und Einstellungen. Die Darstellung wird auf „Hell“ gesetzt. Fotos und PDFs bleiben unverändert. Es wird nichts ins Internet hochgeladen. Die Datei bleibt auf diesem Gerät. Abbrechen Sicherung einlesen u"
+      "detail": "dayclear-sicherung.json Diese Datei ist eine Dayclear-Sicherung und kann eingelesen werden. Was in der Datei ist Stand: 24.12.2026, 05:52 Inhalt: 5 Aufgaben, 2 Projekte, 6 Karteikarten, 6 Noten, 15 Stunden im Stundenplan, 2 Prüfungen Einstellungen: Erinnerungen und Darstellung (Hell) Außerdem: 4 Fächer · 2 Termine · 1 Notiz · 0 Tagesabschlüsse · Plan Frei Fotos und PDFs: nicht in dieser Datei; sie bleiben in diesem Browser unverändert. Was überschrieben wird Alle aktuellen Daten in Dayclear werden durch die Sicherung vom 24.12.2026, 05:52 ersetzt – nicht zusammengeführt. Danach lädt Dayclear neu. Aktuell in diesem Browser: 5 Aufgaben, 2 Projekte, 6 Karten, 6 Noten, 15 Stunden, 2 Prüfungen und Einstellungen. Die Darstellung wird auf „Hell“ gesetzt. Fotos und PDFs bleiben unverändert. Es wird nichts ins Internet hochgeladen. Die Datei bleibt auf diesem Gerät. Abbrechen Sicherung einlesen u"
     },
     {
       "name": "Vor Wiederherstellen: Aufgabe angelegt (6)",
@@ -349,7 +355,7 @@
     {
       "name": "Bestätigung: ersetzt alle Daten + nennt Inhalt",
       "pass": true,
-      "detail": "Sicherung wiederherstellen? Alle aktuellen Daten in Dayclear werden durch die Sicherung vom 24.12.2026, 05:24 ersetzt (nicht zusammengeführt): 5 Aufgaben, 2 Projekte, 6 Karteikarten, 6 Noten, 15 Stunden im Stundenplan, 2 Prüfungen, Einstellungen (Erinnerungen, Darstellung Hell). Danach lädt Dayclear neu. Fotos bleiben unverändert. Abbrechen Daten ersetzen und neu laden"
+      "detail": "Sicherung wiederherstellen? Alle aktuellen Daten in Dayclear werden durch die Sicherung vom 24.12.2026, 05:52 ersetzt (nicht zusammengeführt): 5 Aufgaben, 2 Projekte, 6 Karteikarten, 6 Noten, 15 Stunden im Stundenplan, 2 Prüfungen, Einstellungen (Erinnerungen, Darstellung Hell). Danach lädt Dayclear neu. Fotos bleiben unverändert. Abbrechen Daten ersetzen und neu laden"
     },
     {
       "name": "Nach Neuladen: Aufgabe ersetzt (5), Theme hell, Erinnerung 08:15",
@@ -370,6 +376,11 @@
       "name": "Aufgaben nach Neuladen: neue Aufgabe weg",
       "pass": true,
       "detail": ""
+    },
+    {
+      "name": "Browserdruck ohne Bogen (Ctrl+P): App bleibt sichtbar, nicht leer",
+      "pass": true,
+      "detail": "{\"appRootDisplay\":\"block\",\"sheets\":0,\"bodyTextLength\":1020,\"hasToday\":true}"
     },
     {
       "name": "Tagesplan: Druckknopf ruft window.print",
@@ -448,6 +459,6 @@
     }
   ],
   "errors": [],
-  "passed": 52,
-  "total": 52
+  "passed": 53,
+  "total": 53
 }
