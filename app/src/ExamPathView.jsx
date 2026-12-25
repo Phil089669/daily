@@ -119,7 +119,7 @@ export default function ExamPathView({
           </h2>
           <p>
             {pathData.pastExamCount > 0
-              ? `Alle ${pathData.pastExamCount} gespeicherten Klausuren liegen in der Vergangenheit. Für den Lernweg braucht die App ein Datum in der Zukunft.`
+              ? `${pathData.pastExamCount === 1 ? 'Die gespeicherte Klausur liegt' : `Alle ${pathData.pastExamCount} gespeicherten Klausuren liegen`} in der Vergangenheit. Für den Lernweg braucht die App ein Datum in der Zukunft.`
               : 'Der Lernweg braucht eine Klausur mit Datum und Fach. Sobald sie gespeichert ist, plant Dayclear rückwärts.'}
           </p>
           <ol className="dc-path-steps">

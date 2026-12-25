@@ -104,10 +104,32 @@ test('Runde 29: Lernweg-Pausen nennen Daten in Alltagssprache', async () => {
   assert.match(source, /Keine Einheit mehr vor der Klausur am \$\{formatShortDate\(activePath\.examDate\)\}/);
 });
 
-test('Runde 29: Pläne-Seite nennt KI-Aufrufe einheitlich mit „und“', () => {
+test('Runde 29: Pläne-Kopf nennt KI-Aufrufe mit „und“', () => {
   const pro = readSource('app/src/ProView.jsx');
   assert.match(pro, /KI-Aufrufe\s+laufen über deinen eigenen Schlüssel und eine faire Tagesgrenze\./);
   assert.equal(/KI-Anfragen\s+laufen/.test(pro), false);
+});
+
+test('Runde 29: Vergangene Klausur im Lernweg heißt im Singular richtig', async () => {
+  const view = readSource('app/src/ExamPathView.jsx');
+  assert.match(view, /pathData\.pastExamCount === 1 \? 'Die gespeicherte Klausur liegt'/);
+  assert.match(view, /Alle \$\{pathData\.pastExamCount\} gespeicherten Klausuren liegen/);
+  assert.equal(view.includes('Alle 1 gespeicherten'), false);
+  const { buildExamLearningPaths } = await import('../../app/src/examLearningPath.js');
+  const state = {
+    events: [],
+    learning: {
+      subjects: [{ id: 's', name: 'Mathe' }],
+      exams: [{ id: 'e1', title: 'Klausur 1', subjectId: 's', date: '2026-12-01', type: 'klassenarbeit' }],
+      trainerTopics: [], materials: [], notes: [], cards: [], library: [], trainerAttempts: [], mockAttempts: [], plans: [], gradeHistory: [],
+    },
+  };
+  const one = buildExamLearningPaths(state, { today: '2026-12-25' });
+  assert.equal(one.pastExamCount, 1);
+  assert.equal(one.hasUpcoming, false);
+  state.learning.exams.push({ id: 'e2', title: 'Klausur 2', subjectId: 's', date: '2026-12-02', type: 'klassenarbeit' });
+  const two = buildExamLearningPaths(state, { today: '2026-12-25' });
+  assert.equal(two.pastExamCount, 2);
 });
 
 test('Runde 29: Sichtbare Texte ohne Hype- und Werbefloskeln', () => {
