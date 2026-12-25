@@ -12,6 +12,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import Modal from '../../src/components/Modal.jsx';
+import ConfirmDialog from '../../src/components/ConfirmDialog.jsx';
 import { updateTrainerReviews } from '../../src/lib/trainer.js';
 import { recordTrainerInStorage } from './mistakeBook.js';
 import {
@@ -28,6 +29,7 @@ import {
   createExamSession,
   examGradeKeyText,
   examPool,
+  examResultWasSaved,
   examTaskLimit,
   finishExamSession,
   formatExamTimer,
@@ -66,9 +68,15 @@ function readInitialExam() {
   }
   if (session.finished) {
     const outcome = gradeExamSession(session, BANK, { now: session.finishedAt });
+    let wasSaved = false;
+    try {
+      wasSaved = examResultWasSaved(session, window.localStorage);
+    } catch {
+      wasSaved = false;
+    }
     return {
       session,
-      result: { ...outcome, saved: true },
+      result: { ...outcome, saved: wasSaved },
       modalOpen: true,
       restored: false,
     };
@@ -80,13 +88,7 @@ function readInitialExam() {
  * R31: exam simulation inside the Prüfungstrainer. No new tab, no AI.
  * A running simulation lives in localStorage and continues after a reload.
  */
-export default function PublicExamSim({
-  learning,
-  mutate,
-  today = '',
-  onNavigate,
-  requestConfirm,
-}) {
+export default function PublicExamSim({ learning, mutate, today = '', onNavigate }) {
   const initialRef = useRef(null);
   if (initialRef.current === null) initialRef.current = readInitialExam();
   const [exam, setExam] = useState(initialRef.current);
@@ -94,6 +96,7 @@ export default function PublicExamSim({
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [form, setForm] = useState({ fach: 'Mathematik', klasse: '10', minutes: '45' });
   const [startError, setStartError] = useState('');
+  const [confirmState, setConfirmState] = useState(null);
   const finishingRef = useRef(Boolean(initialRef.current.session?.finished));
 
   const session = exam.session;
@@ -168,6 +171,7 @@ export default function PublicExamSim({
       return;
     }
     setStartError('');
+    setConfirmState(null);
     finishingRef.current = false;
     saveExamSession(next);
     setExam({ session: next, result: null, modalOpen: true, restored: false });
@@ -185,7 +189,9 @@ export default function PublicExamSim({
     }
     const outcome = gradeExamSession(finished, BANK, { now: finished.finishedAt });
     saveExamSession(finished);
-    const canSave = typeof mutate === 'function';
+    setConfirmState(null);
+    let saved = typeof mutate === 'function';
+    const canSave = saved;
     const day = /^\d{4}-\d{2}-\d{2}$/.test(today || '') ? today : outcome.dayKey;
     if (canSave) {
       try {
@@ -212,6 +218,7 @@ export default function PublicExamSim({
           };
         });
       } catch {
+        saved = false;
         // The result still shows when storage is unavailable.
       }
       try {
@@ -225,7 +232,7 @@ export default function PublicExamSim({
     setExam((previous) => ({
       ...previous,
       session: finished,
-      result: { ...outcome, saved: canSave },
+      result: { ...outcome, saved },
       modalOpen: true,
     }));
     setRestored(false);
@@ -239,40 +246,42 @@ export default function PublicExamSim({
       unanswered > 0
         ? `${unanswered} ${plural(unanswered, 'Aufgabe ist', 'Aufgaben sind')} noch unbeantwortet. Nach dem Abgeben siehst du Punkte, Note und Lösungen. Deine Antworten kannst du dann nicht mehr ändern.`
         : 'Nach dem Abgeben siehst du Punkte, Note und Lösungen. Deine Antworten kannst du dann nicht mehr ändern.';
-    if (requestConfirm) {
-      requestConfirm({
-        title: 'Simulation abgeben?',
-        message,
-        confirmLabel: 'Abgeben',
-        onConfirm: () => commitExam(session, 'manual'),
-      });
-      return;
-    }
-    commitExam(session, 'manual');
+    setConfirmState({
+      title: 'Simulation abgeben?',
+      message,
+      confirmLabel: 'Abgeben',
+      onConfirm: () => {
+        setConfirmState(null);
+        commitExam(session, 'manual');
+      },
+    });
   }
 
   function closeResult() {
     clearExamSession();
     finishingRef.current = false;
+    setConfirmState(null);
     setExam({ session: null, result: null, modalOpen: false, restored: false });
     setRestored(false);
     setNowMs(Date.now());
   }
 
   function requestCloseRunning() {
-    const closeModal = () =>
-      setExam((previous) => ({ ...previous, modalOpen: false }));
-    if (requestConfirm) {
-      requestConfirm({
-        title: 'Simulation schließen?',
-        message:
-          'Die Zeit läuft weiter. Über „Fortsetzen“ kommst du zurück. Abgeben kannst du nur in der Simulation.',
-        confirmLabel: 'Schließen',
-        onConfirm: closeModal,
-      });
-      return;
-    }
-    closeModal();
+    const closeModal = () => {
+      setConfirmState(null);
+      setExam((previous) =>
+        previous.session?.finished
+          ? { ...previous, modalOpen: true }
+          : { ...previous, modalOpen: false },
+      );
+    };
+    setConfirmState({
+      title: 'Simulation schließen?',
+      message:
+        'Die Zeit läuft weiter. Über „Fortsetzen“ kommst du zurück. Abgeben kannst du nur in der Simulation.',
+      confirmLabel: 'Schließen',
+      onConfirm: closeModal,
+    });
   }
 
   function requestCloseModal() {
@@ -282,25 +291,24 @@ export default function PublicExamSim({
 
   function discardRunning() {
     const discard = () => {
+      setConfirmState(null);
+      if (finishingRef.current) return;
       clearExamSession();
       finishingRef.current = false;
       setExam({ session: null, result: null, modalOpen: false, restored: false });
       setRestored(false);
       setNowMs(Date.now());
     };
-    if (requestConfirm) {
-      requestConfirm({
-        title: 'Simulation abbrechen?',
-        message: 'Die laufende Simulation wird gelöscht. Deine Antworten werden nicht gespeichert.',
-        confirmLabel: 'Simulation abbrechen',
-        onConfirm: discard,
-      });
-      return;
-    }
-    discard();
+    setConfirmState({
+      title: 'Simulation abbrechen?',
+      message: 'Die laufende Simulation wird gelöscht. Deine Antworten werden nicht gespeichert.',
+      confirmLabel: 'Simulation abbrechen',
+      onConfirm: discard,
+    });
   }
 
   function goToMistakes() {
+    setConfirmState(null);
     clearExamSession();
     finishingRef.current = false;
     setExam({ session: null, result: null, modalOpen: false, restored: false });
@@ -814,6 +822,15 @@ export default function PublicExamSim({
             </p>
           )}
         </Modal>
+      ) : null}
+      {confirmState ? (
+        <ConfirmDialog
+          title={confirmState.title}
+          message={confirmState.message}
+          confirmLabel={confirmState.confirmLabel}
+          onConfirm={confirmState.onConfirm}
+          onCancel={() => setConfirmState(null)}
+        />
       ) : null}
     </section>
   );

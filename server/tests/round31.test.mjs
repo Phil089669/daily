@@ -25,6 +25,7 @@ import {
   examGradeForPercent,
   examGradeKeyText,
   examPool,
+  examResultWasSaved,
   examTaskLimit,
   finishExamSession,
   formatExamTimer,
@@ -529,6 +530,51 @@ test('R31: Abgelaufene gespeicherte Simulation wird beim Laden automatisch abgeg
   assert.equal(regraded.autoSubmitted, true);
 });
 
+test('R31: Neuladen prüft ehrlich, ob das Ergebnis wirklich gespeichert ist', () => {
+  const session = createExamSession({
+    bank,
+    fach: 'Mathematik',
+    klasse: 9,
+    minutes: 20,
+    now: '2026-12-25T10:00:00.000Z',
+    id: 'exam-saved-check',
+  });
+  const active = finishExamSession(
+    { ...session, answers: { [session.taskIds[0]]: bank.find((item) => item.id === session.taskIds[0]).richtig } },
+    { now: '2026-12-25T10:05:00.000Z' },
+  );
+  const outcome = gradeExamSession(active, bank, { now: active.finishedAt });
+  const storage = memoryStorage();
+  assert.equal(outcome.records.length, 10);
+  assert.equal(examResultWasSaved(active, storage), false, 'Leerer Speicher ist nicht gespeichert.');
+  storage.setItem('dayclear.store.v1', JSON.stringify({ learning: { trainerAttempts: [] } }));
+  assert.equal(examResultWasSaved(active, storage), false);
+  storage.setItem('dayclear.store.v1', JSON.stringify({ learning: { trainerAttempts: outcome.records.slice(0, 5) } }));
+  assert.equal(examResultWasSaved(active, storage), false, 'Unvollständige Versuche zählen nicht als gespeichert.');
+  storage.setItem('dayclear.store.v1', JSON.stringify({ learning: { trainerAttempts: outcome.records } }));
+  assert.equal(examResultWasSaved(active, storage), true);
+  assert.equal(examResultWasSaved(active, memoryStorage()), false);
+  assert.equal(examResultWasSaved(active, null), false);
+  const otherRun = memoryStorage();
+  otherRun.setItem(
+    'dayclear.store.v1',
+    JSON.stringify({
+      learning: {
+        trainerAttempts: outcome.records.map((row) => ({ ...row, runId: 'anderer-lauf-mathematik', id: 'x' })),
+      },
+    }),
+  );
+  assert.equal(examResultWasSaved(active, otherRun), false);
+  storage.setItem('dayclear.store.v1', '{kaputt');
+  assert.equal(examResultWasSaved(active, storage), false);
+  const throwing = {
+    getItem() {
+      throw new Error('blocked');
+    },
+  };
+  assert.equal(examResultWasSaved(active, throwing), false);
+});
+
 test('R31: Notenschlüssel 1 bis 6 hat genaue Grenzen', () => {
   assert.deepEqual(EXAM_GRADE_RULES.map((entry) => [entry.note, entry.minPercent]), [
     [1, 92],
@@ -829,6 +875,8 @@ test('R31: Simulation ist im Prüfungstrainer eingebunden, ohne neuen Reiter und
     'data-exam-auto-note',
     'data-exam-honesty',
     'data-exam-result-note',
+    'ConfirmDialog',
+    'examResultWasSaved',
     'recordTrainerInStorage',
     'updateTrainerReviews',
     "onNavigate?.('mistakes')",

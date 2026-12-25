@@ -442,6 +442,30 @@ function resolveStorage(storage) {
   return null;
 }
 
+/** True only when the saved store really holds the attempts of this run. */
+export function examResultWasSaved(session, storage) {
+  try {
+    const store = resolveStorage(storage);
+    if (!store || !session || !session.id) return false;
+    const raw = store.getItem('dayclear.store.v1');
+    if (!raw) return false;
+    const parsed = JSON.parse(raw);
+    const rows = Array.isArray(parsed?.learning?.trainerAttempts)
+      ? parsed.learning.trainerAttempts
+      : [];
+    const prefix = `${session.id}-`;
+    const matched = rows.filter(
+      (row) =>
+        row &&
+        (String(row.runId || '').startsWith(prefix) || String(row.id || '').startsWith(prefix)),
+    );
+    const expected = Math.max(1, Array.isArray(session.taskIds) ? session.taskIds.length : 1);
+    return matched.length >= expected;
+  } catch {
+    return false;
+  }
+}
+
 export function loadExamSession(storage) {
   try {
     const store = resolveStorage(storage);
