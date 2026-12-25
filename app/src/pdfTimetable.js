@@ -11,7 +11,7 @@
 export const WEBUNTIS_PDF_SOURCE = 'webuntis-pdf';
 export const WEBUNTIS_PDF_SOURCE_LABEL = 'aus WebUntis-Stundenplan importiert';
 
-const DAY_ORDER = ['mon', 'tue', 'wed', 'thu', 'fri'];
+const DAY_ORDER = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 const DAY_SELECT_OPTIONS = DAY_ORDER;
 const DAY_PATTERNS = [
   ['mon', /^(montag|mo\.?)(\s|,|$)/i],
@@ -156,7 +156,7 @@ function parsePage(page, pageIndex) {
     if (line.y < pageHeight * 0.42) continue;
     for (const part of line.parts) {
       const day = dayFromText(part.text);
-      if (!day || day === 'sat' || day === 'sun') continue;
+      if (!day) continue;
       headerCandidates.push({ day, x: part.x, y: line.y, text: part.text, part });
     }
   }
@@ -241,21 +241,27 @@ function parsePage(page, pageIndex) {
   };
 
   // Assign every page item right of the time column to a (row, day column) cell.
-  // The weekday header items themselves are never lesson content.
+  // The weekday header items themselves are never lesson content. Text inside
+  // the grid that cannot be assigned to a cell is counted and reported instead
+  // of being dropped silently.
   const headerItems = new Set(headers.map((entry) => entry.part));
+  const gridTop = rowBands.length ? rowBands[0].upper : 0;
+  const gridBottom = rowBands.length ? rowBands[rowBands.length - 1].lower : 0;
   const cells = new Map();
+  const rows = [];
+  let skipped = 0;
   for (const item of items) {
     if (item.x < leftLimit || headerItems.has(item)) continue;
     const col = colIndexFor(item.x);
     const row = rowIndexFor(item.y);
-    if (col < 0 || row < 0) continue;
+    if (col < 0 || row < 0) {
+      if (item.y <= gridTop && item.y >= gridBottom) skipped += 1;
+      continue;
+    }
     const key = `${row}:${col}`;
     if (!cells.has(key)) cells.set(key, []);
     cells.get(key).push(item);
   }
-
-  const rows = [];
-  let skipped = 0;
   for (const [key, cellItems] of cells.entries()) {
     const [rowIndex, colIndex] = key.split(':').map(Number);
     const row = rowBands[rowIndex];
@@ -277,8 +283,7 @@ function parsePage(page, pageIndex) {
     rawSubject = contentLines[0] || '';
     const uncertain = [...row.uncertain];
     if (!rawSubject || SUBJECT_PLACEHOLDER_RE.test(rawSubject) || rawSubject.includes('?')) {
-      if (rawSubject) uncertain.push('subject');
-      else uncertain.push('subject');
+      uncertain.push('subject');
     } else {
       subject = rawSubject.slice(0, 60);
     }
@@ -456,7 +461,9 @@ export function planPdfTimetable(parsed, { state = {}, today = '' } = {}) {
       source: WEBUNTIS_PDF_SOURCE,
       sourceLabel: WEBUNTIS_PDF_SOURCE_LABEL,
       label: subject || clean(row.rawSubject) || 'Offene Stelle',
-      meta: '',
+      meta: `${DAY_LABELS[day] || day || 'Tag offen'} · ${start || '?'}–${end || '?'}${
+        room ? ` · Raum ${room}` : ' · ohne Raum'
+      }`,
     };
     if (needsAnswer) {
       items.push(item);
@@ -486,7 +493,6 @@ export function planPdfTimetable(parsed, { state = {}, today = '' } = {}) {
     } else {
       seenKeys.add(key);
     }
-    item.meta = `${DAY_LABELS[day] || day} · ${start}–${end}${room ? ` · Raum ${room}` : ' · ohne Raum'}`;
     items.push(item);
   }
   const dayOrder = { mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6, sun: 7 };

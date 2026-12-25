@@ -1120,6 +1120,21 @@ function isTimetableOccurrence(occ, subjects) {
   return false;
 }
 
+function uidFromExternalId(externalId) {
+  const match = /^(.*):\d{4}-\d{2}-\d{2}:[^:]*:\d+$/.exec(String(externalId || ''));
+  return match ? match[1] : '';
+}
+
+function matchesMovedOccurrence(entry, occ) {
+  // A single (non-recurring) calendar entry keeps its UID when it is moved to
+  // another day or time. Recurring series produce many occurrences with the
+  // same UID, so only non-recurring entries are matched by UID alone.
+  if (!entry || !occ || occ.recurring) return false;
+  if (entry.recurring === true) return false;
+  const sourceUid = entry.sourceUid || uidFromExternalId(entry.externalId);
+  return Boolean(sourceUid && occ.uid && sourceUid === occ.uid);
+}
+
 function existingEventKey(entry) {
   return `${entry?.date || ''}|${entry?.start || ''}|${normalize(entry?.title)}`;
 }
@@ -1215,7 +1230,9 @@ export function planIcsImport(calendar, { today = '', state = {}, now = '' } = {
           entry &&
           entry.id &&
           entry.source === ICS_SOURCE &&
-          ((occ.externalId && entry.externalId === occ.externalId) || existingExamKey(entry) === key),
+          ((occ.externalId && entry.externalId === occ.externalId) ||
+            matchesMovedOccurrence(entry, occ) ||
+            existingExamKey(entry) === key),
       );
       if (match) {
         const changed =
@@ -1236,6 +1253,8 @@ export function planIcsImport(calendar, { today = '', state = {}, now = '' } = {
         kind: 'exam',
         uid: `exam-${hashString(`${occ.externalId}|${title}`)}`,
         externalId: occ.externalId,
+        sourceUid: occ.uid || '',
+        recurring: Boolean(occ.recurring),
         title,
         date: occ.date,
         type,
@@ -1271,7 +1290,13 @@ export function planIcsImport(calendar, { today = '', state = {}, now = '' } = {
       let duplicate = timetableKeys.has(key);
       let willUpdate = false;
       let existingId = '';
-      const match = existingLessonRecords.find(
+      const lessonSourceUid = (lesson) =>
+        lesson.sourceUid || uidFromExternalId(lesson.externalId) || '';
+      const matchesLessonUid = (record) =>
+        record.lesson.source === ICS_SOURCE &&
+        Boolean(occ.uid) &&
+        lessonSourceUid(record.lesson) === occ.uid;
+      let match = existingLessonRecords.find(
         (record) =>
           record.day === day &&
           record.lesson.source === ICS_SOURCE &&
@@ -1279,8 +1304,19 @@ export function planIcsImport(calendar, { today = '', state = {}, now = '' } = {
           occ.externalId &&
           record.lesson.externalId === occ.externalId,
       );
+      // Moved lesson: same UID, new time or weekday. Match the single lesson
+      // of that series; multi-day series still match within their weekday.
+      if (!match) {
+        const sameDay = existingLessonRecords.filter(
+          (record) => record.day === day && matchesLessonUid(record),
+        );
+        const allDays = existingLessonRecords.filter(matchesLessonUid);
+        if (sameDay.length === 1) match = sameDay[0];
+        else if (!sameDay.length && allDays.length === 1) match = allDays[0];
+      }
       if (match) {
         const changed =
+          (match.day || day) !== day ||
           (match.lesson.start || '') !== occ.start ||
           (match.lesson.end || '') !== end ||
           normalize(match.lesson.subject) !== normalize(subject) ||
@@ -1296,6 +1332,8 @@ export function planIcsImport(calendar, { today = '', state = {}, now = '' } = {
         kind: 'timetable',
         uid: `tt-${hashString(`${occ.externalId}|${day}|${occ.start}`)}`,
         externalId: occ.externalId,
+        sourceUid: occ.uid || '',
+        recurring: Boolean(occ.recurring),
         day,
         start: occ.start,
         end,
@@ -1329,7 +1367,9 @@ export function planIcsImport(calendar, { today = '', state = {}, now = '' } = {
         entry &&
         entry.id &&
         entry.source === ICS_SOURCE &&
-        ((occ.externalId && entry.externalId === occ.externalId) || existingEventKey(entry) === key),
+        ((occ.externalId && entry.externalId === occ.externalId) ||
+          matchesMovedOccurrence(entry, occ) ||
+          existingEventKey(entry) === key),
     );
     if (match) {
       const changed =
@@ -1353,6 +1393,8 @@ export function planIcsImport(calendar, { today = '', state = {}, now = '' } = {
       kind: 'event',
       uid: `ev-${hashString(`${occ.externalId}|${title}`)}`,
       externalId: occ.externalId,
+      sourceUid: occ.uid || '',
+      recurring: Boolean(occ.recurring),
       title,
       date: occ.date,
       endDate,
@@ -1388,7 +1430,11 @@ export function planIcsImport(calendar, { today = '', state = {}, now = '' } = {
   );
 
   const newSubjects = [...newSubjectMap.values()]
-    .filter((subject) => items.exams.some((exam) => !exam.duplicate && exam.subjectId === subject.id))
+    .filter((subject) =>
+      items.exams.some(
+        (exam) => (!exam.duplicate || exam.willUpdate) && exam.subjectId === subject.id,
+      ),
+    )
     .map((subject, index) => ({
       ...subject,
       color: SUBJECT_COLORS[index % SUBJECT_COLORS.length],
@@ -1504,6 +1550,8 @@ export function mergeIcsPlan(state, plan, selection = {}, now = '') {
               source: item.source || ICS_SOURCE,
               sourceLabel: item.sourceLabel || ICS_SOURCE_LABEL,
               externalId: item.externalId || previous.externalId || '',
+              sourceUid: item.sourceUid || previous.sourceUid || '',
+              recurring: item.recurring ?? previous.recurring,
               importedAt: timestamp,
               updatedAt: timestamp,
             });
@@ -1528,6 +1576,8 @@ export function mergeIcsPlan(state, plan, selection = {}, now = '') {
         source: item.source || ICS_SOURCE,
         sourceLabel: item.sourceLabel || ICS_SOURCE_LABEL,
         externalId: item.externalId || '',
+        sourceUid: item.sourceUid || '',
+        recurring: Boolean(item.recurring),
         importedAt: timestamp,
       });
     }
@@ -1540,6 +1590,20 @@ export function mergeIcsPlan(state, plan, selection = {}, now = '') {
   const addedSubjects = [];
   const addedExams = [];
   const updatedExamMap = new Map();
+  const addSubjectForExam = (item) => {
+    if (!item.newSubject || usedSubjectIds.has(item.subjectId)) return;
+    const source = (plan.newSubjects || []).find((subject) => subject.id === item.subjectId);
+    if (!source) return;
+    usedSubjectIds.add(source.id);
+    addedSubjectIds.add(source.id);
+    addedSubjects.push({
+      id: source.id,
+      name: source.name,
+      color: source.color || 'blue',
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    });
+  };
   if (choose.exams) {
     for (const item of plan.items.exams || []) {
       if (item.duplicate) {
@@ -1550,6 +1614,7 @@ export function mergeIcsPlan(state, plan, selection = {}, now = '') {
           }
           const index = existingExams.findIndex((entry) => entry?.id === item.existingId);
           if (index >= 0) {
+            addSubjectForExam(item);
             const previous = existingExams[index];
             updatedExamMap.set(index, {
               ...previous,
@@ -1562,6 +1627,8 @@ export function mergeIcsPlan(state, plan, selection = {}, now = '') {
               source: item.source || ICS_SOURCE,
               sourceLabel: item.sourceLabel || ICS_SOURCE_LABEL,
               externalId: item.externalId || previous.externalId || '',
+              sourceUid: item.sourceUid || previous.sourceUid || '',
+              recurring: item.recurring ?? previous.recurring,
               updatedAt: timestamp,
             });
             updatedExams += 1;
@@ -1573,20 +1640,7 @@ export function mergeIcsPlan(state, plan, selection = {}, now = '') {
         unselected += 1;
         continue;
       }
-      if (item.newSubject && !usedSubjectIds.has(item.subjectId)) {
-        const source = (plan.newSubjects || []).find((subject) => subject.id === item.subjectId);
-        if (source) {
-          usedSubjectIds.add(source.id);
-          addedSubjectIds.add(source.id);
-          addedSubjects.push({
-            id: source.id,
-            name: source.name,
-            color: source.color || 'blue',
-            createdAt: timestamp,
-            updatedAt: timestamp,
-          });
-        }
-      }
+      addSubjectForExam(item);
       addedExams.push({
         id: uniqueId(`ics-${item.uid}`, usedExamIds),
         subjectId: addedSubjectIds.has(item.subjectId) || existingSubjects.some((s) => s.id === item.subjectId)
@@ -1600,6 +1654,8 @@ export function mergeIcsPlan(state, plan, selection = {}, now = '') {
         source: item.source || ICS_SOURCE,
         sourceLabel: item.sourceLabel || ICS_SOURCE_LABEL,
         externalId: item.externalId || '',
+        sourceUid: item.sourceUid || '',
+        recurring: Boolean(item.recurring),
         createdAt: timestamp,
         updatedAt: timestamp,
       });
@@ -1646,6 +1702,8 @@ export function mergeIcsPlan(state, plan, selection = {}, now = '') {
               source: item.source || ICS_SOURCE,
               sourceLabel: item.sourceLabel || ICS_SOURCE_LABEL,
               externalId: item.externalId || previous.externalId || '',
+              sourceUid: item.sourceUid || previous.sourceUid || '',
+              recurring: item.recurring ?? previous.recurring,
               updatedAt: timestamp,
             };
             if (item.day && item.day !== foundDay) {
@@ -1681,6 +1739,8 @@ export function mergeIcsPlan(state, plan, selection = {}, now = '') {
         source: item.source || ICS_SOURCE,
         sourceLabel: item.sourceLabel || ICS_SOURCE_LABEL,
         externalId: item.externalId || '',
+        sourceUid: item.sourceUid || '',
+        recurring: Boolean(item.recurring),
         createdAt: timestamp,
       };
       workingTimetable[item.day] = [

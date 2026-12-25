@@ -654,3 +654,118 @@ test('Runde 27: Import-UI bleibt lokal, bietet Einzel-Häkchen, PDF-Fragen und k
     assert.match(readFixture(file), /TESTDATEI/i, `${file} ist klar als Testdatei gekennzeichnet.`);
   }
 });
+
+
+test('Runde 27: verschobene ICS-Einträge mit gleicher UID werden aktualisiert, nicht dupliziert', async () => {
+  const { parseIcsCalendar, planIcsImport, mergeIcsPlan } = await import(
+    '../../app/src/icsImport.js'
+  );
+  const parse = (text) => parseIcsCalendar(text, { today: TODAY, timeZone: BERLIN });
+
+  // 1) Termin verschoben: gleiche UID, neuer Tag und neue Uhrzeit.
+  const handyText = readFixture('handy-kalender-test.ics');
+  const handyPlan = planIcsImport(parse(handyText), { today: TODAY, state: {} });
+  const handyMerge = mergeIcsPlan({}, handyPlan, {}, '2027-01-04T08:00:00.000Z');
+  const handyState = { events: handyMerge.changes.events, timetable: {}, learning: { subjects: [], exams: [] } };
+  const movedHandyText = handyText
+    .replace(/20270112T150000/g, '20270113T150000')
+    .replace(/20270112T160000/g, '20270113T160000');
+  const movedHandyPlan = planIcsImport(parse(movedHandyText), { today: TODAY, state: handyState });
+  assert.equal(movedHandyPlan.totalNew, 0, 'Ein verschobener Termin ist kein neuer Termin.');
+  assert.equal(movedHandyPlan.totalUpdates, 1);
+  const movedEvent = movedHandyPlan.items.events.find((item) => item.willUpdate);
+  assert.equal(movedEvent.title, 'Zahnarzt');
+  assert.equal(movedEvent.date, '2027-01-13');
+  assert.equal(movedEvent.start, '21:00');
+  assert.equal(movedEvent.duplicate, true);
+  const movedHandyMerge = mergeIcsPlan(handyState, movedHandyPlan, {}, '2027-01-04T08:10:00.000Z');
+  assert.equal(movedHandyMerge.summary.updated, 1);
+  assert.equal(movedHandyMerge.changes.events.length, 11, 'Der alte Termin bleibt nicht zusätzlich stehen.');
+  const movedDentist = movedHandyMerge.changes.events.find((entry) => entry.title === 'Zahnarzt');
+  assert.equal(movedDentist.date, '2027-01-13');
+  assert.equal(movedDentist.id, handyMerge.changes.events.find((entry) => entry.title === 'Zahnarzt').id);
+  assert.equal(movedHandyMerge.changes.events.filter((entry) => entry.title === 'Zahnarzt').length, 1);
+
+  // 2) Klausur verschoben und Fach gewechselt: neues Fach wird angelegt, keine tote subjectId.
+  const examText = readFixture('webuntis-klausuren-test.ics');
+  const examPlan = planIcsImport(parse(examText), { today: TODAY, state: {} });
+  const examMerge = mergeIcsPlan({}, examPlan, {}, '2027-01-04T08:00:00.000Z');
+  const examState = { events: [], timetable: {}, learning: examMerge.changes.learning };
+  const movedExamText = examText
+    .replace(/20270118T080000/g, '20270119T080000')
+    .replace(/20270118T100000/g, '20270119T100000')
+    .replace('SUMMARY:Klausur Mathematik', 'SUMMARY:Klausur Chemie');
+  const movedExamPlan = planIcsImport(parse(movedExamText), { today: TODAY, state: examState });
+  assert.equal(movedExamPlan.totalNew, 0);
+  assert.equal(movedExamPlan.totalUpdates, 1);
+  const movedExam = movedExamPlan.items.exams.find((item) => item.willUpdate);
+  assert.equal(movedExam.date, '2027-01-19');
+  assert.equal(movedExam.subjectName, 'Chemie');
+  assert.equal(movedExam.newSubject, true);
+  assert.ok(movedExamPlan.newSubjects.some((subject) => subject.name === 'Chemie'), 'Das neue Fach wird zur Anlage geplant.');
+  const movedExamMerge = mergeIcsPlan(examState, movedExamPlan, {}, '2027-01-04T08:10:00.000Z');
+  assert.equal(movedExamMerge.summary.updated, 1);
+  assert.equal(movedExamMerge.summary.subjects, 1);
+  assert.equal(movedExamMerge.changes.learning.exams.length, 4);
+  const chemieExam = movedExamMerge.changes.learning.exams.find((entry) => entry.title === 'Klausur Chemie');
+  assert.equal(chemieExam.id, examMerge.changes.learning.exams.find((entry) => entry.title === 'Klausur Mathematik').id);
+  assert.equal(chemieExam.date, '2027-01-19');
+  assert.equal(chemieExam.subjectId, 'subject-ics-chemie');
+  const subjectIds = new Set(movedExamMerge.changes.learning.subjects.map((subject) => subject.id));
+  assert.ok(subjectIds.has(chemieExam.subjectId), 'Die subjectId der aktualisierten Klausur zeigt auf ein vorhandenes Fach.');
+  assert.ok(movedExamMerge.changes.learning.subjects.some((subject) => subject.name === 'Chemie'));
+
+  // 3) Wochenstunde verschoben: gleiche UID, neue Zeit am selben Tag.
+  const iservText = readFixture('iserv-stundenplan-test.ics');
+  const iservPlan = planIcsImport(parse(iservText), { today: TODAY, state: {} });
+  const iservMerge = mergeIcsPlan({}, iservPlan, {}, '2027-01-04T08:00:00.000Z');
+  const iservState = { timetable: iservMerge.changes.timetable, learning: { subjects: [], exams: [] }, events: [] };
+  const movedIservText = iservText
+    .replace(/20270104T074500/g, '20270104T081500')
+    .replace(/20270104T083000/g, '20270104T090000');
+  const movedIservPlan = planIcsImport(parse(movedIservText), { today: TODAY, state: iservState });
+  assert.equal(movedIservPlan.totalNew, 0);
+  assert.equal(movedIservPlan.totalUpdates, 1);
+  const movedLessonItem = movedIservPlan.items.timetable.find((item) => item.willUpdate);
+  assert.equal(movedLessonItem.subject, 'Mathematik');
+  assert.equal(movedLessonItem.start, '08:15');
+  assert.equal(movedLessonItem.end, '09:00');
+  const movedIservMerge = mergeIcsPlan(iservState, movedIservPlan, {}, '2027-01-04T08:10:00.000Z');
+  assert.equal(movedIservMerge.summary.updated, 1);
+  assert.equal(movedIservMerge.changes.timetable.mon.length, 2, 'Die verschobene Stunde wird ersetzt, nicht doppelt angelegt.');
+  assert.equal(movedIservMerge.changes.timetable.mon.filter((lesson) => lesson.subject === 'Mathematik').length, 1);
+  const movedLesson = movedIservMerge.changes.timetable.mon.find((lesson) => lesson.subject === 'Mathematik');
+  assert.equal(movedLesson.id, iservMerge.changes.timetable.mon.find((lesson) => lesson.start === '07:45').id);
+  assert.equal(movedLesson.start, '08:15');
+  assert.equal(movedLesson.end, '09:00');
+});
+
+test('Runde 27: nicht zuordenbare PDF-Zellen werden gezählt und ehrlich gemeldet; Samstag ist wählbar', async () => {
+  const { parseWebUntisTimetable, planPdfTimetable, PDF_DAY_OPTIONS } = await import(
+    '../../app/src/pdfTimetable.js'
+  );
+  const pages = await loadPdfPages('webuntis-stundenplan-test.pdf');
+  const parsed = parseWebUntisTimetable(pages);
+  assert.equal(parsed.skipped, 0, 'Die saubere Testdatei hat keine übersprungenen Zellen.');
+  assert.ok(PDF_DAY_OPTIONS.some((option) => option.value === 'sat' && option.label === 'Samstag'));
+  assert.ok(PDF_DAY_OPTIONS.some((option) => option.value === 'sun' && option.label === 'Sonntag'));
+
+  const withStray = pages.map((page, index) =>
+    index === 0
+      ? {
+          ...page,
+          items: [
+            ...page.items,
+            { text: 'Unklarer Zusatz', x: page.width - 7, y: 485, width: 40, height: 8 },
+          ],
+        }
+      : page,
+  );
+  const dirty = parseWebUntisTimetable(withStray);
+  assert.equal(dirty.ok, true);
+  assert.equal(dirty.rows.length, 25);
+  assert.equal(dirty.skipped, 1, 'Text im Raster, der keiner Spalte/Zeile zuzuordnen ist, wird nicht still verworfen.');
+  const plan = planPdfTimetable(dirty, { today: TODAY, state: {} });
+  assert.equal(plan.skipped, 1);
+  assert.equal(plan.totalNew, 23);
+});
