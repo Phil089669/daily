@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { MoonStar, Sun, X } from 'lucide-react';
 import { buildDayGlance, dismissGlance, glanceDismissKey, isGlanceDismissed } from './dayGlance.js';
 
@@ -22,7 +22,16 @@ export default function DayGlance({
     return () => window.clearInterval(timer);
   }, []);
 
-  const glance = buildDayGlance(state, today, now, { showLearning, showTasks, showTimetable });
+  const minuteKey = Math.floor(now.getTime() / 60000);
+  const glance = useMemo(
+    () =>
+      buildDayGlance(state, today, new Date(minuteKey * 60000), {
+        showLearning,
+        showTasks,
+        showTimetable,
+      }),
+    [state, today, minuteKey, showLearning, showTasks, showTimetable],
+  );
   if (!glance) return null;
 
   let storage = null;

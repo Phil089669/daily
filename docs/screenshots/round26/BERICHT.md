@@ -1,0 +1,96 @@
+# Runde 26 – Bewegungsbericht, Messwerte und Prüfnachweis
+
+**Prüfgerät:** Windows, lokaler Build (`http://127.0.0.1:4175/daily/app/`), Playwright mit Chromium, Firefox und WebKit; Messung von R25 gegen R26 auf derselben Maschine. Stand der Prüfung: 25.12.2026.
+
+## Inhalt
+
+1. Was neu ist
+2. Vorher/Nachher-Messung (A/B, 9 Paare)
+3. Prüfläufe
+4. Geprüfte Übergänge im Detail
+5. Screenshots, PDFs und WebM-Aufnahmen
+6. Deploy und Live-Nachweis
+
+## 1. Was neu ist
+
+- **Kurze, weiche Bewegung (max. 260 ms):** Seitenwechsel 260 ms, Karten 190 ms mit Staffel 24/48 ms (Ende max. 238 ms), Dialog 200 ms, Popover 160 ms, Toasts 200 ms, Intro 240 ms, Fortschritt 240 ms (Closure-Ring 260 ms), neue Aufgabe 220 ms, Abhaken 180 ms, Zahlen 240 ms. Alles mit `cubic-bezier(0.22, 0.8, 0.24, 1)`.
+- **Zahlen zählen hoch:** Kennzahlen in „Wöchentlich“, Ringmitte und Kacheln zählen beim Erscheinen (auch offscreen per `IntersectionObserver`) bis zum exakten Endwert; höchstens 4 gleichzeitig; deutsche Pluralform bleibt korrekt („1 Tag“).
+- **Abhaken sichtbar:** Häkchen zeichnet sich 180 ms, bevor die Aufgabe als erledigt gebucht wird; danach wandert sie nach „Erledigt“.
+- **Einschieben:** Neue Aufgabenzeilen schieben sich in 220 ms auf ihre Höhe (WAAPI + CSS), höchstens 3 gleichzeitig.
+- **Ruhig bei wenig Leistung:** App-Schalter „Bewegung reduzieren“, System `prefers-reduced-motion` und Low-Power-Erkennung (`hardwareConcurrency ≤ 2`, `deviceMemory ≤ 2`, `saveData`, `2g`/`slow-2g`) stoppen Zählungen, Verzögerungen und Deko-Animationen; Low-Power behält nur einen 140-ms-Stage-Fade.
+- **Tempo:** Kein Stage-Effekt beim ersten Bild, Zugriffsprüfung per `useMemo` nur einmal, Tagesblick per `useMemo` je Minute, Einstellungs-Vorladen erst 2,2 s nach Start, Manrope-latin-Schrift per Preload im Head vor dem Startskript.
+- **Premium-Details:** Einheitliche Linie/Ecke/Schatten für Karten, Listen, Kacheln und „Heute“-Kern; globale Fokusringe (dunkel 18,76:1, hell 11,37:1, hoher Kontrast 3 px); 320-px-Regeln für Abstände, Umbruch, Löschen-Knopf, Ein-Spalten-Wochenraster und Dialoge.
+
+## 2. Vorher/Nachher-Messung (A/B, 9 Paare)
+
+**Aufbau:** Chromium 1280 × 900, lokaler Preview: R25 aus dem letzten Deploy-Build (`6ad912e`, Port 4176) gegen R26 aus dem finalen Build (Port 4175). 9 abwechselnde Paare, Cache aus, Service Worker blockiert, Seed 20, identische Messpunkte (Paint-/LCP-/Longtask-Observer, `performance.mark('dayclear:ready')`). Zusätzlich derselbe Lauf mit 4×-CPU-Drosselung über das DevTools-Protokoll. Angegeben sind Mediane der 9 Läufe je Variante; Rohwerte lokal in `.dc-tmp/r26-ab.json`.
+
+### Ohne Drosselung
+
+| Messwert | R25 | R26 | Änderung |
+| --- | ---: | ---: | ---: |
+| LCP (größter sichtbarer Inhalt) | 200 ms | **188 ms** | −12 ms (−6 %) |
+| Inhalt im DOM sichtbar (`topRendered`) | 144,4 ms | **126,7 ms** | −17,7 ms (−12 %) |
+| App bereit (`dayclear:ready`) | 157,3 ms | **139,9 ms** | −17,4 ms (−11 %) |
+| Start-TBT bis bereit | 55 ms | **41 ms** | −14 ms (−25 %) |
+| Längster Long Task | 105 ms | **91 ms** | −14 ms |
+| CLS | 0 | **0** | 0 |
+
+Gepaarte Mediane: LCP −20 ms (R26 in 6/9 Paaren schneller), `topRendered` −19 ms (7/9), App bereit −22 ms (7/9), Start-TBT −19 ms (7/9).
+
+### Mit 4×-CPU-Drosselung
+
+| Messwert | R25 | R26 | Änderung |
+| --- | ---: | ---: | ---: |
+| LCP | 892 ms | **788 ms** | −104 ms (−12 %) |
+| Inhalt im DOM sichtbar (`topRendered`) | 755,5 ms | **667,0 ms** | −88,5 ms (−12 %) |
+| App bereit | 1.015,9 ms | **750,8 ms** | −265,1 ms (−26 %) |
+| Start-TBT | 712 ms | **553 ms** | −159 ms (−22 %) |
+| TBT im 1,4-s-Fenster nach `ready` | 736 ms | **553 ms** | −183 ms (−25 %) |
+| CLS | 0 | **0** | 0 |
+
+Gepaarte Mediane CPU4: LCP −108 ms (6/9), `topRendered` −103 ms (6/9), App bereit −173 ms (8/9), Start-TBT −136 ms (7/9), TBT gesamt −191 ms (7/9).
+
+**Ehrliche Einordnung:** FCP wird nicht als Erfolgswert geführt (R25 80 ms, R26 184 ms Median ohne Drosselung; er streute stark und zählt in R25 den fast unsichtbaren Stage-Start mit). Die Bündel wurden nicht kleiner: App-JS 70.222 → 70.391 Bytes gzip (+169 B), App-CSS 43.343 → 44.815 Bytes gzip (+1.472 B), dazu 2.412 Bytes gzip Motion-Chunk nach dem ersten Bild; die 24,5-KB-Schrift wurde vorher ohnehin geladen, jetzt nur per Preload früher. Der gemessene Gewinn kommt aus dem entfernten Start-Effekt, der vorgeladenen Schrift, der späten Hintergrundarbeit und den vermiedenen Doppelberechnungen. Alle 18 Messläufe hatten CLS 0 (keine Layoutsprünge).
+
+## 3. Prüfläufe
+
+| Lauf | Umfang | Ergebnis |
+| --- | --- | --- |
+| `npm test` | 523 Tests, davon 9 neue in `round26.test.mjs` | **523/523 bestanden**, 0 Fehler |
+| Motion Chromium (`r26-motion.mjs chromium`) | 47 Prüfungen, 28 Screenshots | **47/47**, 0 App-Fehler, 0 Überläufe |
+| Motion Firefox (`r26-motion.mjs firefox`) | 47 Prüfungen, 28 Screenshots | **47/47**, 0 App-Fehler, 0 Überläufe |
+| Motion WebKit (`r26-motion.mjs webkit`) | 47 Prüfungen, 28 Screenshots | **47/47**, 0 App-Fehler, 0 Überläufe; Testwerkzeug-CSP `harnessCsp: 28` wie R25 getrennt |
+| Browser Chromium (`r26-browsers.mjs`) | 71 Prüfungen, 13 Ansichten | **71/71**, 0 App-Fehler, 0 Kontrastfunde, 0 Überläufe; `harnessNetwork: 5` erwartet |
+| Browser Firefox (`r26-browsers.mjs`) | 71 Prüfungen, 13 Ansichten | **71/71**, 0 App-Fehler, 0 Kontrastfunde, 0 Überläufe |
+| Browser WebKit (`r26-browsers.mjs`) | 70 Prüfungen, 13 Ansichten | **70/70**, 0 App-Fehler, 0 Kontrastfunde, 0 Überläufe; `harnessCsp: 12`, `harnessNetwork: 3` getrennt |
+| Kontrast/Tablet (`r26-contrast.mjs`) | 4 Checks, 28 Kontrast-Ansichten, 6 Tablet-Ansichten | **34 Ansichten**, 0 Kontrastfunde, 0 Fehler, 0 Überläufe |
+| Offline (`r26-offline.mjs`) | 19 Prüfungen je Browser | **Chromium 19/19, Firefox 19/19, WebKit 19/19**; `netErrors` 2/1/2 erwartet; WebKit `harnessCsp: 6` |
+| Druck (`r26-print.mjs`) | Chromium 28, Firefox 34, WebKit 25 Prüfungen | **28/28, 34/34, 25/25**, 0 Fehler; WebKit `harnessCsp: 3` |
+| PDF-Nachprüfung (`r26-pdf.py`) | 9 PDFs (3 je Engine) | **9/9 bestanden**, `FAILURES: keine` |
+| Übergänge (`r26-transitions.mjs`) | Playwright-Video, dunkel und hell | **2 WebM**, VP9, 25 fps, ca. 6 s, 1,69 MB und 1,79 MB |
+| Live (`live26.mjs`, `live26-hash.mjs`) | Landing und Seed-App gegen `https://phil089669.github.io/daily/` | wird nach dem Deploy ergänzt |
+
+Der Kontrastscanner prüft Text und Icons gegen den effektiven Hintergrund (inklusive Verlaufsecken) mit WCAG-Schwellen 4,5:1 für Text und 3:1 für große Schrift/Icons.
+
+## 4. Geprüfte Übergänge im Detail
+
+- **Start:** erste Stage ohne Animation (`dc-stage--`), Karten `animation-name: none`; Seitenwechsel danach Stage 0,26 s `cubic-bezier(0.22, 0.8, 0.24, 1)`, Karten 0,19 s + Staffel max. 0,238 s.
+- **Zahlen:** Weekly-Zählung mit Zwischenwerten (z. B. 0 → 1 → 2 → 3, „1 Tag“) und exaktem Endwert; Ring-Zählung (z. B. 0 % → 2 % → 12 % → 50 %), `data-dc-counted="1"`, höchstens 4 gleichzeitig.
+- **Aufgabe:** Einschub 0,22 s + Statistik; Abhaken sichtbar 0,18 s/0,17 s (Kasten `dc-r26-check-pop`, Hakenstrich `dc-r26-check-draw`), danach verschwindet die Zeile aus „Offen“ und steht abgehakt in „Erledigt“.
+- **Dialog/Popover/Toast:** Dialog 0,2 s, Backdrop 0,18 s, Popover 0,16 s, Toasts 0,2 s; Fokusringe dunkel 18,76:1, hell 11,37:1, Check 14,45:1.
+- **Reduziert:** System `prefers-reduced-motion` (keine Animationen, keine Zählung, keine Verzögerung, Transitions 1e-06 s), App-Schalter an/aus (`data-dc-motion=reduce`, `stats.mode=reduce`), Low-Power (`hardwareConcurrency=2`: nur Stage-Fade 0,14 s, Karten `none`, `countUps: 0`, `inserts: 0`, `checkDelays: 0`).
+- **320 px:** Heute, Aufgaben, Wöchentlich, Stundenplan, Einstellungen, Dialog und Datums-Popover in dunkel und hell ohne Dokument-Überlauf und ohne abgeschnittene Elemente.
+
+## 5. Screenshots, PDFs und WebM-Aufnahmen
+
+- `motion/`: **84 PNG** (28 je Engine: Start dunkel/hell, Aufgaben, Einschub, Abhaken, „Erledigt“, Wöchentlich mit Zählung, Dialog, Popover, 320-px-Ansichten, reduziert, Low-Power, Fokusringe u. a.).
+- `chromium/`, `firefox/`, `webkit/`: je **13 PNG** aus den Browserläufen.
+- `contrast/`: **28 PNG** (hell, dunkel, hoher Kontrast hell/dunkel); `tablet/`: **6 PNG** (820 × 1180 und 1180 × 820).
+- `offline/`: **18 PNG** (6 je Browser); `print/`: **9 PDFs** und **18 PNG** (Druckbild und gerenderte Seite je Engine und Plan).
+- `transitions/`: **2 WebM** – `round26-uebergaenge-dunkel.webm` (1.692.121 Bytes) und `round26-uebergaenge-hell.webm` (1.789.421 Bytes), echte Playwright-Aufnahmen (1280 × 720, 25 fps) mit Weekly-Zählung, Dialog, Aufgaben-Einschub, Abhaken und Heute.
+- `live/`: Live-PNGs nach dem Deploy; Gesamtzahl unter `round26/`: siehe Live-Nachweis.
+
+## 6. Deploy und Live-Nachweis
+
+Wird nach dem Deploy mit Commit, Workflow-Lauf, Live-Hashes, Live-Prüfung und Live-PNGs ergänzt.

@@ -832,3 +832,424 @@ html[data-design='dayclear'][data-dc-theme='light'] .backup-status .pill--muted 
     }
   }
 }
+
+/* --------------------------------------------------------------------------
+   Runde 26: Bewegung mit Gefühl, ruhige Leistung, Premium-Details.
+   Alles kurz (max. 260 ms), weich auslaufend, erst nach dem ersten Bild.
+   -------------------------------------------------------------------------- */
+
+html[data-design='dayclear'] {
+  --dc-r26-ease: cubic-bezier(0.22, 0.8, 0.24, 1);
+  --dc-r26-focus: #f4f7fb;
+  --dc-r26-ring: rgba(244, 247, 251, 0.24);
+}
+
+html[data-design='dayclear'][data-dc-theme='light'] {
+  --dc-r26-focus: #171c24;
+  --dc-r26-ring: rgba(23, 28, 36, 0.22);
+}
+
+/* Sichtbare Fokusringe in beiden Themen, auch auf Karten und Dialogen. */
+html[data-design='dayclear'] :focus-visible {
+  outline: 2px solid var(--dc-r26-focus, #f4f7fb);
+  outline-offset: 3px;
+}
+
+html[data-design='dayclear'][data-dc-theme='light'] :focus-visible {
+  outline-color: var(--dc-r26-focus, #171c24);
+}
+
+html[data-design='dayclear'][data-dc-contrast='high'] :focus-visible,
+html[data-design='dayclear'][data-dc-appearance-contrast='high'] :focus-visible {
+  outline-width: 3px;
+}
+
+/* Einheitliche Flächen: Linie, Ecke, Schatten und kurze Hover-Übergänge. */
+html[data-design='dayclear'] .card.glass,
+html[data-design='dayclear'] .dc-today-essential,
+html[data-design='dayclear'] .weekly-stat,
+html[data-design='dayclear'] .task-list--card {
+  border: 1px solid var(--g-line);
+  border-radius: var(--dc-radius-card, 18px);
+  box-shadow: var(--g-card-shadow, none);
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+html[data-design='dayclear'] .dc-more-tile {
+  padding: 10px 12px;
+  border-color: var(--g-line);
+  border-radius: var(--dc-radius-tile, 16px);
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease,
+    transform 180ms ease;
+}
+
+html[data-design='dayclear'] .dc-more-tile:hover {
+  border-color: var(--g-hover-border, var(--g-line));
+}
+
+html[data-design='dayclear'] .dc-today-essential {
+  gap: 8px;
+  padding: 16px;
+}
+
+/* Karten und Listen erscheinen beim Seitenwechsel kurz und ruhig. */
+@keyframes dc-r26-card-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 5px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+html[data-design='dayclear'][data-dc-motion-ready='1'] .dc-stage--next > .dc-today-top,
+html[data-design='dayclear'][data-dc-motion-ready='1'] .dc-stage--prev > .dc-today-top,
+html[data-design='dayclear'][data-dc-motion-ready='1'] .dc-stage--next > details.dc-today-more,
+html[data-design='dayclear'][data-dc-motion-ready='1'] .dc-stage--prev > details.dc-today-more,
+html[data-design='dayclear'][data-dc-motion-ready='1'] .dc-stage--next > .view > :nth-child(-n + 3),
+html[data-design='dayclear'][data-dc-motion-ready='1'] .dc-stage--prev > .view > :nth-child(-n + 3) {
+  animation: dc-r26-card-in 190ms var(--dc-r26-ease) both;
+}
+
+html[data-design='dayclear'][data-dc-motion-ready='1'] .dc-stage--next > .view > :nth-child(2),
+html[data-design='dayclear'][data-dc-motion-ready='1'] .dc-stage--prev > .view > :nth-child(2) {
+  animation-delay: 24ms;
+}
+
+html[data-design='dayclear'][data-dc-motion-ready='1'] .dc-stage--next > .view > :nth-child(3),
+html[data-design='dayclear'][data-dc-motion-ready='1'] .dc-stage--prev > .view > :nth-child(3) {
+  animation-delay: 48ms;
+}
+
+/* Dialoge, Popover und Hinweise federn nur einen Hauch und laufen weich aus. */
+@keyframes dc-r26-dialog-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes dc-r26-pop-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 5px, 0) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes dc-r26-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+html[data-design='dayclear'] dialog[open] .modal__panel {
+  animation: dc-r26-dialog-in 200ms var(--dc-r26-ease) both;
+}
+
+html[data-design='dayclear'] dialog[open]::backdrop {
+  animation: dc-r26-fade-in 180ms ease-out both;
+}
+
+html[data-design='dayclear'] .date-popover {
+  animation: dc-r26-pop-in 160ms var(--dc-r26-ease) both;
+}
+
+html[data-design='dayclear'] .reminder-toast,
+html[data-design='dayclear'] .dc-undo-toast {
+  animation: dc-r26-pop-in 200ms var(--dc-r26-ease) both;
+}
+
+/* Zahlen: ruhig hochzählen, ohne das Endergebnis zu verändern. */
+html[data-design='dayclear'] .weekly-stat > strong,
+html[data-design='dayclear'] .ring__center > strong,
+html[data-design='dayclear'] .today-tile__value,
+html[data-design='dayclear'] [data-dc-counting='1'] {
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-design='dayclear'] .weekly-stat > strong,
+html[data-design='dayclear'] .ring__center > strong {
+  min-width: 1ch;
+}
+
+/* Neue Aufgaben schieben sich ein, statt zu springen. */
+@keyframes dc-r26-insert-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+html[data-design='dayclear'] .task-row.dc-r26-insert {
+  overflow: clip;
+  animation: dc-r26-insert-in 220ms var(--dc-r26-ease) both;
+}
+
+/* Erledigt: Häkchen zeichnet sich sichtbar und der Kasten atmet kurz. */
+@keyframes dc-r26-check-pop {
+  0% {
+    transform: scale(0.88);
+  }
+  55% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes dc-r26-check-draw {
+  from {
+    stroke-dashoffset: 26;
+    opacity: 0.45;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+html[data-design='dayclear'] .task-row.dc-r26-just-done .check__box,
+html[data-design='dayclear'] .task-row.is-checking .check__box {
+  animation: dc-r26-check-pop 220ms var(--dc-r26-ease) both;
+}
+
+html[data-design='dayclear'] .task-row.is-checking .check__box {
+  animation-duration: 180ms;
+  border-color: transparent;
+  background: var(--g-check-on-bg);
+  box-shadow: var(--g-check-on-shadow);
+  color: var(--g-check-on-ink);
+}
+
+html[data-design='dayclear'] .task-row.dc-r26-just-done .check__box svg,
+html[data-design='dayclear'] .task-row.is-checking .check__box svg {
+  stroke-dasharray: 26;
+  animation: dc-r26-check-draw 200ms ease-out both;
+}
+
+html[data-design='dayclear'] .task-row.is-checking .check__box svg {
+  animation-duration: 170ms;
+}
+
+html[data-design='dayclear'] .task-row.dc-r26-just-done .check__box,
+html[data-design='dayclear'] .task-row.is-checking .check__box {
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+/* Bestehende Fortschritts-Übergänge auf höchstens 260 ms begrenzen. */
+html[data-design='dayclear'] .grade-bar > span {
+  transition: width 240ms var(--dc-r26-ease);
+}
+
+html[data-design='dayclear'] .closure-ring__fill {
+  transition:
+    stroke-dashoffset 260ms var(--dc-r26-ease),
+    opacity 180ms ease;
+}
+
+html[data-design='dayclear'] .weekly-bars__track > span {
+  transition: height 240ms var(--dc-r26-ease);
+}
+
+html[data-design='dayclear'] .dc-readiness-ring__value {
+  transition: stroke-dasharray 240ms ease;
+}
+
+html[data-design='dayclear'] .dc-readiness__bar span,
+html[data-design='dayclear'] .dc-plan-readiness__bar span {
+  transition: width 240ms ease;
+}
+
+html[data-design='dayclear'] .dc-ring-fill {
+  transition:
+    stroke-dashoffset 240ms var(--dc-r26-ease),
+    opacity 180ms ease !important;
+}
+
+html[data-design='dayclear'] .top-progress__track span,
+html[data-design='dayclear'] .bar > span {
+  transition: width 200ms ease;
+}
+
+/* Intro bleibt unter der 260-ms-Grenze. */
+html[data-design='dayclear'] .dc-intro__slide--next,
+html[data-design='dayclear'] .dc-intro__slide--prev {
+  animation-duration: 240ms;
+}
+
+/* 320 px: nichts wird abgeschnitten, alle Bedienelemente bleiben erreichbar. */
+@media (max-width: 340px) {
+  html[data-design='dayclear'] .main {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  html[data-design='dayclear'] .dc-today-essential {
+    padding: 13px;
+  }
+
+  html[data-design='dayclear'] .dc-today-essential__title,
+  html[data-design='dayclear'] .dc-today-essential__meta,
+  html[data-design='dayclear'] .dc-today-exam-link__label,
+  html[data-design='dayclear'] .dc-today-more__meta,
+  html[data-design='dayclear'] .dc-more-tile strong,
+  html[data-design='dayclear'] .dc-more-tile small,
+  html[data-design='dayclear'] .task-row__title {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  html[data-design='dayclear'] .task-list--card {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  html[data-design='dayclear'] .task-row {
+    gap: 4px;
+  }
+
+  html[data-design='dayclear'] .task-row__meta {
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    min-width: 0;
+  }
+
+  html[data-design='dayclear'] .task-row__delete {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+  }
+
+  html[data-design='dayclear'] .weekly-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html[data-design='dayclear'] .weekly-stat {
+    min-width: 0;
+  }
+
+  html[data-design='dayclear'] .weekly-stat strong {
+    font-size: 26px;
+  }
+
+  html[data-design='dayclear'] .modal {
+    width: calc(100vw - 16px);
+  }
+
+  html[data-design='dayclear'] .modal__head,
+  html[data-design='dayclear'] .modal__body {
+    padding-right: 14px;
+    padding-left: 14px;
+  }
+
+  html[data-design='dayclear'] .modal__panel {
+    max-width: 100%;
+  }
+}
+
+/* Langsame Geräte: nur ein kurzer, weicher Seitenwechsel, keine Deko-Bewegung. */
+@keyframes dc-r26-stage-low {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+html[data-design='dayclear'][data-dc-perf='low'] .dc-stage--next,
+html[data-design='dayclear'][data-dc-perf='low'] .dc-stage--prev {
+  animation: dc-r26-stage-low 140ms ease-out both;
+}
+
+html[data-design='dayclear'][data-dc-perf='low'] .dc-stage--next > .dc-today-top,
+html[data-design='dayclear'][data-dc-perf='low'] .dc-stage--prev > .dc-today-top,
+html[data-design='dayclear'][data-dc-perf='low'] .dc-stage--next > details.dc-today-more,
+html[data-design='dayclear'][data-dc-perf='low'] .dc-stage--prev > details.dc-today-more,
+html[data-design='dayclear'][data-dc-perf='low'] .dc-stage--next > .view > *,
+html[data-design='dayclear'][data-dc-perf='low'] .dc-stage--prev > .view > *,
+html[data-design='dayclear'][data-dc-perf='low'] dialog[open] .modal__panel,
+html[data-design='dayclear'][data-dc-perf='low'] .date-popover,
+html[data-design='dayclear'][data-dc-perf='low'] .reminder-toast,
+html[data-design='dayclear'][data-dc-perf='low'] .dc-undo-toast,
+html[data-design='dayclear'][data-dc-perf='low'] .task-row.dc-r26-insert {
+  animation: none !important;
+}
+
+html[data-design='dayclear'][data-dc-perf='low'] dialog[open]::backdrop {
+  animation: dc-r26-fade-in 140ms ease-out both;
+}
+
+html[data-design='dayclear'][data-dc-perf='low'] .grade-bar > span,
+html[data-design='dayclear'][data-dc-perf='low'] .closure-ring__fill,
+html[data-design='dayclear'][data-dc-perf='low'] .weekly-bars__track > span,
+html[data-design='dayclear'][data-dc-perf='low'] .dc-readiness-ring__value,
+html[data-design='dayclear'][data-dc-perf='low'] .dc-readiness__bar span,
+html[data-design='dayclear'][data-dc-perf='low'] .dc-plan-readiness__bar span,
+html[data-design='dayclear'][data-dc-perf='low'] .dc-ring-fill {
+  transition-duration: 120ms !important;
+}
+
+/* Systemeinstellung „Bewegung reduzieren“ und App-Schalter: alles ruhig. */
+html[data-design='dayclear'][data-dc-motion='reduce'] *,
+html[data-design='dayclear'][data-dc-motion='reduce'] *::before,
+html[data-design='dayclear'][data-dc-motion='reduce'] *::after,
+html[data-design='dayclear'][data-dc-appearance-motion='reduce'] *,
+html[data-design='dayclear'][data-dc-appearance-motion='reduce'] *::before,
+html[data-design='dayclear'][data-dc-appearance-motion='reduce'] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-design='dayclear'] .dc-stage--next,
+  html[data-design='dayclear'] .dc-stage--prev,
+  html[data-design='dayclear'] .dc-today-top,
+  html[data-design='dayclear'] details.dc-today-more,
+  html[data-design='dayclear'] .dc-stage > .view > *,
+  html[data-design='dayclear'] dialog[open] .modal__panel,
+  html[data-design='dayclear'] dialog[open]::backdrop,
+  html[data-design='dayclear'] .date-popover,
+  html[data-design='dayclear'] .reminder-toast,
+  html[data-design='dayclear'] .dc-undo-toast,
+  html[data-design='dayclear'] .task-row.dc-r26-insert,
+  html[data-design='dayclear'] .task-row.dc-r26-just-done .check__box,
+  html[data-design='dayclear'] .task-row.is-checking .check__box,
+  html[data-design='dayclear'] .task-row.dc-r26-just-done .check__box svg,
+  html[data-design='dayclear'] .task-row.is-checking .check__box svg,
+  html[data-design='dayclear'] .dc-intro__slide--next,
+  html[data-design='dayclear'] .dc-intro__slide--prev {
+    animation: none !important;
+  }
+
+  html[data-design='dayclear'] .dc-ring-fill {
+    transition: none !important;
+  }
+}

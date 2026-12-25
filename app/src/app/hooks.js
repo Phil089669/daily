@@ -9,8 +9,10 @@ import { whenIdle } from './idle.js';
 export function useSettingsPrefetch(active) {
   useEffect(() => {
     if (!active) return undefined;
+    // Runde 26: erst 2,2 s nach dem Start vorladen, damit die erste Anzeige
+    // nicht mit dem grossen Einstellungs-Bundle um die Rechenzeit konkurriert.
     return whenIdle(() => {
       void prefetchSettingsView();
-    });
+    }, { timeout: 8000, fallbackDelay: 2500, delay: 2200 });
   }, [active]);
 }

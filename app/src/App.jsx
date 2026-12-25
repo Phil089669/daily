@@ -72,7 +72,17 @@ export default function App() {
     const loaded = withPublicProfile(loadState());
     return IS_PUBLIC_APP ? { ...loaded, aiQuota: normalizeAiQuota(loaded.aiQuota) } : loaded;
   });
-  const initialAccess = resolvePublicAccess(state.meta);
+  const access = useMemo(
+    () => resolvePublicAccess(state.meta),
+    [
+      state.meta.role,
+      state.meta.modules,
+      state.meta.finalExamChoice,
+      state.meta.mistakeBookChoice,
+      state.meta.tourDone,
+    ],
+  );
+  const initialAccess = access;
   const sharedTasks = useMemo(
     () => (IS_PUBLIC_APP ? state.tasks.filter((task) => !isStudyPlanTask(task)) : state.tasks),
     [state.tasks],
@@ -87,7 +97,7 @@ export default function App() {
     learning: hasLearningModules(initialAccess.modules) ? state.learning : null,
   });
   const [view, setView] = useState('today');
-  const [navDir, setNavDir] = useState('next');
+  const [navDir, setNavDir] = useState('');
   const [showIntro, setShowIntro] = useState(() => introDue(state.meta));
   const [calendarImportOpen, setCalendarImportOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -147,7 +157,7 @@ export default function App() {
   const gestureRef = useRef(null);
 
   const today = todayKey();
-  const { role: activeRole, modules: selectedModules } = resolvePublicAccess(state.meta);
+  const { role: activeRole, modules: selectedModules } = access;
   const selectedModulesKey = selectedModules.join('|');
   const navItems = buildNavItems(selectedModules);
   const viewOrder = navItems.map((item) => item.id);
@@ -171,6 +181,19 @@ export default function App() {
           : { view: 'settings', label: 'Bereiche einrichten' };
 
   useSettingsPrefetch(!showIntro);
+
+  useEffect(() => {
+    let cancelled = false;
+    // Runde 26: Bewegungsmodul nach dem ersten Bild nachladen; der Start bleibt schlank.
+    import('./publicMotion.js')
+      .then(({ initPublicMotion }) => {
+        if (!cancelled) initPublicMotion();
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     setStorageOk(saveState(state));

@@ -362,6 +362,38 @@ function dayclearSecurityCheck() {
   };
 }
 
+
+/**
+ * Runde 26: Die latin-Schrift des ersten Bildes schon im Head vorladen.
+ * Sonst entdeckt der Browser die 24-KB-WOFF2-Datei erst nach CSS und JS;
+ * der Text springt beim Font-Swap sichtbar später (LCP). Der Preload startet
+ * die Schrift parallel zu Stylesheet und Startbundle, ohne weitere Dateien.
+ */
+function dayclearFontPreload(base) {
+  return {
+    name: 'dayclear-font-preload',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      const fontFile = Object.keys(bundle).find((name) =>
+        /^assets\/manrope-latin-wght-normal-.*\.woff2$/.test(name),
+      );
+      const html = bundle['index.html'];
+      if (!fontFile || !html || html.type !== 'asset') return;
+      const source = String(html.source);
+      const href = `${base}${fontFile}`;
+      if (source.includes(`rel="preload" href="${href}"`)) return;
+      const tag = `<link rel="preload" href="${href}" as="font" type="font/woff2" crossorigin>`;
+      const next = source.replace(
+        /<link rel="stylesheet" href="[^"]*boot\.css" \/>/,
+        (match) => `${match}
+    ${tag}`,
+      );
+      if (next !== source) html.source = next;
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const hosted = mode !== 'development';
   const base = hosted ? PUBLIC_BASE : '/';
@@ -390,6 +422,7 @@ export default defineConfig(({ mode }) => {
       dayclearFrameCsp(),
       dayclearSecurityCheck(),
       dayclearLocalOcrAssets(),
+      dayclearFontPreload(base),
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: 'auto',
