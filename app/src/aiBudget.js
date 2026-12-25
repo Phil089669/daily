@@ -159,10 +159,10 @@ export function refundAiCall(raw, now = new Date()) {
 export function aiCallLimitMessage(summary) {
   if (!summary) return '';
   if (summary.dailyExhausted) {
-    return `Tagesgrenze erreicht: Heute wurden ${summary.dailyCalls} von ${summary.dailyLimit} KI-Aufrufen verbraucht. Morgen sind wieder ${summary.dailyLimit} Aufrufe frei. Es wurde kein KI-Aufruf mehr an den Anbieter geschickt; alles andere in Dayclear bleibt nutzbar.`;
+    return `Aufrufgrenze erreicht: Heute wurden ${summary.dailyCalls} von ${summary.dailyLimit} KI-Aufrufen verbraucht. Morgen sind wieder ${summary.dailyLimit} Aufrufe frei. Es wurde kein KI-Aufruf mehr an den Anbieter geschickt; alles andere in Dayclear bleibt nutzbar.`;
   }
   if (summary.monthlyExhausted) {
-    return `Monatsgrenze erreicht: In diesem Monat wurden ${summary.monthlyCalls} von ${summary.monthlyLimit} KI-Aufrufen verbraucht. Ab dem nächsten Monat sind wieder ${summary.monthlyLimit} Aufrufe frei. Es wurde kein KI-Aufruf mehr an den Anbieter geschickt; alles andere in Dayclear bleibt nutzbar.`;
+    return `Aufrufgrenze erreicht: In diesem Monat wurden ${summary.monthlyCalls} von ${summary.monthlyLimit} KI-Aufrufen verbraucht. Ab dem nächsten Monat sind wieder ${summary.monthlyLimit} Aufrufe frei. Es wurde kein KI-Aufruf mehr an den Anbieter geschickt; alles andere in Dayclear bleibt nutzbar.`;
   }
   return '';
 }

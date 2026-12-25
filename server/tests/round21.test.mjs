@@ -680,7 +680,7 @@ test('Runde 21: Harte Tages- und Monatsgrenze, Standard 8 US-Dollar und Erstattu
     () => service.generate({ kind: 'tasks', text: 'Eine zu viel' }),
     (error) =>
       error.code === 'daily_limit' &&
-      error.message.includes('Tagesgrenze') &&
+      error.message.includes('Aufrufgrenze') &&
       error.message.includes('8') &&
       error.extra?.state?.budget?.dailyCalls === 8,
   );
@@ -746,7 +746,7 @@ test('Runde 21: Harte Tages- und Monatsgrenze, Standard 8 US-Dollar und Erstattu
   assert.equal(monthlyLast.state.budget.monthlyExhausted, true);
   await assert.rejects(
     () => monthlyService.generate({ kind: 'tasks', text: 'Eine zu viel' }),
-    (error) => error.code === 'monthly_limit' && error.message.includes('Monatsgrenze'),
+    (error) => error.code === 'monthly_limit' && error.message.includes('Aufrufgrenze'),
   );
   assert.equal(monthlyFetches, 1);
 

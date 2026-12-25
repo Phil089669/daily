@@ -230,6 +230,11 @@ test('Runde 37: Texte sind kurz, klar, in du-Anrede und ohne Platzhalter-Floskel
   assert.equal(legal.includes('PC-App'), false);
   assert.equal((legal.match(/Deine Einträge bleiben in diesem Browser auf diesem Gerät\./g) || []).length, 1);
 
+  const budgetSource = read('app/src/aiBudget.js');
+  assert.ok(budgetSource.includes('Aufrufgrenze erreicht: Heute wurden'));
+  assert.ok(budgetSource.includes('Aufrufgrenze erreicht: In diesem Monat wurden'));
+  assert.equal(/Tagesgrenze erreicht|Monatsgrenze erreicht/.test(budgetSource), false);
+
   const panel = read('src/components/AiPanel.jsx');
   const leadStart = panel.indexOf('<p className="ai-lead">');
   const leadEnd = panel.indexOf('</p>', leadStart);
