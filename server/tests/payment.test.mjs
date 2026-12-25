@@ -261,8 +261,9 @@ test('Bezahlbereich: Vorschau ist nur im Entwicklungsmodus mit Schalter erreichb
 
   const pro = source('app/src/ProView.jsx');
   assert.match(pro, /PAYMENT_CONNECTED === true \|\| paymentPreview === true/);
-  assert.match(pro, /disabled\s*\n\s*aria-disabled="true"/);
-  assert.match(pro, /Kaufen – Bezahlung in Vorbereitung/);
+  assert.match(pro, /Noch nicht buchbar – Bezahlung in Vorbereitung/);
+  assert.match(pro, /Dayclear ist gerade kostenlos nutzbar/);
+  assert.equal(pro.includes('Kaufen'), false, 'keine Kauf-Schaltfläche in den Plänen');
   assert.match(pro, /<SubscriptionArea currentPlanId=\{currentPlanId\} \/>/);
 });
 

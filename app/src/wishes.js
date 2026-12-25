@@ -11,8 +11,12 @@ import { demoIsolatedKey } from './demoMode.js';
 export const WISH_STORAGE_KEY = demoIsolatedKey('dayclear.wishes.v1');
 export const WISH_TEXT_MAX = 500;
 export const WISH_LIST_MAX = 200;
+export const WISH_EXPORT_PREFIX = 'dayclear-wuensche';
+export const WISH_MAIL_MAX_CHARS = 5000;
+export const WISH_SEND_NOTE =
+  'Dayclear hat keine hinterlegte Empfängeradresse und keinen Server. Kopiere die Liste, exportiere sie als Datei oder öffne einen Mail-Entwurf; senden musst du selbst, nachdem du im Mailprogramm eine Empfängeradresse eingetragen hast.';
 export const WISH_PRIVACY_NOTE =
-  'Wünsche bleiben nur in diesem Browser auf diesem Gerät. Es gibt keinen Server und keine automatische Übertragung; Sicherung und Geräte-Sync enthalten sie nicht. An Phil gehen sie erst, wenn du sie selbst kopierst und sendest oder den Mail-Entwurf in deinem Mailprogramm absendest.';
+  'Wünsche bleiben nur in diesem Browser auf diesem Gerät. Es gibt keinen Server und keine automatische Übertragung; Sicherung und Geräte-Sync enthalten sie nicht. An Phil gehen sie erst, wenn du sie selbst kopierst, als Datei weitergibst und sendest oder den Mail-Entwurf in deinem Mailprogramm absendest.';
 
 export const WISH_CATEGORIES = Object.freeze([
   Object.freeze({ id: 'lernen', label: 'Lernen & Karten' }),
@@ -122,4 +126,83 @@ export function buildWishMailto(wish) {
     'Bitte Empfänger im Mailprogramm eintragen – Dayclear hat keine Adresse hinterlegt.',
   ].join('\n');
   return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+export function formatWishDate(value) {
+  const date = new Date(Number(value));
+  if (Number.isNaN(date.getTime())) return 'ohne Datum';
+  const pad = (part) => String(part).padStart(2, '0');
+  return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()}`;
+}
+
+/** Plain-text file with all saved wishes; nothing is uploaded. */
+export function buildWishListText(wishes, now = new Date()) {
+  const list = (Array.isArray(wishes) ? wishes : [])
+    .map(normalizeWish)
+    .filter(Boolean);
+  const lines = [
+    'Dayclear-Wunschliste',
+    `Stand: ${formatWishDate(now.getTime ? now.getTime() : now)}`,
+    `Wünsche: ${list.length}`,
+    '',
+  ];
+  if (!list.length) {
+    lines.push('Noch keine Wünsche gespeichert.', '');
+  } else {
+    list.forEach((wish, index) => {
+      lines.push(`${index + 1}. ${wishCategoryLabel(wish.category)} · ${formatWishDate(wish.createdAt)}`);
+      lines.push(wish.text);
+      lines.push('');
+    });
+  }
+  lines.push(
+    'So kommt die Liste zu Phil: Empfängeradresse im Mailprogramm eintragen und den Text oder die Datei selbst senden.',
+    'Dayclear hat keine hinterlegte Adresse und keinen Server. Diese Datei bleibt auf diesem Gerät, bis du sie selbst weitergibst.',
+  );
+  return lines.join('\n');
+}
+
+/**
+ * Prepared mail draft for all wishes, without a recipient address. Long lists
+ * are shortened so the mailto link stays usable; the export file has all.
+ */
+export function buildWishListMailto(wishes, { maxChars = WISH_MAIL_MAX_CHARS } = {}) {
+  const list = (Array.isArray(wishes) ? wishes : [])
+    .map(normalizeWish)
+    .filter(Boolean);
+  const header = 'Hallo Phil,\n\nhier sind meine Wünsche für Dayclear:\n';
+  const footer =
+    '\nGesendet aus dem Wunschkasten von Dayclear.\nBitte Empfänger im Mailprogramm eintragen – Dayclear hat keine Adresse hinterlegt.';
+  const blocks = list.map(
+    (wish, index) =>
+      `${index + 1}. ${wishCategoryLabel(wish.category)} · ${formatWishDate(wish.createdAt)}\n${wish.text}`,
+  );
+  const full = `${header}\n${blocks.join('\n\n')}${footer}`;
+  let body = full;
+  let truncated = false;
+  let included = blocks.length;
+  const safeMax = Math.max(400, Number(maxChars) || WISH_MAIL_MAX_CHARS);
+  if (full.length > safeMax) {
+    truncated = true;
+    const kept = [];
+    let used = 0;
+    const room = safeMax - header.length - footer.length - 140;
+    for (const block of blocks) {
+      if (used + block.length > room) break;
+      kept.push(block);
+      used += block.length + 2;
+    }
+    included = kept.length;
+    const omitted = list.length - included;
+    body = `${header}\n${kept.join('\n\n')}\n\n… gekürzt: ${omitted} weitere ${
+      omitted === 1 ? 'Wunsch steht' : 'Wünsche stehen'
+    } in der exportierten Datei.${footer}`;
+  }
+  return {
+    href: `mailto:?subject=${encodeURIComponent('Dayclear-Wünsche')}&body=${encodeURIComponent(body)}`,
+    body,
+    truncated,
+    included,
+    total: list.length,
+  };
 }

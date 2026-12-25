@@ -10,8 +10,9 @@ import {
 } from '../../src/lib/aiPlans.js';
 import CheckoutLegalNotice from './CheckoutLegalNotice.jsx';
 import CheckoutPreview, { SubscriptionArea } from './PaymentPreview.jsx';
+import PaymentWaitlistCard from './PaymentWaitlistCard.jsx';
 import { legalHref } from './legal.js';
-import { PAYMENT_CONNECTED } from './payment.js';
+import { PAYMENT_CONNECTED, PAYMENT_FREE_NOTE } from './payment.js';
 
 /**
  * Dayclear Pro: honest plan overview. Payment is not connected yet, so the
@@ -43,10 +44,11 @@ export default function ProView({ quota, onNavigate, hasLearning = false, paymen
         </span>
         <h2 id="pro-title">Dayclear Pro</h2>
         <p className="pro-hero__lead">
-          Fünf Pläne mit klaren Preisen. Bei Frei bis Alles zählt die Zahl der KI-Aktionen pro
-          Monat. Unlimited hat keine Monatsgrenze in der App; KI-Anfragen laufen über deinen
-          eigenen Schlüssel oder eine faire Tagesgrenze. Alle Funktionen ohne KI sind in jedem
-          Plan frei. Es gibt keine erfundenen Bewertungen und keine versteckten Unterschiede.
+          Dayclear ist gerade kostenlos nutzbar. Fünf Pläne mit klaren Preisen zeigen, was später
+          geplant ist; bezahlen, abonnieren oder wechseln kann man noch nichts. Bei Frei bis Alles
+          zählt die Zahl der KI-Aktionen pro Monat. Unlimited hat keine Monatsgrenze in der App; KI-Anfragen
+          laufen über deinen eigenen Schlüssel oder eine faire Tagesgrenze. Alle Funktionen ohne
+          KI sind in jedem Plan frei.
         </p>
 
         <div className="pro-current" role="status">
@@ -70,18 +72,17 @@ export default function ProView({ quota, onNavigate, hasLearning = false, paymen
         <div className="pro-payment-note" role="note">
           <Info size={18} aria-hidden="true" />
           <div>
-            <strong>Die Bezahlung ist noch in Vorbereitung.</strong>
+            <strong>Dayclear ist gerade kostenlos nutzbar. Die Bezahlung ist noch nicht möglich.</strong>
             <p>
-              Du kannst hier noch nichts kaufen und keinen Plan wechseln. Dayclear hat keine
-              Konten und keinen Server; der Plan gilt auf diesem Gerät. Sobald die Bezahlung
-              angeschlossen ist, lässt sich der Plan hier wechseln. Bis dahin bleibt es beim
-              aktuellen Plan.
+              {PAYMENT_FREE_NOTE} Du kannst hier nichts kaufen, abonnieren oder wechseln. Die Pläne
+              zeigen nur die geplanten Preise und KI-Aktionen. Dayclear hat keine Konten und keinen
+              Server; der Plan gilt auf diesem Gerät und wird nicht serverseitig geprüft.
               {paymentPreview ? ' Du siehst gerade die interne Vorschau; es wird keine Zahlung ausgelöst.' : ''}
             </p>
           </div>
         </div>
 
-        <CheckoutLegalNotice className="pro-checkout-legal" />
+        {canOpenCheckout ? <CheckoutLegalNotice className="pro-checkout-legal" /> : null}
 
         <div className="pro-hero__actions">
           <button type="button" className="btn btn--soft btn--sm" onClick={() => onNavigate?.('settings')}>
@@ -128,7 +129,7 @@ export default function ProView({ quota, onNavigate, hasLearning = false, paymen
                     <span className="pro-plan__price">{formatPlanPriceLine(plan)}</span>
                     <span className="pro-plan__actions">{formatPlanActionLine(plan)}</span>
                     <span className="dc-plan-details__hint">
-                      {paid ? 'Leistungen und Kauf ansehen' : 'Leistungen ansehen'}
+                      'Leistungen ansehen'
                       <ChevronDown size={16} aria-hidden="true" />
                     </span>
                   </summary>
@@ -145,27 +146,22 @@ export default function ProView({ quota, onNavigate, hasLearning = false, paymen
                     </ul>
 
                     {isCurrent ? (
-                      <button type="button" className="btn btn--soft pro-plan__buy" disabled>
-                        Aktueller Plan
-                      </button>
+                      <span className="pro-plan__state pro-plan__state--current">
+                        Dein aktueller Plan auf diesem Gerät
+                      </span>
                     ) : canOpenCheckout && paid ? (
                       <button
                         type="button"
-                        className="btn btn--primary pro-plan__buy"
+                        className="btn btn--soft pro-plan__buy"
                         data-open-checkout={plan.id}
                         onClick={() => setCheckoutPlanId(plan.id)}
                       >
-                        {PAYMENT_CONNECTED === true ? 'Kaufen' : 'Kaufen – Vorschau'}
+                        Bestätigungs-Vorschau öffnen (nur Test)
                       </button>
                     ) : (
-                      <button
-                        type="button"
-                        className="btn btn--soft pro-plan__buy"
-                        disabled
-                        aria-disabled="true"
-                      >
-                        {paid ? 'Kaufen – Bezahlung in Vorbereitung' : 'Plan wechseln – in Vorbereitung'}
-                      </button>
+                      <span className="pro-plan__state">
+                        {paid ? 'Noch nicht buchbar – Bezahlung in Vorbereitung' : 'Planwechsel noch nicht möglich'}
+                      </span>
                     )}
                   </div>
                 </details>
@@ -174,6 +170,8 @@ export default function ProView({ quota, onNavigate, hasLearning = false, paymen
           })}
         </div>
       </section>
+
+      <PaymentWaitlistCard />
 
       {canOpenCheckout ? <SubscriptionArea currentPlanId={currentPlanId} /> : null}
 
@@ -208,6 +206,11 @@ export default function ProView({ quota, onNavigate, hasLearning = false, paymen
             <strong>Eigener KI-Schlüssel:</strong> Für KI-Aktionen brauchst du weiterhin deinen
             KI-Schlüssel in den Einstellungen. Die Pläne begrenzen die Zahl der Aktionen, nicht
             die Kosten deines Anbieters.
+          </li>
+          <li>
+            <strong>Prüfung auf diesem Gerät:</strong> Plan, Monatszähler und Tagesgrenze liegen
+            im Browser. Es gibt noch keine serverseitige Prüfung; mit Zugriff auf das Gerät lassen
+            sich diese Grenzen ändern. Die Bezahlung ist noch nicht angeschlossen.
           </li>
           <li>
             <strong>Unlimited ehrlich erklärt:</strong> Keine Monatsgrenze in der App für

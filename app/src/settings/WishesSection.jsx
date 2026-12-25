@@ -1,11 +1,15 @@
 import { useMemo, useState } from 'react';
-import { Lightbulb, Mail, Copy, Trash2 } from 'lucide-react';
+import { Lightbulb, Mail, Copy, Trash2, Download } from 'lucide-react';
 import CardHead from '../../../src/components/CardHead.jsx';
 import {
   WISH_CATEGORIES,
+  WISH_EXPORT_PREFIX,
   WISH_PRIVACY_NOTE,
+  WISH_SEND_NOTE,
   WISH_TEXT_MAX,
   addWish,
+  buildWishListMailto,
+  buildWishListText,
   buildWishMailto,
   formatWishForCopy,
   loadWishes,
@@ -38,9 +42,33 @@ async function copyText(text) {
   }
 }
 
+function downloadWishFile(filename, text) {
+  try {
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.rel = 'noopener';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function exportFileName(now = new Date()) {
+  const pad = (part) => String(part).padStart(2, '0');
+  return `${WISH_EXPORT_PREFIX}-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.txt`;
+}
+
 /**
  * Wunschkasten ohne Server: Wunsch schreiben, Kategorie wählen, eigene
- * Wünsche sehen und per Kopieren oder Mail-Entwurf selbst an Phil schicken.
+ * Wünsche sehen und per Kopieren, Mail-Entwurf oder Export selbst an Phil
+ * weitergeben. Es gibt keine hinterlegte Adresse und keinen automatischen Versand.
  */
 export default function WishesSection() {
   const [wishes, setWishes] = useState(() => loadWishes());
@@ -54,6 +82,7 @@ export default function WishesSection() {
     () => Object.fromEntries(wishes.map((wish) => [wish.id, buildWishMailto(wish)])),
     [wishes],
   );
+  const listMail = useMemo(() => buildWishListMailto(wishes), [wishes]);
 
   const persist = (next) => {
     const saved = saveWishes(next);
@@ -89,6 +118,31 @@ export default function WishesSection() {
       ok
         ? 'Wunsch kopiert. Du kannst ihn jetzt in einer Mail oder Nachricht an Phil einfügen.'
         : 'Kopieren ging in diesem Browser nicht. Markiere den Text und kopiere ihn von Hand.',
+    );
+  };
+
+  const handleCopyAll = async () => {
+    setError('');
+    const ok = await copyText(buildWishListText(wishes));
+    setNotice(
+      ok
+        ? 'Alle Wünsche kopiert. Du kannst die Liste jetzt in einer Mail oder Nachricht an Phil einfügen.'
+        : 'Kopieren ging in diesem Browser nicht. Exportiere die Liste als Datei oder markiere den Text von Hand.',
+    );
+  };
+
+  const handleExport = () => {
+    setError('');
+    if (!wishes.length) {
+      setError('Es sind noch keine Wünsche zum Exportieren gespeichert.');
+      return;
+    }
+    const filename = exportFileName();
+    const ok = downloadWishFile(filename, buildWishListText(wishes));
+    setNotice(
+      ok
+        ? `Liste als Datei heruntergeladen: ${filename}. Die Datei bleibt auf deinem Gerät, bis du sie selbst weitergibst.`
+        : 'Der Datei-Export ging in diesem Browser nicht. Kopiere die Liste stattdessen.',
     );
   };
 
@@ -214,6 +268,58 @@ export default function WishesSection() {
             </li>
           ))}
         </ul>
+      )}
+
+      {wishes.length > 0 ? (
+        <div className="dc-wishes__send" data-wishes-send>
+          <h3>Wünsche an Phil weitergeben</h3>
+          <p className="dc-wishes__send-text">
+            Alles bleibt zuerst auf diesem Gerät. Du entscheidest, ob du die Liste kopierst, als
+            Datei exportierst oder einen Mail-Entwurf öffnest.
+          </p>
+          <div className="dc-wishes__send-actions">
+            <a
+              className="btn btn--primary btn--sm"
+              href={listMail.href}
+              data-wishes-mailto-all
+            >
+              <Mail size={14} aria-hidden="true" />
+              Alle als Mail-Entwurf
+            </a>
+            <button
+              type="button"
+              className="btn btn--soft btn--sm"
+              onClick={handleCopyAll}
+              data-wishes-copy-all
+            >
+              <Copy size={14} aria-hidden="true" />
+              Alle kopieren
+            </button>
+            <button
+              type="button"
+              className="btn btn--soft btn--sm"
+              onClick={handleExport}
+              data-wishes-export
+            >
+              <Download size={14} aria-hidden="true" />
+              Liste exportieren (.txt)
+            </button>
+          </div>
+          {listMail.truncated ? (
+            <p className="dc-wishes__hint" data-wishes-mailto-truncated>
+              Der Mail-Entwurf ist für diese lange Liste gekürzt. Die vollständige Liste steht in
+              der Exportdatei; hänge sie im Mailprogramm an.
+            </p>
+          ) : null}
+          <p className="dc-wishes__hint dc-wishes__recipient" data-wishes-recipient-note>
+            {WISH_SEND_NOTE}
+          </p>
+        </div>
+      ) : (
+        <p className="settings-note dc-wishes__send-empty">
+          Sobald du einen Wunsch gespeichert hast, kannst du ihn hier kopieren, als Datei
+          exportieren oder als Mail-Entwurf öffnen.
+        </p>
       )}
     </section>
   );

@@ -493,11 +493,12 @@ test('Zählung im Code: jede KI-Aktion läuft durch zentrale Zählstelle und zei
   assert.match(planUi, /keine Aktion mehr übrig/);
   assert.match(planUi, /Ansehen, Wiederholen, Wiederverwenden und Teilen kosten keine Aktion/);
 
-  // Dayclear Pro page: four cards from AI_PLANS, inactive buy buttons with clear text.
+  // Dayclear Pro page: five cards from AI_PLANS, no buy buttons while payment is off.
   const pro = read('app/src/ProView.jsx');
   assert.match(pro, /AI_PLANS\.map/);
-  assert.match(pro, /disabled/);
-  assert.match(pro, /Bezahlung in Vorbereitung/);
+  assert.match(pro, /Noch nicht buchbar – Bezahlung in Vorbereitung/);
+  assert.match(pro, /Dayclear ist gerade kostenlos nutzbar/);
+  assert.equal(pro.includes('Kaufen'), false);
   assert.match(pro, /Eigener KI-Schlüssel/);
 
   // Settings show the plan card without a Pro upsell; Pro lives on the

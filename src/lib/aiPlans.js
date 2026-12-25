@@ -48,7 +48,7 @@ export const AI_PLANS = Object.freeze([
     includes: Object.freeze([
       'Alles aus Limited',
       'Mehr KI-Aktionen für mehrere Fächer',
-      'Monatlich oder jährlich zahlbar',
+      'Monatlich oder jährlich geplant',
     ]),
   }),
   Object.freeze({
@@ -79,7 +79,7 @@ export const AI_PLANS = Object.freeze([
       'Keine Monatsgrenze für Aktionen in der App',
       'KI-Anfragen über deinen eigenen Schlüssel – du zahlst nur beim Anbieter',
       'Faire Tagesgrenze: 8 KI-Aufrufe pro Tag schützen vor Kosten',
-      'Monatlich oder jährlich zahlbar',
+      'Monatlich oder jährlich geplant',
     ]),
   }),
 ]);

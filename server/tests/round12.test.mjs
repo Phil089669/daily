@@ -335,7 +335,7 @@ test('Runde 12: Pläne und Preise kommen aus aiPlans.js, Bezahlung bleibt ehrlic
 
 test('Runde 12: Häufige Fragen, Datenschutz in einem Satz und Rechtslinks', () => {
   const details = [...landingHtml.matchAll(/<details>([\s\S]*?)<\/details>/g)];
-  assert.equal(details.length, 6, 'sechs häufige Fragen');
+  assert.equal(details.length, 7, 'sieben häufige Fragen');
   for (const [, inner] of details) {
     assert.match(inner, /<summary>[^<]{5,}<\/summary>/);
     assert.match(inner, /<p>[\s\S]{30,}<\/p>/);

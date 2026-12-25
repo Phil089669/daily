@@ -38,15 +38,17 @@ export default function LegalSection({
             <ShieldCheck size={17} />
           </span>
           <div className="settings-row__text">
-            <strong>Sicherheit in einfachen Worten</strong>
+            <strong>Datenschutz in einfachen Worten</strong>
             <p>
-              Deine Daten sind bei uns sicher. Sie bleiben nur auf diesem Gerät in diesem
-              Browser. Dayclear hat keinen eigenen Server und kein Konto. An die KI geht nur der
-              Text oder das Foto, das du in ein KI-Feld eingibst oder auswählst – direkt an deinen
+              Deine Einträge bleiben in diesem Browser auf diesem Gerät. Dayclear hat keinen
+              eigenen Server und kein Konto. Sie sind dort nicht verschlüsselt; wer Zugriff auf
+              dein Gerät oder dein Browserprofil hat, kann sie sehen. An die KI geht nur der Text
+              oder das Foto, das du in ein KI-Feld eingibst oder auswählst – direkt an deinen
               KI-Anbieter. Zusätzliche Einträge wie{' '}
               {schoolSelected ? 'Klasse oder Projekte' : 'Projekte oder Aufgaben'} werden nicht
-              mitgeschickt. Dein Schlüssel bleibt in diesem Browser. Dayclear hat keine Werbung,
-              kein Tracking und verkauft keine Daten.
+              mitgeschickt. Dein KI-Schlüssel wird auf diesem Gerät verschlüsselt abgelegt und
+              verlässt es nur als Anfrage an deinen Anbieter; das schützt nicht vor Zugriff auf
+              dein Gerät. Dayclear hat keine Werbung, kein Tracking und verkauft keine Daten.
             </p>
           </div>
         </div>
@@ -58,8 +60,7 @@ export default function LegalSection({
           <div className="settings-row__text">
             <strong>Fotos und PDFs nur zur Auswertung</strong>
             <p>
-              Deine Daten sind bei uns sicher. Fotos und PDFs bleiben in deinem Browser und werden
-              nur für die Auswertung verwendet. Materialien bleiben in diesem Browser, damit du sie
+              Fotos und PDFs bleiben in deinem Browser und werden nur für die Auswertung verwendet. Materialien bleiben in diesem Browser, damit du sie
               später wieder ansehen kannst. In die Sicherungsdatei kommen Fotos und PDFs nicht hinein.
               Prüfungsinhalte aus dem Prüfungsmodus (Aufgaben und Antworten) stehen nicht in der
               Sicherungsdatei; darin stehen nur die Ergebnisse. Dein Lernplan mit Prüfungsdaten,
@@ -99,8 +100,22 @@ export default function LegalSection({
           <div className="settings-row__text">
             <strong>Keine Werbung, kein Verkauf</strong>
             <p>
-              Dayclear ist kostenlos und braucht kein Konto. Es gibt keine Werbung und kein
-              Tracking. Wir bekommen keine Daten von dir.
+              Dayclear ist gerade kostenlos nutzbar und braucht kein Konto. Eine Bezahlung ist
+              noch nicht angeschlossen; die angezeigten Pläne sind noch nicht buchbar. Es gibt
+              keine Werbung und kein Tracking. Wir bekommen keine Daten von dir.
+            </p>
+          </div>
+        </div>
+
+        <div className="settings-row">
+          <div className="settings-row__text">
+            <strong>Plan und KI-Grenzen auf diesem Gerät</strong>
+            <p>
+              Der aktuelle Plan, der Monatszähler und die Tagesgrenze werden im Browser auf diesem
+              Gerät gespeichert und geprüft. Es gibt noch keine Anmeldung und keine serverseitige
+              Planprüfung. Mit Zugriff auf das Gerät oder die Browserdaten lassen sich diese
+              Grenzen ändern. Die KI läuft mit deinem eigenen Schlüssel direkt beim Anbieter; die
+              Pläne sind deshalb keine Abrechnung durch Dayclear.
             </p>
           </div>
         </div>

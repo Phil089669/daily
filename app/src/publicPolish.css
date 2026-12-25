@@ -400,3 +400,194 @@ html[data-design='dayclear'][data-dc-theme='light'] .dc-wishes__error {
 html[data-design='dayclear'][data-dc-theme='light'] .dc-wishes__remove {
   color: #333840;
 }
+
+/* Runde 24: ehrlicher Bezahlstatus, Warteliste und Wunsch-Export. */
+.pro-plan__state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--g-line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--g-muted);
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: center;
+}
+.pro-plan__state--current {
+  color: var(--g-text);
+  border-color: var(--dc-line-strong, var(--g-line));
+}
+.dc-waitlist {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+  padding: 20px 18px;
+  border-radius: var(--dc-radius-card, 18px);
+}
+.dc-waitlist__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.dc-waitlist__head > div {
+  min-width: 0;
+}
+.dc-waitlist__head h3 {
+  margin: 0 0 4px;
+  color: var(--g-text);
+  font-size: 17px;
+  line-height: 1.25;
+}
+.dc-waitlist__head p {
+  margin: 0;
+  color: var(--g-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.dc-waitlist__field {
+  display: grid;
+  gap: 6px;
+  max-width: 560px;
+}
+.dc-waitlist__field > span {
+  color: var(--g-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.dc-waitlist__field input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--g-line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--g-text);
+  font: inherit;
+}
+.dc-waitlist__field input::placeholder {
+  color: var(--g-muted);
+  opacity: 1;
+}
+.dc-waitlist__count,
+.dc-waitlist__note {
+  margin: 0;
+  color: var(--g-muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.dc-waitlist__actions,
+.dc-wishes__send-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dc-waitlist__notice {
+  margin: 0;
+  color: var(--g-text);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.dc-waitlist__clipboard {
+  position: fixed;
+  top: 0;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.dc-wishes__send {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid var(--g-line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.dc-wishes__send h3 {
+  margin: 0;
+  color: var(--g-text);
+  font-size: 15px;
+  line-height: 1.3;
+}
+.dc-wishes__send-text,
+.dc-wishes__send-empty {
+  margin: 0;
+  color: var(--g-muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.dc-wishes__send .dc-wishes__recipient {
+  margin: 0;
+}
+html[data-design='dayclear'][data-dc-theme='light'] .pro-plan__state {
+  border-color: #b9b6ad;
+  background: #f4f2ed;
+  color: #333840;
+}
+html[data-design='dayclear'][data-dc-theme='light'] .pro-plan__state--current {
+  border-color: #8f8b82;
+  background: #fbfaf7;
+  color: #1b1e23;
+}
+html[data-design='dayclear'][data-dc-theme='light'] .dc-waitlist,
+html[data-design='dayclear'][data-dc-theme='light'] .dc-wishes__send {
+  border-color: #c9c5bb;
+  background: #fbfaf7;
+}
+html[data-design='dayclear'][data-dc-theme='light'] .dc-waitlist__head h3,
+html[data-design='dayclear'][data-dc-theme='light'] .dc-waitlist__field > span,
+html[data-design='dayclear'][data-dc-theme='light'] .dc-wishes__send h3 {
+  color: #1b1e23;
+}
+html[data-design='dayclear'][data-dc-theme='light'] .dc-waitlist__head p,
+html[data-design='dayclear'][data-dc-theme='light'] .dc-waitlist__note,
+html[data-design='dayclear'][data-dc-theme='light'] .dc-waitlist__count,
+html[data-design='dayclear'][data-dc-theme='light'] .dc-waitlist__notice,
+html[data-design='dayclear'][data-dc-theme='light'] .dc-wishes__send-text,
+html[data-design='dayclear'][data-dc-theme='light'] .dc-wishes__send-empty {
+  color: #333840;
+}
+html[data-design='dayclear'][data-dc-theme='light'] .dc-waitlist__field input {
+  border-color: #a9a69d;
+  background: #ffffff;
+  color: #1b1e23;
+  color-scheme: light;
+}
+html[data-design='dayclear'][data-dc-theme='light'] .dc-waitlist__field input::placeholder {
+  color: #5a616b;
+}
+/* Runde 24: Kontrast des Status-Pills „Gesichert“ im hellen Theme (4,38 → über 7). */
+html[data-design='dayclear'][data-dc-theme='light'] .backup-status .pill--muted {
+  color: #3f4652;
+}
+/* Runde 24: Druckblatt auch dann sichtbar, wenn lazy.css die Basisregel
+   `.dc-print-root { display: none !important; }` später lädt. */
+@media print {
+  html[data-design='dayclear'] body > .dc-print-root.dc-print-root {
+    display: block !important;
+  }
+  /* Runde 24: Wochenplan kompakt, damit alle fünf Tage samt Fußzeile auf eine
+     A4-Querseite passen (vorher rutschte nur der Freitag auf Seite 2). */
+  html[data-design='dayclear'] .dc-print-root[data-print-kind='week'] .dc-print-week__day {
+    margin-bottom: 2mm;
+    padding: 1.8mm 3mm;
+  }
+  html[data-design='dayclear'] .dc-print-root[data-print-kind='week'] .dc-print-week__day h2 {
+    margin-bottom: 1.2mm;
+    padding-bottom: 0.8mm;
+    font-size: 10.5pt;
+  }
+  html[data-design='dayclear'] .dc-print-root[data-print-kind='week'] .dc-print-lessons li {
+    margin-bottom: 0.7mm;
+    padding-bottom: 0.6mm;
+  }
+  html[data-design='dayclear'] .dc-print-root[data-print-kind='week'] .dc-print-foot {
+    margin-top: 2mm;
+  }
+}

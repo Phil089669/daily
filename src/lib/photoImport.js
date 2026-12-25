@@ -23,7 +23,7 @@ export const PHOTO_MIME_TYPES = Object.freeze([
 ]);
 export const PHOTO_ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif';
 
-export const PHOTO_PRIVACY_NOTE = 'Deine Daten sind bei uns sicher.';
+export const PHOTO_PRIVACY_NOTE = 'Deine Dateien bleiben in deinem Browser.';
 export const PHOTO_BACKUP_NOTE =
   'Fotos und PDFs werden nicht in die Sicherungsdatei geschrieben. Dort stehen nur deine Einträge und Einstellungen.';
 

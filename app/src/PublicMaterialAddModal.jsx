@@ -573,7 +573,7 @@ export default function PublicMaterialAddModal({
           onOpenPlans={() => goTo('plans')}
         />
 
-        {mode === 'text' ? <p className="learn-quiet">Deine Daten sind bei uns sicher.</p> : null}
+        {mode === 'text' ? <p className="learn-quiet">Deine Eingaben bleiben in deinem Browser.</p> : null}
 
         {duplicate ? (
           <div className="learn-reuse-offer" role="alert">

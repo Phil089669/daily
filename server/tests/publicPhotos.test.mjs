@@ -656,8 +656,8 @@ test('Datenschutz: public Speicher behält Wochen, Sicherung enthält keine Foto
   assert.equal(result.backupWeeks, 1);
   assert.equal(result.containsSecrets, false);
 
-  assert.equal(PHOTO_PRIVACY_NOTE, 'Deine Daten sind bei uns sicher.');
-  assert.doesNotMatch(PHOTO_PRIVACY_NOTE, /Google|Gemini|HEIC|PDF|umgewandelt|verkleinert|Gerät/i);
+  assert.equal(PHOTO_PRIVACY_NOTE, 'Deine Dateien bleiben in deinem Browser.');
+  assert.doesNotMatch(PHOTO_PRIVACY_NOTE, /Google|Gemini|HEIC|PDF|umgewandelt|verkleinert/i);
   assert.match(PHOTO_BACKUP_NOTE, /Fotos und PDFs/);
   assert.match(PHOTO_BACKUP_NOTE, /nicht in die Sicherungsdatei/);
 });
@@ -994,7 +994,7 @@ test('Foto-Oberfläche: Datenschutz, Kosten, manueller Weg und ehrliche Hinweise
 
   // "Über Dayclear" gives a simple privacy statement without internal details.
   assert.match(settings, /Fotos und PDFs nur zur Auswertung/);
-  assert.match(settings, /Deine Daten sind bei uns sicher\./);
+  assert.match(settings, /Deine Einträge bleiben in diesem Browser auf diesem Gerät\./);
   assert.match(settings, /Sicherungsdatei kommen Fotos und PDFs nicht hinein/);
   assert.match(settings, /Materialien bleiben in diesem Browser/);
   assert.doesNotMatch(
@@ -1428,7 +1428,7 @@ test('HEIC/PDF/Batch-Oberfläche: Dateitypen, Seiten, Kosten, 44 px und Datensch
   assert.match(materialModal, /learnApi\.deleteFile\(fileId\)/);
   assert.match(materialModal, /onCreatedMany\(records\)/);
   assert.match(materialModal, /lokal auf diesem Gerät kostenlos und ohne Schlüssel; mit KI-Schlüssel kostet die KI-Erkennung 1 Aktion pro Datei\. Speichern kostet keine Aktion\./);
-  assert.match(materialModal, /Deine Daten sind bei uns sicher\./);
+  assert.match(materialModal, /Deine Eingaben bleiben in deinem Browser\./);
   assert.doesNotMatch(materialModal, /Das Gerät wandelt|auf diesem Gerät in Bilder|Die KI arbeitet direkt hier|Google|Gemini/i);
   assert.match(materialModal, /Seite \$\{pageNumber\} von \$\{pageCount\}/);
   assert.doesNotMatch(materialModal, /localStorage[^\n]*foto/i);
@@ -1454,7 +1454,7 @@ test('HEIC/PDF/Batch-Oberfläche: Dateitypen, Seiten, Kosten, 44 px und Datensch
 
   // Privacy: About Dayclear, backup section and the new file types.
   assert.match(settings, /<strong>Fotos und PDFs nur zur Auswertung<\/strong>/);
-  assert.match(settings, /Deine Daten sind bei uns sicher\./);
+  assert.match(settings, /Deine Einträge bleiben in diesem Browser auf diesem Gerät\./);
   assert.match(settings, /Sicherungsdatei kommen Fotos und PDFs nicht hinein/);
   assert.doesNotMatch(settings, /HEIC vom iPhone|höchstens 10 pro PDF|Gespeichert werden nur Bilder, keine PDFs/);
   assert.match(backup, /Fotos und PDFs: nicht in dieser Sicherung enthalten/);

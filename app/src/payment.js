@@ -366,6 +366,52 @@ export function recordContractAction(storage, kind, { planId = '', now = new Dat
   };
 }
 
+export const PAYMENT_WAITLIST_MAX = 200;
+export const PAYMENT_WAITLIST_SUBJECT = 'Dayclear: Bescheid geben, wenn die Bezahlung startet';
+export const PAYMENT_WAITLIST_RECIPIENT_NOTE =
+  'Dayclear hat keine hinterlegte Empfängeradresse und keinen Server. Der Knopf öffnet nur einen Mail-Entwurf. Trag die Empfängeradresse im Mailprogramm ein; absenden musst du die Mail selbst.';
+export const PAYMENT_FREE_NOTE =
+  'Dayclear ist gerade kostenlos nutzbar. Eine Bezahlung ist noch nicht möglich; es entstehen keine Kosten.';
+
+/** Trims optional waitlist contact text and strips control characters. */
+export function cleanWaitlistContact(value = '') {
+  return String(value ?? '')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, PAYMENT_WAITLIST_MAX);
+}
+
+/** Plain text for the waitlist mail draft or clipboard. */
+export function formatPaymentWaitlistCopy({ contact = '', now = new Date() } = {}) {
+  const date = safeDate(now);
+  const day = `${String(date.getDate()).padStart(2, '0')}.${String(date.getMonth() + 1).padStart(2, '0')}.${date.getFullYear()}`;
+  const clean = cleanWaitlistContact(contact);
+  return [
+    'Hallo Phil,',
+    '',
+    'bitte gib mir Bescheid, wenn die Bezahlung in Dayclear startet.',
+    '',
+    clean ? `Kontakt: ${clean}` : 'Kontakt: (bitte selbst eintragen)',
+    `Notiert am ${day} auf diesem Gerät.`,
+    '',
+    'Gesendet aus Dayclear. Die Nachricht wird nicht automatisch verschickt.',
+  ].join('\n');
+}
+
+/**
+ * Prepared mail draft without a recipient address. Nothing is stored or sent;
+ * the user adds the recipient in their mail program and sends it themselves.
+ */
+export function buildPaymentWaitlistMailto(input = {}) {
+  const body = formatPaymentWaitlistCopy(input);
+  return {
+    href: `mailto:?subject=${encodeURIComponent(PAYMENT_WAITLIST_SUBJECT)}&body=${encodeURIComponent(body)}`,
+    subject: PAYMENT_WAITLIST_SUBJECT,
+    body,
+  };
+}
+
 /**
  * Simulates an aborted payment: the current plan stays exactly as it was, and
  * one sentence says what happened.
