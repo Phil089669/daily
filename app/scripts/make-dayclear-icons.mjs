@@ -1,13 +1,14 @@
 /**
- * Generates the public Dayclear app icons (PNG) from a small SVG mark.
- * Run from the repo root: node app/scripts/make-dayclear-icons.mjs
- * Private icons in public/icons stay untouched.
+ * Generates the public Dayclear app and site icons (PNG + multi-size ICO) from
+ * one SVG mark. Run from the repo root: node app/scripts/make-dayclear-icons.mjs
+ * Private icons in public/icons/tagesklar-* stay untouched.
  */
-import { mkdir } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
-const outDir = fileURLToPath(new URL('../public/icons/', import.meta.url));
+const appDir = fileURLToPath(new URL('../public/icons/', import.meta.url));
+const siteDir = fileURLToPath(new URL('../../public/', import.meta.url));
 
 function iconSvg({ size = 512, maskable = false } = {}) {
   const inset = maskable ? 96 : 0;
@@ -40,16 +41,67 @@ function iconSvg({ size = 512, maskable = false } = {}) {
   </svg>`;
 }
 
-async function writeIcon(name, size, options = {}) {
-  const svg = Buffer.from(iconSvg({ size, ...options }));
-  await sharp(svg).png().toFile(`${outDir}${name}`);
+async function png(size, options = {}) {
+  return sharp(Buffer.from(iconSvg({ size, ...options })))
+    .png({ compressionLevel: 9, adaptiveFiltering: true })
+    .toBuffer();
 }
 
-await mkdir(outDir, { recursive: true });
-await writeIcon('dayclear-icon-192.png', 192);
-await writeIcon('dayclear-icon-512.png', 512);
-await writeIcon('dayclear-icon-1024.png', 1024);
-await writeIcon('dayclear-icon-180.png', 180);
-await writeIcon('dayclear-favicon.png', 32);
-await writeIcon('dayclear-icon-maskable-512.png', 512, { maskable: true });
-console.log('Dayclear icons written to app/public/icons');
+async function writePng(dir, name, size, options = {}) {
+  await writeFile(`${dir}${name}`, await png(size, options));
+}
+
+function buildIco(images) {
+  const header = Buffer.alloc(6);
+  header.writeUInt16LE(0, 0);
+  header.writeUInt16LE(1, 2);
+  header.writeUInt16LE(images.length, 4);
+  const entries = Buffer.alloc(16 * images.length);
+  let offset = 6 + entries.length;
+  images.forEach(({ size, data }, index) => {
+    const entry = index * 16;
+    entries.writeUInt8(size >= 256 ? 0 : size, entry);
+    entries.writeUInt8(size >= 256 ? 0 : size, entry + 1);
+    entries.writeUInt8(0, entry + 2);
+    entries.writeUInt8(0, entry + 3);
+    entries.writeUInt16LE(1, entry + 4);
+    entries.writeUInt16LE(32, entry + 6);
+    entries.writeUInt32LE(data.length, entry + 8);
+    entries.writeUInt32LE(offset, entry + 12);
+    offset += data.length;
+  });
+  return Buffer.concat([header, entries, ...images.map((image) => image.data)]);
+}
+
+await mkdir(appDir, { recursive: true });
+await mkdir(siteDir, { recursive: true });
+
+// App icons (manifest and app shell).
+await writePng(appDir, 'dayclear-favicon.png', 32);
+await writePng(appDir, 'dayclear-favicon-16.png', 16);
+await writePng(appDir, 'dayclear-icon-48.png', 48);
+await writePng(appDir, 'dayclear-icon-180.png', 180);
+await writePng(appDir, 'dayclear-icon-192.png', 192);
+await writePng(appDir, 'dayclear-icon-512.png', 512);
+await writePng(appDir, 'dayclear-icon-1024.png', 1024);
+await writePng(appDir, 'dayclear-icon-maskable-512.png', 512, { maskable: true });
+
+const ico = buildIco([
+  { size: 16, data: await png(16) },
+  { size: 32, data: await png(32) },
+  { size: 48, data: await png(48) },
+]);
+await writeFile(`${appDir}dayclear-favicon.ico`, ico);
+
+// Public site icons (Startseite, Start, Rechtliches, 404).
+await writeFile(`${siteDir}favicon.ico`, ico);
+await writeFile(`${siteDir}favicon.png`, await png(32));
+await writeFile(`${siteDir}favicon-16x16.png`, await png(16));
+await writeFile(`${siteDir}favicon-32x32.png`, await png(32));
+await writeFile(`${siteDir}favicon-48x48.png`, await png(48));
+await writeFile(`${siteDir}apple-touch-icon.png`, await png(180));
+await writeFile(`${siteDir}icon-192.png`, await png(192));
+await writeFile(`${siteDir}icon-512.png`, await png(512));
+await writeFile(`${siteDir}icon-maskable-512.png`, await png(512, { maskable: true }));
+
+console.log('Dayclear icons written to app/public/icons and public/');

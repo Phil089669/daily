@@ -16,8 +16,11 @@
       type="application/xml"
       href="https://phil089669.github.io/daily/sitemap.xml"
     />
-    <link rel="icon" type="image/png" href="../app/icons/dayclear-favicon.png" />
-    <link rel="apple-touch-icon" href="../app/icons/dayclear-icon-180.png" />
+    <link rel="icon" href="/daily/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/daily/favicon-16x16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/daily/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/daily/favicon-48x48.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/daily/apple-touch-icon.png" />
 
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="de_DE" />
@@ -32,8 +35,13 @@
       property="og:image"
       content="https://phil089669.github.io/daily/start/assets/og-dayclear.jpg"
     />
+    <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:secure_url"
+      content="https://phil089669.github.io/daily/start/assets/og-dayclear.jpg"
+    />
     <meta
       property="og:image:alt"
       content="Dayclear Vorschaubild mit dem Satz Dein Schulalltag an einem Ort und einem echten Screenshot der Heute-Ansicht."
@@ -47,6 +55,10 @@
     <meta
       name="twitter:image"
       content="https://phil089669.github.io/daily/start/assets/og-dayclear.jpg"
+    />
+    <meta
+      name="twitter:image:alt"
+      content="Dayclear Vorschaubild mit dem Satz Dein Schulalltag an einem Ort und einem echten Screenshot der Heute-Ansicht."
     />
 
     <link
@@ -64,7 +76,7 @@
     <header class="site-head">
       <div class="wrap site-head__row">
         <a class="brand" href="./" aria-label="Dayclear Startseite">
-          <img src="../app/icons/dayclear-favicon.png" width="32" height="32" alt="" />
+          <img src="../favicon-32x32.png" width="32" height="32" alt="" />
           <span>Dayclear</span>
         </a>
         <nav aria-label="Seitenbereiche">
@@ -364,7 +376,7 @@
       <div class="wrap site-foot__row">
         <div>
           <a class="brand brand--foot" href="./" aria-label="Dayclear Startseite">
-            <img src="../app/icons/dayclear-favicon.png" width="32" height="32" alt="" />
+            <img src="../favicon-32x32.png" width="32" height="32" alt="" />
             <span>Dayclear</span>
           </a>
           <p>Stundenplan, Aufgaben, Karteikarten und Prüfungsmodus für Schülerinnen und Schüler.</p>
@@ -393,5 +405,93 @@
         <p>Ohne Konto. Deine Daten bleiben auf deinem Gerät.</p>
       </div>
     </footer>
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "@id": "https://phil089669.github.io/daily/app/#app",
+            "name": "Dayclear",
+            "url": "https://phil089669.github.io/daily/app/",
+            "description": "Stundenplan, Aufgaben, Karteikarten und Prüfungsmodus in Dayclear. Ohne Konto. Deine Eingaben bleiben auf deinem Gerät.",
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "Web",
+            "browserRequirements": "Erfordert JavaScript und einen modernen Browser.",
+            "inLanguage": "de",
+            "isAccessibleForFree": true,
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "EUR"
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://phil089669.github.io/daily/start/#faq",
+            "inLanguage": "de",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Was kostet Dayclear?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Dayclear ist kostenlos nutzbar. Die geplanten Preise stehen in den Plänen: Frei 0 €, Limited 1,49 € im Monat, Pro 4,99 € im Monat oder 39,99 € im Jahr, Alles 9,99 € im Monat, Unlimited 19,99 € im Monat oder 149,99 € im Jahr. Für alle Pläne gilt: höchstens 8 KI-Aufrufe pro Tag und 248 im Monat. Die Bezahlung ist nicht angeschlossen. Du kannst nichts kaufen, und es entstehen keine Kosten."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Kann ich mich für die Bezahlung vormerken lassen?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "In der App steht auf der Pläne-Seite der Knopf „Bei Interesse melden“. Ist die Warteliste angeschlossen, sendet er deine E-Mail direkt an die Warteliste und die App zeigt dir, ob es geklappt hat. Ist keine Warteliste angeschlossen, öffnet er nur einen vorbereiteten Mail-Entwurf ohne Empfängeradresse; du trägst den Empfänger im Mailprogramm ein und sendest die Mail selbst. Eine automatische Benachrichtigung gibt es nicht: Phil sieht die Einträge und schreibt von Hand."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Brauche ich ein Konto?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Nein. Dayclear speichert deine Eingaben im Browser auf deinem Gerät. Für die Sicherung lädst du eine Datei herunter und kannst sie später wieder einlesen."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Wo bleiben meine Daten?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Deine Eingaben bleiben auf deinem Gerät. Dayclear hat kein Konto und keinen dauerhaften Server für deine Einträge. Warteliste und Wunschkasten sind nur angeschlossen, wenn Phil sie einrichtet; dann gehen nur die Daten an den Cloudflare-Worker, die du dort selbst absendest. Wenn du eine KI-Funktion nutzt, werden die nötigen Texte an den Anbieter geschickt, den du dafür einrichtest."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Geht Dayclear auch offline?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Ja, nach dem ersten Öffnen. Der Browser speichert die App auf deinem Gerät. Aufgaben, Stundenplan, Lernkarten, deine gespeicherten Daten und die rechtlichen Seiten funktionieren dann auch offline. Für KI-Funktionen, ICS-Link-Import und Foto-Erkennung brauchst du Internet."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Bekomme ich meinen Stundenplan aus WebUntis?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Ja. Du exportierst in WebUntis eine ICS-Datei oder kopierst einen ICS-Link und importierst ihn in Dayclear. Dayclear fragt keine Zugangsdaten ab und meldet sich nicht bei WebUntis an."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Kann ich Dayclear am Handy nutzen?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Ja. Dayclear passt sich an Handy und PC an. Du öffnest die App im Browser oder legst sie über „Zum Startbildschirm hinzufügen“ als App auf dein Handy."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
   </body>
 </html>

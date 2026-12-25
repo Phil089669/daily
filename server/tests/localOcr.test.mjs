@@ -52,7 +52,11 @@ test('Sechster Durchgang: lokale Texterkennung nutzt nur eigene Dateien und blei
   assert.match(vite, /copyFileSync\(source, path\.join\(target, name\)\)/);
   assert.match(vite, /const target = path\.join\(outDir, 'ocr'\)/);
   assert.match(vite, /'ocr\/\*\*'/);
-  assert.match(vite, /runtimeCaching: \[\]/);
+  assert.match(vite, /runtimeCaching: \[/);
+  assert.ok(
+    vite.includes('urlPattern: /\\/daily\\/app\\/assets\\/.*\\.(?:js|mjs|css)$/i'),
+    'Runtime-Cache bleibt auf eigene App-Dateien begrenzt.',
+  );
   assert.match(vite, /'script-src': \["'self'", "'wasm-unsafe-eval'"\]/);
   assert.match(html, /script-src 'self' 'wasm-unsafe-eval'/);
   assert.match(pkg.dependencies['tesseract.js'], /7\./);

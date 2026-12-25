@@ -339,7 +339,8 @@ function dayclearSecurityCheck() {
       if (/\sstyle\s*=/i.test(html)) {
         throw new Error('Dayclear security check: inline style attribute found.');
       }
-      if (/(?:src|href)\s*=\s*["'](?:https?:)?\/\//i.test(html)) {
+      const withoutCanonical = html.replace(/<link[^>]+rel="canonical"[^>]*>/gi, '');
+      if (/(?:src|href)\s*=\s*["'](?:https?:)?\/\//i.test(withoutCanonical)) {
         throw new Error('Dayclear security check: foreign script, style or asset URL found.');
       }
       // Styles must load only the app's own files: no data fonts, no remote
@@ -430,7 +431,7 @@ export default defineConfig(({ mode }) => {
           name: 'Dayclear – Schule einfach im Griff',
           short_name: 'Dayclear',
           description:
-            'Aufgaben, Stundenplan, Lernen und Prüfungsvorbereitung für Schüler. Ohne Konto, Daten bleiben auf deinem Gerät.',
+            'Stundenplan, Aufgaben, Karteikarten und Prüfungsmodus in Dayclear. Ohne Konto. Deine Eingaben bleiben auf deinem Gerät.',
           lang: 'de',
           id: base,
           start_url: base,
@@ -442,6 +443,12 @@ export default defineConfig(({ mode }) => {
           theme_color: '#060708',
           categories: ['productivity', 'education'],
           icons: [
+            {
+              src: `${base}icons/dayclear-icon-48.png`,
+              sizes: '48x48',
+              type: 'image/png',
+              purpose: 'any',
+            },
             {
               src: `${base}icons/dayclear-icon-192.png`,
               sizes: '192x192',
@@ -480,12 +487,32 @@ export default defineConfig(({ mode }) => {
             // Local OCR stays out of the precache: it loads only when a photo
             // or PDF is recognized locally, so the first start stays light.
             'ocr/**',
+            // Large readers and the trainer are loaded on demand. They are
+            // cached at runtime on first use instead of on every first visit.
+            'assets/libheif-js-*.js',
+            'assets/pdf-*.js',
+            'assets/pdf.worker.min-*.mjs',
+            'assets/pdf.worker.min-*.js',
+            'assets/jsQR-*.js',
+            'assets/LearnTrainer-*.js',
+            'assets/lazy-*.css',
           ],
           navigateFallback: 'index.html',
           cleanupOutdatedCaches: true,
           importScripts: ['sw-notifications.js'],
-          // Cache only the app's own precached files; never foreign responses.
-          runtimeCaching: [],
+          runtimeCaching: [
+            {
+              // Lazily loaded app chunks (PDF, HEIC, trainer and view CSS)
+              // stay available offline after the first use; never foreign URLs.
+              urlPattern: /\/daily\/app\/assets\/.*\.(?:js|mjs|css)$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'dayclear-lazy-assets',
+                expiration: { maxEntries: 100, maxAgeSeconds: 60 * 60 * 24 * 30 },
+                cacheableResponse: { statuses: [0, 200] },
+              },
+            },
+          ],
         },
         devOptions: {
           enabled: false,

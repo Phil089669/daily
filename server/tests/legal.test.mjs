@@ -85,7 +85,17 @@ test('Rechtliches: fünf eigenständige Seiten, ohne Login und ohne JavaScript n
     assert.doesNotMatch(html, /\sstyle\s*=/i, `${name}: keine Inline-Styles`);
     assert.doesNotMatch(html, /javascript:/i, `${name}: keine javascript-Links`);
     assert.doesNotMatch(html, /(?:href|src)="\/(?!\/)/, `${name}: keine absoluten Pfade fuer lokale Dateien`);
-    assert.doesNotMatch(html, /https?:\/\//i, `${name}: keine externen URLs`);
+    const materialUrls = [...html.matchAll(/https?:\/\/[^\s"'<>]+/g)].map((match) => match[0]);
+    assert.ok(
+      materialUrls.every(
+        (url) =>
+          url.startsWith('https://phil089669.github.io/daily/app/rechtliches/') ||
+          url === 'https://phil089669.github.io/daily/start/assets/og-dayclear.jpg',
+      ),
+      `${name}: nur eigene Kanonisch-/OG-Adressen`,
+    );
+    const bodyOnly = html.replace(/<head>[\s\S]*?<\/head>/i, '');
+    assert.doesNotMatch(bodyOnly, /https?:\/\//i, `${name}: keine externen URLs im Inhalt`);
   }
 
   const css = readLegal('rechtliches.css');
@@ -165,7 +175,7 @@ test('Rechtliches: alle Links und Sprungmarken sind gültig', () => {
   for (const [name, relative] of Object.entries(pages)) {
     const file = path.join(legalDir, relative);
     const html = readFileSync(file, 'utf8');
-    const hrefs = [...html.matchAll(/\bhref="([^"]+)"/g)].map((match) => match[1]);
+    const hrefs = [...html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)].map((match) => match[1]);
     assert.ok(hrefs.length >= 2, `${name}: zu wenige Links`);
 
     for (const href of hrefs) {

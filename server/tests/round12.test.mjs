@@ -80,7 +80,7 @@ test('Runde 12: Startseite ist statisch, lesbar und ohne erfundene Angaben', () 
   assert.match(landingHtml, /<main id="inhalt">/);
   assert.equal((landingHtml.match(/<h1\b/g) || []).length, 1, 'genau eine H1');
   assert.ok((landingHtml.match(/<h2\b/g) || []).length >= 5, 'Abschnitte brauchen H2');
-  assert.equal((landingHtml.match(/<script\b/gi) || []).length, 0, 'kein JavaScript');
+  assert.equal((landingHtml.match(/<script\b(?![^>]*type="application\/ld\+json")/gi) || []).length, 0, 'kein ausführbares JavaScript');
   assert.doesNotMatch(landingHtml, /<style\b/i);
   assert.doesNotMatch(landingHtml, /\sstyle\s*=/i, 'keine Inline-Styles');
   assert.doesNotMatch(landingHtml, /\son[a-z]+\s*=/i, 'keine Inline-Ereignisse');
@@ -116,8 +116,7 @@ test('Runde 12: Startseite ist statisch, lesbar und ohne erfundene Angaben', () 
   assert.ok(urls.length >= 4, 'Canonical und OG-Adressen vorhanden');
   for (const url of urls) {
     assert.ok(
-      url.startsWith('https://phil089669.github.io/daily/start/') ||
-        url === 'https://phil089669.github.io/daily/sitemap.xml',
+      url.startsWith('https://phil089669.github.io/daily/') || url === 'https://schema.org',
       `unerwartete externe URL: ${url}`,
     );
   }
@@ -160,17 +159,19 @@ test('Runde 12: Titel, Beschreibung, Vorschaubild, Sitemap und robots.txt stimme
 
   const robots = read('public/robots.txt');
   assert.match(robots, /^User-agent: \*$/m);
-  assert.match(robots, /^Allow: \/daily\/start\/$/m);
-  assert.match(robots, /^Allow: \/daily\/app\/rechtliches\/$/m);
-  assert.match(robots, /^Disallow: \/daily\/$/m);
-  assert.match(robots, /^Disallow: \/daily\/app\/$/m);
+  assert.match(robots, /^Allow: \/daily\/$/m);
+  assert.match(robots, /^Disallow: \/daily\/404\.html$/m);
   assert.match(robots, /^Sitemap: https:\/\/phil089669\.github\.io\/daily\/sitemap\.xml$/m);
+  assert.equal(/^Disallow: \/daily\/$/m.test(robots), false);
+  assert.equal(/^Disallow: \/daily\/app\/$/m.test(robots), false);
 
   const sitemap = read('public/sitemap.xml');
   assert.match(sitemap, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
   const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
   const expectedLocs = [
+    'https://phil089669.github.io/daily/',
     'https://phil089669.github.io/daily/start/',
+    'https://phil089669.github.io/daily/app/',
     'https://phil089669.github.io/daily/app/rechtliches/',
     'https://phil089669.github.io/daily/app/rechtliches/impressum/',
     'https://phil089669.github.io/daily/app/rechtliches/datenschutz/',
@@ -178,16 +179,7 @@ test('Runde 12: Titel, Beschreibung, Vorschaubild, Sitemap und robots.txt stimme
     'https://phil089669.github.io/daily/app/rechtliches/widerruf/',
   ];
   assert.deepEqual(locs, expectedLocs);
-  assert.ok(
-    locs.every(
-      (loc) =>
-        loc.startsWith('https://phil089669.github.io/daily/start/') ||
-        loc.startsWith('https://phil089669.github.io/daily/app/rechtliches/'),
-    ),
-    'nur Startseite und öffentliche Rechtsseiten in der Sitemap',
-  );
-  assert.equal(locs.includes('https://phil089669.github.io/daily/'), false);
-  assert.equal(locs.includes('https://phil089669.github.io/daily/app/'), false);
+  assert.ok(locs.every((loc) => loc.startsWith('https://phil089669.github.io/daily/')), 'nur öffentliche Seiten unter /daily/');
 });
 
 test('Runde 12: Vier echte Funktionen, echte Screenshots und relative Links', () => {
@@ -245,7 +237,7 @@ test('Runde 12: Vier echte Funktionen, echte Screenshots und relative Links', ()
   ]);
   assert.ok(existsSync(path.join(root, 'app/public/icons/dayclear-favicon.png')));
   assert.ok(existsSync(path.join(root, 'app/public/icons/dayclear-icon-180.png')));
-  assert.ok(landingHtml.includes('href="../app/icons/dayclear-favicon.png"'));
+  assert.ok(landingHtml.includes('href="/daily/favicon.ico"'));
 
   // Alle Links bleiben relativ und führen zu echten Zielen.
   const hrefs = [...landingHtml.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map((match) => match[1]);
@@ -266,7 +258,7 @@ test('Runde 12: Vier echte Funktionen, echte Screenshots und relative Links', ()
       `Rechtsseite ${slug} fehlt`,
     );
   }
-  assert.ok(sizeOf('public/start/index.html') <= 20 * 1024);
+  assert.ok(sizeOf('public/start/index.html') <= 26 * 1024);
   assert.ok(sizeOf('public/start/assets/landing.css') <= 15 * 1024);
   const initial =
     sizeOf('public/start/index.html') +

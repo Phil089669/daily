@@ -266,6 +266,13 @@ test('Runde 37: Keine Sackgassen — Links, Rechtsseiten und Aktionen führen we
   assert.ok(hrefs.length >= 15);
   for (const href of hrefs) {
     if (/^https?:/i.test(href)) continue;
+    if (href.startsWith('/daily/')) {
+      assert.ok(
+        existsSync(path.join(root, 'public', href.slice('/daily/'.length))),
+        `Verknüpfte Datei ${href} fehlt.`,
+      );
+      continue;
+    }
     if (href.startsWith('#')) {
       assert.ok(ids.has(href.slice(1)), `Interner Link ${href} hat kein Ziel.`);
       continue;
