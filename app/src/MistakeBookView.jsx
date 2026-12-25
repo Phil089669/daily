@@ -18,6 +18,7 @@ import {
 import Modal from '../../src/components/Modal.jsx';
 import { toDateKey } from '../../src/lib/dates.js';
 import { gradeMockTaskLocally } from './mockExam.js';
+import { normalizeProbelaufAnswer } from './probelauf.js';
 import {
   MISTAKE_BOOK_FILE_PREFIX,
   MISTAKE_MASTERY_STREAK,
@@ -311,6 +312,8 @@ export default function MistakeBookView({ state, today }) {
   const commitPracticeResult = (correct, extra = {}) => {
     if (!currentTask || (roundFeedback && !roundFeedback.selfPending)) return;
     const entry = book.entries.find((item) => item.id === currentTask.id);
+    const removeOnCorrect = currentTask.source === 'probelauf';
+    const removedFromBook = Boolean(correct && removeOnCorrect && entry);
     const previousStreak = Math.max(0, Math.min(MISTAKE_MASTERY_STREAK, entry?.correctStreak || 0));
     const nextStreak = correct ? Math.min(MISTAKE_MASTERY_STREAK, previousStreak + 1) : 0;
     const previousStage = Math.max(0, Number(entry?.reviewStage) || 0);
@@ -319,7 +322,10 @@ export default function MistakeBookView({ state, today }) {
       ? MISTAKE_REVIEW_INTERVALS[Math.min(nextStage, MISTAKE_REVIEW_INTERVALS.length - 1)]
       : MISTAKE_REVIEW_INTERVALS[0];
     commitBook((previous) =>
-      applyMistakePracticeResult(previous, currentTask.id, correct, { at: new Date().toISOString() }),
+      applyMistakePracticeResult(previous, currentTask.id, correct, {
+        at: new Date().toISOString(),
+        removeOnCorrect,
+      }),
     );
     setRoundResults((previous) => [
       ...previous,
@@ -327,6 +333,7 @@ export default function MistakeBookView({ state, today }) {
     ]);
     setRoundFeedback({
       correct,
+      removedFromBook,
       streak: nextStreak,
       settled: correct && nextStreak >= MISTAKE_MASTERY_STREAK,
       intervalDays,
@@ -346,12 +353,23 @@ export default function MistakeBookView({ state, today }) {
       setRoundFeedback({ selfPending: true, correct: false });
       return;
     }
-    const graded = gradeMockTaskLocally(currentTask, roundAnswer);
-    const correct = isMistakePracticeCorrect(graded);
-    commitPracticeResult(correct, {
-      feedback: graded?.feedback || '',
-      missing: graded?.missing || '',
-    });
+    let correct = false;
+    let feedback = '';
+    let missing = '';
+    if (currentTask.source === 'probelauf' && currentTask.type !== 'mc') {
+      const normalized = normalizeProbelaufAnswer(roundAnswer);
+      const accepted = [currentTask.answer, ...(currentTask.accepted || [])]
+        .map(normalizeProbelaufAnswer)
+        .filter(Boolean);
+      correct = Boolean(normalized) && accepted.includes(normalized);
+      feedback = correct ? 'Richtig.' : `Noch nicht richtig. Richtig ist „${currentTask.answer}“.`;
+    } else {
+      const graded = gradeMockTaskLocally(currentTask, roundAnswer);
+      correct = isMistakePracticeCorrect(graded);
+      feedback = graded?.feedback || '';
+      missing = graded?.missing || '';
+    }
+    commitPracticeResult(correct, { feedback, missing });
   };
 
   const advanceRound = () => {
@@ -383,8 +401,10 @@ export default function MistakeBookView({ state, today }) {
           </span>
           <h1 id={titleId}>Fehlerheft</h1>
           <p className="dc-mb-hero__lead">
-            Alles, was im Prüfungstrainer, in einer Probeklausur oder im Prüfungsmodus falsch
-            beantwortet wurde, landet hier – mit Fach, Thema, Aufgabe und Datum. Falsche Aufgaben
+            Alles, was im Prüfungstrainer, in einer Probeklausur, im Prüfungsmodus oder in einem
+            Probelauf falsch beantwortet wurde, landet hier – mit Fach, Klasse, Thema, Aufgabe und
+            Datum. Aufgaben aus einem Probelauf verschwinden nach einer richtigen Lösung wieder aus
+            dem Heft. Falsche Aufgaben
             kommen nach 1, 3, 7 und 14 Tagen automatisch wieder. Zweimal hintereinander richtig
             heißt gesessen; was sicher sitzt, kommt nur noch als seltene Auffrischung.
           </p>
@@ -564,8 +584,8 @@ export default function MistakeBookView({ state, today }) {
         {stats.total === 0 ? (
           <p className="dc-mb-today__empty" data-mistake-today-empty>
             Noch nichts dran. Sobald eine Aufgabe im Prüfungstrainer oder in einer Simulation falsch
-            beantwortet wird, erscheint sie hier.
-          </p>
+                          beantwortet wird, erscheint sie hier – auch aus einem Probelauf.
+            </p>
         ) : todayRound.length === 0 ? (
           <p className="dc-mb-today__empty" data-mistake-today-empty>
             Heute ist nichts fällig.
@@ -585,7 +605,8 @@ export default function MistakeBookView({ state, today }) {
                   <div className="dc-mb-today__copy">
                     <p className="dc-mb-today__prompt">{entry.prompt}</p>
                     <p className="dc-mb-today__meta">
-                      {entry.subjectName} · {entry.topic} · zuletzt falsch am{' '}
+                      {entry.subjectName}
+                      {entry.klasse ? ` · Klasse ${entry.klasse}` : ''} · {entry.topic} · zuletzt falsch am{' '}
                       {formatMistakeDate(entry.lastWrongAt)} · {mistakeReviewLabel(entry, todayKey)}
                     </p>
                   </div>
@@ -626,7 +647,8 @@ export default function MistakeBookView({ state, today }) {
             </h2>
             <p>
               Durchsuchbar und nach Fach und Thema filterbar. Gesessene Aufgaben bleiben in der
-              Liste.
+              Liste; Aufgaben aus einem Probelauf verschwinden nach einer richtigen Lösung ganz aus
+              dem Fehlerheft.
             </p>
           </div>
         </div>
@@ -732,6 +754,11 @@ export default function MistakeBookView({ state, today }) {
                   <div className="dc-mb-entry__top">
                     <div className="dc-mb-entry__badges">
                       <span className="dc-mb-badge dc-mb-badge--subject">{entry.subjectName}</span>
+                      {entry.klasse ? (
+                        <span className="dc-mb-badge" data-mistake-klasse={entry.klasse}>
+                          Klasse {entry.klasse}
+                        </span>
+                      ) : null}
                       <span className="dc-mb-badge">{entry.topic}</span>
                       <span
                         className={`dc-mb-status ${entry.settled ? 'is-settled' : 'is-open'}`}
@@ -974,7 +1001,9 @@ export default function MistakeBookView({ state, today }) {
                       </p>
                     ) : null}
                     <p className="dc-mb-feedback__streak" data-mistake-feedback-spacing>
-                      {roundFeedback.correct
+                      {roundFeedback.removedFromBook
+                        ? 'Gelöst: Die Aufgabe verschwindet aus dem Fehlerheft. Die offene Anzahl sinkt sofort.'
+                        : roundFeedback.correct
                         ? roundFeedback.reviewMastered
                           ? 'Sicher gesessen: Die Aufgabe kommt nicht mehr als Pflicht-Wiederholung zurück. Du kannst sie jederzeit in der Liste üben.'
                           : roundFeedback.settled

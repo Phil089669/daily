@@ -100,6 +100,7 @@ export function mergeMistakeEntries(localEntry, incomingEntry) {
     subjectId: preferred.subjectId || other.subjectId,
     subjectName: preferred.subjectName || other.subjectName,
     topic: preferred.topic || other.topic,
+    klasse: preferred.klasse || other.klasse || 0,
     prompt: preferred.prompt || other.prompt,
     type: preferred.type || other.type,
     options: preferred.options?.length ? preferred.options : other.options,
@@ -108,6 +109,7 @@ export function mergeMistakeEntries(localEntry, incomingEntry) {
         ? preferred.correctIndex
         : other.correctIndex,
     answer: preferred.answer || other.answer,
+    accepted: preferred.accepted?.length ? preferred.accepted : other.accepted,
     explanation: preferred.explanation || other.explanation,
     points: preferred.points || other.points,
     source: preferred.source || other.source,

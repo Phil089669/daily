@@ -727,7 +727,7 @@ const patchPublicLearnTrainer = patch([
   ],
   [
     "import ReuseOffer from './ReuseOffer.jsx';",
-    "import ReuseOffer from './ReuseOffer.jsx';\nimport { recordTrainerInStorage } from '../../../app/src/mistakeBook.js';\nimport PublicDailyPlan from '../../../app/src/PublicDailyPlan.jsx';\nimport PublicExamSim from '../../../app/src/PublicExamSim.jsx';\nimport PublicExerciseBank from '../../../app/src/PublicExerciseBank.jsx';",
+    "import ReuseOffer from './ReuseOffer.jsx';\nimport { recordTrainerInStorage } from '../../../app/src/mistakeBook.js';\nimport PublicDailyPlan from '../../../app/src/PublicDailyPlan.jsx';\nimport PublicExamSim from '../../../app/src/PublicExamSim.jsx';\nimport PublicProbelauf from '../../../app/src/PublicProbelauf.jsx';\nimport PublicExerciseBank from '../../../app/src/PublicExerciseBank.jsx';",
   ],
   [
     `  if (subjects.length === 0) {
@@ -786,6 +786,13 @@ const patchPublicLearnTrainer = patch([
           onNavigate={onNavigate}
           requestConfirm={requestConfirm}
         />
+        <PublicProbelauf
+          state={state}
+          learning={learning}
+          mutate={mutate}
+          today={today}
+          onNavigate={onNavigate}
+        />
         <PublicExerciseBank
           state={state}
           learning={learning}
@@ -827,6 +834,14 @@ const patchPublicLearnTrainer = patch([
         today={today}
         onNavigate={onNavigate}
         requestConfirm={requestConfirm}
+      />
+
+      <PublicProbelauf
+        state={state}
+        learning={learning}
+        mutate={mutate}
+        today={today}
+        onNavigate={onNavigate}
       />
 
       <PublicExerciseBank
@@ -2063,7 +2078,7 @@ export const PUBLIC_VIEW_PATCHES = Object.freeze([
   target('src/components/learn/LearnCards.jsx', 'LearnCards.jsx', (code) => stripProPromos(patchPublicLearnCardsFold(patchPublicLearnCardsUndo(patch([[LEARNCARDS_QUOTA_HINT_OLD, LEARNCARDS_QUOTA_HINT_NEW]])(code)))), (code) => /\) : quotaBlocked \? \(\s*<p>\s*Alle KI-Aktionen[\s\S]*?\) : !ai\.hasKey \? \(/.test(String(code)) && has('dc-card-fold')(code) && has('data-undo-toast="card"')(code)),
   target('src/components/learn/PracticeSession.jsx', 'PracticeSession.jsx', (code) => patchPublicPracticeSessionStyles(patchPublicPracticeSession(code)), (code) => has('danach ist sie morgen wieder fällig')(code) && has('dc-w-')(code)),
   target('src/components/learn/LearnQuiz.jsx', 'LearnQuiz.jsx', (code) => patchPublicLearnQuizClean(patchPublicLearnQuizStyles(stripProPromos(patch([[LEARNQUIZ_QUOTA_HINT_OLD, LEARNQUIZ_QUOTA_HINT_NEW]])(code)))), (code) => /\) : quotaBlocked \? \(\s*<p>\s*Alle KI-Aktionen[\s\S]*?\) : !ai\.hasKey \? \(/.test(String(code)) && has('cleanAndNotify(answerText')(code) && has('dc-w-')(code)),
-  target('src/components/learn/LearnTrainer.jsx', 'LearnTrainer.jsx', (code) => stripProPromos(patchPublicLearnTrainer(code)), (code) => has('data-trainer-panel="progress"')(code) && has('cleanAndNotify(topicDraft')(code) && has('PublicExerciseBank')(code) && has('PublicExamSim')(code) && has('PublicDailyPlan')(code)),
+  target('src/components/learn/LearnTrainer.jsx', 'LearnTrainer.jsx', (code) => stripProPromos(patchPublicLearnTrainer(code)), (code) => has('data-trainer-panel="progress"')(code) && has('cleanAndNotify(topicDraft')(code) && has('PublicExerciseBank')(code) && has('PublicExamSim')(code) && has('PublicProbelauf')(code) && has('PublicDailyPlan')(code)),
   target('src/components/learn/LearnMethods.jsx', 'LearnMethods.jsx', patchPublicLearnMethods, has('data-method-card={method.id}')),
   target('src/components/learn/LearnProgress.jsx', 'LearnProgress.jsx', (code) => patchPublicLearnProgressStyles(patchPublicLearnProgress(code)), (code) => has('data-fortschritt')(code) && has('data-fortschritt-week')(code) && has('dc-w-')(code) && has('Prozentwerte sind gerundet.')(code) && !has('style={{')(code)),
   target('src/components/learn/LearnNotes.jsx', 'LearnNotes.jsx', (code) => patchPublicLearnNotesClean(patchNoProPromos(code)), (code) => !String(code).includes('Dayclear Pro ansehen') && has('cleanDeepStrings')(code) && has('title: safeDraft.title')(code)),

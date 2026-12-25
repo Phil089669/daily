@@ -18,11 +18,12 @@ export const MISTAKE_REVIEW_INTERVALS = [1, 3, 7, 14];
 export const MISTAKE_REVIEW_LAST_STAGE = MISTAKE_REVIEW_INTERVALS.length;
 export const MISTAKE_BOOK_FILE_PREFIX = 'fehlerheft';
 
-const SOURCES = ['trainer', 'mock', 'simulation', 'manual'];
+const SOURCES = ['trainer', 'mock', 'simulation', 'probelauf', 'manual'];
 const SOURCE_LABELS = {
   trainer: 'Prüfungstrainer',
   mock: 'Probeklausur',
   simulation: 'Prüfungssimulation',
+  probelauf: 'Probelauf Abschlussprüfung',
   manual: 'Von Hand',
 };
 
@@ -66,6 +67,12 @@ function isoDayKey(value) {
 
 function validDateKey(value) {
   return /^\d{4}-\d{2}-\d{2}$/.test(String(value || '')) ? String(value) : '';
+}
+
+// Runde 40: Klasse 10 für Probelauf-Fehler; ältere Einträge behalten 0.
+function validKlasse(value) {
+  const number = Number(value);
+  return Number.isInteger(number) && number >= 5 && number <= 13 ? number : 0;
 }
 
 function defaultReviewStage(raw, correctStreak, settled) {
@@ -158,6 +165,14 @@ function normalizeOptions(value) {
     .slice(0, 6);
 }
 
+// Runde 40: akzeptierte Schreibweisen einer Probelauf-Kurzantwort.
+function normalizeAccepted(value) {
+  return (Array.isArray(value) ? value : [])
+    .map((entry) => cleanLine(entry, 120))
+    .filter(Boolean)
+    .slice(0, 16);
+}
+
 function normalizeEntry(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const prompt = cleanBlock(raw.prompt, 1600);
@@ -165,9 +180,11 @@ function normalizeEntry(raw) {
   const subjectId = cleanLine(raw.subjectId, 80);
   const subjectName = cleanLine(raw.subjectName, 80) || 'Fach';
   const topic = cleanLine(raw.topic, 80) || 'Allgemein';
+  const klasse = validKlasse(raw.klasse);
   const key = mistakeTaskKey({ subjectId, subjectName, prompt });
   const id = cleanLine(raw.id, 80) || mistakeIdForKey(key);
   const options = normalizeOptions(raw.options);
+  const accepted = normalizeAccepted(raw.accepted);
   const rawCorrectIndex = Number(raw.correctIndex);
   const correctIndex =
     Number.isInteger(rawCorrectIndex) && rawCorrectIndex >= 0 && rawCorrectIndex < options.length
@@ -186,11 +203,13 @@ function normalizeEntry(raw) {
     subjectId,
     subjectName,
     topic,
+    klasse,
     prompt,
     type,
     options,
     correctIndex,
     answer: cleanBlock(raw.answer, 2500),
+    accepted,
     explanation: cleanBlock(raw.explanation, 600),
     points: roundPoints(raw.points),
     source: SOURCES.includes(raw.source) ? raw.source : 'manual',
@@ -290,10 +309,12 @@ function normalizedAttemptTask(task, fallbackTopic = '') {
   return {
     prompt: cleanBlock(task?.prompt, 1600),
     topic: cleanLine(task?.topic, 80) || fallbackTopic || 'Allgemein',
+    klasse: validKlasse(task?.klasse),
     type,
     options,
     correctIndex,
     answer: cleanBlock(task?.answer, 2500),
+    accepted: normalizeAccepted(task?.akzeptiert ?? task?.accepted),
     explanation: cleanBlock(task?.explanation, 600),
     points: roundPoints(task?.points ?? task?.maxPoints),
     userAnswer: cleanBlock(task?.userAnswer, 2000),
@@ -319,6 +340,7 @@ export function recordMistakesFromAttemptTasks(bookInput, attempt = {}) {
   const source = SOURCES.includes(attempt.source) ? attempt.source : 'trainer';
   const subjectId = cleanLine(attempt.subjectId, 80);
   const subjectName = cleanLine(attempt.subjectName, 80) || 'Fach';
+  const attemptKlasse = validKlasse(attempt.klasse);
   const completedAt =
     validIso(attempt.completedAt) || validIso(attempt.createdAt) || new Date().toISOString();
   const attemptKey = cleanLine(
@@ -344,11 +366,14 @@ export function recordMistakesFromAttemptTasks(bookInput, attempt = {}) {
           subjectId: subjectId || existing.subjectId,
           subjectName,
           topic: task.topic || existing.topic,
+          klasse: attemptKlasse || task.klasse || existing.klasse || 0,
+          source: source === 'probelauf' ? 'probelauf' : existing.source,
           prompt: task.prompt,
           type: task.type,
           options: task.options,
           correctIndex: task.correctIndex,
           answer: task.answer || existing.answer,
+          accepted: task.accepted.length ? task.accepted : existing.accepted,
           explanation: task.explanation || existing.explanation,
           points: task.points || existing.points,
           lastWrongAt: latestWrong,
@@ -358,6 +383,9 @@ export function recordMistakesFromAttemptTasks(bookInput, attempt = {}) {
           settledAt: '',
           nextReviewOn: '',
           ...advancedReviewFields(existing, completedAt, false),
+          ...(source === 'probelauf'
+            ? { nextReviewOn: isoDayKey(completedAt), reviewMastered: false }
+            : {}),
         });
       } else {
         entries.push(
@@ -367,11 +395,13 @@ export function recordMistakesFromAttemptTasks(bookInput, attempt = {}) {
             subjectId,
             subjectName,
             topic: task.topic,
+            klasse: attemptKlasse || task.klasse || 0,
             prompt: task.prompt,
             type: task.type,
             options: task.options,
             correctIndex: task.correctIndex,
             answer: task.answer,
+            accepted: task.accepted,
             explanation: task.explanation,
             points: task.points,
             source,
@@ -382,6 +412,9 @@ export function recordMistakesFromAttemptTasks(bookInput, attempt = {}) {
             settled: false,
             nextReviewOn: '',
             ...advancedReviewFields(null, completedAt, false),
+            ...(source === 'probelauf'
+              ? { nextReviewOn: isoDayKey(completedAt), reviewMastered: false }
+              : {}),
           }),
         );
       }
@@ -389,6 +422,12 @@ export function recordMistakesFromAttemptTasks(bookInput, attempt = {}) {
     }
 
     if (!existing) continue;
+    // Runde 40: Aufgaben aus einem Probelauf verschwinden nach einer
+    // richtigen Lösung ganz aus dem Fehlerheft (nicht nur aus „heute dran“).
+    if (existing.source === 'probelauf') {
+      entries.splice(index, 1);
+      continue;
+    }
     const nextStreak = Math.min(MISTAKE_MASTERY_STREAK, existing.correctStreak + 1);
     const settled = nextStreak >= MISTAKE_MASTERY_STREAK;
     const latestCorrect = laterIso(existing.lastCorrectAt, completedAt);
@@ -406,6 +445,7 @@ export function recordMistakesFromAttemptTasks(bookInput, attempt = {}) {
       options: task.options.length ? task.options : existing.options,
       correctIndex: task.correctIndex >= 0 ? task.correctIndex : existing.correctIndex,
       answer: task.answer || existing.answer,
+      accepted: task.accepted.length ? task.accepted : existing.accepted,
       explanation: task.explanation || existing.explanation,
       points: task.points || existing.points,
       lastCorrectAt: latestCorrect,
@@ -453,6 +493,19 @@ export function recordSimulationAttempt(book, attempt = {}) {
   });
 }
 
+/** Runde 40: falsche Antworten aus einem Probelauf aufnehmen. */
+export function recordProbelaufAttempt(book, attempt = {}) {
+  return recordMistakesFromAttemptTasks(book, {
+    ...attempt,
+    id: attempt.id || attempt.runId,
+    source: 'probelauf',
+    klasse: attempt.klasse || 10,
+    subjectName: attempt.subjectName || attempt.subject?.name || '',
+    completedAt: attempt.completedAt || attempt.createdAt,
+    tasks: attempt.tasks,
+  });
+}
+
 const BANK_SUBJECT_NAMES = {
   'bank-mathematik': 'Mathematik',
   'bank-deutsch': 'Deutsch',
@@ -481,6 +534,16 @@ export function syncMistakeBookWithLearning(bookInput, learning) {
   const trainerRunIds = new Set();
   for (const record of trainerRecords) {
     if (!record || typeof record !== 'object') continue;
+    // Runde 40: Probelauf-Ergebnisse liegen für den Fortschritt in
+    // trainerAttempts, werden im Fehlerheft aber schon mit source
+    // 'probelauf' aufgenommen. Der Nachtrag darf sie nicht ein zweites Mal
+    // als Trainer-Aufgaben verbuchen (sonst würde „heute dran“ verschwinden).
+    const isProbelaufRecord =
+      record.source === 'probelauf' ||
+      record.origin === 'probelauf' ||
+      String(record.runId || '').startsWith('probelauf-') ||
+      /^Probelauf\s/.test(String(record.title || ''));
+    if (isProbelaufRecord) continue;
     const completedAt = validIso(record.completedAt || record.createdAt);
     const groupId = cleanLine(record.runId || record.id || completedAt, 120);
     trainerRunIds.add(groupId);
@@ -614,11 +677,14 @@ export function deleteMistakeEntry(bookInput, id) {
   return { ...book, entries: book.entries.filter((entry) => entry.id !== id) };
 }
 
-export function applyMistakePracticeResult(bookInput, id, correct, { at } = {}) {
+export function applyMistakePracticeResult(bookInput, id, correct, { at, removeOnCorrect = false } = {}) {
   const book = normalizeMistakeBook(bookInput);
   const when = validIso(at) || new Date().toISOString();
   const index = book.entries.findIndex((entry) => entry.id === id);
   if (index < 0) return book;
+  if (correct && removeOnCorrect) {
+    return normalizeMistakeBook({ ...book, entries: book.entries.filter((entry) => entry.id !== id) });
+  }
   const existing = book.entries[index];
   let next;
   if (correct) {
@@ -919,6 +985,11 @@ function recordInStorage(attempt, apply, { storage } = {}) {
 /** Records a finished simulation directly in the browser storage. */
 export function recordSimulationInStorage(attempt, options = {}) {
   return recordInStorage(attempt, recordSimulationAttempt, options);
+}
+
+/** Runde 40: speichert die falschen Aufgaben eines Probelaufs im Fehlerheft. */
+export function recordProbelaufInStorage(attempt, options = {}) {
+  return recordInStorage(attempt, recordProbelaufAttempt, options);
 }
 
 /** Records a finished Prüfungstrainer session directly in the browser storage. */
