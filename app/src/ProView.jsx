@@ -72,7 +72,7 @@ export default function ProView({ quota, onNavigate, hasLearning = false, paymen
         <div className="pro-payment-note" role="note">
           <Info size={18} aria-hidden="true" />
           <div>
-            <strong>Dayclear ist gerade kostenlos nutzbar. Die Bezahlung ist noch nicht möglich.</strong>
+            <strong>Die Bezahlung ist noch nicht möglich.</strong>
             <p>
               {PAYMENT_FREE_NOTE} Du kannst hier nichts kaufen, abonnieren oder wechseln. Die Pläne
               zeigen nur die geplanten Preise und KI-Aktionen. Dayclear hat keine Konten und keinen
@@ -129,7 +129,7 @@ export default function ProView({ quota, onNavigate, hasLearning = false, paymen
                     <span className="pro-plan__price">{formatPlanPriceLine(plan)}</span>
                     <span className="pro-plan__actions">{formatPlanActionLine(plan)}</span>
                     <span className="dc-plan-details__hint">
-                      'Leistungen ansehen'
+                      Leistungen ansehen
                       <ChevronDown size={16} aria-hidden="true" />
                     </span>
                   </summary>

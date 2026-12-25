@@ -393,7 +393,7 @@ export function formatPaymentWaitlistCopy({ contact = '', now = new Date() } = {
     'bitte gib mir Bescheid, wenn die Bezahlung in Dayclear startet.',
     '',
     clean ? `Kontakt: ${clean}` : 'Kontakt: (bitte selbst eintragen)',
-    `Notiert am ${day} auf diesem Gerät.`,
+    `Erstellt am ${day} mit Dayclear.`,
     '',
     'Gesendet aus Dayclear. Die Nachricht wird nicht automatisch verschickt.',
   ].join('\n');

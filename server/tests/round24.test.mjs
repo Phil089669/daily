@@ -45,7 +45,8 @@ test('Runde 24: Bezahlung bleibt ehrlich, Pläne sind nicht kaufbar und die Wart
   assert.match(decodeURIComponent(mail.href), /Dayclear: Bescheid geben, wenn die Bezahlung startet/);
   assert.match(mail.body, /bitte gib mir Bescheid, wenn die Bezahlung in Dayclear startet/);
   assert.match(mail.body, /Kontakt: name@beispiel\.de/);
-  assert.match(mail.body, /24\.12\.2026/);
+  assert.match(mail.body, /Erstellt am 24\.12\.2026 mit Dayclear\./);
+  assert.equal(/Notiert|gespeichert|angemeldet/i.test(mail.body), false, 'Mail-Entwurf behauptet keine Speicherung');
   const withoutContact = buildPaymentWaitlistMailto({ now: NOW });
   assert.match(withoutContact.body, /Kontakt: \(bitte selbst eintragen\)/);
   assert.match(PAYMENT_WAITLIST_SUBJECT, /Bescheid geben/);
@@ -62,6 +63,9 @@ test('Runde 24: Bezahlung bleibt ehrlich, Pläne sind nicht kaufbar und die Wart
 
   const pro = read('app/src/ProView.jsx');
   assert.match(pro, /Dayclear ist gerade kostenlos nutzbar/);
+  assert.equal(pro.includes("'Leistungen ansehen'"), false, 'keine wörtlichen Hochkommas um Leistungen ansehen');
+  assert.match(pro, /^\s*Leistungen ansehen$/m);
+  assert.equal(pro.includes('Dayclear ist gerade kostenlos nutzbar. Die Bezahlung ist noch nicht möglich.</strong>'), false, 'Free-Hinweis nicht doppelt direkt hintereinander');
   assert.match(pro, /Noch nicht buchbar – Bezahlung in Vorbereitung/);
   assert.equal(pro.includes('Kaufen'), false, 'keine Kauf-Schaltfläche oder Kauf-Aufforderung in den Plänen');
   assert.match(pro, /canOpenCheckout \? <CheckoutLegalNotice/);
