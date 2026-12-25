@@ -1841,12 +1841,12 @@ test('Dritter Durchgang: Seitenhöhen – Quell- und CSS-Regression für Kacheln
   assert.ok(methods.includes('method.steps.map'));
 
   const progress = patched('LearnProgress.jsx');
-  assert.equal((progress.match(/name="dc-progress-panels"/g) || []).length, 2, 'Verlauf und Fächer sind exklusiv.');
-  assert.ok(progress.includes('data-progress-panel="history"'));
-  assert.ok(progress.includes('data-progress-panel={entry.subject.id}'));
-  assert.ok(progress.includes('learn-progress-stats'), 'Statistik-Karten bleiben erhalten.');
-  assert.ok(progress.includes('learn-history'), '14-Tage-Verlauf bleibt erhalten.');
-  assert.ok(progress.includes('Ohne Fach'));
+  assert.ok(progress.includes('data-fortschritt'), 'Die Fortschritt-Ansicht aus Runde 35 bleibt erhalten.');
+  assert.ok(progress.includes('data-fortschritt-week'), 'Wochenübersicht bleibt erhalten.');
+  assert.ok(progress.includes('data-fortschritt-weeks'), 'Kleiner Wochenverlauf bleibt erhalten.');
+  assert.ok(progress.includes('noch zu wenige Aufgaben für eine Aussage'), 'Ehrliche Lücke bleibt erhalten.');
+  assert.ok(progress.includes('Ohne eigenes Fach'));
+  assert.equal(progress.includes('style={{'), false, 'Fortschritt bleibt ohne Inline-Styles.');
 
   const css = round3Source('app/src/public.css');
   assert.match(css, /details\.dc-fold \{/);

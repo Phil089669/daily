@@ -4307,6 +4307,13 @@ html[data-design='dayclear'] .learn-progress-subject__body {
 html[data-design='dayclear'] .learn-progress-subject__body > .learn-progress-subject__summary {
   margin: 0;
 }
+html[data-design='dayclear'] .learn-panel:has([data-progress-panel][open]) .learn-progress-stats,
+html[data-design='dayclear'] .learn-panel:has([data-progress-panel][open]) .learn-section-head {
+  display: none;
+}
+html[data-design='dayclear'] .learn-panel:has([data-progress-panel][open]) .learn-progress-subjects {
+  margin-top: 0;
+}
 /* Runde 3: Tagesübersicht (Heute-Unteransicht) kompakt halten, auch in WebKit.
    Tagesabschluss bleibt als sichtbarer Klappbereich, die Serie bleibt sichtbar. */
 html[data-design='dayclear'] .dc-today-sub details.dc-today-closure > summary {
@@ -5935,5 +5942,57 @@ html[data-design='dayclear'] .closure-ring__fill.is-empty {
 
   .dc-print-sheet--exam .dc-print-block {
     margin-top: 4mm;
+  }
+}
+/* Runde 35: Fortschritt – ruhige Wochen- und Themenübersicht, ohne Ballast. */
+html[data-design='dayclear'] .dc-fortschritt-week-item.is-current {
+  border-color: var(--g-border-strong);
+  background: var(--g-pill-bg);
+}
+html[data-design='dayclear'] .dc-fortschritt-ready.is-sitzt {
+  border-color: rgba(var(--g-ok-rgb), 0.45);
+  background: rgba(var(--g-ok-rgb), 0.1);
+}
+html[data-design='dayclear'] .dc-fortschritt-ready.is-sitzt strong {
+  color: var(--g-ok);
+}
+html[data-design='dayclear'] .dc-fortschritt-ready.is-fast strong {
+  color: var(--g-text);
+}
+html[data-design='dayclear'] .dc-fortschritt-ready.is-noch_ueben {
+  border-color: rgba(var(--g-err-rgb), 0.42);
+  background: rgba(var(--g-err-rgb), 0.08);
+}
+html[data-design='dayclear'] .dc-fortschritt-ready.is-noch_ueben strong {
+  color: var(--g-err);
+}
+html[data-design='dayclear'] .dc-fortschritt-ready.is-too_little {
+  border-style: dashed;
+  font-weight: 600;
+}
+html[data-design='dayclear'] .dc-fortschritt-trend.is-besser {
+  color: var(--g-ok);
+}
+html[data-design='dayclear'] .dc-fortschritt-trend.is-schlechter {
+  color: var(--g-err);
+}
+@media print {
+  html[data-design='dayclear'] .dc-fortschritt {
+    gap: 8pt;
+  }
+  html[data-design='dayclear'] .dc-fortschritt-week,
+  html[data-design='dayclear'] .dc-fortschritt-subject,
+  html[data-design='dayclear'] .dc-fortschritt-topic {
+    break-inside: avoid;
+  }
+  html[data-design='dayclear'] .dc-fortschritt-bar {
+    border: 1px solid #6b7280;
+    background: #fff;
+  }
+  html[data-design='dayclear'] .dc-fortschritt-bar > span {
+    background: #374151;
+  }
+  html[data-design='dayclear'] .dc-fortschritt-ready {
+    border-color: #6b7280;
   }
 }

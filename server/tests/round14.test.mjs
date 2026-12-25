@@ -406,7 +406,7 @@ test('Runde 14: Keine Inline-Style-Attribute mehr in der öffentlichen App', asy
       `${entry.file} hat nach dem Public-Patch noch Inline-Styles`,
     );
   }
-  assert.ok(touched.length >= 12, 'alle Shared-Dateien mit Inline-Styles werden gepatcht');
+  assert.ok(touched.length >= 11, 'alle Shared-Dateien mit Inline-Styles werden gepatcht (LearnProgress ist seit Runde 35 ohne Inline-Styles)');
   const viewport = read('app/publicViewPatch.js');
   assert.ok(viewport.includes('patchPublicMobileViewport'));
   assert.ok(viewport.includes('adoptedStyleSheets'));

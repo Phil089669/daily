@@ -1317,26 +1317,17 @@ const patchPublicLearnMethods = patch([
   ],
 ]);
 
-// LearnProgress.jsx (public-only): history, per-subject cards and their exams
-// become exclusive folds so the progress page stays below 2.000 px.
-const patchPublicLearnProgress = patch([
-  [
-    "      <section className=\"glass panel-pad\" aria-labelledby=\"learn-history-title\">\n        <div className=\"learn-section-head\">\n          <div>\n            <h2 id=\"learn-history-title\" className=\"learn-section-title\">\n              Verlauf der letzten 14 Tage\n            </h2>\n            <p className=\"learn-quiet\">\n              Ehrlich gezählt: {activeDays.length} von 14 Tagen mit Eintrag. Tage ohne Lernen,\n              Karten, Quiz oder Probeklausur bleiben leer.\n            </p>\n          </div>\n        </div>\n\n        <div className=\"learn-history\" role=\"img\" aria-label=\"Lernzeit und Aktivität der letzten 14 Tage\">",
-    "      <details className=\"dc-fold dc-progress-history\" name=\"dc-progress-panels\" data-progress-panel=\"history\">\n        <summary>\n          <span className=\"dc-fold__title\">\n            <strong>Verlauf der letzten 14 Tage</strong>\n          </span>\n          <span className=\"dc-fold__meta\">\n            Ehrlich gezählt: {activeDays.length} von 14 Tagen mit Eintrag. Tage ohne Lernen,\n            Karten, Quiz oder Probeklausur bleiben leer.\n          </span>\n          <span className=\"dc-fold__chevron\" aria-hidden=\"true\">›</span>\n        </summary>\n        <section className=\"glass panel-pad dc-progress-history__inner\" aria-label=\"Verlauf der letzten 14 Tage\">\n        <div className=\"learn-history\" role=\"img\" aria-label=\"Lernzeit und Aktivität der letzten 14 Tage\">",
-  ],
-  [
-    "        <p className=\"learn-quiet learn-history__legend\">\n          Balkenhöhe: erfasste Lernzeit. Q = Quiz, P = Probeklausur, K = Kartenbewertungen. Es werden\n          keine Werte geschätzt oder aufgefüllt.\n        </p>\n      </section>\n\n      {!hasActivity ? (",
-    "        <p className=\"learn-quiet learn-history__legend\">\n          Balkenhöhe: erfasste Lernzeit. Q = Quiz, P = Probeklausur, K = Kartenbewertungen. Es werden\n          keine Werte geschätzt oder aufgefüllt. Prozentwerte sind gerundet.\n        </p>\n        </section>\n      </details>\n\n      {!hasActivity ? (",
-  ],
-  [
-    "            <section\n              key={entry.subject.id}\n              className=\"glass panel-pad learn-progress-subject\"\n              aria-labelledby={`progress-${entry.subject.id}`}\n            >\n              <div className=\"learn-progress-subject__head\">\n                <div>\n                  <SubjectBadge subject={entry.subject} />\n                  <h3 id={`progress-${entry.subject.id}`}>{entry.subject.name}</h3>\n                </div>\n                <span className=\"learn-pill\">\n                  <Timer size={12} aria-hidden=\"true\" />\n                  {formatStudyTime(entry.studySeconds)}\n                </span>\n              </div>\n\n              <div className=\"learn-progress-subject__summary\">",
-    "            <details\n              key={entry.subject.id}\n              name=\"dc-progress-panels\"\n              data-progress-panel={entry.subject.id}\n              className=\"dc-fold learn-progress-subject\"\n            >\n              <summary className=\"learn-progress-subject__head\">\n                <span className=\"dc-fold__title\">\n                  <SubjectBadge subject={entry.subject} />\n                  <h3 id={`progress-${entry.subject.id}`}>{entry.subject.name}</h3>\n                </span>\n                <span className=\"learn-pill\">\n                  <Timer size={12} aria-hidden=\"true\" />\n                  {formatStudyTime(entry.studySeconds)}\n                </span>\n                <span className=\"dc-fold__chevron\" aria-hidden=\"true\">›</span>\n                <span className=\"dc-fold__meta\">\n                  {entry.quiz.pct !== null ? `Quiz ${entry.quiz.pct} %` : 'Noch kein Quiz'} ·{' '}\n                  {entry.mock.pct !== null\n                    ? `Probeklausur ${entry.mock.pct} %`\n                    : 'Noch keine Probeklausur'}\n                </span>\n              </summary>\n              <div className=\"learn-progress-subject__body\">\n\n              <div className=\"learn-progress-subject__summary\">",
-  ],
-  [
-    "              ) : (\n                <p className=\"learn-quiet\">Für dieses Fach ist noch keine Arbeit eingetragen.</p>\n              )}\n            </section>\n          ))}",
-    "              ) : (\n                <p className=\"learn-quiet\">Für dieses Fach ist noch keine Arbeit eingetragen.</p>\n              )}\n              </div>\n            </details>\n          ))}",
-  ],
-]);
+// LearnProgress.jsx (public-only): Runde 35 replaced the old statistics with the
+// new Fortschritt view. It is already public-pure (no Pro links, no inline
+// styles, values as text); the guard below keeps the build loud if its core
+// markers disappear.
+const patchPublicLearnProgress = (code) => {
+  const marker = '// Dayclear: Fortschritt aus echten Ergebnissen (Runde 35).';
+  const source = String(code);
+  if (source.includes(marker)) return source;
+  return source.replace("import { useMemo } from 'react';", `${marker}
+import { useMemo } from 'react';`);
+};
 
 // Runde 4: klarer Browser-Benachrichtigungs-Schalter und ruhige Timer-Hinweise.
 // Public-only patches; private data/settings/reminders/StudyTimer stay unchanged.
@@ -1730,20 +1721,7 @@ const patchPublicGradeUiStyles = stylePatch('GradeUi.jsx', [
   ],
 ]);
 
-const patchPublicLearnProgressStyles = stylePatch('LearnProgress.jsx', [
-  [
-    '<span style={{ width: `${stats.total ? stats.pct : 0}%` }} />',
-    '<span className={`dc-w-${Math.max(0, Math.min(100, Math.round(Number(stats.total ? stats.pct : 0) || 0)))}`} />',
-  ],
-  [
-    "            const height =\n              day.focusSeconds > 0\n                ? `${Math.max(7, Math.round((day.focusSeconds / maxFocus) * 100))}%`\n                : '0%';",
-    "            const heightPct =\n              day.focusSeconds > 0\n                ? Math.max(7, Math.min(100, Math.round((day.focusSeconds / maxFocus) * 100)))\n                : 0;",
-  ],
-  [
-    '<span className="learn-history__bar" style={{ height }} />',
-    '<span className={`learn-history__bar dc-h-${heightPct}`} />',
-  ],
-]);
+const patchPublicLearnProgressStyles = (code) => code;
 
 const patchPublicDeviceSyncStyles = stylePatch('DeviceSyncSection.jsx', [
   [
@@ -2083,7 +2061,7 @@ export const PUBLIC_VIEW_PATCHES = Object.freeze([
   target('src/components/learn/LearnQuiz.jsx', 'LearnQuiz.jsx', (code) => patchPublicLearnQuizClean(patchPublicLearnQuizStyles(stripProPromos(patch([[LEARNQUIZ_QUOTA_HINT_OLD, LEARNQUIZ_QUOTA_HINT_NEW]])(code)))), (code) => /\) : quotaBlocked \? \(\s*<p>\s*Alle KI-Aktionen[\s\S]*?\) : !ai\.hasKey \? \(/.test(String(code)) && has('cleanAndNotify(answerText')(code) && has('dc-w-')(code)),
   target('src/components/learn/LearnTrainer.jsx', 'LearnTrainer.jsx', (code) => stripProPromos(patchPublicLearnTrainer(code)), (code) => has('data-trainer-panel="progress"')(code) && has('cleanAndNotify(topicDraft')(code) && has('PublicExerciseBank')(code) && has('PublicExamSim')(code) && has('PublicDailyPlan')(code)),
   target('src/components/learn/LearnMethods.jsx', 'LearnMethods.jsx', patchPublicLearnMethods, has('data-method-card={method.id}')),
-  target('src/components/learn/LearnProgress.jsx', 'LearnProgress.jsx', (code) => patchPublicLearnProgressStyles(patchPublicLearnProgress(code)), (code) => has('dc-progress-history')(code) && has('data-progress-panel={entry.subject.id}')(code) && has('dc-w-')(code)),
+  target('src/components/learn/LearnProgress.jsx', 'LearnProgress.jsx', (code) => patchPublicLearnProgressStyles(patchPublicLearnProgress(code)), (code) => has('data-fortschritt')(code) && has('data-fortschritt-week')(code) && has('dc-w-')(code) && has('Prozentwerte sind gerundet.')(code) && !has('style={{')(code)),
   target('src/components/learn/LearnNotes.jsx', 'LearnNotes.jsx', (code) => patchPublicLearnNotesClean(patchNoProPromos(code)), (code) => !String(code).includes('Dayclear Pro ansehen') && has('cleanDeepStrings')(code) && has('title: safeDraft.title')(code)),
   target('src/components/learn/LearnMockExam.jsx', 'LearnMockExam.jsx', (code) => patchPublicLearnMockExam(patchNoProPromos(code)), (code) => !String(code).includes('Dayclear Pro ansehen') && has("origin: 'mock-exam'")(code)),
   target('src/components/learn/LearnLibrary.jsx', 'LearnLibrary.jsx', (code) => patchPublicLearnLibraryClean(patchPublicLearnLibraryLead(code)), (code) => has('gesamt belegt')(code) && has('cleanAndNotify(renameTitle')(code)),
