@@ -14,7 +14,7 @@
 | Kontrast und Tablet (`r25-contrast.mjs`) | 4 Checks, 28 Kontrast-Ansichten plus 6 Tablet-Ansichten | **34 Ansichten, 0 Kontrastfunde, 0 Fehler, 0 Überläufe** |
 | Druck (`r25-print.mjs`) | Chromium 28, Firefox 34, WebKit 25 Prüfungen | **28/28, 34/34, 25/25 bestanden**, 0 Fehler; WebKit `harnessCsp: 3` |
 | PDF-Nachprüfung (`r25-pdf.py`) | 3 Chromium-, 3 Firefox-, 3 WebKit-PDFs | **9/9 bestanden**, `FAILURES: keine` |
-| Live (`.dc-tmp/live25.mjs`, Chromium) | Landing und Seed-App gegen `https://phil089669.github.io/daily/` | **bestanden**, 0 Fehler, 0 Fremd-Requests; 6 Live-PNG |
+| Live (`.dc-tmp/live25.mjs`, Chromium) | Landing und Seed-App gegen `https://phil089669.github.io/daily/` | **bestanden**, 0 Fehler, 0 Fremd-Requests; 7 Live-PNG |
 
 Der Kontrastscanner prüft Text und Icons gegen den effektiven Hintergrund (inklusive Verlaufsecken) mit WCAG-Schwellen 4,5:1 für Text und 3:1 für große Schrift/Icons.
 
@@ -65,12 +65,14 @@ Geprüft wurde außerdem: keine leeren Seiten, kein Text außerhalb des Sicherhe
 - `tablet/`: 6 PNG (3 Ansichten je Hoch- und Querformat: Warteliste online Fehler, Wunschkasten online gesendet+Fehler, Selbsttest funktioniert).
 - `offline/`: 18 PNG (6 je Browser: Heute offline, Stundenplan, Aufgaben, Wunschkasten, Warteliste, Selbsttest).
 - `print/`: je Engine 3 PDFs (`tagesplan.pdf`, `wochenplan.pdf`, `pruefungsplan.pdf`), 3 Druckbild-PNGs (`*-print.png`) und 3 gerenderte Seiten-PNGs (`*-p1.png`) – zusammen 9 PDFs und 18 PNG.
-- `live/`: 6 PNG aus dem Live-Lauf nach dem Deploy (`live-start.png`, `live-start-faq.png`, `live-plans.png`, `live-waitlist.png`, `live-wishes.png`, `live-keytest.png`).
-- Zusammen **115 PNG und 9 PDFs** unter `docs/screenshots/round25/`.
+- `live/`: 7 PNG aus dem Live-Lauf nach dem Deploy (`live-start.png`, `live-start-plans.png`, `live-start-faq.png`, `live-plans.png`, `live-waitlist.png`, `live-wishes.png`, `live-keytest.png`).
+- Zusammen **116 PNG und 9 PDFs** unter `docs/screenshots/round25/`.
 
 ## Deploy und Live-Nachweis
 
-Wird nach dem Push mit den echten Commit-, Actions-, Hash- und Live-Werten ergänzt.
+- **Commit auf `main`:** **`7ea71ed`** „Fünfundzwanzigster Durchgang: Cloudflare-Worker, KI-Schlüssel-Selbsttest und WebKit-Lücken schließen“ (142 Dateien: 13 geändert, 129 neu). GitHub-Actions-Lauf **`51707933982`**: **completed success** (Jobs `build` und `deploy` je success).
+- **Live-Hashes (nach `7ea71ed`):** 246 Dateien aus `dist/` von `https://phil089669.github.io/daily/` geladen: **244 bytegleich, 0 Fehler**, 2 Service Worker nur in der Precache-Reihenfolge anders (`sw.js` 65/65, `app/sw.js` 152/152, `setsEqual=true`). App-Index `87b29fd…`, `app/assets/index-GNdRduYU.js` `c39b1c2…`, `app/assets/index-BpZuRn8m.css` `e19bec1…`, Root-Index `bcaaba8…`, `assets/index-DylLg9aK.js` `8603098…`, `assets/index-DTzeuQjU.css` `dd7c9de…`, `start/index.html` `3d6f81a…`.
+- **Live-Probe:** Landing mit fünf Plankarten, Free-Hinweis, „noch nicht buchbar“, 0 Kaufbuttons, FAQ zur Warteliste („Ist die Warteliste angeschlossen, sendet er deine E-Mail direkt an die Warteliste“, „Mail-Entwurf ohne Empfängeradresse“, „Eine automatische Benachrichtigung gibt es nicht: Phil sieht die Einträge und schreibt von Hand“), Daten-FAQ mit Cloudflare-Worker; `community.json` live mit leerem `waitlistEndpoint`. App mit 4 Status „Noch nicht buchbar – Bezahlung in Vorbereitung“, 0 Kaufbuttons; Warteliste `offline` mit „nichts an einen Server gesendet“, kein Sende-Knopf, Mail-Entwurf ohne Empfänger, Text kopiert, nichts gespeichert; Wunschkasten `offline` mit zwei Wünschen, kein Senden-Knopf, Export `dayclear-wuensche-2026-12-25.txt` (457 Zeichen), „Alle kopieren“; Selbsttest-Tab mit Kostenhinweis, Anleitung/Link und „Noch kein Schlüssel gespeichert“ (kein echter Aufruf); 0 Fremd-Requests, 0 Fehler. Screenshots `docs/screenshots/round25/live/` (7 PNG).
 
 ## Ergebnis und Grenzen
 
