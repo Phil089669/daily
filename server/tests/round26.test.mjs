@@ -91,6 +91,10 @@ test('Runde 26: Motion-Engine zählt, schiebt ein, hakt sichtbar ab und bleibt C
   assert.match(motion, /data-dc-appearance-motion/);
   assert.match(motion, /dcPerf = 'low'/);
   assert.match(motion, /__dcMotionStats/);
+  assert.match(motion, /previous === 'full' && mode !== 'full'/);
+  assert.match(motion, /calmActiveEffects/);
+  assert.match(motion, /record\.animation\.cancel/);
+  assert.match(motion, /finishCheck\(pending\)/);
 
   assert.equal(/\.style\.[a-zA-Z]+\s*=/.test(motion), false, 'Kein Inline-Style per JS (CSP style-src self).');
   assert.equal(/setAttribute\(['"]style/.test(motion), false, 'Kein style-Attribut per JS.');
@@ -132,13 +136,8 @@ test('Runde 26: Doppelte Neuberechnungen vermieden, Hintergrundarbeit spät und 
   assert.match(vite, /manrope-latin-wght-normal-/);
   assert.match(vite, /dayclearFontPreload\(base\)/);
 
-  // Der eigentliche Preload entsteht erst beim Build; falls ein Build vorliegt,
-  // wird er hier zusätzlich geprüft (im frischen Checkout ohne dist/ entfällt das).
-  if (exists('dist/app/index.html')) {
-    const builtHtml = read('dist/app/index.html');
-    assert.match(builtHtml, /<link rel="preload" href="\/daily\/app\/assets\/manrope-latin-wght-normal-[^"]+\.woff2" as="font" type="font\/woff2" crossorigin>/);
-    assert.ok(builtHtml.indexOf('rel="preload"') < builtHtml.indexOf('type="module"'), 'Schrift-Preload steht vor dem Startskript.');
-  }
+  // Der Preload entsteht beim Build; die Quelle oben und die Live-/Build-Prüfung
+  // belegen ihn. Ein Unit-Test hängt nicht von einem eventuell alten dist/ ab.
 });
 
 test('Runde 26: Jede neue Bewegung ist höchstens 260 ms lang und weich auslaufend', () => {
@@ -165,6 +164,11 @@ test('Runde 26: Jede neue Bewegung ist höchstens 260 ms lang und weich auslaufe
   assert.match(r26Css, /\.closure-ring__fill[\s\S]{0,120}stroke-dashoffset 260ms/);
   assert.match(r26Css, /\.dc-ring-fill[\s\S]{0,160}stroke-dashoffset 240ms var\(--dc-r26-ease\)/);
   assert.match(r26Css, /html\[data-design='dayclear'\] \.grade-bar > span \{\s*transition: width 240ms var\(--dc-r26-ease\);/);
+  // R26: Auch bestehende Übergänge (View, Dock-Linse, Schalter) bleiben ≤ 260 ms.
+  assert.match(r26Css, /html\[data-design='dayclear'\] \.view \{\s*animation: none;/);
+  assert.match(r26Css, /html\[data-design='dayclear'\] \.dc-dock__lens \{\s*transition-duration: 220ms;/);
+  assert.match(r26Css, /html\[data-design='dayclear'\] \.switch__thumb \{\s*transition-duration: 200ms;/);
+  assert.equal(r26Css.includes('--dc-r26-ring'), false, 'Kein toter Token mehr.');
 });
 
 test('Runde 26: Fokusringe sind in hell und dunkel sichtbar und kontrastreich', () => {
@@ -205,8 +209,10 @@ test('Runde 26: Premium-Flächen einheitlich, 320 px ohne Abschneiden', () => {
 test('Runde 26: Ruhig bei System-Reduzierung, App-Schalter und langsamen Geräten', () => {
   assert.match(r26Css, /\[data-dc-motion='reduce'\] \*[\s\S]{0,900}animation: none !important;[\s\S]{0,120}transition: none !important;/);
   assert.match(r26Css, /\[data-dc-appearance-motion='reduce'\] \*[\s\S]{0,160}animation: none !important;[\s\S]{0,120}transition: none !important;/);
-  assert.match(r26Css, /@media \(prefers-reduced-motion: reduce\) \{[\s\S]{0,2500}animation: none !important;/);
+  assert.match(r26Css, /@media \(prefers-reduced-motion: reduce\) \{[\s\S]{0,3000}animation: none !important;/);
   assert.match(r26Css, /\.dc-ring-fill \{\s*transition: none !important;/);
+  assert.match(r26Css, /html\[data-design='dayclear'\] \*,[\s\S]{0,220}animation: none !important;\s*transition: none !important;\s*scroll-behavior: auto !important;/);
+  assert.match(r26Css, /\[data-dc-perf='low'\] \.dc-dock__lens \{\s*transition-duration: 140ms;/);
   assert.match(r26Css, /@keyframes dc-r26-stage-low[\s\S]{0,160}opacity: 0\.35/);
   assert.match(r26Css, /\[data-dc-perf='low'\] \.dc-stage--next,[\s\S]{0,160}animation: dc-r26-stage-low 140ms ease-out both;/);
   assert.match(r26Css, /\[data-dc-perf='low'\] \.dc-stage--next > \.dc-today-top,[\s\S]{0,1500}animation: none !important;/);

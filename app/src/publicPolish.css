@@ -841,12 +841,24 @@ html[data-design='dayclear'][data-dc-theme='light'] .backup-status .pill--muted 
 html[data-design='dayclear'] {
   --dc-r26-ease: cubic-bezier(0.22, 0.8, 0.24, 1);
   --dc-r26-focus: #f4f7fb;
-  --dc-r26-ring: rgba(244, 247, 251, 0.24);
 }
 
 html[data-design='dayclear'][data-dc-theme='light'] {
   --dc-r26-focus: #171c24;
-  --dc-r26-ring: rgba(23, 28, 36, 0.22);
+}
+
+/* Auch bestehende Übergänge halten das R26-Tempo ein: der View tritt nicht
+   doppelt in 300 ms auf, die Dock-Linse gleitet in 220 ms, der Schalter in 200 ms. */
+html[data-design='dayclear'] .view {
+  animation: none;
+}
+
+html[data-design='dayclear'] .dc-dock__lens {
+  transition-duration: 220ms;
+}
+
+html[data-design='dayclear'] .switch__thumb {
+  transition-duration: 200ms;
 }
 
 /* Sichtbare Fokusringe in beiden Themen, auch auf Karten und Dialogen. */
@@ -1188,6 +1200,10 @@ html[data-design='dayclear'][data-dc-perf='low'] .dc-stage--prev {
   animation: dc-r26-stage-low 140ms ease-out both;
 }
 
+html[data-design='dayclear'][data-dc-perf='low'] .dc-dock__lens {
+  transition-duration: 140ms;
+}
+
 html[data-design='dayclear'][data-dc-perf='low'] .dc-stage--next > .dc-today-top,
 html[data-design='dayclear'][data-dc-perf='low'] .dc-stage--prev > .dc-today-top,
 html[data-design='dayclear'][data-dc-perf='low'] .dc-stage--next > details.dc-today-more,
@@ -1251,5 +1267,14 @@ html[data-design='dayclear'][data-dc-appearance-motion='reduce'] *::after {
 
   html[data-design='dayclear'] .dc-ring-fill {
     transition: none !important;
+  }
+
+  /* System-Reduzierung stoppt auch alle übrigen Übergänge und Deko-Bewegungen. */
+  html[data-design='dayclear'] *,
+  html[data-design='dayclear'] *::before,
+  html[data-design='dayclear'] *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
   }
 }

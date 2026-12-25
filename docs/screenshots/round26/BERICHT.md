@@ -20,38 +20,44 @@
 - **Ruhig bei wenig Leistung:** App-Schalter „Bewegung reduzieren“, System `prefers-reduced-motion` und Low-Power-Erkennung (`hardwareConcurrency ≤ 2`, `deviceMemory ≤ 2`, `saveData`, `2g`/`slow-2g`) stoppen Zählungen, Verzögerungen und Deko-Animationen; Low-Power behält nur einen 140-ms-Stage-Fade.
 - **Tempo:** Kein Stage-Effekt beim ersten Bild, Zugriffsprüfung per `useMemo` nur einmal, Tagesblick per `useMemo` je Minute, Einstellungs-Vorladen erst 2,2 s nach Start, Manrope-latin-Schrift per Preload im Head vor dem Startskript.
 - **Premium-Details:** Einheitliche Linie/Ecke/Schatten für Karten, Listen, Kacheln und „Heute“-Kern; globale Fokusringe (dunkel 18,76:1, hell 11,37:1, hoher Kontrast 3 px); 320-px-Regeln für Abstände, Umbruch, Löschen-Knopf, Ein-Spalten-Wochenraster und Dialoge.
+- **Auch bestehende Übergänge ≤ 260 ms:** `.view` animiert nicht mehr doppelt (vorher 300 ms), die Dock-Linse gleitet in 220 ms (Low-Power 140 ms), der Schalter-Daumen in 200 ms. Umschalten auf „Bewegung reduzieren“ stoppt laufende Zählungen, Einschübe und wartendes Abhaken sofort; System-Reduzierung schaltet alle Animationen und Transitionen ab.
 
 ## 2. Vorher/Nachher-Messung (A/B, 9 Paare)
 
-**Aufbau:** Chromium 1280 × 900, lokaler Preview: R25 aus dem letzten Deploy-Build (`6ad912e`, Port 4176) gegen R26 aus dem finalen Build (Port 4175). 9 abwechselnde Paare, Cache aus, Service Worker blockiert, Seed 20, identische Messpunkte (Paint-/LCP-/Longtask-Observer, `performance.mark('dayclear:ready')`). Zusätzlich derselbe Lauf mit 4×-CPU-Drosselung über das DevTools-Protokoll. Angegeben sind Mediane der 9 Läufe je Variante; Rohwerte lokal in `.dc-tmp/r26-ab.json`.
+**Aufbau:** Chromium **1366 × 900**; R25 aus einem eigenen, frisch gebauten Arbeitsbaum des R25-Commits `6ad912e` (Port 4186), R26 aus dem finalen Build (Port 4175). 9 abwechselnde Paare, Cache aus, Service Worker blockiert, Seed 20; Messpunkte: Paint-/LCP-/Longtask-Observer, `performance.mark('dayclear:ready')` und ein rAF-Tracker für „sichtbar fertig“ (Opacity ≥ 0,999 und Transform der Vorfahren zur Ruhe). Zusätzlich derselbe Lauf mit 4×-CPU-Drosselung über das DevTools-Protokoll. Angegeben sind Mediane der 9 Läufe je Variante; Rohwerte lokal in `.dc-tmp/r26-ab.json`.
 
 ### Ohne Drosselung
 
 | Messwert | R25 | R26 | Änderung |
 | --- | ---: | ---: | ---: |
-| LCP (größter sichtbarer Inhalt) | 200 ms | **188 ms** | −12 ms (−6 %) |
-| Inhalt im DOM sichtbar (`topRendered`) | 144,4 ms | **126,7 ms** | −17,7 ms (−12 %) |
-| App bereit (`dayclear:ready`) | 157,3 ms | **139,9 ms** | −17,4 ms (−11 %) |
-| Start-TBT bis bereit | 55 ms | **41 ms** | −14 ms (−25 %) |
-| Längster Long Task | 105 ms | **91 ms** | −14 ms |
+| FCP | 160 ms | **152 ms** | −8 ms (−5 %) |
+| LCP (größter sichtbarer Inhalt) | 172 ms | **160 ms** | −12 ms (−7 %) |
+| Sichtbar fertig (Opacity/Transform zur Ruhe) | 394,6 ms | **112,8 ms** | −281,8 ms (−71 %) |
+| Inhalt im DOM sichtbar (`topRendered`) | 117,7 ms | **108,8 ms** | −8,9 ms (−8 %) |
+| App bereit (`dayclear:ready`) | 128,5 ms | **123,1 ms** | −5,4 ms (−4 %) |
+| Start-TBT bis bereit | 40 ms | **25 ms** | −15 ms (−38 %) |
+| Längster Long Task | 90 ms | **75 ms** | −15 ms (−17 %) |
 | CLS | 0 | **0** | 0 |
 
-Gepaarte Mediane: LCP −20 ms (R26 in 6/9 Paaren schneller), `topRendered` −19 ms (7/9), App bereit −22 ms (7/9), Start-TBT −19 ms (7/9).
+Gepaarte Mediane: „sichtbar fertig“ −291 ms (R26 in 9/9 Paaren schneller), LCP −24 ms (7/9), FCP −24 ms (7/9), `topRendered` −16 ms (8/9), App bereit −15 ms (7/9), Start-TBT −18 ms (9/9).
 
 ### Mit 4×-CPU-Drosselung
 
 | Messwert | R25 | R26 | Änderung |
 | --- | ---: | ---: | ---: |
-| LCP | 892 ms | **788 ms** | −104 ms (−12 %) |
-| Inhalt im DOM sichtbar (`topRendered`) | 755,5 ms | **667,0 ms** | −88,5 ms (−12 %) |
-| App bereit | 1.015,9 ms | **750,8 ms** | −265,1 ms (−26 %) |
-| Start-TBT | 712 ms | **553 ms** | −159 ms (−22 %) |
-| TBT im 1,4-s-Fenster nach `ready` | 736 ms | **553 ms** | −183 ms (−25 %) |
+| FCP | 644 ms | **564 ms** | −80 ms (−12 %) |
+| LCP | 652 ms | **584 ms** | −68 ms (−10 %) |
+| Sichtbar fertig (Opacity/Transform zur Ruhe) | 951,7 ms | **519,0 ms** | −432,7 ms (−45 %) |
+| Inhalt im DOM sichtbar (`topRendered`) | 565,5 ms | **498,5 ms** | −67,0 ms (−12 %) |
+| App bereit | 790,5 ms | **569,9 ms** | −220,6 ms (−28 %) |
+| Start-TBT | 549 ms | **376 ms** | −173 ms (−32 %) |
+| TBT gesamt (Ladebeginn bis 1,4 s nach `ready`) | 563 ms | **378 ms** | −185 ms (−33 %) |
+| Längster Long Task | 517 ms | **426 ms** | −91 ms (−18 %) |
 | CLS | 0 | **0** | 0 |
 
-Gepaarte Mediane CPU4: LCP −108 ms (6/9), `topRendered` −103 ms (6/9), App bereit −173 ms (8/9), Start-TBT −136 ms (7/9), TBT gesamt −191 ms (7/9).
+Gepaarte Mediane CPU4: „sichtbar fertig“ −398 ms (9/9), LCP −72 ms (9/9), FCP −52 ms (7/9), `topRendered` −72 ms (9/9), App bereit −212 ms (9/9), Start-TBT −164 ms (9/9), TBT gesamt −164 ms (9/9).
 
-**Ehrliche Einordnung:** FCP wird nicht als Erfolgswert geführt (R25 80 ms, R26 184 ms Median ohne Drosselung; er streute stark und zählt in R25 den fast unsichtbaren Stage-Start mit). Die Bündel wurden nicht kleiner: App-JS 70.222 → 70.391 Bytes gzip (+169 B), App-CSS 43.343 → 44.815 Bytes gzip (+1.472 B), dazu 2.412 Bytes gzip Motion-Chunk nach dem ersten Bild; die 24,5-KB-Schrift wurde vorher ohnehin geladen, jetzt nur per Preload früher. Der gemessene Gewinn kommt aus dem entfernten Start-Effekt, der vorgeladenen Schrift, der späten Hintergrundarbeit und den vermiedenen Doppelberechnungen. Alle 18 Messläufe hatten CLS 0 (keine Layoutsprünge).
+**Ehrliche Einordnung:** Der größte Gewinn ist die erste Anzeige selbst: R25 blendet die Seite erst per 260-ms-Stage-Effekt ein (vollständig sichtbar nach 394,6 ms), R26 zeigt sie sofort (112,8 ms, −71 %; mit 4×-Drosselung 951,7 → 519,0 ms, −45 %). LCP, FCP, App bereit und TBT verbessern sich moderater (LCP −7 bis −10 %, App bereit −4 bis −28 %, Start-TBT −32 bis −38 %). Die Bündel wurden nicht kleiner: App-JS 70.222 → 70.387 Bytes gzip (+165 B), App-CSS 43.343 → 44.866 Bytes gzip (+1.523 B), dazu 2.662 Bytes gzip Motion-Chunk nach dem ersten Bild; die 24,5-KB-Schrift wurde vorher ohnehin geladen, jetzt nur per Preload früher. Der Gewinn kommt aus dem entfernten Stage-/View-Starteffekt, der vorgeladenen Schrift, der späten Hintergrundarbeit und den vermiedenen Doppelberechnungen. Alle 18 Messläufe hatten CLS 0 (keine Layoutsprünge).
 
 ## 3. Prüfläufe
 
@@ -67,8 +73,9 @@ Gepaarte Mediane CPU4: LCP −108 ms (6/9), `topRendered` −103 ms (6/9), App b
 | Kontrast/Tablet (`r26-contrast.mjs`) | 4 Checks, 28 Kontrast-Ansichten, 6 Tablet-Ansichten | **34 Ansichten**, 0 Kontrastfunde, 0 Fehler, 0 Überläufe |
 | Offline (`r26-offline.mjs`) | 19 Prüfungen je Browser | **Chromium 19/19, Firefox 19/19, WebKit 19/19**; `netErrors` 2/1/2 erwartet; WebKit `harnessCsp: 6` |
 | Druck (`r26-print.mjs`) | Chromium 28, Firefox 34, WebKit 25 Prüfungen | **28/28, 34/34, 25/25**, 0 Fehler; WebKit `harnessCsp: 3` |
+| Zusatzprüfung (`r26-audit-check.mjs`) | 7 Laufzeitprüfungen (Dock-Linse, View, Umschalten während Zählung/Abhaken, Low-Power, System) | **7/7 bestanden**, 0 Fehler |
 | PDF-Nachprüfung (`r26-pdf.py`) | 9 PDFs (3 je Engine) | **9/9 bestanden**, `FAILURES: keine` |
-| Übergänge (`r26-transitions.mjs`) | Playwright-Video, dunkel und hell | **2 WebM**, VP9, 25 fps, ca. 6 s, 1,69 MB und 1,79 MB |
+| Übergänge (`r26-transitions.mjs`) | Playwright-Video, dunkel und hell | **2 WebM**, VP9, 25 fps, ca. 6 s, 1,77 MB und 1,76 MB |
 | Live (`live26.mjs`, `live26-hash.mjs`) | Landing, Seed-App, R26-Motion und 320 px gegen `https://phil089669.github.io/daily/` | **bestanden**, 0 Konsolen-/Seitenfehler, 0 Fremd-Requests im App-Kontext; 247 Live-Dateien: 245 bytegleich, 2 Service Worker nur in der Reihenfolge anders (`setsEqual=true`), 0 Fehler; 10 Live-PNG |
 
 Der Kontrastscanner prüft Text und Icons gegen den effektiven Hintergrund (inklusive Verlaufsecken) mit WCAG-Schwellen 4,5:1 für Text und 3:1 für große Schrift/Icons.

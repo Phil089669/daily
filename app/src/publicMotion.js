@@ -130,8 +130,11 @@ export function initPublicMotion() {
         )
       : null;
   let activeInserts = 0;
+  const activeInsertions = new Set();
+  let pendingCheck = null;
 
   const updateMode = () => {
+    const previous = modeRef.current;
     const mode = resolveMotionMode(readMotionState());
     modeRef.current = mode;
     if (mode === 'full') delete root.dataset.dcMotionMode;
@@ -143,6 +146,7 @@ export function initPublicMotion() {
     if (stats) {
       stats.mode = mode;
     }
+    if (previous === 'full' && mode !== 'full') calmActiveEffects();
   };
   const allowed = () => modeRef.current === 'full';
 
@@ -241,6 +245,16 @@ export function initPublicMotion() {
     row.classList.add('dc-r26-insert');
     if (stats) stats.inserts += 1;
     activeInserts += 1;
+    const record = { row, animation: null, timer: 0, done: false, cleanup: null };
+    record.cleanup = () => {
+      if (record.done) return;
+      record.done = true;
+      row.classList.remove('dc-r26-insert');
+      delete row.dataset.dcInserting;
+      activeInsertions.delete(record);
+      activeInserts = Math.max(0, activeInserts - 1);
+    };
+    activeInsertions.add(record);
     let animation = null;
     if (typeof row.animate === 'function') {
       try {
@@ -252,15 +266,11 @@ export function initPublicMotion() {
         animation = null;
       }
     }
-    const cleanup = () => {
-      row.classList.remove('dc-r26-insert');
-      delete row.dataset.dcInserting;
-      activeInserts = Math.max(0, activeInserts - 1);
-    };
+    record.animation = animation;
     if (animation?.finished?.then) {
-      animation.finished.then(cleanup, cleanup);
+      animation.finished.then(record.cleanup, record.cleanup);
     } else {
-      window.setTimeout(cleanup, INSERT_MS);
+      record.timer = window.setTimeout(record.cleanup, INSERT_MS);
     }
   }
 
@@ -295,6 +305,59 @@ export function initPublicMotion() {
     }
   }
 
+  function finishCheck(pending) {
+    if (!pending || pending.done) return;
+    pending.done = true;
+    window.clearTimeout(pending.timer);
+    if (pendingCheck === pending) pendingCheck = null;
+    const { row, button } = pending;
+    row.classList.remove('is-checking');
+    delete row.dataset.dcChecking;
+    if (!button.isConnected) return;
+    button.dataset.dcCheckPass = '1';
+    try {
+      button.click();
+    } finally {
+      delete button.dataset.dcCheckPass;
+    }
+    if (!allowed()) return;
+    window.requestAnimationFrame(() => {
+      if (!row.isConnected || !row.classList.contains('is-done')) return;
+      row.classList.add('dc-r26-just-done');
+      window.setTimeout(() => row.classList.remove('dc-r26-just-done'), 260);
+    });
+  }
+
+  /** Runde 26: Beim Wechsel auf reduzierte Bewegung oder Low-Power laufende
+   *  Effekte sofort auf ihren Endzustand bringen (kein Weiterzählen, kein
+   *  Hängenbleiben eines Häkchens, kein halb eingeschobener Eintrag). */
+  function calmActiveEffects() {
+    for (const [el, record] of [...activeCounts.entries()]) {
+      activeCounts.delete(el);
+      if (record.raf) cancelAnimationFrame(record.raf);
+      delete el.dataset.dcCounting;
+      el.dataset.dcCounted = '1';
+      counted.add(el);
+      if (el.isConnected) el.textContent = record.parsed.finalText;
+    }
+    for (const record of [...activeInsertions]) {
+      if (record.animation?.cancel) {
+        try {
+          record.animation.cancel();
+        } catch {
+          // Schon beendet.
+        }
+      }
+      if (record.timer) window.clearTimeout(record.timer);
+      record.cleanup?.();
+    }
+    if (pendingCheck) finishCheck(pendingCheck);
+    document.querySelectorAll('.task-row.is-checking').forEach((row) => {
+      row.classList.remove('is-checking');
+      delete row.dataset.dcChecking;
+    });
+  }
+
   function onDocumentClick(event) {
     if (event.defaultPrevented || event.button > 0) return;
     const target = event.target;
@@ -319,22 +382,9 @@ export function initPublicMotion() {
     row.dataset.dcChecking = '1';
     row.classList.add('is-checking');
     if (stats) stats.checkDelays += 1;
-    window.setTimeout(() => {
-      row.classList.remove('is-checking');
-      delete row.dataset.dcChecking;
-      if (!button.isConnected) return;
-      button.dataset.dcCheckPass = '1';
-      try {
-        button.click();
-      } finally {
-        delete button.dataset.dcCheckPass;
-      }
-      window.requestAnimationFrame(() => {
-        if (!row.isConnected || !row.classList.contains('is-done')) return;
-        row.classList.add('dc-r26-just-done');
-        window.setTimeout(() => row.classList.remove('dc-r26-just-done'), 260);
-      });
-    }, CHECK_DELAY_MS);
+    const pending = { row, button, timer: 0, done: false };
+    pending.timer = window.setTimeout(() => finishCheck(pending), CHECK_DELAY_MS);
+    pendingCheck = pending;
   }
 
   updateMode();
