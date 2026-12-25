@@ -171,7 +171,7 @@ export default {
           2,
           'An welcher Stelle steht im Satz „Wenn es regnet bleiben wir zu Hause.“ ein Komma? Schreibe das Wort, nach dem das Komma steht.',
           'regnet',
-          ['nach regnet', 'regnet,'],
+          ['regnet', 'regnet,'],
           'Der Nebensatz „Wenn es regnet“ endet nach „regnet“. Dort trennt das Komma den Nebensatz vom Hauptsatz: „Wenn es regnet, bleiben wir zu Hause.“',
         ),
       ],

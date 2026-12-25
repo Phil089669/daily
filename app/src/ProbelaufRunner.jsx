@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -70,11 +70,43 @@ export default function ProbelaufRunner({
   const paused = Boolean(session?.paused);
   const answeredCount = tasks.filter((task) => isTaskAnswered(task, session?.answers?.[task.id])).length;
   const unanswered = tasks.length - answeredCount;
+  const overlayRef = useRef(null);
 
   useEffect(() => {
-    if (!currentTask || result || paused || confirm) return undefined;
     const onKeyDown = (event) => {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key === 'Escape' && confirm) {
+        event.preventDefault();
+        onCancelConfirm();
+        return;
+      }
+      if (event.key === 'Tab') {
+        const root = overlayRef.current;
+        if (!root) return;
+        const focusables = Array.from(
+          root.querySelectorAll(
+            'button:not([disabled]), [href], input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          ),
+        ).filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden');
+        if (!focusables.length) {
+          event.preventDefault();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement;
+        if (event.shiftKey) {
+          if (!root.contains(active) || active === first) {
+            event.preventDefault();
+            last.focus();
+          }
+        } else if (!root.contains(active) || active === last) {
+          event.preventDefault();
+          first.focus();
+        }
+        return;
+      }
+      if (!currentTask || result || paused || confirm) return;
       const target = event.target;
       if (
         target &&
@@ -93,7 +125,7 @@ export default function ProbelaufRunner({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [currentTask, result, paused, confirm, currentIndex, tasks.length, onPrev, onNext]);
+  }, [currentTask, result, paused, confirm, currentIndex, tasks.length, onPrev, onNext, onCancelConfirm]);
 
   const timerLabel = paused ? 'Pause' : 'verbleibend';
   const confirmIsSubmit = confirm === 'submit';
@@ -105,6 +137,7 @@ export default function ProbelaufRunner({
       aria-modal="true"
       aria-label={`Probelauf ${exam.fach}, Klasse 10`}
       data-probelauf-run
+      ref={overlayRef}
     >
       <div className="dc-pl-run">
         <header className="dc-pl-run__bar">

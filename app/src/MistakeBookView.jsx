@@ -26,6 +26,7 @@ import {
   MISTAKE_ROUND_SIZE,
   addManualMistakeEntry,
   applyMistakePracticeResult,
+  buildProbelaufRound,
   buildTodayRound,
   deleteMistakeEntry,
   filterMistakeEntries,
@@ -128,6 +129,7 @@ export default function MistakeBookView({ state, today }) {
     () => buildTodayRound(book.entries, { limit: MISTAKE_ROUND_SIZE, today: todayKey }),
     [book.entries, todayKey],
   );
+  const probelaufRound = useMemo(() => buildProbelaufRound(book.entries), [book.entries]);
   const weakTopics = useMemo(() => mistakeTopicStats(book.entries).slice(0, 3), [book.entries]);
   const subjects = mistakeBookSubjects(book.entries);
   const subjectSuggestions = useMemo(() => {
@@ -286,8 +288,10 @@ export default function MistakeBookView({ state, today }) {
     }
   };
 
-  const startRound = () => {
-    const tasks = buildTodayRound(book.entries, { limit: MISTAKE_ROUND_SIZE, today: todayKey });
+  const startRound = (tasksArg) => {
+    const tasks = Array.isArray(tasksArg)
+      ? tasksArg
+      : buildTodayRound(book.entries, { limit: MISTAKE_ROUND_SIZE, today: todayKey });
     if (!tasks.length) return;
     setRoundTasks(tasks);
     setRoundIndex(0);
@@ -329,7 +333,7 @@ export default function MistakeBookView({ state, today }) {
     );
     setRoundResults((previous) => [
       ...previous,
-      { id: currentTask.id, prompt: currentTask.prompt, correct },
+      { id: currentTask.id, prompt: currentTask.prompt, correct, removed: removedFromBook },
     ]);
     setRoundFeedback({
       correct,
@@ -383,6 +387,7 @@ export default function MistakeBookView({ state, today }) {
   };
 
   const roundCorrect = roundResults.filter((item) => item.correct).length;
+  const removedInRound = roundResults.filter((item) => item.removed).length;
   const openAfterRound = mistakeBookStats(book.entries).open;
   const roundFeedbackText = String(roundFeedback?.feedback || '').trim();
   const roundFeedbackTitle = roundFeedback?.correct ? 'Richtig.' : 'Noch nicht richtig.';
@@ -572,7 +577,7 @@ export default function MistakeBookView({ state, today }) {
             <button
               type="button"
               className="btn btn--primary"
-              onClick={startRound}
+              onClick={() => startRound()}
               data-mistake-start
             >
               <Play size={16} aria-hidden="true" />
@@ -580,6 +585,30 @@ export default function MistakeBookView({ state, today }) {
             </button>
           ) : null}
         </div>
+
+        {probelaufRound.length ? (
+          <div className="dc-mb-probelauf" data-mistake-probelauf-round>
+            <div>
+              <strong>
+                {probelaufRound.length}{' '}
+                {probelaufRound.length === 1 ? 'offene Probelauf-Aufgabe' : 'offene Probelauf-Aufgaben'}
+              </strong>
+              <p>
+                Nur Aufgaben aus deinen Probeläufen – mit Fach, Klasse 10 und Thema. Diese
+                Übungsrunde enthält ausschließlich sie.
+              </p>
+            </div>
+            <button
+              type="button"
+              className="btn btn--soft"
+              onClick={() => startRound(probelaufRound)}
+              data-mistake-probelauf-start
+            >
+              <Play size={16} aria-hidden="true" />
+              Nur Probelauf-Fehler üben ({probelaufRound.length})
+            </button>
+          </div>
+        ) : null}
 
         {stats.total === 0 ? (
           <p className="dc-mb-today__empty" data-mistake-today-empty>
@@ -890,9 +919,13 @@ export default function MistakeBookView({ state, today }) {
                 </ul>
                 <p className="dc-mb-practice__note">
                   {openAfterRound === 0
-                    ? 'Alle Einträge im Fehlerheft sind jetzt gesessen.'
+                    ? removedInRound > 0 && removedInRound === roundResults.length
+                      ? 'Alle Aufgaben sind gelöst und aus dem Fehlerheft verschwunden.'
+                      : 'Alle Einträge im Fehlerheft sind jetzt gesessen.'
                     : `Noch ${openAfterRound} ${openAfterRound === 1 ? 'Eintrag ist' : 'Einträge sind'} offen.`}{' '}
-                  Gesessene Aufgaben bleiben in der Liste.
+                  {removedInRound > 0
+                    ? 'Gelöste Probelauf-Aufgaben wurden aus dem Heft entfernt.'
+                    : 'Gesessene Aufgaben bleiben in der Liste.'}
                 </p>
                 <div className="dc-mb-practice__actions">
                   <button type="button" className="btn btn--primary" onClick={closeRound} data-mistake-practice-close>

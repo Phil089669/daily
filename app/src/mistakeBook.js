@@ -863,6 +863,25 @@ export function buildTodayRound(entries, { limit = MISTAKE_ROUND_SIZE, today = '
   return sorted.slice(0, max);
 }
 
+/**
+ * Runde 40: Übungsrunde ausschließlich aus offenen Probelauf-Aufgaben.
+ * Alle offenen Probelauf-Fehler kommen mit, auch wenn das normale „Heute dran“
+ * auf drei Aufgaben begrenzt ist. Andere Quellen werden nie gemischt.
+ */
+export function buildProbelaufRound(entries, { limit } = {}) {
+  const open = (Array.isArray(entries) ? entries : []).filter(
+    (entry) =>
+      entry &&
+      entry.source === 'probelauf' &&
+      !entry.settled &&
+      !entry.reviewMastered,
+  );
+  const max = Number.isFinite(Number(limit))
+    ? Math.max(0, Math.round(Number(limit)))
+    : open.length;
+  return buildTodayRound(open, { limit: max, today: '' });
+}
+
 export function sortMistakeEntriesForList(entries) {
   return [...(Array.isArray(entries) ? entries : [])].sort((a, b) => {
     if (a.settled !== b.settled) return a.settled ? 1 : -1;

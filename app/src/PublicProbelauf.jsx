@@ -119,6 +119,24 @@ export default function PublicProbelauf({ mutate, onNavigate }) {
     };
   }, [open]);
 
+  // Der Prüfungsdialog liegt als Portal außerhalb von #root. Während er offen
+  // ist, wird die App dahinter gesperrt, damit die Tastatur nicht in den
+  // Hintergrund springt (aria-modal = true).
+  useEffect(() => {
+    if (!open || typeof document === 'undefined') return undefined;
+    const root = document.getElementById('root');
+    if (!root) return undefined;
+    const hadInert = root.hasAttribute('inert');
+    const previousHidden = root.getAttribute('aria-hidden');
+    root.setAttribute('inert', '');
+    root.setAttribute('aria-hidden', 'true');
+    return () => {
+      if (!hadInert) root.removeAttribute('inert');
+      if (previousHidden === null) root.removeAttribute('aria-hidden');
+      else root.setAttribute('aria-hidden', previousHidden);
+    };
+  }, [open]);
+
   const focusKey = result
     ? 'result'
     : session?.paused
@@ -498,37 +516,40 @@ export default function PublicProbelauf({ mutate, onNavigate }) {
         Prüfung gibt es keine Lösungshinweise; falsche Antworten landen automatisch im Fehlerheft.
       </p>
 
-      {open && session && exam ? (
-        <ProbelaufRunner
-          exam={exam}
-          session={session}
-          tasks={tasks}
-          currentIndex={currentIndex}
-          currentTask={currentTask}
-          currentAnswer={currentAnswer}
-          remaining={remaining}
-          result={result}
-          confirm={confirm}
-          onSelectAnswer={selectAnswer}
-          onGoTo={goTo}
-          onPrev={goPrev}
-          onNext={goNext}
-          onTogglePause={togglePause}
-          onRequestSubmit={() => setConfirm('submit')}
-          onConfirmSubmit={() => {
-            setConfirm('');
-            commitFinish(session, 'manual');
-          }}
-          onCancelConfirm={() => setConfirm('')}
-          onRequestAbort={() => setConfirm('abort')}
-          onConfirmAbort={confirmAbort}
-          onCloseResult={closeResult}
-          onPrint={(mode) => openPrint(mode, result?.examId || exam.id)}
-          onToMistakes={goToMistakes}
-          resultRef={resultRef}
-          questionRef={questionRef}
-        />
-      ) : null}
+      {open && session && exam && typeof document !== 'undefined'
+        ? createPortal(
+            <ProbelaufRunner
+              exam={exam}
+              session={session}
+              tasks={tasks}
+              currentIndex={currentIndex}
+              currentTask={currentTask}
+              currentAnswer={currentAnswer}
+              remaining={remaining}
+              result={result}
+              confirm={confirm}
+              onSelectAnswer={selectAnswer}
+              onGoTo={goTo}
+              onPrev={goPrev}
+              onNext={goNext}
+              onTogglePause={togglePause}
+              onRequestSubmit={() => setConfirm('submit')}
+              onConfirmSubmit={() => {
+                setConfirm('');
+                commitFinish(session, 'manual');
+              }}
+              onCancelConfirm={() => setConfirm('')}
+              onRequestAbort={() => setConfirm('abort')}
+              onConfirmAbort={confirmAbort}
+              onCloseResult={closeResult}
+              onPrint={(mode) => openPrint(mode, result?.examId || exam.id)}
+              onToMistakes={goToMistakes}
+              resultRef={resultRef}
+              questionRef={questionRef}
+            />,
+            document.body,
+          )
+        : null}
 
       {printJob && typeof document !== 'undefined'
         ? createPortal(

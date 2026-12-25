@@ -25,7 +25,7 @@ export const PROBELAUF_GRADE_RULES = [
 ];
 
 export const PROBELAUF_SOURCE_NOTE =
-  'Sechs vollständige Probeläufe in der Form der Abschlussprüfung Klasse 10: eigene Aufgaben, echte Prüfungszeit, Punkte je Aufgabe und offener Notenschlüssel. Aufbau, Zeiten und Punkte sind eine transparente Orientierung an schriftlichen Abschlussprüfungen (Mittlere Reife); sie sind keine amtlichen Vorgaben deines Bundeslands und keine Originalaufgaben. Keine KI, keine Kosten.';
+  'Sechs vollständige Probeläufe in der Form der Abschlussprüfung Klasse 10: eigene Aufgaben, echte Prüfungszeit, Punkte je Aufgabe und offener Notenschlüssel. Aufbau, Zeiten und Punkte sind eine transparente Orientierung an schriftlichen Abschlussprüfungen (Mittlere Reife); sie sind keine amtlichen Vorgaben deines Bundeslands und keine Originalaufgaben. Die Probeläufe nutzen automatisch auswertbare Aufgaben (Multiple Choice und Kurzantwort); längere Aufsätze oder Textproduktion werden nicht bewertet. Keine KI, keine Kosten.';
 
 export const PROBELAUF_EXAMS = [
   mathematik,

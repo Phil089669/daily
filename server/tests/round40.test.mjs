@@ -169,6 +169,50 @@ test('R40: alle akzeptierten Schreibweisen werden als richtig bewertet, falsche 
   }
 });
 
+test('R40: Rechenzeichen und Ziffernfolgen werden nicht weg-normalisiert', () => {
+  const byId = Object.fromEntries(
+    PROBELAUF_EXAMS.flatMap((exam) => probelaufTasks(exam)).map((task) => [task.id, task]),
+  );
+  // Brüche und Koordinaten dürfen nicht als zusammengezogene Zahl gelten.
+  for (const [id, wrongInput, rightInput] of [
+    ['pr-bi-04', '12', '1/2'],
+    ['pr-ma-05', '13', '1/3'],
+    ['pr-ma-16', '136', '1/36'],
+    ['pr-ma-08', '25', '2|5'],
+    ['pr-ma-10', '32', '3|2'],
+  ]) {
+    assert.equal(isProbelaufAnswerCorrect(byId[id], wrongInput), false, `${id}: „${wrongInput}“ ist falsch`);
+    assert.equal(isProbelaufAnswerCorrect(byId[id], rightInput), true, `${id}: „${rightInput}“ ist richtig`);
+  }
+  // Erlaubte Schreibweisen bleiben erlaubt.
+  for (const [id, input] of [
+    ['pr-bi-04', '50 %'],
+    ['pr-bi-04', '0,5'],
+    ['pr-bi-04', '1:2'],
+    ['pr-ma-08', '(2;5)'],
+    ['pr-ma-08', 'x = 2, y = 5'],
+    ['pr-ma-08', 'x=2 y=5'],
+    ['pr-ma-14', '73.08'],
+    ['pr-ma-14', '73,08 €'],
+    ['pr-ma-18', '38.7°'],
+    ['pr-de-13', 'regnet,'],
+    ['pr-de-13', ' Regnet '],
+    ['pr-de-03', 'Lern Apps'],
+    ['pr-en-17', 'Can you help me please?'],
+    ['pr-en-17', 'Could you help me, please?'],
+    ['pr-ge-02', '2. Weltkrieg'],
+    ['pr-ph-02', '0.5 A'],
+    ['pr-ph-02', '500 mA'],
+    ['pr-ph-14', '40 N/m²'],
+  ]) {
+    assert.equal(isProbelaufAnswerCorrect(byId[id], input), true, `${id}: „${input}“ ist erlaubt`);
+  }
+  // Andere falsche Zahlen bleiben falsch.
+  assert.equal(isProbelaufAnswerCorrect(byId['pr-ma-14'], '7308'), false);
+  assert.equal(isProbelaufAnswerCorrect(byId['pr-bi-04'], '05'), false);
+  assert.equal(isProbelaufAnswerCorrect(byId['pr-ma-08'], '2,5'), false);
+});
+
 test('R40: Notenschlüssel rechnet an allen Grenzen richtig und ist offen berechenbar', () => {
   assert.equal(PROBELAUF_GRADE_RULES.length, 6);
   assert.deepEqual(
@@ -349,6 +393,36 @@ test('R40: Antworten können geändert werden, Stand überlebt Neuladen, Beschä
   assert.equal(storage.getItem(PROBELAUF_SESSION_KEY), null);
 });
 
+test('R40: Themenschwelle ab 67 % gilt exakt und rundet nicht auf', () => {
+  const exam = probelaufExam('englisch');
+  const tasks = probelaufTasks(exam);
+  let session = createProbelaufSession(exam, { now: T0, id: 'edge-topic' });
+  for (const task of tasks) {
+    if (task.id === 'pr-en-07') {
+      session = setProbelaufAnswer(session, exam, task.id, 'falsch');
+    } else {
+      session = setProbelaufAnswer(
+        session,
+        exam,
+        task.id,
+        task.type === 'mc' ? task.richtig : task.antwort,
+      );
+    }
+  }
+  const result = gradeProbelauf(
+    finishProbelaufSession(session, exam, { now: T0 + 1000 }),
+    exam,
+  );
+  const tenses = result.topics.find((topic) => topic.topic === 'Tenses');
+  assert.equal(tenses.points, 6);
+  assert.equal(tenses.maxPoints, 9);
+  assert.equal(tenses.strong, false, '6 von 9 = 66,67 % ist noch nicht ab 67 %');
+  assert.equal(tenses.label, 'sitzt noch nicht');
+  assert.equal(tenses.percent, 66, 'Anzeige rundet 66,67 % nicht auf 67 %');
+  assert.ok(result.weakTopics.some((topic) => topic.topic === 'Tenses'));
+  assert.match(result.reviewSentence, /Tenses/);
+});
+
 test('R40: Auswertung liefert Themenstärke, Aufgaben mit Lösung und ehrlichen Wiederholungssatz', () => {
   const exam = probelaufExam('physik');
   const tasks = probelaufTasks(exam);
@@ -405,6 +479,65 @@ test('R40: Auswertung liefert Themenstärke, Aufgaben mit Lösung und ehrlichen 
   );
   assert.equal(partial.unansweredCount, tasks.length - 1);
   assert.equal(partial.mistakeAttempt.tasks.filter((task) => task.empty).length, tasks.length - 1);
+});
+
+test('R40: Übungsrunde nur mit Probelauf-Fehlern mischt keine alten Einträge und nimmt alle offenen', () => {
+  const base = mistakeBook.addManualMistakeEntry(mistakeBook.emptyMistakeBook(), {
+    subjectName: 'Deutsch',
+    topic: 'Altes Thema',
+    prompt: 'Alte fällige Aufgabe aus dem Prüfungstrainer',
+    answer: 'Alte Musterantwort',
+    date: '2026-12-20',
+  }).book;
+  const wrongTasks = Array.from({ length: 4 }, (_, index) => ({
+    id: `custom-${index + 1}`,
+    topic: index < 2 ? 'Quadratische Funktionen' : 'Lineare Gleichungen',
+    prompt: `Probelauf-Aufgabe Nummer ${index + 1}`,
+    points: 2,
+    earnedPoints: 0,
+    answered: true,
+    empty: false,
+    type: 'short',
+    userAnswer: 'falsch',
+    correctAnswer: 'richtig',
+    akzeptiert: ['richtig'],
+    explanation: 'Erklärung',
+    klasse: 10,
+  }));
+  const book = mistakeBook.recordProbelaufAttempt(base, {
+    source: 'probelauf',
+    subjectName: 'Mathematik',
+    subjectId: 'bank-mathematik',
+    klasse: 10,
+    completedAt: '2026-12-25T10:00:00.000Z',
+    tasks: wrongTasks,
+  });
+  assert.equal(book.entries.length, 5);
+  const oldEntry = book.entries.find((entry) => entry.source === 'manual');
+  assert.ok(oldEntry, 'alter fälliger Eintrag bleibt im Heft');
+  const probelaufEntries = book.entries.filter((entry) => entry.source === 'probelauf');
+  assert.equal(probelaufEntries.length, 4);
+
+  const round = mistakeBook.buildProbelaufRound(book.entries);
+  assert.equal(round.length, 4, 'alle vier offenen Probelauf-Aufgaben, nicht auf drei begrenzt');
+  assert.ok(round.every((entry) => entry.source === 'probelauf' && entry.klasse === 10));
+  assert.ok(round.every((entry) => entry.id !== oldEntry.id), 'alte Trainer-Aufgabe nicht in der Probelauf-Runde');
+  assert.ok(round.some((entry) => entry.topic === 'Quadratische Funktionen'));
+  assert.deepEqual(
+    mistakeBook.buildProbelaufRound(book.entries, { limit: 2 }).length,
+    2,
+  );
+  // Die normale kurze Runde bleibt auf drei begrenzt und darf weiter mischen.
+  const mixed = mistakeBook.buildTodayRound(book.entries, { limit: 3, today: TODAY });
+  assert.equal(mixed.length, 3);
+  // Nach einer richtigen Lösung verschwindet nur die Probelauf-Aufgabe.
+  const after = mistakeBook.applyMistakePracticeResult(book, probelaufEntries[0].id, true, {
+    at: '2026-12-25T11:00:00.000Z',
+    removeOnCorrect: true,
+  });
+  assert.equal(after.entries.filter((entry) => entry.source === 'probelauf').length, 3);
+  assert.equal(after.entries.filter((entry) => entry.source === 'manual').length, 1);
+  assert.equal(mistakeBook.buildProbelaufRound(after.entries).length, 3);
 });
 
 test('R40: Fehlerheft nimmt falsche Aufgaben aus dem Probelauf mit Fach, Klasse 10 und Thema auf', () => {
@@ -657,9 +790,31 @@ test('R40: Oberfläche, Datenattribute und Einbindung sind vorhanden', () => {
   ]) {
     assert.ok(result.includes(marker), `Ergebnis enthält ${marker}`);
   }
-  for (const marker of ['normalizeProbelaufAnswer', 'removeOnCorrect', 'data-mistake-klasse', 'Probelauf']) {
+  for (const marker of [
+    'normalizeProbelaufAnswer',
+    'removeOnCorrect',
+    'data-mistake-klasse',
+    'Probelauf',
+    'data-mistake-probelauf-round',
+    'data-mistake-probelauf-start',
+    'Nur Probelauf-Fehler üben',
+    'buildProbelaufRound',
+    'Gelöste Probelauf-Aufgaben wurden aus dem Heft entfernt',
+  ]) {
     assert.ok(mistakes.includes(marker), `Fehlerheft enthält ${marker}`);
   }
+  const data = read('app/src/probelaufData.js');
+  assert.ok(
+    data.includes('automatisch auswertbare Aufgaben (Multiple Choice und Kurzantwort)') &&
+      data.includes('längere Aufsätze oder Textproduktion werden nicht bewertet'),
+    'Ehrlichkeit: Aufgabentypen begrenzt',
+  );
+  assert.ok(publicView.includes("root.setAttribute('inert', '')"), 'Hintergrund während des Prüfungsmodus gesperrt');
+  assert.ok(publicView.includes('createPortal('), 'Prüfungsmodus liegt als Portal außerhalb von #root');
+  assert.ok(runner.includes('event.key === \'Tab\''), 'Fokusfalle für Tab im Prüfungsmodus');
+  assert.ok(runner.includes('ref={overlayRef}'), 'Overlay-Referenz für die Fokusfalle');
+  assert.ok(runner.includes("event.key === 'Escape' && confirm"), 'Escape schließt Bestätigungen');
+  assert.ok(!read('app/src/probelauf.js').includes('findProbelaufExam'), 'toter Wrapper entfernt');
   const occurrences = (patchFile.match(/PublicProbelauf/g) || []).length;
   assert.ok(occurrences >= 4, 'PublicProbelauf wird importiert und in beiden Zweigen eingebunden');
   assert.ok(patchFile.includes("import PublicProbelauf from '../../../app/src/PublicProbelauf.jsx';"));

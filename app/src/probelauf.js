@@ -47,7 +47,12 @@ function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
 }
 
-/** Normalisiert kurze Antworten: Groß/Klein, Umlaute, Satzzeichen, Leerzeichen. */
+/**
+ * Normalisiert kurze Antworten: Groß/Klein, Umlaute, Leerzeichen und
+ * nachrangige Satzzeichen. Rechenzeichen wie /, |, :, = und Dezimalzeichen
+ * bleiben erhalten, damit „12“ nicht als „1/2“ oder „25“ nicht als „(2|5)“
+ * durchgeht. Dezimalpunkt und Dezimalkomma werden gleich behandelt.
+ */
 export function normalizeProbelaufAnswer(value) {
   return String(value ?? '')
     .toLocaleLowerCase('de-DE')
@@ -55,7 +60,11 @@ export function normalizeProbelaufAnswer(value) {
     .replace(/ö/g, 'oe')
     .replace(/ü/g, 'ue')
     .replace(/ß/g, 'ss')
-    .replace(/[^a-z0-9]+/g, '');
+    .replace(/\s+/g, '')
+    .replace(/(\d)[.,](\d)/g, '$1,$2')
+    .replace(/,(?!\d)/g, '')
+    .replace(/;/g, '|')
+    .replace(/[^a-z0-9=/|:,]/g, '');
 }
 
 export function probelaufTasks(exam) {
@@ -442,8 +451,15 @@ export function gradeProbelauf(session, exam, { now = Date.now() } = {}) {
   }
   const topics = [...topicMap.values()]
     .map((group) => {
-      const topicPercent = group.maxPoints ? Math.round((group.points / group.maxPoints) * 100) : 0;
-      const strong = topicPercent >= PROBELAUF_STRONG_PCT;
+      // Die Schwelle gilt exakt: 6 von 9 Punkten sind 66,67 % und damit noch
+      // nicht „ab 67 %“. Für die Anzeige wird abgerundet, damit 66,67 % nicht
+      // als 67 % neben „sitzt noch nicht“ erscheint.
+      const topicPercent = group.maxPoints
+        ? Math.floor((group.points / group.maxPoints) * 100 + 1e-9)
+        : 0;
+      const strong =
+        group.maxPoints > 0 &&
+        group.points * 100 >= group.maxPoints * PROBELAUF_STRONG_PCT;
       return {
         ...group,
         percent: topicPercent,
@@ -688,6 +704,3 @@ export function clearProbelaufSession(storage) {
 }
 
 /** Findet einen Probelauf anhand der ID (für Oberflächen und Tests). */
-export function findProbelaufExam(examId) {
-  return probelaufExam(examId);
-}
