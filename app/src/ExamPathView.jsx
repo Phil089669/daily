@@ -316,7 +316,6 @@ export default function ExamPathView({
                     {item.label}
                   </span>
                 ))}
-                <span className="dc-path-legend__item is-final">Wiederholungstag am Ende</span>
               </div>
 
               <p className="dc-path-muted" data-exam-path-holidays>

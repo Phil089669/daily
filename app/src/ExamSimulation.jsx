@@ -46,7 +46,7 @@ import {
   switchSimulationTask,
   validateSimulationSetup,
 } from './examSimulation.js';
-import { recordSimulationInStorage } from './mistakeBook.js';
+import { countWrongAttemptTasks, recordSimulationInStorage } from './mistakeBook.js';
 
 function plural(count, one, many) {
   return count === 1 ? one : many;
@@ -483,12 +483,11 @@ export default function ExamSimulation({
 
   const summary = useMemo(() => (result ? simulationResultSummary(result) : null), [result]);
   const practiceTopic = summary ? summary.weakTopics[0] || summary.topicResults[0] || null : null;
-  const wrongResultTasks = useMemo(
-    () =>
-      (result?.tasks || []).filter(
-        (task) =>
-          !(Number(task.points) > 0 && Number(task.earnedPoints) >= Number(task.points) - 0.001),
-      ),
+  // Only answered, wrong tasks are recorded in the mistake book; empty tasks
+  // are skipped there. Count exactly those so the honest look never promises
+  // more entries than the notebook really gets.
+  const mistakeResultCount = useMemo(
+    () => countWrongAttemptTasks(result?.tasks),
     [result],
   );
   const isSaved = Boolean(
@@ -1188,8 +1187,8 @@ export default function ExamSimulation({
                         </div>
                       </div>
                       <p className="dc-examsim-honest__mistakes" data-exam-sim-mistake-note>
-                        {wrongResultTasks.length > 0
-                          ? `${wrongResultTasks.length} ${plural(wrongResultTasks.length, 'Aufgabe', 'Aufgaben')} ${plural(wrongResultTasks.length, 'ist', 'sind')} automatisch im Fehlerheft gelandet – mit Wiederholung nach 1, 3, 7 und 14 Tagen.`
+                        {mistakeResultCount > 0
+                          ? `${mistakeResultCount} ${plural(mistakeResultCount, 'Aufgabe', 'Aufgaben')} ${plural(mistakeResultCount, 'ist', 'sind')} automatisch im Fehlerheft gelandet – mit Wiederholung nach 1, 3, 7 und 14 Tagen.`
                           : 'Keine falsche Antwort – im Fehlerheft ist nichts Neues gelandet.'}
                       </p>
                       <p className="dc-examsim-honest__note">

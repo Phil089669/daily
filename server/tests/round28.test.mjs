@@ -163,6 +163,19 @@ test('Runde 28: Fehlerheft wiederholt nach 1, 3, 7 und 14 Tagen, sicher Sitzen k
   assert.equal(book.isMistakeDue(entry, '2027-01-03'), false);
   assert.equal(book.isMistakeDue(entry, '2027-01-04'), true);
   assert.equal(book.buildDueMistakeQueue(current.entries, { today: '2027-01-04' }).length, 1);
+  // Die Tagesrunde hält den Abstand ein: am falschen Tag ist die Aufgabe nicht dran.
+  assert.equal(book.buildTodayRound(current.entries, { today: '2027-01-03' }).length, 0, 'Nicht fällige Aufgabe nicht in der Tagesrunde');
+  assert.equal(book.buildTodayRound(current.entries, { today: '2027-01-04' }).length, 1, 'Fällige Aufgabe kommt in die Tagesrunde');
+  // Ehrlicher Blick: nur beantwortete falsche Aufgaben landen im Fehlerheft.
+  assert.equal(
+    book.countWrongAttemptTasks([
+      { prompt: 'A', points: 4, earnedPoints: 0, userAnswer: 'falsch' },
+      { prompt: 'B', points: 4, earnedPoints: 0, userAnswer: '' },
+      { prompt: 'C', points: 4, earnedPoints: 4, userAnswer: 'richtig' },
+    ]),
+    1,
+    'Leere und richtige Aufgaben werden nicht als Fehlerheft-Eintrag gezählt',
+  );
 
   // Richtig am 04.01. → nächster Abstand 3 Tage.
   current = book.applyMistakePracticeResult(current, entry.id, true, { at: '2027-01-04T10:00:00.000Z' });
@@ -239,6 +252,32 @@ test('Runde 28: Fehlerheft wiederholt nach 1, 3, 7 und 14 Tagen, sicher Sitzen k
     dueRefresh: 0,
     nextReviewOn: '',
   });
+});
+
+test('Runde 28: Wiederholungen kommen erst nach dem ersten Lernen, Tagesfokus ist heute eine Lerneinheit', async () => {
+  const { buildExamLearningPaths } = await import('../../app/src/examLearningPath.js');
+  const state = stateWith({
+    exams: [exam('e-a', 's-a', '2027-01-18', 'Klausur Alpha')],
+    topics: [
+      ['s-a', 'Ableitungen', 'cannot'],
+      ['s-a', 'Integralrechnung', 'unsure'],
+      ['s-a', 'Vektoren', 'unsure'],
+      ['s-a', 'Stochastik', 'unsure'],
+    ],
+  });
+  const result = buildExamLearningPaths(state, { today: TODAY });
+  const path = result.paths[0];
+  const topicEntries = path.entries
+    .filter((entry) => entry.kind === 'learn' || entry.kind === 'review')
+    .sort((a, b) => a.date.localeCompare(b.date));
+  assert.ok(topicEntries.some((entry) => entry.kind === 'review'), 'Es gibt Wiederholungen');
+  const lastLearn = topicEntries.map((entry) => entry.kind).lastIndexOf('learn');
+  const firstReview = topicEntries.findIndex((entry) => entry.kind === 'review');
+  assert.ok(lastLearn < firstReview, 'Erst alle Themen lernen, danach wiederholen');
+  assert.equal(topicEntries[0].kind, 'learn', 'Der erste Tag lernt ein Thema, statt es zu wiederholen');
+  assert.ok(topicEntries.filter((entry) => entry.kind === 'review').every((entry) => entry.step >= 1), 'Wiederholungsstufe steigt chronologisch');
+  assert.equal(result.todayFocus.entryKind, 'learn', 'Heute steht eine neue Einheit an, keine Wiederholung');
+  assert.doesNotMatch(result.todayFocus.detail, /Wiederholung/);
 });
 
 test('Runde 28: Grenzfall Klausur morgen – nur der Wiederholungstag heute', async () => {

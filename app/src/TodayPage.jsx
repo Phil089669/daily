@@ -18,9 +18,7 @@ const ExamDay = lazy(() => import('./ExamDay.jsx'));
 const StudyReadiness = lazy(() => import('./StudyReadiness.jsx'));
 const WeekAhead = lazy(() => import('./WeekAhead.jsx'));
 // The secondary views (exam day, week ahead, readiness) load on demand.
-// A tiny suggestion helper keeps the top card instant without the planner.
 // The full examStudySuggestion helper loads with the lazy exam views below.
-import { quickTodaySuggestion } from './todayQuickSuggestion.js';
 import {
   examDisplayTitle,
   examTypeLabel,
@@ -36,23 +34,6 @@ function examWhen(exam, today) {
   if (exam.date === today) return `Heute · ${formatShortDate(exam.date)}`;
   if (relative) return `${relative} · ${formatShortDate(exam.date)}`;
   return formatWeekdayDate(exam.date);
-}
-
-function planSuggestion(task, kind = 'practice') {
-  if (!task) return null;
-  const final = kind === 'exam' || task.kind === 'final' || task.planKind === 'final';
-  return {
-    kind: final ? 'exam' : 'practice',
-    subjectName: task.subjectName || 'Fach',
-    topic: final ? 'Alles wiederholen' : task.topic || 'Allgemein',
-    reason: 'Heute im Lernplan',
-    task: {
-      ...task,
-      planEntryId: task.planEntryId || task.entryId || '',
-      minutes: task.minutes || 20,
-    },
-    label: final ? 'Prüfung starten' : 'Jetzt üben',
-  };
 }
 
 /**
@@ -95,11 +76,6 @@ export default function TodayPage({
 }) {
   const [moreView, setMoreView] = useState(initialMoreView);
   const dayKey = selectedDate || today;
-  const quickSuggestion = useMemo(
-    () => (showLearning ? quickTodaySuggestion(state, today) : null),
-    [state, today, showLearning],
-  );
-
   const learning = state?.learning && typeof state.learning === 'object' ? state.learning : {};
   const subjects = Array.isArray(learning.subjects) ? learning.subjects : [];
   const hasLearningContent = [
@@ -129,23 +105,6 @@ export default function TodayPage({
     ? subjects.find((subject) => subject.id === nextExam.subjectId) || null
     : null;
   const nextExamDays = nextExam ? dayDiff(nextExam.date, today) : null;
-  const examStudy = useMemo(
-    () =>
-      showLearning && nextExam
-        ? {
-            action: 'exams',
-            when: nextExamDays === 0 ? 'Heute' : nextExamDays === 1 ? 'Morgen' : `in ${nextExamDays} Tagen`,
-            label: 'Prüfung öffnen',
-            accessibleLabel: `Prüfung öffnen: ${examDisplayTitle(nextExam, nextExamSubject?.name || '')}`,
-            note: 'Alle Unterlagen und der Lernplan stehen im Lernbereich bereit.',
-            subjectId: nextExam.subjectId || '',
-            subjectName: nextExamSubject?.name || 'Fach',
-            topic: '',
-          }
-        : null,
-    [showLearning, nextExam, nextExamDays, nextExamSubject],
-  );
-
   const rawState = sharedState || state || {};
   const tasks = Array.isArray(rawState.tasks) ? rawState.tasks : [];
   const projects = Array.isArray(rawState.projects) ? rawState.projects : [];
@@ -166,45 +125,7 @@ export default function TodayPage({
     [tasks, dayKey],
   );
 
-  const suggestion = quickSuggestion
-    ? quickSuggestion.kind === 'practice' || quickSuggestion.kind === 'exam'
-      ? planSuggestion(quickSuggestion.task, quickSuggestion.kind)
-      : quickSuggestion
-    : null;
   const showWeekTile = Boolean(showLearning || showTasks);
-
-  const startSuggestion = () => {
-    if (!suggestion) {
-      onNavigate?.('learn');
-      return;
-    }
-    if (suggestion.kind === 'exam') {
-      onOpenExam?.(suggestion.task);
-      return;
-    }
-    if (suggestion.kind === 'practice') {
-      onPractice?.(suggestion.task);
-      return;
-    }
-    if (suggestion.kind === 'recommendation' && onPracticeReadiness) {
-      onPracticeReadiness(suggestion.recommendation);
-      return;
-    }
-    onNavigate?.('learn', 'subjects');
-  };
-
-  const startExamStudy = () => {
-    if (!examStudy) return;
-    if (examStudy.action === 'practice' && typeof onPracticeReadiness === 'function') {
-      onPracticeReadiness({
-        subjectId: examStudy.subjectId,
-        subjectName: examStudy.subjectName || 'Fach',
-        topic: examStudy.topic,
-      });
-      return;
-    }
-    onNavigate?.('learn', showTrainerPlan ? 'plan' : 'exams');
-  };
 
   const examDaySlot = showLearning ? (
     <Suspense fallback={<ViewLoading label="Prüfungstag wird geladen" />}>
@@ -230,7 +151,7 @@ export default function TodayPage({
       state={state}
       today={today}
       onOpenPlan={onOpenPlan}
-      onPractice={onPracticeReadiness}
+      onPractice={(task) => (typeof onPracticeReadiness === 'function' ? onPracticeReadiness(task) : undefined)}
       onOpenCards={hasCards ? onOpenCards : undefined}
       onOpenMock={hasTrainer ? onOpenMock : undefined}
       hideRecommendations
@@ -416,37 +337,13 @@ export default function TodayPage({
                     Raum {nextExam.room}
                   </p>
                 ) : null}
-                {examStudy ? (
-                  <>
-                    <button
-                      type="button"
-                      className="dc-today-exam-link"
-                      onClick={startExamStudy}
-                      aria-label={examStudy.accessibleLabel}
-                      title={examStudy.note}
-                      data-today-exam-countdown
-                      data-today-exam-study-action={examStudy.action}
-                      data-today-exam-study-topic={examStudy.topic}
-                    >
-                      <span className="dc-today-exam-link__when">{examStudy.when}</span>
-                      <span className="dc-today-exam-link__label">
-                        {examStudy.action === 'practice' ? examStudy.label : 'Prüfung öffnen'}
-                      </span>
-                      <ArrowRight size={15} aria-hidden="true" />
-                    </button>
-                    <p className="dc-today-exam-study-note" data-today-exam-study-note>
-                      {examStudy.note}
-                    </p>
-                  </>
-                ) : (
-                  <p className="dc-today-essential__sub">
-                    {nextExamDays === 0
-                      ? 'Heute steht die Prüfung an.'
-                      : nextExamDays === 1
-                        ? 'Morgen ist es so weit.'
-                        : `Noch ${nextExamDays} Tage bis zur Prüfung.`}
-                  </p>
-                )}
+                <p className="dc-today-essential__sub" data-today-exam-countdown>
+                  {nextExamDays === 0
+                    ? 'Heute steht die Prüfung an.'
+                    : nextExamDays === 1
+                      ? 'Morgen ist es so weit.'
+                      : `Noch ${nextExamDays} Tage bis zur Prüfung.`}
+                </p>
                 <div className="dc-today-essential__actions">
                   <button
                     type="button"
@@ -557,24 +454,6 @@ export default function TodayPage({
             </header>
             {!showLearning ? (
               <p className="dc-today-essential__meta">Der Lernbereich ist aus.</p>
-            ) : suggestion ? (
-              <>
-                <strong className="dc-today-essential__title">{suggestion.topic}</strong>
-                <p className="dc-today-essential__meta">
-                  {suggestion.subjectName} · {suggestion.reason}
-                </p>
-                <div className="dc-today-essential__actions">
-                  <button
-                    type="button"
-                    className="btn btn--primary btn--sm"
-                    onClick={startSuggestion}
-                    data-today-learning-action={suggestion.kind}
-                  >
-                    {suggestion.label}
-                    <ArrowRight size={15} aria-hidden="true" />
-                  </button>
-                </div>
-              </>
             ) : !hasLearningContent ? (
               <div data-today-learning-empty>
                 <strong className="dc-today-essential__title is-soft">Noch kein Lernstoff</strong>
@@ -603,10 +482,11 @@ export default function TodayPage({
             ) : (
               <>
                 <strong className="dc-today-essential__title is-soft">
-                  Heute nichts Offenes.
+                  Heute steht oben im Lernweg.
                 </strong>
                 <p className="dc-today-essential__meta">
-                  Wiederhole Karten oder schau in deinen Fächern nach dem nächsten Thema.
+                  Die eine Sache für heute findest du oben. Fächer, Karten und Lernplan stehen im
+                  Lernbereich bereit.
                 </p>
                 <div className="dc-today-essential__actions">
                   <button
@@ -614,7 +494,7 @@ export default function TodayPage({
                     className="btn btn--soft btn--sm"
                     onClick={() => onNavigate?.('learn')}
                   >
-                    Zum Lernen
+                    Lernbereich öffnen
                     <ArrowRight size={15} aria-hidden="true" />
                   </button>
                 </div>

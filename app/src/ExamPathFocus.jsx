@@ -112,7 +112,12 @@ export default function ExamPathFocus({
               {title}
             </strong>
             <p className="dc-path-focus__meta">
-              {[subject?.name || nextPath?.subjectName, typeLabel, formatWeekdayDate(nextExam.date)]
+              {[
+                subject?.name || nextPath?.subjectName,
+                typeLabel,
+                nextExam.room ? `Raum ${nextExam.room}` : '',
+                formatWeekdayDate(nextExam.date),
+              ]
                 .filter(Boolean)
                 .join(' · ')}
             </p>

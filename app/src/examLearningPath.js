@@ -269,7 +269,6 @@ export function buildExamLearningPaths(
   // Shared day map: a date holds at most one unit across all exams.
   const entryByDate = new Map();
   const pathEntries = new Map(examModels.map((model) => [model.examKey, []]));
-  const usedTopicsByExam = new Map(examModels.map((model) => [model.examKey, new Set()]));
 
   // 1) Final review day for every exam date (joint when two exams share a date).
   const byDate = new Map();
@@ -291,7 +290,7 @@ export function buildExamLearningPaths(
       subjectIds: group.map((model) => model.subjectId),
       subjectId: group[0].subjectId,
       subjectName: names.join(' + '),
-      topic: names.length > 1 ? 'Alle Themen mischen' : 'Alle Themen mischen',
+      topic: 'Alle Themen mischen',
       title: names.length > 1 ? `Wiederholungstag: ${names.join(' + ')}` : `Wiederholungstag: ${names[0]}`,
       minutes: PATH_MINUTES.final,
       dayType,
@@ -400,7 +399,9 @@ export function buildExamLearningPaths(
       pathEntries.get(examKey).push(entry);
     }
 
-    // 2b) Topics: weak topics first, newest days first (backwards from the exam).
+    // 2b) Topics: weak topics first, assigned oldest to newest. Every topic is
+    // learned once before any repetition; later passes are reviews closer to
+    // the exam, so no review comes before its first learning unit.
     const topics = examTopics(state, exam, subject);
     const fallback = topics.length === 0;
     const topicList = fallback
@@ -414,31 +415,19 @@ export function buildExamLearningPaths(
       cursor = addDays(cursor, -1);
       guard += 1;
     }
-    // Also fill free non-pause days that were skipped because a mistake was
-    // assigned later; the pass above already walks every free day backwards.
-    const usedTopicNames = usedTopicsByExam.get(examKey);
-    let topicIndex = 0;
-    let cycle = 0;
+    availableDates.reverse();
     const unscheduled = [];
-    for (const date of availableDates) {
-      if (topicIndex >= topicList.length) {
-        topicIndex = 0;
-        cycle += 1;
-      }
-      const topic = topicList[topicIndex];
-      topicIndex += 1;
+    for (let dayIndex = 0; dayIndex < availableDates.length; dayIndex += 1) {
+      const date = availableDates[dayIndex];
+      const slot = dayIndex % topicList.length;
+      const cycle = Math.floor(dayIndex / topicList.length);
+      const topic = topicList[slot];
       if (!topic) continue;
-      const seenBefore = usedTopicNames.has(topic.name.toLocaleLowerCase('de-DE'));
-      if (!seenBefore && cycle > 0) {
-        // A new topic after a completed cycle: keep it as learn, but cycles
-        // never push unscheduled topics out silently.
-      }
-      usedTopicNames.add(topic.name.toLocaleLowerCase('de-DE'));
-      const repeat = seenBefore || cycle > 0;
+      const repeat = cycle > 0;
       const dayType = examPathDayType(date, holidaySet);
       const kind = repeat ? 'review' : 'learn';
       const entry = {
-        id: pathEntryId(examKey, date, kind, topic.name, repeat ? cycle : 0),
+        id: pathEntryId(examKey, date, kind, topic.name, cycle),
         date,
         kind,
         examDate,
@@ -455,7 +444,7 @@ export function buildExamLearningPaths(
               ? PATH_MINUTES.weekend
               : PATH_MINUTES.weekday,
         dayType,
-        step: repeat ? cycle : 0,
+        step: cycle,
         weak: Boolean(topic.weak),
         recommended: Boolean(topic.weak),
         fallbackTopic: fallback,
@@ -463,8 +452,8 @@ export function buildExamLearningPaths(
       entryByDate.set(date, entry);
       pathEntries.get(examKey).push(entry);
     }
-    // Honest shortfall: if there were more topics than free days, only the
-    // highest ranked ones fit. Topics after all available dates are reported.
+    // Honest shortfall: if there are more topics than free days, only the
+    // first (weakest) ones fit. The rest is reported, not hidden.
     if (!fallback && topicList.length > availableDates.length) {
       for (const topic of topicList.slice(availableDates.length)) unscheduled.push(topic.name);
     }
@@ -490,7 +479,7 @@ export function buildExamLearningPaths(
         const reviewDay = own && entry.kind === 'final';
         const forcedPause =
           !own && !entry && (isSunday(date) || (diff >= 5 && diff % 5 === 0));
-        const pause = forcedPause || (!own && !entry && !examToday && false);
+        const pause = forcedPause;
         const occupied = Boolean(entry && !own);
         days.push({
           date,

@@ -265,6 +265,18 @@ export function attemptTaskOutcome(task) {
   return { relevant: true, correct, earned, points, prompt };
 }
 
+/**
+ * Counts answered, wrong tasks that the mistake book really records from an
+ * attempt. Empty or irrelevant tasks are skipped, so honest summaries never
+ * promise more entries than storage gets.
+ */
+export function countWrongAttemptTasks(tasks) {
+  return (Array.isArray(tasks) ? tasks : []).filter((task) => {
+    const outcome = attemptTaskOutcome(task);
+    return outcome.relevant && !outcome.correct;
+  }).length;
+}
+
 function normalizedAttemptTask(task, fallbackTopic = '') {
   const options = normalizeOptions(task?.options);
   const rawCorrect = Number(task?.correctIndex);
@@ -737,15 +749,16 @@ export function mistakeReviewLabel(entry, today = '') {
 
 /**
  * "Schwache Themen zuerst, Aufgaben, die länger nicht dran waren, später."
- * Mit `today` kommen zusätzlich fällige Auffrischungen dazu; ohne `today`
- * bleibt die bisherige Runde aus offenen Aufgaben erhalten.
+ * Mit `today` kommen nur heute fällige Aufgaben und fällige Auffrischungen
+ * in die Tagesrunde (Abstände 1/3/7/14 Tage werden eingehalten); ohne `today`
+ * bleibt die bisherige Runde aus allen offenen Aufgaben erhalten.
  */
 export function buildTodayRound(entries, { limit = MISTAKE_ROUND_SIZE, today = '' } = {}) {
-  const list = (Array.isArray(entries) ? entries : []).filter(
-    (entry) =>
-      entry &&
-      (!entry.settled || (today && entry.settled && isMistakeDue(entry, today))),
-  );
+  const list = (Array.isArray(entries) ? entries : []).filter((entry) => {
+    if (!entry) return false;
+    if (today) return isMistakeDue(entry, today);
+    return !entry.settled;
+  });
   const stats = mistakeTopicStats(list.filter((entry) => !entry.settled));
   const rank = new Map(stats.map((item, index) => [normalizePromptKey(item.title), index]));
   const sorted = [...list].sort((a, b) => {
