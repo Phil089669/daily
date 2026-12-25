@@ -510,5 +510,645 @@
     ],
     "richtig": 1,
     "erklaerung": "Der 3. Oktober 1990 ist der Tag der Deutschen Einheit. Die DDR wurde in die Bundesrepublik eingegliedert. Vorher hatten sich beide Staaten auf die Wiedervereinigung geeinigt."
+  },
+  {
+    "id": "ge5-steizeit-01",
+    "klasse": 5,
+    "fach": "Geschichte",
+    "thema": "Steinzeit und erste Siedlungen",
+    "schwierigkeit": "leicht",
+    "frage": "Was änderte sich in der Jungsteinzeit für viele Menschen?",
+    "antworten": [
+      "Sie wurden sesshaft und begannen mit Ackerbau und Viehzucht.",
+      "Sie zogen wieder als Jäger umher.",
+      "Sie erfanden das Rad und das Auto.",
+      "Sie bauten die ersten Fabriken."
+    ],
+    "richtig": 0,
+    "erklaerung": "In der Jungsteinzeit lernten Menschen Pflanzen anzubauen und Tiere zu halten. Sie bauten feste Häuser und wurden sesshaft."
+  },
+  {
+    "id": "ge5-steizeit-02",
+    "klasse": 5,
+    "fach": "Geschichte",
+    "thema": "Steinzeit und erste Siedlungen",
+    "schwierigkeit": "leicht",
+    "frage": "Wozu nutzten Menschen der Altsteinzeit das Feuer?",
+    "antworten": [
+      "Zum Wärmen, Kochen und zum Schutz vor Tieren",
+      "Zum Schreiben von Briefen",
+      "Zum Betrieb von Dampfmaschinen",
+      "Zum Bau von Eisenbahnen"
+    ],
+    "richtig": 0,
+    "erklaerung": "Feuer spendete Wärme und Licht. Man konnte Fleisch garen, und wilde Tiere hielten Abstand."
+  },
+  {
+    "id": "ge5-steizeit-03",
+    "klasse": 5,
+    "fach": "Geschichte",
+    "thema": "Steinzeit und erste Siedlungen",
+    "schwierigkeit": "mittel",
+    "frage": "Wer schuf die Höhlenmalereien von Lascaux?",
+    "antworten": [
+      "Menschen der Altsteinzeit",
+      "Römische Soldaten",
+      "Mönche des Mittelalters",
+      "Händler der Renaissance"
+    ],
+    "richtig": 0,
+    "erklaerung": "Die Malereien von Lascaux stammen aus der Altsteinzeit. Sie zeigen vor allem Tiere und entstanden vor vielen Tausend Jahren."
+  },
+  {
+    "id": "ge5-steizeit-04",
+    "klasse": 5,
+    "fach": "Geschichte",
+    "thema": "Steinzeit und erste Siedlungen",
+    "schwierigkeit": "mittel",
+    "frage": "Aus welchen Stoffen stellten Menschen der Altsteinzeit ihre Werkzeuge her?",
+    "antworten": [
+      "Aus Stein, Knochen und Holz",
+      "Aus Eisen und Stahl",
+      "Aus Glas und Kunststoff",
+      "Aus Beton und Ziegelsteinen"
+    ],
+    "richtig": 0,
+    "erklaerung": "In der Altsteinzeit gab es keine Metallwerkzeuge. Menschen bearbeiteten Steine, Knochen und Holz zu Werkzeugen und Waffen."
+  },
+  {
+    "id": "ge6-griechen-01",
+    "klasse": 6,
+    "fach": "Geschichte",
+    "thema": "Antikes Griechenland",
+    "schwierigkeit": "leicht",
+    "frage": "Was war eine Polis im antiken Griechenland?",
+    "antworten": [
+      "Ein Stadtstaat mit eigenen Gesetzen und eigener Regierung",
+      "Ein großer Tempel für alle Griechen",
+      "Ein gemeinsames Heer aller Griechen",
+      "Ein römisches Kastell"
+    ],
+    "richtig": 0,
+    "erklaerung": "Griechenland bestand aus vielen Staaten, den Poleis. Jede hatte ihr eigenes Gebiet, Gesetze und Verwaltung."
+  },
+  {
+    "id": "ge6-griechen-02",
+    "klasse": 6,
+    "fach": "Geschichte",
+    "thema": "Antikes Griechenland",
+    "schwierigkeit": "leicht",
+    "frage": "Wofür ist Athen in der Antike bekannt?",
+    "antworten": [
+      "Für die Entwicklung der Demokratie",
+      "Für sein starkes Militär ohne Bürgerversammlung",
+      "Für die Erfindung des Buchdrucks",
+      "Für die Eroberung Roms"
+    ],
+    "richtig": 0,
+    "erklaerung": "In Athen entschieden Bürger in der Volksversammlung über Politik. Deshalb gilt Athen als ein Ursprungsort der Demokratie."
+  },
+  {
+    "id": "ge6-griechen-03",
+    "klasse": 6,
+    "fach": "Geschichte",
+    "thema": "Antikes Griechenland",
+    "schwierigkeit": "mittel",
+    "frage": "Wann fanden die Olympischen Spiele der Antike statt?",
+    "antworten": [
+      "Alle vier Jahre zu Ehren des Zeus in Olympia",
+      "Jedes Jahr in Sparta",
+      "Nur einmal im Leben eines Kaisers",
+      "Alle zehn Jahre in Athen"
+    ],
+    "richtig": 0,
+    "erklaerung": "Die Spiele wurden alle vier Jahre in Olympia ausgetragen. Sie waren dem Gott Zeus gewidmet, und Kriege sollten während der Spiele ruhen."
+  },
+  {
+    "id": "ge6-griechen-04",
+    "klasse": 6,
+    "fach": "Geschichte",
+    "thema": "Antikes Griechenland",
+    "schwierigkeit": "mittel",
+    "frage": "Wofür steht Alexander der Große?",
+    "antworten": [
+      "Für einen Feldzug, der griechische Kultur bis nach Asien und Ägypten brachte",
+      "Für die Abschaffung der Olympischen Spiele",
+      "Für die Gründung der römischen Republik",
+      "Für den Bau des Kolosseums"
+    ],
+    "richtig": 0,
+    "erklaerung": "Alexander eroberte ein großes Reich bis nach Ägypten und Asien. Dabei verbreitete sich griechische Kultur; man spricht vom Hellenismus."
+  },
+  {
+    "id": "ge7-mittelalter-01",
+    "klasse": 7,
+    "fach": "Geschichte",
+    "thema": "Mittelalter und Städte",
+    "schwierigkeit": "leicht",
+    "frage": "Wie funktionierte das Lehnswesen im Mittelalter?",
+    "antworten": [
+      "Der Lehnsherr gab Land, der Vasall leistete dafür Treue und Dienste.",
+      "Bürger wählten den König jedes Jahr neu.",
+      "Bauern besaßen das ganze Land selbst.",
+      "Der Papst verteilte Fabriken an Kaufleute."
+    ],
+    "richtig": 0,
+    "erklaerung": "Ein Herr vergab Land als Lehen an einen Vasallen. Der Vasall versprach Treue, Rat und militärischen Dienst, der Herr bot Schutz."
+  },
+  {
+    "id": "ge7-mittelalter-02",
+    "klasse": 7,
+    "fach": "Geschichte",
+    "thema": "Mittelalter und Städte",
+    "schwierigkeit": "mittel",
+    "frage": "Was besagte der Grundsatz „Stadtluft macht frei“?",
+    "antworten": [
+      "Unfreie, die eine Zeit in der Stadt lebten, konnten frei werden.",
+      "In der Stadt durfte jeder ein Haus bauen.",
+      "Auf dem Land waren alle Menschen frei.",
+      "Nur Adlige durften in Städte ziehen."
+    ],
+    "richtig": 0,
+    "erklaerung": "Städte hatten eigene Rechte. Wer aus dem Umland zuzog und dort längere Zeit lebte, konnte aus persönlicher Abhängigkeit herauskommen."
+  },
+  {
+    "id": "ge7-mittelalter-03",
+    "klasse": 7,
+    "fach": "Geschichte",
+    "thema": "Mittelalter und Städte",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Aufgabe hatten Zünfte im Mittelalter?",
+    "antworten": [
+      "Sie regelten das Handwerk, etwa Qualität, Preise und Ausbildung.",
+      "Sie führten die königlichen Kriege.",
+      "Sie sammelten Steuern für den Kaiser.",
+      "Sie entschieden über die Wahl des Papstes."
+    ],
+    "richtig": 0,
+    "erklaerung": "Zünfte waren Vereinigungen von Handwerkern einer Stadt. Sie legten Regeln für Ausbildung, Qualität und Preise fest und schützten ihre Mitglieder."
+  },
+  {
+    "id": "ge7-mittelalter-04",
+    "klasse": 7,
+    "fach": "Geschichte",
+    "thema": "Mittelalter und Städte",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Aufgabe hatten Klöster im Mittelalter?",
+    "antworten": [
+      "Sie bewahrten Wissen, betrieben Schulen und halfen Armen und Kranken.",
+      "Sie organisierten ausschließlich Ritterturniere.",
+      "Sie druckten Zeitungen für alle Bürger.",
+      "Sie verwalteten die Kolonien in Amerika."
+    ],
+    "richtig": 0,
+    "erklaerung": "Mönche und Nonnen schrieben Bücher ab und bewahrten so antikes Wissen. Klöster betrieben Schulen und versorgten Kranke und Arme."
+  },
+  {
+    "id": "ge8-entdeckung-01",
+    "klasse": 8,
+    "fach": "Geschichte",
+    "thema": "Entdeckungen und Frühe Neuzeit",
+    "schwierigkeit": "leicht",
+    "frage": "Welches Ziel erreichte Kolumbus 1492 im Auftrag Spaniens?",
+    "antworten": [
+      "Er erreichte die Karibik und damit Amerika für die Europäer.",
+      "Er umsegelte als Erster die ganze Erde.",
+      "Er erreichte Indien auf dem Landweg.",
+      "Er segelte bis zum Südpol."
+    ],
+    "richtig": 0,
+    "erklaerung": "Kolumbus segelte nach Westen, um einen Seeweg nach Asien zu finden. 1492 landete er auf Inseln der Karibik."
+  },
+  {
+    "id": "ge8-entdeckung-02",
+    "klasse": 8,
+    "fach": "Geschichte",
+    "thema": "Entdeckungen und Frühe Neuzeit",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Leistung wird der Expedition Magellans zugeschrieben?",
+    "antworten": [
+      "Die erste Erdumseglung in den Jahren 1519 bis 1522",
+      "Die Entdeckung des Buchdrucks",
+      "Die Eroberung Jerusalems",
+      "Die erste Fahrt mit einem Dampfschiff"
+    ],
+    "richtig": 0,
+    "erklaerung": "Die Expedition startete 1519 unter Ferdinand Magellan. Nach seinem Tod führte ein anderer Kapitän die Fahrt zu Ende; 1522 kehrte ein Schiff zurück."
+  },
+  {
+    "id": "ge8-entdeckung-03",
+    "klasse": 8,
+    "fach": "Geschichte",
+    "thema": "Entdeckungen und Frühe Neuzeit",
+    "schwierigkeit": "mittel",
+    "frage": "Was ermöglichte Johannes Gutenberg um 1450?",
+    "antworten": [
+      "Den Buchdruck mit beweglichen Metalllettern",
+      "Die Erfindung des Telefons",
+      "Den Bau von Dampflokomotiven",
+      "Die Erfindung des Kompasses"
+    ],
+    "richtig": 0,
+    "erklaerung": "Gutenberg entwickelte um 1450 den Buchdruck mit beweglichen Lettern. Bücher ließen sich schneller und günstiger herstellen und verbreiteten Wissen."
+  },
+  {
+    "id": "ge8-entdeckung-04",
+    "klasse": 8,
+    "fach": "Geschichte",
+    "thema": "Entdeckungen und Frühe Neuzeit",
+    "schwierigkeit": "mittel",
+    "frage": "Was war ein wichtiger Antrieb für die Entdeckungsfahrten europäischer Länder?",
+    "antworten": [
+      "Die Suche nach Gewürzen, Gold und neuen Handelswegen",
+      "Die Suche nach einem Seeweg zum Mond",
+      "Der Wunsch, Amerika zu verlassen",
+      "Die Angst vor dem Buchdruck"
+    ],
+    "richtig": 0,
+    "erklaerung": "Gewürze und Gold waren in Europa begehrt. Weil der Landhandel teuer war, suchten Seefahrer neue Wege nach Asien."
+  },
+  {
+    "id": "ge11-weimar-01",
+    "klasse": 11,
+    "fach": "Geschichte",
+    "thema": "Weimarer Republik",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Regelung traf der Versailler Vertrag von 1919 für Deutschland?",
+    "antworten": [
+      "Gebietsabtretungen, Reparationen und eine stark begrenzte Armee",
+      "Die sofortige Vereinigung mit Österreich",
+      "Die Rückgabe aller Kolonien an Deutschland",
+      "Den Verzicht auf jede Reparationszahlung"
+    ],
+    "richtig": 0,
+    "erklaerung": "Der Vertrag verpflichtete Deutschland zu Gebietsabtretungen und Reparationen. Die Armee wurde auf 100 000 Soldaten begrenzt; viele Deutsche empfanden das als Demütigung."
+  },
+  {
+    "id": "ge11-weimar-02",
+    "klasse": 11,
+    "fach": "Geschichte",
+    "thema": "Weimarer Republik",
+    "schwierigkeit": "mittel",
+    "frage": "Was besagte die Dolchstoßlegende?",
+    "antworten": [
+      "Die Armee sei nicht auf dem Schlachtfeld, sondern durch Revolutionäre in der Heimat verraten worden.",
+      "Die USA hätten den Krieg allein gewonnen.",
+      "Die Weimarer Verfassung sei ungültig.",
+      "Deutschland habe den Krieg freiwillig aufgegeben."
+    ],
+    "richtig": 0,
+    "erklaerung": "Die Legende behauptete, oppositionelle Politiker hätten die Armee von hinten erdolcht. Sie war falsch, belastete aber die junge Republik schwer."
+  },
+  {
+    "id": "ge11-weimar-03",
+    "klasse": 11,
+    "fach": "Geschichte",
+    "thema": "Weimarer Republik",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Maßnahme beendete die Hyperinflation von 1923?",
+    "antworten": [
+      "Die Einführung der Rentenmark im November 1923",
+      "Die Abschaffung der Reichsbank",
+      "Der Beitritt zum Völkerbund",
+      "Die Wiedereinführung des Kaiserreichs"
+    ],
+    "richtig": 0,
+    "erklaerung": "Im November 1923 löste die Rentenmark die wertlose Papiermark ab. Die neue Währung stabilisierte die Preise und beendete die Hyperinflation."
+  },
+  {
+    "id": "ge11-weimar-04",
+    "klasse": 11,
+    "fach": "Geschichte",
+    "thema": "Weimarer Republik",
+    "schwierigkeit": "schwer",
+    "frage": "Was kennzeichnete die Phase der Weimarer Republik von 1924 bis 1929?",
+    "antworten": [
+      "Wirtschaftliche Erholung mit Krediten aus den USA und kulturelle Blüte",
+      "Eine völlig stabile Wirtschaft ohne ausländische Kredite",
+      "Ein Verbot aller Parteien",
+      "Die Auflösung des Deutschen Reiches"
+    ],
+    "richtig": 0,
+    "erklaerung": "Die Republik erholte sich wirtschaftlich und erlebte eine kulturelle Blüte. Die Erholung hing aber stark an kurzfristigen US-Krediten und blieb fragil."
+  },
+  {
+    "id": "ge11-ns-01",
+    "klasse": 11,
+    "fach": "Geschichte",
+    "thema": "Nationalsozialismus",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Folge hatte das Ermächtigungsgesetz vom März 1933?",
+    "antworten": [
+      "Die Regierung konnte Gesetze ohne Zustimmung des Reichstags erlassen.",
+      "Der Reichstag erhielt mehr Rechte gegenüber der Regierung.",
+      "Die NSDAP wurde sofort verboten.",
+      "Der Kaiser kehrte an die Macht zurück."
+    ],
+    "richtig": 0,
+    "erklaerung": "Das Ermächtigungsgesetz erlaubte der Regierung, Gesetze ohne Reichstag zu beschließen. Damit wurde die Demokratie ausgehöhlt und die Diktatur rechtlich abgesichert."
+  },
+  {
+    "id": "ge11-ns-02",
+    "klasse": 11,
+    "fach": "Geschichte",
+    "thema": "Nationalsozialismus",
+    "schwierigkeit": "mittel",
+    "frage": "Was war die Gleichschaltung im Nationalsozialismus?",
+    "antworten": [
+      "Die Umstellung von Ländern, Parteien, Gewerkschaften und Medien auf die NS-Linie.",
+      "Die gleichmäßige Verteilung von Ämtern an alle Parteien.",
+      "Die Abschaffung aller NS-Organisationen.",
+      "Die Einführung freier Wahlen in allen Ländern."
+    ],
+    "richtig": 0,
+    "erklaerung": "Länder, Gewerkschaften, Parteien und Medien wurden auf die nationalsozialistische Führung ausgerichtet. Eigenständige Organisationen wurden verboten oder übernommen."
+  },
+  {
+    "id": "ge11-ns-03",
+    "klasse": 11,
+    "fach": "Geschichte",
+    "thema": "Nationalsozialismus",
+    "schwierigkeit": "schwer",
+    "frage": "Welche Folge hatten die Nürnberger Rassegesetze von 1935 für jüdische Deutsche?",
+    "antworten": [
+      "Sie wurden aus der Reichsbürgerschaft ausgeschlossen und durften keine Ehen mit Nichtjuden schließen.",
+      "Sie erhielten zusätzliche politische Rechte.",
+      "Sie mussten Deutschland sofort verlassen.",
+      "Sie wurden zu Beamten des Reiches ernannt."
+    ],
+    "richtig": 0,
+    "erklaerung": "Die Gesetze unterschieden „Reichsbürger“ und „Staatsangehörige“ nach Abstammung. Jüdische Deutsche verloren die Reichsbürgerschaft und durften keine Ehen mit Nichtjuden schließen."
+  },
+  {
+    "id": "ge11-ns-04",
+    "klasse": 11,
+    "fach": "Geschichte",
+    "thema": "Nationalsozialismus",
+    "schwierigkeit": "mittel",
+    "frage": "Wofür steht die Weiße Rose?",
+    "antworten": [
+      "Für studentischen Widerstand, der mit Flugblättern gegen das NS-Regime protestierte.",
+      "Für eine NS-Jugendorganisation.",
+      "Für eine Einheit der Wehrmacht.",
+      "Für ein Gesetz zur Gleichschaltung der Presse."
+    ],
+    "richtig": 0,
+    "erklaerung": "Hans und Sophie Scholl sowie weitere Studierende verteilten 1942 und 1943 Flugblätter gegen das NS-Regime. Die Weiße Rose wurde enttarnt, die Geschwister wurden 1943 hingerichtet."
+  },
+  {
+    "id": "ge12-krieg-01",
+    "klasse": 12,
+    "fach": "Geschichte",
+    "thema": "Kalter Krieg",
+    "schwierigkeit": "mittel",
+    "frage": "Was war die Berliner Blockade 1948/49?",
+    "antworten": [
+      "Die Sowjetunion sperrte die Zufahrtswege nach West-Berlin; die Luftbrücke versorgte die Stadt.",
+      "Die USA sperrten die Grenze zwischen Ost- und Westdeutschland.",
+      "Frankreich besetzte Berlin.",
+      "Die DDR baute die Berliner Mauer."
+    ],
+    "richtig": 0,
+    "erklaerung": "Die Sowjetunion blockierte die Land- und Wasserwege nach West-Berlin. Die USA und Großbritannien versorgten die Stadt über elf Monate per Flugzeug."
+  },
+  {
+    "id": "ge12-krieg-02",
+    "klasse": 12,
+    "fach": "Geschichte",
+    "thema": "Kalter Krieg",
+    "schwierigkeit": "schwer",
+    "frage": "Wie wurde die Kubakrise 1962 entschärft?",
+    "antworten": [
+      "Die Sowjetunion baute ihre Raketen auf Kuba ab; die USA sagten zu, Kuba nicht anzugreifen.",
+      "Die USA besetzten Kuba und entwaffneten die Raketen.",
+      "Die Sowjetunion griff US-Schiffe im Atlantik an.",
+      "Kuba trat der NATO bei."
+    ],
+    "richtig": 0,
+    "erklaerung": "Nach einer Seeblockade der USA sagte die Sowjetunion den Abzug ihrer Raketen zu. Die USA versprachen im Gegenzug, Kuba nicht anzugreifen und ihre Raketen in der Türkei abzubauen."
+  },
+  {
+    "id": "ge12-krieg-03",
+    "klasse": 12,
+    "fach": "Geschichte",
+    "thema": "Kalter Krieg",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Rolle spielte der Vietnamkrieg im Kalten Krieg?",
+    "antworten": [
+      "Er war ein Stellvertreterkrieg: Die USA unterstützten Südvietnam, die Sowjetunion und China Nordvietnam.",
+      "Er war ein direkter Krieg zwischen USA und Sowjetunion auf europäischem Boden.",
+      "Nordvietnam wurde von der NATO unterstützt.",
+      "Er fand vor dem Zweiten Weltkrieg statt."
+    ],
+    "richtig": 0,
+    "erklaerung": "Die USA griffen zugunsten Südvietnams ein, Nordvietnam wurde von der Sowjetunion und China unterstützt. 1975 endete der Krieg mit einer Niederlage für Südvietnam und die USA."
+  },
+  {
+    "id": "ge12-krieg-04",
+    "klasse": 12,
+    "fach": "Geschichte",
+    "thema": "Kalter Krieg",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Politik Gorbatschows trug zum Ende des Kalten Krieges bei?",
+    "antworten": [
+      "Glasnost und Perestroika – mehr Offenheit und wirtschaftlicher Umbau",
+      "Die Ausweitung des Warschauer Pakts",
+      "Der Bau der Berliner Mauer",
+      "Die Aufnahme der DDR in die NATO"
+    ],
+    "richtig": 0,
+    "erklaerung": "Gorbatschow trat für Offenheit (Glasnost) und Umbau (Perestroika) ein. Die Reformen schwächten die sowjetische Macht und öffneten den Weg für das Ende des Ost-West-Konflikts."
+  },
+  {
+    "id": "ge12-teilung-01",
+    "klasse": 12,
+    "fach": "Geschichte",
+    "thema": "Deutsche Teilung",
+    "schwierigkeit": "leicht",
+    "frage": "Wann wurde die Bundesrepublik Deutschland gegründet?",
+    "antworten": [
+      "Am 23. Mai 1949",
+      "Am 7. Oktober 1949",
+      "Am 8. Mai 1945",
+      "Am 3. Oktober 1990"
+    ],
+    "richtig": 0,
+    "erklaerung": "Der Parlamentarische Rat beschloss das Grundgesetz; am 23. Mai 1949 wurde die Bundesrepublik Deutschland gegründet. Die DDR folgte am 7. Oktober 1949."
+  },
+  {
+    "id": "ge12-teilung-02",
+    "klasse": 12,
+    "fach": "Geschichte",
+    "thema": "Deutsche Teilung",
+    "schwierigkeit": "mittel",
+    "frage": "Was war das Ziel der Berliner Mauer, die 1961 gebaut wurde?",
+    "antworten": [
+      "Die DDR wollte die Flucht ihrer Bürger in den Westen stoppen.",
+      "Die Bundesrepublik wollte West-Berlin von Ost-Berlin trennen.",
+      "Die USA wollten den Flughafen Tempelhof schützen.",
+      "Frankreich wollte seine Besatzungszone abgrenzen."
+    ],
+    "richtig": 0,
+    "erklaerung": "Immer mehr Menschen verließen die DDR über Berlin. Mit der Mauer sollte der Flüchtlingsstrom gestoppt werden; sie trennte Familien und stand symbolisch für die Teilung."
+  },
+  {
+    "id": "ge12-teilung-03",
+    "klasse": 12,
+    "fach": "Geschichte",
+    "thema": "Deutsche Teilung",
+    "schwierigkeit": "schwer",
+    "frage": "Was besagte die Hallstein-Doktrin der Bundesrepublik?",
+    "antworten": [
+      "Die BRD beanspruchte die Alleinvertretung für ganz Deutschland und wollte die DDR nicht diplomatisch anerkennen.",
+      "Die BRD erkannte die DDR sofort als gleichberechtigten Staat an.",
+      "Die DDR durfte keine Verträge mit der Sowjetunion schließen.",
+      "Die Bundesrepublik verzichtete auf die NATO."
+    ],
+    "richtig": 0,
+    "erklaerung": "Die Bundesrepublik sah sich als einzige rechtmäßige Vertretung Deutschlands. Staaten, die die DDR anerkannten, mussten deshalb mit abgebrochenen Beziehungen zur BRD rechnen – mit Ausnahme der Sowjetunion."
+  },
+  {
+    "id": "ge12-teilung-04",
+    "klasse": 12,
+    "fach": "Geschichte",
+    "thema": "Deutsche Teilung",
+    "schwierigkeit": "mittel",
+    "frage": "Was regelte der Grundlagenvertrag von 1972 zwischen BRD und DDR?",
+    "antworten": [
+      "Er regelte die Beziehungen auf der Grundlage guter Nachbarschaft; beide Staaten blieben eigenständig.",
+      "Er vereinigte BRD und DDR zu einem Staat.",
+      "Er trat die DDR an Polen ab.",
+      "Er erklärte die Berliner Mauer für ungültig."
+    ],
+    "richtig": 0,
+    "erklaerung": "Der Vertrag verbesserte die Beziehungen und legte den Verzicht auf Gewalt fest. Beide deutsche Staaten blieben getrennt; die Wiedervereinigung war damit nicht erledigt."
+  },
+  {
+    "id": "ge13-teilung-01",
+    "klasse": 13,
+    "fach": "Geschichte",
+    "thema": "Deutsche Teilung",
+    "schwierigkeit": "mittel",
+    "frage": "Was geschah beim Volksaufstand am 17. Juni 1953 in der DDR?",
+    "antworten": [
+      "Arbeiter protestierten gegen erhöhte Arbeitsnormen und die SED; sowjetische Panzer beendeten den Aufstand.",
+      "Die DDR-Regierung öffnete die Grenze nach West-Berlin.",
+      "Die Bundesrepublik besetzte Ost-Berlin.",
+      "Der Warschauer Pakt wurde gegründet."
+    ],
+    "richtig": 0,
+    "erklaerung": "Nach einer Erhöhung der Arbeitsnormen gingen Arbeiter und andere Bürger auf die Straße. Die Proteste weiteten sich aus; sowjetische Truppen schlugen den Aufstand nieder."
+  },
+  {
+    "id": "ge13-teilung-02",
+    "klasse": 13,
+    "fach": "Geschichte",
+    "thema": "Deutsche Teilung",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Folge hatte der Bau der Berliner Mauer für die Menschen in Berlin?",
+    "antworten": [
+      "Familien und Freunde wurden über Nacht getrennt; Reisen zwischen Ost und West waren blockiert.",
+      "Alle Berliner konnten weiterhin frei die Stadtteile wechseln.",
+      "Die Mauer wurde sofort wieder abgerissen.",
+      "West-Berlin verlor seinen Sonderstatus."
+    ],
+    "richtig": 0,
+    "erklaerung": "Die Mauer trennte Straßen, Nachbarschaften und Familien. Viele Menschen durften jahrelang nicht zu Verwandten in den anderen Teil der Stadt."
+  },
+  {
+    "id": "ge13-teilung-03",
+    "klasse": 13,
+    "fach": "Geschichte",
+    "thema": "Deutsche Teilung",
+    "schwierigkeit": "schwer",
+    "frage": "Was regelte der Warschauer Vertrag von 1970?",
+    "antworten": [
+      "Die Bundesrepublik erkannte die Oder-Neiße-Grenze als westliche Staatsgrenze Polens an.",
+      "Polen trat der NATO bei.",
+      "Die DDR übernahm die Grenze zwischen Polen und der Sowjetunion.",
+      "Die Bundesrepublik forderte die früheren Ostgebiete zurück."
+    ],
+    "richtig": 0,
+    "erklaerung": "Im Warschauer Vertrag erkannte die Bundesrepublik die Oder-Neiße-Linie als Grenze zu Polen an. Das war ein wichtiger Schritt der neuen Ostpolitik."
+  },
+  {
+    "id": "ge13-teilung-04",
+    "klasse": 13,
+    "fach": "Geschichte",
+    "thema": "Deutsche Teilung",
+    "schwierigkeit": "mittel",
+    "frage": "Was geschah am 9. November 1989?",
+    "antworten": [
+      "Die Berliner Mauer wurde geöffnet; Menschen konnten erstmals wieder frei nach West-Berlin.",
+      "Die DDR wurde offiziell aufgelöst.",
+      "Der Warschauer Pakt wurde gegründet.",
+      "Die Bundesrepublik Deutschland wurde gegründet."
+    ],
+    "richtig": 0,
+    "erklaerung": "Nach den Massenprotesten und einer missverständlichen Pressekonferenz strömten Menschen zu den Grenzübergängen. Am Abend des 9. November 1989 wurde die Mauer geöffnet."
+  },
+  {
+    "id": "ge13-krieg-01",
+    "klasse": 13,
+    "fach": "Geschichte",
+    "thema": "Kalter Krieg",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Aufgabe hatte der Marshallplan nach dem Zweiten Weltkrieg?",
+    "antworten": [
+      "Die USA unterstützten den Wiederaufbau westeuropäischer Länder mit Krediten und Waren.",
+      "Die USA zwangen Europa, dem Warschauer Pakt beizutreten.",
+      "Die Sowjetunion baute damit Industrie in Osteuropa auf.",
+      "Er beendete die Berliner Blockade durch ein Ultimatum."
+    ],
+    "richtig": 0,
+    "erklaerung": "Der Marshallplan war ein US-Programm für den Wiederaufbau Westeuropas. Die Hilfe sollte Not lindern und den Einfluss des Kommunismus zurückdrängen."
+  },
+  {
+    "id": "ge13-krieg-02",
+    "klasse": 13,
+    "fach": "Geschichte",
+    "thema": "Kalter Krieg",
+    "schwierigkeit": "leicht",
+    "frage": "Wann wurde die NATO gegründet?",
+    "antworten": [
+      "Am 4. April 1949",
+      "Am 14. Mai 1955",
+      "Am 26. Juni 1945",
+      "Am 9. November 1989"
+    ],
+    "richtig": 0,
+    "erklaerung": "Die NATO entstand am 4. April 1949 als militärisches Bündnis des Westens. Der Warschauer Pakt folgte 1955 als Antwort des Ostens."
+  },
+  {
+    "id": "ge13-krieg-03",
+    "klasse": 13,
+    "fach": "Geschichte",
+    "thema": "Kalter Krieg",
+    "schwierigkeit": "schwer",
+    "frage": "Was bedeutet Abschreckung im Kalten Krieg?",
+    "antworten": [
+      "Die Drohung mit vernichtender Vergeltung sollte einen direkten Angriff verhindern.",
+      "Man wollte jedes Land mit Wirtschaftshilfe zur Aufgabe bewegen.",
+      "Man vermied jede militärische Bündnispolitik.",
+      "Man führte Kriege nur mit konventionellen Waffen."
+    ],
+    "richtig": 0,
+    "erklaerung": "Beide Supermächte besaßen Atomwaffen. Die Aussicht auf gegenseitige Vernichtung im Ernstfall sollte einen direkten Angriff verhindern – das Gleichgewicht des Schreckens."
+  },
+  {
+    "id": "ge13-krieg-04",
+    "klasse": 13,
+    "fach": "Geschichte",
+    "thema": "Kalter Krieg",
+    "schwierigkeit": "leicht",
+    "frage": "Welches Ereignis markierte 1991 das Ende des Ost-West-Konflikts?",
+    "antworten": [
+      "Die Auflösung der Sowjetunion im Dezember 1991",
+      "Der Bau der Berliner Mauer 1961",
+      "Die Gründung des Warschauer Pakts 1955",
+      "Die Berliner Blockade 1948"
+    ],
+    "richtig": 0,
+    "erklaerung": "Im Dezember 1991 löste sich die Sowjetunion in unabhängige Staaten auf. Damit endete die bipolare Ordnung des Kalten Kriegs."
   }
 ]

@@ -5,10 +5,9 @@
 
 export const MAX_ROUND_ITEMS = 10;
 
-// All classes the public app is built for. Bank tasks exist for 5 to 10;
-// classes 11 to 13 are selectable and honestly show that no tasks exist yet.
+// All classes the public app is built for. Bank tasks exist for 5 to 13.
 export const EXERCISE_CLASSES = [5, 6, 7, 8, 9, 10, 11, 12, 13];
-export const BANK_CLASSES = [5, 6, 7, 8, 9, 10];
+export const BANK_CLASSES = [5, 6, 7, 8, 9, 10, 11, 12, 13];
 
 // Default class from the saved profile grade, so younger pupils do not land
 // in higher-grade tasks by accident. Without a valid grade, fall back to 10.
@@ -33,6 +32,21 @@ export const EXERCISE_SUBJECTS_TEXT = (() => {
   return `${names.slice(0, -1).join(', ')} und ${names[names.length - 1]}`;
 })();
 export const EXERCISE_CLASS_RANGE_TEXT = `Klasse ${EXERCISE_CLASSES[0]} bis ${EXERCISE_CLASSES[EXERCISE_CLASSES.length - 1]}`;
+
+// Stage labels used by the exam trainer. Class 10 is the final exam year;
+// classes 11 to 13 form the Oberstufe and share one exam pool per subject.
+export const EXERCISE_STAGES = {
+  abschluss: { key: 'abschluss', label: 'Abschlussprüfung (Klasse 10)', classes: [10] },
+  oberstufe: { key: 'oberstufe', label: 'Oberstufe (Klassen 11–13)', classes: [11, 12, 13] },
+};
+
+export function exerciseStageForClass(klasse) {
+  const value = Number(klasse);
+  if (!EXERCISE_CLASSES.includes(value)) return { key: '', label: '', classes: [] };
+  if (value === 10) return EXERCISE_STAGES.abschluss;
+  if (value >= 11) return EXERCISE_STAGES.oberstufe;
+  return { key: `klasse-${value}`, label: `Klasse ${value}`, classes: [value] };
+}
 
 export const EXERCISE_DIFFICULTIES = [
   { id: 'leicht', label: 'Leicht' },
@@ -85,7 +99,7 @@ export function validateExerciseItem(item) {
   const id = typeof item.id === 'string' ? item.id.trim() : '';
   if (!id) errors.push('id fehlt');
   if (!Number.isInteger(item.klasse) || !BANK_CLASSES.includes(item.klasse)) {
-    errors.push('klasse muss zwischen 5 und 10 liegen');
+    errors.push('klasse muss zwischen 5 und 13 liegen');
   }
   const subject = SUBJECT_BY_KEY.get(normalizeKey(item.fach));
   if (!subject) errors.push('fach muss Mathematik, Deutsch, Englisch, Physik, Biologie oder Geschichte sein');

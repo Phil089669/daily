@@ -2078,5 +2078,389 @@
     ],
     "richtig": 0,
     "erklaerung": "Im Text steht: Lena hat einen Artikel über Recycling geteilt und geschrieben: „Please read this“. Sie hat den Artikel geteilt und ums Lesen gebeten."
+  },
+  {
+    "id": "en11-read-01",
+    "klasse": 11,
+    "fach": "Englisch",
+    "thema": "Reading (B2)",
+    "schwierigkeit": "mittel",
+    "frage": "Read: „Several cities now turn empty lots into community gardens. Residents grow vegetables together and share the harvest. Supporters say the gardens also cool the neighbourhood in summer.“ Which benefit is NOT mentioned?",
+    "antworten": [
+      "They lower the cost of public transport.",
+      "Residents grow vegetables together.",
+      "The harvest is shared.",
+      "The gardens cool the neighbourhood in summer."
+    ],
+    "richtig": 0,
+    "erklaerung": "Der Text nennt gemeinsames Gärtnern, geteilte Ernte und Kühlung im Sommer. Eine Senkung der Kosten für öffentliche Verkehrsmittel steht nicht im Text."
+  },
+  {
+    "id": "en11-read-02",
+    "klasse": 11,
+    "fach": "Englisch",
+    "thema": "Reading (B2)",
+    "schwierigkeit": "mittel",
+    "frage": "Read: „Maya had studied all week, yet she checked her notes three times the night before the exam.“ What does this suggest about Maya?",
+    "antworten": [
+      "She wanted to be very well prepared.",
+      "She had not studied at all.",
+      "She forgot about the exam.",
+      "She had already passed the exam."
+    ],
+    "richtig": 0,
+    "erklaerung": "Maya hat die ganze Woche gelernt und prüft ihre Notizen dreimal. Das zeigt, wie gründlich und gewissenhaft sie sich vorbereiten will."
+  },
+  {
+    "id": "en11-read-03",
+    "klasse": 11,
+    "fach": "Englisch",
+    "thema": "Reading (B2)",
+    "schwierigkeit": "leicht",
+    "frage": "Read: „Volunteers are needed for the school garden. Training is provided, so no experience is necessary.“ Who can apply?",
+    "antworten": [
+      "People without previous experience",
+      "Only trained gardeners",
+      "Only teachers",
+      "Only students who already have a garden"
+    ],
+    "richtig": 0,
+    "erklaerung": "Im Text steht „no experience is necessary“ und „Training is provided“. Menschen ohne Vorerfahrung können sich also melden."
+  },
+  {
+    "id": "en11-read-04",
+    "klasse": 11,
+    "fach": "Englisch",
+    "thema": "Reading (B2)",
+    "schwierigkeit": "schwer",
+    "frage": "Read: „Electric scooters are convenient, but leaving them on pavements creates real dangers for people with prams or wheelchairs.“ What is the author’s attitude?",
+    "antworten": [
+      "Supportive of scooters but critical of careless parking",
+      "Completely against electric scooters",
+      "Uninterested in the topic",
+      "Convinced that pavements should be closed"
+    ],
+    "richtig": 0,
+    "erklaerung": "Der Autor nennt Scooter praktisch, kritisiert aber das Abstellen auf Gehwegen. Die Haltung ist also differenziert: Zustimmung mit Kritik an einer Folge."
+  },
+  {
+    "id": "en11-medi-01",
+    "klasse": 11,
+    "fach": "Englisch",
+    "thema": "Mediation (B2)",
+    "schwierigkeit": "mittel",
+    "frage": "Übertrage ins Englische: „Bitte beachten Sie, dass das Schwimmbad am Montag wegen Reinigungsarbeiten geschlossen bleibt.“",
+    "antworten": [
+      "Please note that the swimming pool will remain closed on Monday for cleaning work.",
+      "Please notice that the swimming pool stays close on Monday because of cleaning works.",
+      "Please note that the swimming pool is closing Monday for cleaning works.",
+      "Please beware that the swimming pool remains closed at Monday for clean work."
+    ],
+    "richtig": 0,
+    "erklaerung": "„Bitte beachten Sie“ heißt „Please note“, „geschlossen bleibt“ wird mit „will remain closed“ wiedergegeben. Die Zeitangabe und der Grund werden natürlich angeschlossen."
+  },
+  {
+    "id": "en11-medi-02",
+    "klasse": 11,
+    "fach": "Englisch",
+    "thema": "Mediation (B2)",
+    "schwierigkeit": "leicht",
+    "frage": "Übertrage ins Englische: „Die Schülerinnen und Schüler sollen ihre Handys während des Unterrichts ausschalten.“",
+    "antworten": [
+      "Students are asked to switch off their mobile phones during lessons.",
+      "Students should switch on their mobile phones during the lessons.",
+      "The students must turn off the lessons during their phones.",
+      "Pupils are asked to switch off their lessons during mobile phones."
+    ],
+    "richtig": 0,
+    "erklaerung": "„Sollen“ wird hier als Aufforderung mit „are asked to“ wiedergegeben. „Während des Unterrichts“ heißt „during lessons“."
+  },
+  {
+    "id": "en11-medi-03",
+    "klasse": 11,
+    "fach": "Englisch",
+    "thema": "Mediation (B2)",
+    "schwierigkeit": "mittel",
+    "frage": "Übertrage ins Englische: „Wegen der Baustelle kommt es zu Verspätungen im Busverkehr.“",
+    "antworten": [
+      "Bus services may be delayed due to roadworks.",
+      "Because of the building site the bus traffic comes to late.",
+      "Roadworks are delayed because of the bus services.",
+      "The bus traffic is late due to the construction street."
+    ],
+    "richtig": 0,
+    "erklaerung": "„Wegen der Baustelle“ lässt sich mit „due to roadworks“ ausdrücken. „Es kommt zu Verspätungen“ heißt auf Englisch „may be delayed“."
+  },
+  {
+    "id": "en11-medi-04",
+    "klasse": 11,
+    "fach": "Englisch",
+    "thema": "Mediation (B2)",
+    "schwierigkeit": "mittel",
+    "frage": "Übertrage ins Englische: „Der Eintritt ist frei, eine Anmeldung ist jedoch erforderlich.“",
+    "antworten": [
+      "Admission is free, but registration is required.",
+      "The entrance is free, however an announcement is necessary.",
+      "Admission is free, but a registration is require.",
+      "The entry is free, but an application is needed to sign in."
+    ],
+    "richtig": 0,
+    "erklaerung": "„Eintritt“ heißt hier „admission“, „Anmeldung“ ist „registration“ und „erforderlich“ wird mit „required“ übersetzt. „Jedoch“ wird zu „but“."
+  },
+  {
+    "id": "en12-write-01",
+    "klasse": 12,
+    "fach": "Englisch",
+    "thema": "Textproduktion (B2)",
+    "schwierigkeit": "mittel",
+    "frage": "You are writing to your town council to complain about rubbish in the park. Which opening is appropriate?",
+    "antworten": [
+      "Dear Sir or Madam, I am writing to express my concern about the amount of litter in our local park.",
+      "Hey guys, the park is full of rubbish, fix it!",
+      "Hi council, what’s up? I have a problem with rubbish.",
+      "Dear friend, I want to tell you about my park."
+    ],
+    "richtig": 0,
+    "erklaerung": "Ein formeller Beschwerdebrief beginnt mit „Dear Sir or Madam“ und nennt das Anliegen sachlich. Die anderen Varianten sind zu umgangssprachlich."
+  },
+  {
+    "id": "en12-write-02",
+    "klasse": 12,
+    "fach": "Englisch",
+    "thema": "Textproduktion (B2)",
+    "schwierigkeit": "leicht",
+    "frage": "Which connector best shows contrast: „The new library is expensive. ___, many students use it every day.“",
+    "antworten": [
+      "However,",
+      "Therefore,",
+      "Moreover,",
+      "For instance,"
+    ],
+    "richtig": 0,
+    "erklaerung": "„However“ leitet einen Gegensatz ein: teuer, aber trotzdem gut besucht. „Therefore“ und „Moreover“ zeigen Folge oder Ergänzung."
+  },
+  {
+    "id": "en12-write-03",
+    "klasse": 12,
+    "fach": "Englisch",
+    "thema": "Textproduktion (B2)",
+    "schwierigkeit": "mittel",
+    "frage": "Which sentence is most formal and suitable for a letter of complaint?",
+    "antworten": [
+      "I would be grateful if you could look into this matter.",
+      "Can you sort this out?",
+      "Fix it now.",
+      "Thanks for nothing."
+    ],
+    "richtig": 0,
+    "erklaerung": "„I would be grateful if you could …“ ist höflich und formell. Die anderen Sätze sind unhöflich oder umgangssprachlich."
+  },
+  {
+    "id": "en12-write-04",
+    "klasse": 12,
+    "fach": "Englisch",
+    "thema": "Textproduktion (B2)",
+    "schwierigkeit": "schwer",
+    "frage": "Which topic sentence best introduces a paragraph arguing that school uniforms reduce social pressure?",
+    "antworten": [
+      "School uniforms can reduce social pressure because they make students’ clothing less visibly different.",
+      "School uniforms are made of cotton and polyester.",
+      "Many schools have a cafeteria and a gym.",
+      "Uniforms were first worn in some schools a long time ago."
+    ],
+    "richtig": 0,
+    "erklaerung": "Der erste Satz nennt die Behauptung und ihren Grund. Die anderen Sätze sind Nebensachen oder Hintergrund ohne Bezug zur These."
+  },
+  {
+    "id": "en12-read-01",
+    "klasse": 12,
+    "fach": "Englisch",
+    "thema": "Reading (B2)",
+    "schwierigkeit": "mittel",
+    "frage": "Read: „The new high-speed rail line will cut the journey from 90 to 55 minutes, but tickets are expected to cost about 20 percent more than on the old route.“ What is a disadvantage of the new line?",
+    "antworten": [
+      "Tickets will probably be more expensive.",
+      "The journey will take longer.",
+      "The old route will stay faster.",
+      "Tickets will be 20 percent cheaper."
+    ],
+    "richtig": 0,
+    "erklaerung": "Der Text nennt als Nachteil, dass Tickets voraussichtlich etwa 20 Prozent teurer werden. Die Fahrzeit wird kürzer, nicht länger."
+  },
+  {
+    "id": "en12-read-02",
+    "klasse": 12,
+    "fach": "Englisch",
+    "thema": "Reading (B2)",
+    "schwierigkeit": "schwer",
+    "frage": "Read: „When the museum introduced free entry on Sundays, visitor numbers rose sharply. However, donations did not increase enough to cover the lost ticket income.“ What can be inferred?",
+    "antworten": [
+      "Free entry attracted more visitors but created a funding gap.",
+      "The museum stopped accepting donations.",
+      "Visitor numbers fell after free entry.",
+      "The museum earned more ticket income than before."
+    ],
+    "richtig": 0,
+    "erklaerung": "Mehr Besucher durch freien Eintritt stehen geringeren Einnahmen gegenüber. Die Spenden reichten nicht aus, also entstand eine Finanzierungslücke."
+  },
+  {
+    "id": "en12-read-03",
+    "klasse": 12,
+    "fach": "Englisch",
+    "thema": "Reading (B2)",
+    "schwierigkeit": "mittel",
+    "frage": "Read: „The city wants to ban cars from the old town centre on weekends. Shop owners are divided: some expect more customers on foot, others fear losing customers who drive in from nearby villages.“ Why are some shop owners worried?",
+    "antworten": [
+      "They fear losing customers who come by car.",
+      "They want to close their shops on weekends.",
+      "They expect too many pedestrians.",
+      "They want higher parking fees."
+    ],
+    "richtig": 0,
+    "erklaerung": "Einige Ladenbesitzer befürchten, Kunden zu verlieren, die mit dem Auto aus umliegenden Dörfern kommen. Das steht direkt im Text."
+  },
+  {
+    "id": "en12-read-04",
+    "klasse": 12,
+    "fach": "Englisch",
+    "thema": "Reading (B2)",
+    "schwierigkeit": "mittel",
+    "frage": "Read: „The article calls the new policy ‘a step in the right direction, though not a complete solution’.“ What does the author mean?",
+    "antworten": [
+      "The policy helps but does not solve the problem fully.",
+      "The policy is completely useless.",
+      "The policy makes the problem worse.",
+      "The policy is the only possible solution."
+    ],
+    "richtig": 0,
+    "erklaerung": "„A step in the right direction“ bedeutet Fortschritt, „not a complete solution“ schränkt ein. Die Politik hilft also, löst das Problem aber nicht ganz."
+  },
+  {
+    "id": "en13-medi-01",
+    "klasse": 13,
+    "fach": "Englisch",
+    "thema": "Mediation (B2)",
+    "schwierigkeit": "mittel",
+    "frage": "Übertrage die Notiz ins Englische: „Die Bibliothek schließt heute bereits um 14 Uhr. Bücher können über den Außenkasten zurückgegeben werden.“",
+    "antworten": [
+      "The library closes today at 2 p.m. Books can be returned via the outside drop box.",
+      "The library closes today already at 14 o’clock. Books can give back over the outside box.",
+      "The library shuts today at 14 p.m. Books are returning through the outer case.",
+      "The library is closed today at 2 p.m. You can return books in the outside box."
+    ],
+    "richtig": 0,
+    "erklaerung": "„Bereits um 14 Uhr“ heißt „at 2 p.m.“, „über den Außenkasten“ wird zu „via the outside drop box“. Die letzte Option widerspricht dem Text („schließt“, nicht „ist geschlossen“)."
+  },
+  {
+    "id": "en13-medi-02",
+    "klasse": 13,
+    "fach": "Englisch",
+    "thema": "Mediation (B2)",
+    "schwierigkeit": "mittel",
+    "frage": "Sag deinem Gastgeber auf Englisch: „Ich muss morgen früh um sieben am Bahnhof sein, weil mein Zug pünktlich abfährt.“",
+    "antworten": [
+      "I have to be at the station at seven tomorrow morning because my train leaves on time.",
+      "I must be at the station tomorrow early at seven, because my train drives punctual.",
+      "I have to be in the train at seven tomorrow morning because the station leaves on time.",
+      "I must go to the station tomorrow at seven because my train is late."
+    ],
+    "richtig": 0,
+    "erklaerung": "„Muss … sein“ heißt „have to be“, „am Bahnhof“ ist „at the station“. „Pünktlich abfährt“ wird mit „leaves on time“ übersetzt."
+  },
+  {
+    "id": "en13-medi-03",
+    "klasse": 13,
+    "fach": "Englisch",
+    "thema": "Mediation (B2)",
+    "schwierigkeit": "mittel",
+    "frage": "Übertrage ins Englische: „Die Ausstellung zeigt Werke junger Künstlerinnen und Künstler und ist bis Ende Juni zu sehen.“",
+    "antworten": [
+      "The exhibition shows works by young artists and runs until the end of June.",
+      "The exposition shows works of young artists and is to see until end June.",
+      "The exhibition shows young artists and their works are running to June end.",
+      "The exhibition displays works from young artists and is visible till the June end."
+    ],
+    "richtig": 0,
+    "erklaerung": "„Werke junger Künstler“ heißt „works by young artists“, „bis Ende Juni zu sehen“ wird natürlich mit „runs until the end of June“ wiedergegeben."
+  },
+  {
+    "id": "en13-medi-04",
+    "klasse": 13,
+    "fach": "Englisch",
+    "thema": "Mediation (B2)",
+    "schwierigkeit": "schwer",
+    "frage": "Schreibe die Entschuldigung auf Englisch: „Leider kann ich am Freitag nicht am Workshop teilnehmen, weil ich krank bin.“",
+    "antworten": [
+      "Unfortunately, I will not be able to attend the workshop on Friday because I am ill.",
+      "Sorry, I cannot take part on the workshop Friday because I am sickly.",
+      "Unfortunately, I can not participate at the workshop on Friday because I am ill.",
+      "Sadly, I do not can join the workshop at Friday because I have ill."
+    ],
+    "richtig": 0,
+    "erklaerung": "„Leider kann ich nicht … teilnehmen“ heißt formell „Unfortunately, I will not be able to attend“. „Weil ich krank bin“ wird zu „because I am ill“."
+  },
+  {
+    "id": "en13-write-01",
+    "klasse": 13,
+    "fach": "Englisch",
+    "thema": "Textproduktion (B2)",
+    "schwierigkeit": "mittel",
+    "frage": "Which sentence is a clear thesis for an opinion text about remote learning?",
+    "antworten": [
+      "Remote learning can be effective, but it needs clear structure and regular contact with teachers.",
+      "Remote learning is a topic that many people talk about.",
+      "Last year, our school closed for two weeks.",
+      "In my opinion, everything about school should change."
+    ],
+    "richtig": 0,
+    "erklaerung": "Eine klare These nennt eine Position und eine Bedingung. Der erste Satz ist abwägbar und begründbar; die anderen sind allgemein oder ohne Argument."
+  },
+  {
+    "id": "en13-write-02",
+    "klasse": 13,
+    "fach": "Englisch",
+    "thema": "Textproduktion (B2)",
+    "schwierigkeit": "schwer",
+    "frage": "Which sentence belongs in a summary and not in a personal comment?",
+    "antworten": [
+      "The article explains that the city plans to build three new bike lanes.",
+      "I think the city is doing a great job.",
+      "In my view, the plan is a waste of money.",
+      "I strongly disagree with the mayor."
+    ],
+    "richtig": 0,
+    "erklaerung": "Eine Zusammenfassung gibt den Inhalt sachlich wieder. Meinungsäußerungen wie „I think“ oder „I disagree“ gehören in einen Kommentar, nicht in eine Zusammenfassung."
+  },
+  {
+    "id": "en13-write-03",
+    "klasse": 13,
+    "fach": "Englisch",
+    "thema": "Textproduktion (B2)",
+    "schwierigkeit": "leicht",
+    "frage": "Which phrase best begins the concluding paragraph of an essay?",
+    "antworten": [
+      "In conclusion,",
+      "First of all,",
+      "For example,",
+      "On the one hand,"
+    ],
+    "richtig": 0,
+    "erklaerung": "„In conclusion“ leitet das Fazit ein. „First of all“ beginnt eine Aufzählung, „For example“ gibt ein Beispiel und „On the one hand“ eröffnet eine Abwägung."
+  },
+  {
+    "id": "en13-write-04",
+    "klasse": 13,
+    "fach": "Englisch",
+    "thema": "Textproduktion (B2)",
+    "schwierigkeit": "mittel",
+    "frage": "Choose the best word: „The new rules have been introduced to ___ road safety.“",
+    "antworten": [
+      "improve",
+      "grow",
+      "lift",
+      "go up"
+    ],
+    "richtig": 0,
+    "erklaerung": "„Road safety“ wird mit „improve“ gesteigert oder verbessert. „Grow“, „lift“ und „go up“ passen nicht zu diesem Nomen."
   }
 ]

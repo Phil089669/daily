@@ -34,6 +34,7 @@ import {
   examGradeKeyText,
   examPool,
   examResultWasSaved,
+  examStageForClass,
   examTaskLimit,
   finishExamSession,
   formatExamTimer,
@@ -130,6 +131,8 @@ export default function PublicExamSim({ state, learning, mutate, today = '', onN
     klasse: Number(form.klasse),
   }).length;
   const plannedCount = Math.min(examTaskLimit(Number(form.minutes)), availableCount);
+  const stage = examStageForClass(Number(form.klasse));
+  const resultStage = result ? examStageForClass(result.klasse) : null;
   const remaining = session && !session.finished ? remainingExamSeconds(session, nowMs) : 0;
 
   const nextReviewDate = useMemo(() => {
@@ -497,6 +500,10 @@ export default function PublicExamSim({ state, learning, mutate, today = '', onN
               </select>
             </label>
           </div>
+          <p className="learn-quiet" data-exam-stage>
+            <strong>Prüfungsniveau:</strong> {stage?.label}
+            {stage?.key === 'oberstufe' ? ' · Aufgaben aus den Klassen 11 bis 13' : ''}
+          </p>
           <div className="dc-exam-form__foot">
             <p className="dc-exam-pool" role="status" data-exam-pool-info>
               {availableCount} {plural(availableCount, 'Aufgabe', 'Aufgaben')} verfügbar · diese
@@ -591,8 +598,10 @@ export default function PublicExamSim({ state, learning, mutate, today = '', onN
               ) : null}
               <p className="dc-exam-result__honesty" data-exam-result-note>
                 <Info size={16} aria-hidden="true" />
-                Übungsnote auf genau diese Aufgaben. Das ist keine Vorhersage für deine
-                Abschlussprüfung.
+                Übungsnote auf genau diese Aufgaben. Das ist keine Vorhersage für deine{' '}
+                {resultStage?.key === 'oberstufe'
+                  ? 'Prüfungen in der Oberstufe.'
+                  : 'Abschlussprüfung.'}
               </p>
               <div className="dc-exam-result__score">
                 <div className="dc-exam-result__ring" aria-hidden="true">

@@ -2430,5 +2430,389 @@
     ],
     "richtig": 0,
     "erklaerung": "Rechenweg: Weg = Geschwindigkeit · Zeit → 18 km/h · 2,5 h = 45 km. Probe: 45 km : 2,5 h = 18 km/h."
+  },
+  {
+    "id": "ma11-abl-01",
+    "klasse": 11,
+    "fach": "Mathematik",
+    "thema": "Ableitungen",
+    "schwierigkeit": "mittel",
+    "frage": "Gegeben ist f(x) = 3x⁴ − 2x² + 5x − 7. Wie lautet die erste Ableitung f′(x)?",
+    "antworten": [
+      "12x³ − 4x + 5",
+      "12x³ − 4x",
+      "3x³ − 2x + 5",
+      "12x³ − 2x + 5"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: Potenzregel für jeden Term → f′(x) = 4 · 3x³ − 2 · 2x + 5 = 12x³ − 4x + 5. Probe: f′(1) = 12 − 4 + 5 = 13; die Steigung an der Stelle 1 ist 13."
+  },
+  {
+    "id": "ma11-abl-02",
+    "klasse": 11,
+    "fach": "Mathematik",
+    "thema": "Ableitungen",
+    "schwierigkeit": "mittel",
+    "frage": "Gegeben ist f(x) = (2x + 1)³. Wie lautet f′(x)?",
+    "antworten": [
+      "6(2x + 1)²",
+      "3(2x + 1)²",
+      "6(2x + 1)",
+      "2(2x + 1)²"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: Kettenregel mit äußerer Ableitung 3(2x + 1)² und innerer Ableitung 2 → f′(x) = 3(2x + 1)² · 2 = 6(2x + 1)². Probe: Für x = 0 ergibt die Regel f′(0) = 6; die Funktion (2x + 1)³ hat dort die Steigung 6."
+  },
+  {
+    "id": "ma11-abl-03",
+    "klasse": 11,
+    "fach": "Mathematik",
+    "thema": "Ableitungen",
+    "schwierigkeit": "schwer",
+    "frage": "Gegeben ist f(x) = (x² + 1)(x − 2). Wie lautet f′(x)?",
+    "antworten": [
+      "3x² − 4x + 1",
+      "2x(x − 2)",
+      "3x² + 1",
+      "2x − 4"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: Produktregel mit u = x² + 1 und v = x − 2 → f′(x) = 2x(x − 2) + (x² + 1) · 1 = 2x² − 4x + x² + 1 = 3x² − 4x + 1. Probe: Ausmultipliziert ist f(x) = x³ − 2x² + x − 2, also f′(x) = 3x² − 4x + 1."
+  },
+  {
+    "id": "ma11-abl-04",
+    "klasse": 11,
+    "fach": "Mathematik",
+    "thema": "Ableitungen",
+    "schwierigkeit": "mittel",
+    "frage": "Gegeben ist f(x) = x³ − 3x. Wie groß ist die Steigung des Graphen an der Stelle x = 2?",
+    "antworten": [
+      "9",
+      "0",
+      "6",
+      "12"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: f′(x) = 3x² − 3 → f′(2) = 3 · 4 − 3 = 9. Probe: Mit h = 0,01 gilt (f(2,01) − f(2)) : 0,01 = (2,090601 − 2) : 0,01 ≈ 9,06, also nahe bei 9."
+  },
+  {
+    "id": "ma11-analysis-01",
+    "klasse": 11,
+    "fach": "Mathematik",
+    "thema": "Analysis: Kurven und Extremstellen",
+    "schwierigkeit": "mittel",
+    "frage": "Gegeben ist f(x) = x² − 6x + 5. Welchen Scheitelpunkt hat die Parabel?",
+    "antworten": [
+      "S(3|−4)",
+      "S(3|4)",
+      "S(−3|32)",
+      "S(6|5)"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: f′(x) = 2x − 6 → 2x − 6 = 0 → x = 3 → f(3) = 9 − 18 + 5 = −4 → S(3|−4). Probe: f(x) = (x − 3)² − 4, also stimmt der Scheitel bei x = 3 und y = −4."
+  },
+  {
+    "id": "ma11-analysis-02",
+    "klasse": 11,
+    "fach": "Mathematik",
+    "thema": "Analysis: Kurven und Extremstellen",
+    "schwierigkeit": "mittel",
+    "frage": "Gegeben ist f(x) = x³ − 3x². An welchen Stellen ist f′(x) = 0?",
+    "antworten": [
+      "x = 0 und x = 2",
+      "x = 0 und x = 3",
+      "x = 2 und x = 3",
+      "x = −2 und x = 0"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: f′(x) = 3x² − 6x → 3x² − 6x = 0 → 3x(x − 2) = 0 → x = 0 oder x = 2. Probe: f′(0) = 0 und f′(2) = 12 − 12 = 0."
+  },
+  {
+    "id": "ma11-analysis-03",
+    "klasse": 11,
+    "fach": "Mathematik",
+    "thema": "Analysis: Kurven und Extremstellen",
+    "schwierigkeit": "schwer",
+    "frage": "Gegeben ist f(x) = x³ − 6x² + 9x. An welcher Stelle liegt ein Wendepunkt?",
+    "antworten": [
+      "x = 2",
+      "x = 0",
+      "x = 1",
+      "x = 3"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: f′(x) = 3x² − 12x + 9 und f″(x) = 6x − 12 → 6x − 12 = 0 → x = 2. Probe: f‴(x) = 6 ≠ 0, also liegt bei x = 2 wirklich ein Wendepunkt vor."
+  },
+  {
+    "id": "ma11-analysis-04",
+    "klasse": 11,
+    "fach": "Mathematik",
+    "thema": "Analysis: Kurven und Extremstellen",
+    "schwierigkeit": "mittel",
+    "frage": "Auf welchem Intervall ist f(x) = x² − 4x + 1 streng monoton fallend?",
+    "antworten": [
+      "(−∞; 2)",
+      "(2; ∞)",
+      "(−∞; 4)",
+      "(0; 2)"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: f′(x) = 2x − 4 → f′(x) < 0 für 2x − 4 < 0 → x < 2 → fallend auf (−∞; 2). Probe: f′(1) = −2 < 0 und f′(3) = 2 > 0, also fällt der Graph bis 2 und steigt danach."
+  },
+  {
+    "id": "ma12-int-01",
+    "klasse": 12,
+    "fach": "Mathematik",
+    "thema": "Integralrechnung",
+    "schwierigkeit": "leicht",
+    "frage": "Welchen Wert hat das Integral ∫₀³ (2x + 1) dx?",
+    "antworten": [
+      "12",
+      "9",
+      "10",
+      "6"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: Stammfunktion F(x) = x² + x → F(3) − F(0) = (9 + 3) − 0 = 12. Probe: Die Ableitung von x² + x ist 2x + 1, also stimmt die Stammfunktion."
+  },
+  {
+    "id": "ma12-int-02",
+    "klasse": 12,
+    "fach": "Mathematik",
+    "thema": "Integralrechnung",
+    "schwierigkeit": "leicht",
+    "frage": "Welchen Wert hat das Integral ∫₁² 3x² dx?",
+    "antworten": [
+      "7",
+      "9",
+      "8",
+      "6"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: Stammfunktion F(x) = x³ → F(2) − F(1) = 8 − 1 = 7. Probe: F′(x) = 3x², also ist die Stammfunktion richtig."
+  },
+  {
+    "id": "ma12-int-03",
+    "klasse": 12,
+    "fach": "Mathematik",
+    "thema": "Integralrechnung",
+    "schwierigkeit": "mittel",
+    "frage": "Wie groß ist die Fläche zwischen dem Graphen von f(x) = x², der x-Achse und den Geraden x = 0 und x = 2?",
+    "antworten": [
+      "8/3",
+      "4",
+      "8",
+      "4/3"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: Fläche = ∫₀² x² dx = [x³/3]₀² → 8/3 − 0 = 8/3 ≈ 2,67. Probe: Die Ableitung von x³/3 ist x², also ist die Fläche 8/3."
+  },
+  {
+    "id": "ma12-int-04",
+    "klasse": 12,
+    "fach": "Mathematik",
+    "thema": "Integralrechnung",
+    "schwierigkeit": "mittel",
+    "frage": "Welchen Wert hat das Integral ∫₀² eˣ dx? (e ≈ 2,718)",
+    "antworten": [
+      "e² − 1 ≈ 6,39",
+      "e² ≈ 7,39",
+      "2e² ≈ 14,78",
+      "e² + 1 ≈ 8,39"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: Stammfunktion F(x) = eˣ → F(2) − F(0) = e² − e⁰ = e² − 1 ≈ 7,389 − 1 = 6,389. Probe: Die Ableitung von eˣ ist wieder eˣ, also ist die Stammfunktion richtig."
+  },
+  {
+    "id": "ma12-stoch-01",
+    "klasse": 12,
+    "fach": "Mathematik",
+    "thema": "Stochastik",
+    "schwierigkeit": "mittel",
+    "frage": "Ein fairer Würfel wird zweimal geworfen. Wie groß ist die Wahrscheinlichkeit, dass genau eine Sechs fällt?",
+    "antworten": [
+      "5/18",
+      "1/6",
+      "11/36",
+      "25/36"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: P(genau eine Sechs) = (1/6 · 5/6) + (5/6 · 1/6) → 5/36 + 5/36 = 10/36 = 5/18. Probe: Gegenereignis mit 0 oder 2 Sechsen: 25/36 + 1/36 = 26/36; 1 − 26/36 = 10/36 = 5/18."
+  },
+  {
+    "id": "ma12-stoch-02",
+    "klasse": 12,
+    "fach": "Mathematik",
+    "thema": "Stochastik",
+    "schwierigkeit": "mittel",
+    "frage": "Bei einem Glücksrad ist die Wahrscheinlichkeit für Rot 0,5. Es wird viermal gedreht. Wie groß ist die Wahrscheinlichkeit, dass genau zweimal Rot erscheint?",
+    "antworten": [
+      "3/8",
+      "1/4",
+      "1/2",
+      "1/16"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: Binomialverteilung mit n = 4, p = 0,5 und k = 2 → C(4,2) · 0,5² · 0,5² = 6/16 = 3/8. Probe: Alle 16 gleich wahrscheinlichen Folgen; 6 davon haben genau zwei Treffer, also 6/16 = 3/8."
+  },
+  {
+    "id": "ma12-stoch-03",
+    "klasse": 12,
+    "fach": "Mathematik",
+    "thema": "Stochastik",
+    "schwierigkeit": "mittel",
+    "frage": "In einer Urne liegen 3 rote und 2 blaue Kugeln. Du ziehst zweimal ohne Zurücklegen. Wie groß ist die Wahrscheinlichkeit, dass beide Kugeln rot sind?",
+    "antworten": [
+      "3/10",
+      "9/25",
+      "2/5",
+      "1/5"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: P(rot, rot) = 3/5 · 2/4 → 6/20 = 3/10. Probe: Nach der ersten roten Kugel bleiben 2 rote von 4 Kugeln; 3/5 · 1/2 = 3/10."
+  },
+  {
+    "id": "ma12-stoch-04",
+    "klasse": 12,
+    "fach": "Mathematik",
+    "thema": "Stochastik",
+    "schwierigkeit": "leicht",
+    "frage": "Eine Zufallsvariable X hat die Werte 0, 2 und 5 mit den Wahrscheinlichkeiten P(0) = 0,5, P(2) = 0,3 und P(5) = 0,2. Wie groß ist der Erwartungswert E(X)?",
+    "antworten": [
+      "1,6",
+      "1,5",
+      "2,33",
+      "2,5"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: E(X) = 0 · 0,5 + 2 · 0,3 + 5 · 0,2 → 0 + 0,6 + 1 = 1,6. Probe: Die Wahrscheinlichkeiten addieren sich zu 1; der Erwartungswert liegt zwischen 0 und 5."
+  },
+  {
+    "id": "ma13-vek-01",
+    "klasse": 13,
+    "fach": "Mathematik",
+    "thema": "Vektoren",
+    "schwierigkeit": "leicht",
+    "frage": "Gegeben sind die Vektoren a = (2|−1|3) und b = (1|4|−2). Wie groß ist das Skalarprodukt a · b?",
+    "antworten": [
+      "−8",
+      "8",
+      "0",
+      "10"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: a · b = 2 · 1 + (−1) · 4 + 3 · (−2) → 2 − 4 − 6 = −8. Probe: Das negative Ergebnis bedeutet einen stumpfen Winkel zwischen den Vektoren; die Vorzeichen der Komponenten passen dazu."
+  },
+  {
+    "id": "ma13-vek-02",
+    "klasse": 13,
+    "fach": "Mathematik",
+    "thema": "Vektoren",
+    "schwierigkeit": "leicht",
+    "frage": "Wie lang ist der Vektor v = (3|4|12)?",
+    "antworten": [
+      "13",
+      "17",
+      "19",
+      "12"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: |v| = √(3² + 4² + 12²) = √(9 + 16 + 144) = √169 → 13. Probe: 13² = 169, also stimmt das Quadrat der Länge."
+  },
+  {
+    "id": "ma13-vek-03",
+    "klasse": 13,
+    "fach": "Mathematik",
+    "thema": "Vektoren",
+    "schwierigkeit": "mittel",
+    "frage": "Eine Gerade verläuft durch den Punkt A(1|2|3) mit dem Richtungsvektor d = (2|−1|0). Welchen Punkt erreicht man für t = 3?",
+    "antworten": [
+      "(7|−1|3)",
+      "(7|5|3)",
+      "(6|−3|0)",
+      "(9|−1|3)"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: A + 3 · d = (1|2|3) + (6|−3|0) → (7|−1|3). Probe: (7|−1|3) − (1|2|3) = (6|−3|0) = 3 · (2|−1|0), also liegt der Punkt auf der Geraden."
+  },
+  {
+    "id": "ma13-vek-04",
+    "klasse": 13,
+    "fach": "Mathematik",
+    "thema": "Vektoren",
+    "schwierigkeit": "mittel",
+    "frage": "Welcher der Vektoren steht senkrecht auf a = (2|3|−4)?",
+    "antworten": [
+      "(1|2|2)",
+      "(1|−2|2)",
+      "(2|3|4)",
+      "(1|2|−2)"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: a · (1|2|2) = 2 · 1 + 3 · 2 + (−4) · 2 → 2 + 6 − 8 = 0. Probe: Für (1|−2|2) ergibt sich 2 − 6 − 8 = −12 ≠ 0; nur das Skalarprodukt null zeigt Senkrechtstellung."
+  },
+  {
+    "id": "ma13-exp-01",
+    "klasse": 13,
+    "fach": "Mathematik",
+    "thema": "Analysis: Exponentialfunktionen",
+    "schwierigkeit": "leicht",
+    "frage": "Gegeben ist f(x) = e^(2x). Wie lautet f′(x)?",
+    "antworten": [
+      "2 · e^(2x)",
+      "e^(2x)",
+      "2x · e^(2x)",
+      "e^x"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: Kettenregel mit äußerer Funktion e^u und u = 2x → f′(x) = e^(2x) · 2 = 2 · e^(2x). Probe: Für x = 0 ist f′(0) = 2 · e⁰ = 2; die Tangente an f bei 0 hat die Steigung 2."
+  },
+  {
+    "id": "ma13-exp-02",
+    "klasse": 13,
+    "fach": "Mathematik",
+    "thema": "Analysis: Exponentialfunktionen",
+    "schwierigkeit": "mittel",
+    "frage": "Gegeben ist f(x) = x · e^x. Wie lautet f′(x)?",
+    "antworten": [
+      "e^x · (x + 1)",
+      "e^x",
+      "x · e^x",
+      "e^x · (x − 1)"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: Produktregel mit u = x und v = e^x → f′(x) = 1 · e^x + x · e^x = e^x · (x + 1). Probe: Für x = 0 ergibt die Formel f′(0) = 1; die Ableitung von x · e^x ist bei 0 tatsächlich 1."
+  },
+  {
+    "id": "ma13-exp-03",
+    "klasse": 13,
+    "fach": "Mathematik",
+    "thema": "Analysis: Exponentialfunktionen",
+    "schwierigkeit": "mittel",
+    "frage": "Gegeben ist f(x) = e^(−x). Wie lautet f″(x)?",
+    "antworten": [
+      "e^(−x)",
+      "−e^(−x)",
+      "e^x",
+      "−e^x"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: f′(x) = −e^(−x) → f″(x) = −(−e^(−x)) = e^(−x). Probe: Für x = 0 gilt f(0) = 1 und f″(0) = 1; die Funktion ist dort nach oben gekrümmt."
+  },
+  {
+    "id": "ma13-exp-04",
+    "klasse": 13,
+    "fach": "Mathematik",
+    "thema": "Analysis: Exponentialfunktionen",
+    "schwierigkeit": "schwer",
+    "frage": "Ein Bestand wächst nach f(x) = 100 · e^(0,05x). Wie groß ist f(20)? (e ≈ 2,718)",
+    "antworten": [
+      "271,8",
+      "200",
+      "500",
+      "164,9"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: f(20) = 100 · e^(0,05 · 20) = 100 · e¹ ≈ 100 · 2,718 → 271,8. Probe: 271,8 : e ≈ 100, und der Startwert bei x = 0 ist f(0) = 100."
   }
 ]

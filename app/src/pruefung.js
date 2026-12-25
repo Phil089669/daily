@@ -2,7 +2,12 @@
  * R31: pure helpers for the exam simulation inside the Prüfungstrainer.
  * No React, no DOM. Timer, grading, grade key and saved runs are tested in Node.
  */
-import { EXERCISE_CLASSES, EXERCISE_SUBJECTS, gradeExerciseRound } from './uebungen.js';
+import {
+  EXERCISE_CLASSES,
+  EXERCISE_SUBJECTS,
+  exerciseStageForClass,
+  gradeExerciseRound,
+} from './uebungen.js';
 
 export const EXAM_STORAGE_KEY = 'dayclear.examSim.v1';
 export const EXAM_DURATIONS = [20, 45, 90];
@@ -117,13 +122,21 @@ export function examTaskLimit(minutes) {
   return EXAM_TASK_LIMITS[Number(minutes)] || 0;
 }
 
-/** All bank tasks for one subject and class. */
+/** Stage for the exam pool: class 10 is the final exam, 11–13 are Oberstufe. */
+export function examStageForClass(klasse) {
+  const stage = exerciseStageForClass(klasse);
+  if (!stage || !stage.classes.length) return null;
+  return { key: stage.key, label: stage.label, classes: [...stage.classes] };
+}
+
+/** All bank tasks for one subject and exam stage. Classes 5–10 stay exact. */
 export function examPool(bank, { fach = '', klasse = 0 } = {}) {
   const subject = subjectFor(fach);
-  const wantedClass = Number(klasse);
-  if (!subject) return [];
+  const stage = examStageForClass(klasse);
+  if (!subject || !stage) return [];
+  const allowed = new Set(stage.classes);
   return (Array.isArray(bank) ? bank : []).filter(
-    (item) => item && item.fachKey === subject.key && item.klasse === wantedClass,
+    (item) => item && item.fachKey === subject.key && allowed.has(item.klasse),
   );
 }
 
@@ -391,7 +404,8 @@ export function normalizeExamSession(raw, bank) {
   const subject = subjectFor(raw.fach);
   const klasse = Number(raw.klasse);
   const minutes = Number(raw.minutes);
-  if (!subject || !EXERCISE_CLASSES.includes(klasse) || !EXAM_DURATIONS.includes(minutes)) return null;
+  const stage = examStageForClass(klasse);
+  if (!subject || !EXERCISE_CLASSES.includes(klasse) || !stage || !EXAM_DURATIONS.includes(minutes)) return null;
   const startedMs = toMs(raw.startedAt);
   const deadlineMs = toMs(raw.deadlineAt);
   if (!Number.isFinite(startedMs) || !Number.isFinite(deadlineMs)) return null;
@@ -403,7 +417,7 @@ export function normalizeExamSession(raw, bank) {
   const byId = new Map(bankList.map((item) => [item.id, item]));
   for (const id of ids) {
     const item = byId.get(id);
-    if (!item || item.fachKey !== subject.key || item.klasse !== klasse) return null;
+    if (!item || item.fachKey !== subject.key || !stage.classes.includes(item.klasse)) return null;
   }
   const finished = raw.finished === true;
   let submitReason = '';

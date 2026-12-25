@@ -510,5 +510,645 @@
     ],
     "richtig": 3,
     "erklaerung": "Gras ist Produzent, der Hase Konsument erster Ordnung, der Fuchs Konsument zweiter Ordnung. Bei jedem Schritt geht Energie verloren. Deshalb sind Nahrungsketten meist kurz."
+  },
+  {
+    "id": "bi5-leben-01",
+    "klasse": 5,
+    "fach": "Biologie",
+    "thema": "Lebensräume und Anpassung",
+    "schwierigkeit": "leicht",
+    "frage": "Warum hat ein Eisbär weißes Fell?",
+    "antworten": [
+      "Damit ist er in Schnee und Eis getarnt.",
+      "Damit er schneller schwimmen kann.",
+      "Damit er Wärme speichert.",
+      "Damit er besser hört."
+    ],
+    "richtig": 0,
+    "erklaerung": "Weißes Fell fällt zwischen Schnee und Eis kaum auf. So bleibt der Eisbär bei der Jagd unentdeckt."
+  },
+  {
+    "id": "bi5-leben-02",
+    "klasse": 5,
+    "fach": "Biologie",
+    "thema": "Lebensräume und Anpassung",
+    "schwierigkeit": "leicht",
+    "frage": "Welche Anpassung hilft einem Kaktus in der Wüste?",
+    "antworten": [
+      "Dicke, wasserspeichernde Stängel und Dornen statt Blätter",
+      "Große, breite Blätter für viel Schatten",
+      "Ein wasserdichtes Fell",
+      "Lange Beine zum Laufen"
+    ],
+    "richtig": 0,
+    "erklaerung": "In der Wüste ist Wasser knapp. Kakteen speichern Wasser in dicken Stängeln. Dornen verlieren kaum Wasser."
+  },
+  {
+    "id": "bi5-leben-03",
+    "klasse": 5,
+    "fach": "Biologie",
+    "thema": "Lebensräume und Anpassung",
+    "schwierigkeit": "mittel",
+    "frage": "Wozu dienen Kiemen bei Fischen?",
+    "antworten": [
+      "Sie nehmen Sauerstoff aus dem Wasser auf.",
+      "Sie speichern Fett für den Winter.",
+      "Sie helfen beim Hören.",
+      "Sie produzieren Eier."
+    ],
+    "richtig": 0,
+    "erklaerung": "Fische atmen mit Kiemen. Das Wasser strömt über die Kiemen, und der Sauerstoff gelangt ins Blut."
+  },
+  {
+    "id": "bi5-leben-04",
+    "klasse": 5,
+    "fach": "Biologie",
+    "thema": "Lebensräume und Anpassung",
+    "schwierigkeit": "mittel",
+    "frage": "Welches Merkmal zeigt, dass ein Wal zu den Säugetieren gehört?",
+    "antworten": [
+      "Er atmet mit Lungen und säugt seine Jungen.",
+      "Er hat Flossen und lebt im Wasser.",
+      "Er legt Eier im Meer.",
+      "Er hat Kiemen zum Atmen."
+    ],
+    "richtig": 0,
+    "erklaerung": "Wale leben im Wasser, sind aber Säugetiere. Sie atmen mit Lungen und ernähren ihre Jungen mit Milch."
+  },
+  {
+    "id": "bi6-pflanzen-01",
+    "klasse": 6,
+    "fach": "Biologie",
+    "thema": "Pflanzen: Fotosynthese und Aufbau",
+    "schwierigkeit": "leicht",
+    "frage": "Welche Stoffe braucht eine grüne Pflanze für die Fotosynthese?",
+    "antworten": [
+      "Wasser, Kohlenstoffdioxid und Licht",
+      "Sauerstoff, Zucker und Licht",
+      "Nur Wasser und Erde",
+      "Nur Sauerstoff und Wärme"
+    ],
+    "richtig": 0,
+    "erklaerung": "Bei der Fotosynthese nimmt die Pflanze Wasser und Kohlenstoffdioxid auf. Mit Licht baut sie daraus Zucker auf und gibt Sauerstoff ab."
+  },
+  {
+    "id": "bi6-pflanzen-02",
+    "klasse": 6,
+    "fach": "Biologie",
+    "thema": "Pflanzen: Fotosynthese und Aufbau",
+    "schwierigkeit": "mittel",
+    "frage": "Welcher Zucker entsteht zuerst bei der Fotosynthese?",
+    "antworten": [
+      "Traubenzucker (Glucose)",
+      "Milchzucker (Laktose)",
+      "Rohrzucker (Saccharose) als einziges Produkt",
+      "Stärke ohne Zwischenstufe"
+    ],
+    "richtig": 0,
+    "erklaerung": "Zuerst entsteht Traubenzucker (Glucose). Daraus kann die Pflanze Stärke oder andere Stoffe aufbauen."
+  },
+  {
+    "id": "bi6-pflanzen-03",
+    "klasse": 6,
+    "fach": "Biologie",
+    "thema": "Pflanzen: Fotosynthese und Aufbau",
+    "schwierigkeit": "leicht",
+    "frage": "Welche Aufgabe hat die Wurzel einer Pflanze?",
+    "antworten": [
+      "Sie nimmt Wasser und Mineralstoffe aus dem Boden auf.",
+      "Sie bildet die Blüten.",
+      "Sie macht die Fotosynthese.",
+      "Sie speichert nur Luft."
+    ],
+    "richtig": 0,
+    "erklaerung": "Die Wurzeln verankern die Pflanze und nehmen Wasser und Mineralstoffe auf. Über die Leitbahnen gelangen sie in die Blätter."
+  },
+  {
+    "id": "bi6-pflanzen-04",
+    "klasse": 6,
+    "fach": "Biologie",
+    "thema": "Pflanzen: Fotosynthese und Aufbau",
+    "schwierigkeit": "mittel",
+    "frage": "Wo findet die Fotosynthese in einer Pflanzenzelle statt?",
+    "antworten": [
+      "In den Chloroplasten",
+      "Im Zellkern",
+      "In der Vakuole",
+      "In den Mitochondrien"
+    ],
+    "richtig": 0,
+    "erklaerung": "Chloroplasten enthalten den grünen Farbstoff Chlorophyll. Dort läuft die Fotosynthese ab."
+  },
+  {
+    "id": "bi7-koerper-01",
+    "klasse": 7,
+    "fach": "Biologie",
+    "thema": "Körper: Bewegung und Gelenke",
+    "schwierigkeit": "leicht",
+    "frage": "Welche Aufgabe haben Sehnen?",
+    "antworten": [
+      "Sie verbinden Muskeln mit Knochen.",
+      "Sie verbinden Knochen mit Knochen.",
+      "Sie produzieren Blut.",
+      "Sie nehmen Nährstoffe auf."
+    ],
+    "richtig": 0,
+    "erklaerung": "Sehnen übertragen die Kraft eines Muskels auf einen Knochen. Bänder verbinden dagegen Knochen miteinander."
+  },
+  {
+    "id": "bi7-koerper-02",
+    "klasse": 7,
+    "fach": "Biologie",
+    "thema": "Körper: Bewegung und Gelenke",
+    "schwierigkeit": "leicht",
+    "frage": "Welche Aufgabe haben Bänder?",
+    "antworten": [
+      "Sie verbinden Knochen miteinander und stabilisieren Gelenke.",
+      "Sie verbinden Muskeln mit Knochen.",
+      "Sie bilden die Haut.",
+      "Sie leiten Nervensignale."
+    ],
+    "richtig": 0,
+    "erklaerung": "Bänder halten Knochen zusammen und sichern Gelenke. Sie verhindern, dass das Gelenk zu weit bewegt wird."
+  },
+  {
+    "id": "bi7-koerper-03",
+    "klasse": 7,
+    "fach": "Biologie",
+    "thema": "Körper: Bewegung und Gelenke",
+    "schwierigkeit": "mittel",
+    "frage": "Welches Gelenk ist ein Kugelgelenk?",
+    "antworten": [
+      "Das Schultergelenk",
+      "Das Scharniergelenk",
+      "Die Schädelnaht",
+      "Die Wirbelsäule"
+    ],
+    "richtig": 0,
+    "erklaerung": "Ein Kugelgelenk erlaubt Bewegung in viele Richtungen. Das Schultergelenk ist dafür ein Beispiel."
+  },
+  {
+    "id": "bi7-koerper-04",
+    "klasse": 7,
+    "fach": "Biologie",
+    "thema": "Körper: Bewegung und Gelenke",
+    "schwierigkeit": "mittel",
+    "frage": "Was besagt das Gegenspielerprinzip bei Muskeln?",
+    "antworten": [
+      "Ein Muskel kann nur ziehen; ein Gegenspieler bewegt den Knochen in die Gegenrichtung.",
+      "Beide Muskeln ziehen immer gleichzeitig in dieselbe Richtung.",
+      "Muskeln arbeiten nur ohne Knochen.",
+      "Nur ein Muskel im Körper kann sich anspannen."
+    ],
+    "richtig": 0,
+    "erklaerung": "Muskeln können sich nur zusammenziehen. Für die Gegenbewegung zieht ein Gegenspieler den Knochen zurück, etwa Bizeps und Trizeps."
+  },
+  {
+    "id": "bi8-immun-01",
+    "klasse": 8,
+    "fach": "Biologie",
+    "thema": "Immunsystem und Gesundheit",
+    "schwierigkeit": "leicht",
+    "frage": "Wofür sind weiße Blutkörperchen im Körper zuständig?",
+    "antworten": [
+      "Sie wehren Krankheitserreger ab.",
+      "Sie transportieren nur Sauerstoff.",
+      "Sie produzieren Magensäure.",
+      "Sie bilden Knochen."
+    ],
+    "richtig": 0,
+    "erklaerung": "Weiße Blutkörperchen erkennen und bekämpfen Krankheitserreger. Manche fressen Bakterien, andere bilden Antikörper."
+  },
+  {
+    "id": "bi8-immun-02",
+    "klasse": 8,
+    "fach": "Biologie",
+    "thema": "Immunsystem und Gesundheit",
+    "schwierigkeit": "mittel",
+    "frage": "Wie schützt eine Impfung vor einer Krankheit?",
+    "antworten": [
+      "Der Körper bildet Abwehrstoffe und Gedächtniszellen, ohne die Krankheit zu durchleben.",
+      "Sie tötet sofort alle Bakterien im Blut ab.",
+      "Sie ersetzt die Haut als Barriere.",
+      "Sie verhindert jede Infektion für immer."
+    ],
+    "richtig": 0,
+    "erklaerung": "Eine Impfung zeigt dem Körper harmlose Bestandteile des Erregers. Er bildet Antikörper und Gedächtniszellen und reagiert beim Kontakt schneller."
+  },
+  {
+    "id": "bi8-immun-03",
+    "klasse": 8,
+    "fach": "Biologie",
+    "thema": "Immunsystem und Gesundheit",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Abwehr gehört zur ersten Schutzbarriere des Körpers?",
+    "antworten": [
+      "Haut und Schleimhäute",
+      "Antikörper im Blut",
+      "Gedächtniszellen",
+      "Weiße Blutkörperchen nach einer Impfung"
+    ],
+    "richtig": 0,
+    "erklaerung": "Haut und Schleimhäute halten Erreger zuerst fern. Erst wenn sie überwunden werden, greifen Zellen und Antikörper im Inneren an."
+  },
+  {
+    "id": "bi8-immun-04",
+    "klasse": 8,
+    "fach": "Biologie",
+    "thema": "Immunsystem und Gesundheit",
+    "schwierigkeit": "schwer",
+    "frage": "Warum helfen Antibiotika nicht bei einer Erkältung durch Viren?",
+    "antworten": [
+      "Antibiotika wirken gegen Bakterien, nicht gegen Viren.",
+      "Antibiotika wirken nur bei Fieber.",
+      "Viren sind größer als Bakterien.",
+      "Antibiotika zerstören die Schleimhaut."
+    ],
+    "richtig": 0,
+    "erklaerung": "Antibiotika stören typische Vorgänge in Bakterienzellen. Viren haben keine solchen Angriffsflächen und werden von Antibiotika nicht bekämpft."
+  },
+  {
+    "id": "bi11-gen-01",
+    "klasse": 11,
+    "fach": "Biologie",
+    "thema": "Genetik",
+    "schwierigkeit": "mittel",
+    "frage": "Was bedeutet semikonservative Replikation der DNA?",
+    "antworten": [
+      "Jeder neue DNA-Doppelstrang enthält einen alten und einen neuen Strang.",
+      "Beide Stränge werden vollständig neu gebaut und der alte geht verloren.",
+      "Nur ein Strang wird kopiert, der andere bleibt unverändert.",
+      "Die DNA wird direkt in Protein übersetzt."
+    ],
+    "richtig": 0,
+    "erklaerung": "Bei der Replikation trennen sich die Stränge. Jeder dient als Vorlage für einen neuen Partnerstrang. So hat jedes Tochtermolekül einen alten und einen neuen Strang."
+  },
+  {
+    "id": "bi11-gen-02",
+    "klasse": 11,
+    "fach": "Biologie",
+    "thema": "Genetik",
+    "schwierigkeit": "mittel",
+    "frage": "Ein DNA-Abschnitt hat die Basenfolge TAC. Welche Folge hat der komplementäre DNA-Strang?",
+    "antworten": [
+      "ATG",
+      "AUG",
+      "TTC",
+      "GCA"
+    ],
+    "richtig": 0,
+    "erklaerung": "Die Basenpaarung lautet A–T und G–C. Zur Folge TAC passt komplementär ATG; AUG wäre die mRNA, nicht die DNA."
+  },
+  {
+    "id": "bi11-gen-03",
+    "klasse": 11,
+    "fach": "Biologie",
+    "thema": "Genetik",
+    "schwierigkeit": "schwer",
+    "frage": "Zwei heterozygote Eltern (Aa × Aa) bekommen ein Kind. Wie hoch ist die Wahrscheinlichkeit, dass es homozygot rezessiv (aa) ist?",
+    "antworten": [
+      "25 %",
+      "50 %",
+      "75 %",
+      "0 %"
+    ],
+    "richtig": 0,
+    "erklaerung": "Im Punnett-Quadrat ergeben sich AA, Aa, Aa und aa. Nur eine von vier Kombinationen ist aa, also 25 %."
+  },
+  {
+    "id": "bi11-gen-04",
+    "klasse": 11,
+    "fach": "Biologie",
+    "thema": "Genetik",
+    "schwierigkeit": "leicht",
+    "frage": "Wie viele Basen bilden ein Codon der mRNA?",
+    "antworten": [
+      "3",
+      "2",
+      "4",
+      "6"
+    ],
+    "richtig": 0,
+    "erklaerung": "Ein Codon besteht aus drei aufeinanderfolgenden Basen. Es legt fest, welche Aminosäure beim Aufbau eines Proteins eingebaut wird."
+  },
+  {
+    "id": "bi11-zelle-01",
+    "klasse": 11,
+    "fach": "Biologie",
+    "thema": "Zellbiologie",
+    "schwierigkeit": "leicht",
+    "frage": "Welche Aufgabe haben die Mitochondrien?",
+    "antworten": [
+      "Sie liefern Energie in Form von ATP durch Zellatmung.",
+      "Sie enthalten die Erbinformation in der DNA.",
+      "Sie bauen Proteine aus Aminosäuren.",
+      "Sie speichern Wasser in der Vakuole."
+    ],
+    "richtig": 0,
+    "erklaerung": "Mitochondrien sind der Ort der Zellatmung. Aus Traubenzucker und Sauerstoff entsteht Energie, die als ATP für die Zelle bereitsteht."
+  },
+  {
+    "id": "bi11-zelle-02",
+    "klasse": 11,
+    "fach": "Biologie",
+    "thema": "Zellbiologie",
+    "schwierigkeit": "mittel",
+    "frage": "Wo findet die Translation der Proteinbiosynthese statt?",
+    "antworten": [
+      "An den Ribosomen im Zytoplasma",
+      "Im Zellkern an der DNA",
+      "In den Lysosomen",
+      "In der Zellwand"
+    ],
+    "richtig": 0,
+    "erklaerung": "Bei der Translation wird die mRNA am Ribosom in eine Aminosäurekette übersetzt. Die Transkription der DNA findet dagegen im Zellkern statt."
+  },
+  {
+    "id": "bi11-zelle-03",
+    "klasse": 11,
+    "fach": "Biologie",
+    "thema": "Zellbiologie",
+    "schwierigkeit": "mittel",
+    "frage": "Wann wird die DNA im Zellzyklus verdoppelt?",
+    "antworten": [
+      "In der Interphase vor der Mitose",
+      "Während der Metaphase der Mitose",
+      "Während der Zytokinese",
+      "Nach der Mitose in der G1-Phase"
+    ],
+    "richtig": 0,
+    "erklaerung": "Die DNA-Verdopplung läuft in der S-Phase der Interphase. Danach kann die Mitose die verdoppelten Chromatiden auf die Tochterzellen verteilen."
+  },
+  {
+    "id": "bi11-zelle-04",
+    "klasse": 11,
+    "fach": "Biologie",
+    "thema": "Zellbiologie",
+    "schwierigkeit": "schwer",
+    "frage": "Eine Pflanzenzelle kommt in eine stark konzentrierte Salzlösung. Was geschieht durch Osmose?",
+    "antworten": [
+      "Wasser verlässt die Zelle, die Zelle schrumpft (Plasmolyse).",
+      "Wasser strömt in die Zelle und sie platzt.",
+      "Die Zelle nimmt Salz auf und wächst.",
+      "Es ändert sich nichts, weil Salz nicht gelöst ist."
+    ],
+    "richtig": 0,
+    "erklaerung": "Außen ist die Salzkonzentration höher als innen. Wasser diffundiert durch die Membran nach außen, der Protoplast löst sich von der Zellwand – die Plasmolyse."
+  },
+  {
+    "id": "bi12-evo-01",
+    "klasse": 12,
+    "fach": "Biologie",
+    "thema": "Evolution",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Aussage beschreibt natürliche Selektion korrekt?",
+    "antworten": [
+      "Varianten mit größerem Fortpflanzungserfolg geben ihre Erbanlagen häufiger weiter.",
+      "Erworbene Merkmale werden gezielt an die Nachkommen vererbt.",
+      "Alle Lebewesen einer Population sind genetisch gleich.",
+      "Die Umwelt passt sich an die Wünsche der Lebewesen an."
+    ],
+    "richtig": 0,
+    "erklaerung": "Natürliche Selektion setzt an erblichen Unterschieden an. Wer mehr überlebensfähige Nachkommen hat, gibt seine Gene häufiger weiter."
+  },
+  {
+    "id": "bi12-evo-02",
+    "klasse": 12,
+    "fach": "Biologie",
+    "thema": "Evolution",
+    "schwierigkeit": "mittel",
+    "frage": "Warum gelten homologe Organe als Hinweis auf gemeinsame Vorfahren?",
+    "antworten": [
+      "Sie haben denselben Grundbauplan, können aber unterschiedliche Aufgaben erfüllen.",
+      "Sie sehen immer völlig gleich aus.",
+      "Sie entstehen bei jedem Lebewesen neu.",
+      "Sie kommen nur bei einer einzigen Art vor."
+    ],
+    "richtig": 0,
+    "erklaerung": "Homologe Organe wie die Vorderbeine von Mensch, Wal und Fledermaus sind ähnlich aufgebaut. Unterschiedliche Funktionen entstanden durch Anpassung an verschiedene Lebensweisen."
+  },
+  {
+    "id": "bi12-evo-03",
+    "klasse": 12,
+    "fach": "Biologie",
+    "thema": "Evolution",
+    "schwierigkeit": "schwer",
+    "frage": "Was ist allopatrische Artbildung?",
+    "antworten": [
+      "Eine Population wird räumlich getrennt und entwickelt sich unabhängig zu neuen Arten.",
+      "Zwei Arten leben am selben Ort und vermischen sich ständig.",
+      "Eine Art verändert sich nur durch Lernen.",
+      "Individuen tauschen absichtlich ihre Gene."
+    ],
+    "richtig": 0,
+    "erklaerung": "Bei allopatrischer Artbildung trennt ein Hindernis eine Population. Über lange Zeit entstehen unterschiedliche Anpassungen und irgendwann Fortpflanzungsbarrieren."
+  },
+  {
+    "id": "bi12-evo-04",
+    "klasse": 12,
+    "fach": "Biologie",
+    "thema": "Evolution",
+    "schwierigkeit": "mittel",
+    "frage": "Was beschreibt genetische Drift?",
+    "antworten": [
+      "Zufällige Veränderung der Allelhäufigkeit, besonders in kleinen Populationen.",
+      "Gezielte Auswahl durch den Menschen.",
+      "Die Weitergabe erworbener Merkmale.",
+      "Die Verdopplung der DNA vor der Zellteilung."
+    ],
+    "richtig": 0,
+    "erklaerung": "Bei genetischer Drift ändern sich Allelhäufigkeiten durch Zufall. In kleinen Populationen wirkt das stärker, weil einzelne Individuen anteilig mehr Gewicht haben."
+  },
+  {
+    "id": "bi12-nerv-01",
+    "klasse": 12,
+    "fach": "Biologie",
+    "thema": "Neurobiologie",
+    "schwierigkeit": "leicht",
+    "frage": "Wie ist das Membranpotential einer Nervenzelle im Ruhezustand?",
+    "antworten": [
+      "Innen negativ, außen positiv, etwa −70 mV",
+      "Innen positiv, außen negativ, etwa +70 mV",
+      "Innen und außen gleich, 0 mV",
+      "Innen negativ, außen positiv, etwa −20 mV"
+    ],
+    "richtig": 0,
+    "erklaerung": "Im Ruhezustand ist die Membran innen negativ geladen, etwa −70 mV. Kalium-Ionen und die Ionenpumpe halten dieses Ruhepotential aufrecht."
+  },
+  {
+    "id": "bi12-nerv-02",
+    "klasse": 12,
+    "fach": "Biologie",
+    "thema": "Neurobiologie",
+    "schwierigkeit": "mittel",
+    "frage": "Was löst am Axon eine Depolarisation aus?",
+    "antworten": [
+      "Natrium-Ionen strömen in die Zelle ein.",
+      "Kalium-Ionen strömen in die Zelle ein.",
+      "Chlorid-Ionen verlassen die Zelle.",
+      "Wasser verlässt die Zelle."
+    ],
+    "richtig": 0,
+    "erklaerung": "Beim Aktionspotential öffnen sich Natriumkanäle. Na⁺ strömt in die Zelle, die Innenseite wird positiv – die Depolarisation."
+  },
+  {
+    "id": "bi12-nerv-03",
+    "klasse": 12,
+    "fach": "Biologie",
+    "thema": "Neurobiologie",
+    "schwierigkeit": "mittel",
+    "frage": "Was geschieht an einer chemischen Synapse?",
+    "antworten": [
+      "Neurotransmitter werden in den synaptischen Spalt ausgeschüttet und binden an Rezeptoren.",
+      "Nervensignale springen direkt von Zelle zu Zelle ohne Botenstoff.",
+      "Muskeln ziehen sich ohne Signal zusammen.",
+      "Die präsynaptische Membran verschmilzt dauerhaft mit der postsynaptischen."
+    ],
+    "richtig": 0,
+    "erklaerung": "Ein Aktionspotential setzt Botenstoffe (Neurotransmitter) frei. Sie diffundieren durch den synaptischen Spalt und docken an Rezeptoren der nachfolgenden Zelle an."
+  },
+  {
+    "id": "bi12-nerv-04",
+    "klasse": 12,
+    "fach": "Biologie",
+    "thema": "Neurobiologie",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Struktur ermöglicht die saltatorische Erregungsleitung?",
+    "antworten": [
+      "Die Myelinschicht mit Ranvier-Schnürringen",
+      "Die Dendriten",
+      "Der Zellkern",
+      "Die Blut-Hirn-Schranke"
+    ],
+    "richtig": 0,
+    "erklaerung": "Die Myelinschicht isoliert das Axon. Erregungen springen zwischen den freien Ranvier-Schnürringen weiter und erreichen das Ende schneller."
+  },
+  {
+    "id": "bi13-gen-01",
+    "klasse": 13,
+    "fach": "Biologie",
+    "thema": "Genetik",
+    "schwierigkeit": "mittel",
+    "frage": "Welcher Vorgang erzeugt neue Kombinationen bereits vorhandener Allele?",
+    "antworten": [
+      "Crossing-over in der Meiose",
+      "Eine Punktmutation",
+      "Die DNA-Replikation ohne Fehler",
+      "Die Translation am Ribosom"
+    ],
+    "richtig": 0,
+    "erklaerung": "Beim Crossing-over tauschen homologe Chromosomen Abschnitte aus. So entstehen neue Allelkombinationen, ohne dass ein neues Allel entsteht."
+  },
+  {
+    "id": "bi13-gen-02",
+    "klasse": 13,
+    "fach": "Biologie",
+    "thema": "Genetik",
+    "schwierigkeit": "mittel",
+    "frage": "Was geschieht beim Spleißen der prä-mRNA?",
+    "antworten": [
+      "Introns werden entfernt und Exons verbunden.",
+      "Exons werden entfernt und Introns bleiben.",
+      "Die DNA wird verdoppelt.",
+      "Aminosäuren werden zu Basen."
+    ],
+    "richtig": 0,
+    "erklaerung": "Die prä-mRNA enthält Exons und Introns. Beim Spleißen werden die nicht codierenden Introns herausgeschnitten und die Exons zur reifen mRNA verbunden."
+  },
+  {
+    "id": "bi13-gen-03",
+    "klasse": 13,
+    "fach": "Biologie",
+    "thema": "Genetik",
+    "schwierigkeit": "schwer",
+    "frage": "Ein kranker Vater (XᵃY) und eine gesunde, reinerbige Mutter (XᴬXᴬ) haben Kinder. Welche Aussage stimmt für eine X-chromosomal rezessive Erkrankung?",
+    "antworten": [
+      "Alle Töchter sind Konduktorinnen (XᴬXᵃ), alle Söhne sind gesund (XᴬY).",
+      "Alle Söhne sind krank, alle Töchter gesund.",
+      "Alle Kinder sind krank.",
+      "Kein Kind kann das kranke X-Allel tragen."
+    ],
+    "richtig": 0,
+    "erklaerung": "Der Vater gibt sein Xᵃ an alle Töchter weiter, dazu kommt Xᴬ der Mutter – Töchter sind Konduktorinnen. Söhne erhalten vom Vater Y und von der Mutter Xᴬ; sie sind gesund."
+  },
+  {
+    "id": "bi13-gen-04",
+    "klasse": 13,
+    "fach": "Biologie",
+    "thema": "Genetik",
+    "schwierigkeit": "mittel",
+    "frage": "Was kann DNA-Methylierung bewirken?",
+    "antworten": [
+      "Sie kann die Genaktivität hemmen, ohne die Basensequenz zu ändern.",
+      "Sie ersetzt eine Base durch eine andere.",
+      "Sie verdoppelt die Anzahl der Chromosomen.",
+      "Sie entfernt alle Introns aus der DNA."
+    ],
+    "richtig": 0,
+    "erklaerung": "Methylgruppen können an DNA-Basen hängen und die Ablesbarkeit von Genen verändern. Die Buchstabenfolge bleibt gleich, die Genaktivität kann aber gehemmt werden."
+  },
+  {
+    "id": "bi13-nerv-01",
+    "klasse": 13,
+    "fach": "Biologie",
+    "thema": "Neurobiologie",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Wirkung hat ein hemmender Neurotransmitter wie GABA an der postsynaptischen Membran?",
+    "antworten": [
+      "Sie hyperpolarisiert die Zelle und senkt die Chance auf ein Aktionspotential.",
+      "Sie depolarisiert die Zelle und erhöht die Chance auf ein Aktionspotential.",
+      "Sie löst sofort eine Muskelkontraktion aus.",
+      "Sie zerstört die Myelinschicht."
+    ],
+    "richtig": 0,
+    "erklaerung": "Hemmende Botenstoffe öffnen meist Chloridkanäle. Die Zelle wird innen negativer (Hyperpolarisation); ein Aktionspotential entsteht schwerer."
+  },
+  {
+    "id": "bi13-nerv-02",
+    "klasse": 13,
+    "fach": "Biologie",
+    "thema": "Neurobiologie",
+    "schwierigkeit": "mittel",
+    "frage": "Was geschieht bei der Habituation?",
+    "antworten": [
+      "Ein Lebewesen reagiert auf einen wiederholten harmlosen Reiz immer schwächer.",
+      "Ein Lebewesen lernt eine neue Bewegung durch viele Wiederholungen.",
+      "Ein Reiz wird dauerhaft im Langzeitgedächtnis gespeichert.",
+      "Nervenzellen verlieren ihre Synapsen vollständig."
+    ],
+    "richtig": 0,
+    "erklaerung": "Habituation ist eine einfache Lernform. Wiederholt sich ein Reiz ohne wichtige Folge, wird die Reaktion darauf schwächer."
+  },
+  {
+    "id": "bi13-nerv-03",
+    "klasse": 13,
+    "fach": "Biologie",
+    "thema": "Neurobiologie",
+    "schwierigkeit": "mittel",
+    "frage": "Wie viele Synapsen hat ein monosynaptischer Reflexbogen?",
+    "antworten": [
+      "Eine Synapse zwischen sensorischem und motorischem Neuron",
+      "Zwei Synapsen immer",
+      "Drei Synapsen",
+      "Keine Synapse"
+    ],
+    "richtig": 0,
+    "erklaerung": "Bei einem monosynaptischen Reflex wird das Signal direkt vom sensorischen auf das motorische Neuron übertragen. Dazwischen liegt genau eine Synapse, etwa beim Kniesehnenreflex."
+  },
+  {
+    "id": "bi13-nerv-04",
+    "klasse": 13,
+    "fach": "Biologie",
+    "thema": "Neurobiologie",
+    "schwierigkeit": "schwer",
+    "frage": "Was versteht man unter Langzeitpotenzierung (LTP)?",
+    "antworten": [
+      "Eine länger anhaltende Verstärkung synaptischer Übertragung nach häufiger Nutzung.",
+      "Die dauerhafte Lähmung eines Muskels.",
+      "Die Zerstörung von Synapsen durch Stress.",
+      "Die Verdopplung der DNA in Nervenzellen."
+    ],
+    "richtig": 0,
+    "erklaerung": "Bei der LTP werden Synapsen durch häufige, starke Reize empfindlicher. Das gilt als wichtige Grundlage für Lernen und Gedächtnis."
   }
 ]

@@ -104,9 +104,9 @@ const NUMERIC_ANSWERS = {
   'ma9-funk-01': '7', 'ma9-funk-02': '2',
 };
 
-test('Runde 36: Bestand hat 512 gültige Aufgaben in sechs Fächern und allen Stufen 5 bis 8', () => {
-  assert.deepEqual(files.map((file) => rawByFile[file].length), [152, 134, 130, 32, 32, 32]);
-  assert.equal(rawBank.length, 512);
+test('Runde 36: Bestand hat 704 gültige Aufgaben in sechs Fächern und allen Stufen 5 bis 13', () => {
+  assert.deepEqual(files.map((file) => rawByFile[file].length), [176, 158, 154, 72, 72, 72]);
+  assert.equal(rawBank.length, 704);
   assert.equal(bank.length, rawBank.length, 'Der Bestand enthält ungültige Aufgaben.');
   const validation = validateExerciseBank(rawBank);
   assert.deepEqual(validation.errors, []);
@@ -116,42 +116,45 @@ test('Runde 36: Bestand hat 512 gültige Aufgaben in sechs Fächern und allen St
   assert.ok(readdirSync(path.join(root, 'src/data/uebungen')).includes('geschichte.json'));
 
   const stats = exerciseStats(bank);
-  assert.equal(stats.total, 512);
+  assert.equal(stats.total, 704);
   assert.deepEqual(
     stats.bySubject.map((entry) => [entry.fach, entry.count]),
     [
-      ['Mathematik', 152],
-      ['Deutsch', 134],
-      ['Englisch', 130],
-      ['Physik', 32],
-      ['Biologie', 32],
-      ['Geschichte', 32],
+      ['Mathematik', 176],
+      ['Deutsch', 158],
+      ['Englisch', 154],
+      ['Physik', 72],
+      ['Biologie', 72],
+      ['Geschichte', 72],
     ],
   );
   assert.deepEqual(
     stats.byKlasse.map((entry) => [entry.klasse, entry.count]),
     [
-      [5, 52],
-      [6, 56],
-      [7, 52],
-      [8, 52],
+      [5, 64],
+      [6, 68],
+      [7, 64],
+      [8, 64],
       [9, 144],
       [10, 156],
-      [11, 0],
-      [12, 0],
-      [13, 0],
+      [11, 48],
+      [12, 48],
+      [13, 48],
     ],
   );
   assert.deepEqual(countBy(rawBank, (item) => `${item.fach}|${item.klasse}`), {
     'Mathematik|5': 20, 'Mathematik|6': 20, 'Mathematik|7': 20, 'Mathematik|8': 20,
-    'Mathematik|9': 36, 'Mathematik|10': 36,
+    'Mathematik|9': 36, 'Mathematik|10': 36, 'Mathematik|11': 8, 'Mathematik|12': 8, 'Mathematik|13': 8,
     'Deutsch|5': 16, 'Deutsch|6': 20, 'Deutsch|7': 16, 'Deutsch|8': 16,
-    'Deutsch|9': 32, 'Deutsch|10': 34,
+    'Deutsch|9': 32, 'Deutsch|10': 34, 'Deutsch|11': 8, 'Deutsch|12': 8, 'Deutsch|13': 8,
     'Englisch|5': 16, 'Englisch|6': 16, 'Englisch|7': 16, 'Englisch|8': 16,
-    'Englisch|9': 28, 'Englisch|10': 38,
-    'Physik|9': 16, 'Physik|10': 16,
-    'Biologie|9': 16, 'Biologie|10': 16,
-    'Geschichte|9': 16, 'Geschichte|10': 16,
+    'Englisch|9': 28, 'Englisch|10': 38, 'Englisch|11': 8, 'Englisch|12': 8, 'Englisch|13': 8,
+    'Physik|5': 4, 'Physik|6': 4, 'Physik|7': 4, 'Physik|8': 4,
+    'Physik|9': 16, 'Physik|10': 16, 'Physik|11': 8, 'Physik|12': 8, 'Physik|13': 8,
+    'Biologie|5': 4, 'Biologie|6': 4, 'Biologie|7': 4, 'Biologie|8': 4,
+    'Biologie|9': 16, 'Biologie|10': 16, 'Biologie|11': 8, 'Biologie|12': 8, 'Biologie|13': 8,
+    'Geschichte|5': 4, 'Geschichte|6': 4, 'Geschichte|7': 4, 'Geschichte|8': 4,
+    'Geschichte|9': 16, 'Geschichte|10': 16, 'Geschichte|11': 8, 'Geschichte|12': 8, 'Geschichte|13': 8,
   });
 
   for (const [file, fach] of [
@@ -164,17 +167,22 @@ test('Runde 36: Bestand hat 512 gültige Aufgaben in sechs Fächern und allen St
   ]) {
     assert.ok(rawByFile[file].every((item) => item.fach === fach), `${file} gehört zu ${fach}.`);
   }
-  for (const item of rawBank.filter((entry) => entry.klasse <= 8)) {
-    assert.ok(['Mathematik', 'Deutsch', 'Englisch'].includes(item.fach), `${item.id}: kein neues Fach in Klasse 5–8.`);
+  for (const item of rawBank) {
+    assert.ok(EXERCISE_SUBJECTS.some((subject) => subject.fach === item.fach), `${item.id}: unbekanntes Fach.`);
   }
-  for (const item of rawBank.filter((entry) => ['Physik', 'Biologie', 'Geschichte'].includes(entry.fach))) {
-    assert.ok([9, 10].includes(item.klasse), `${item.id}: neue Fächer nur in Klasse 9/10.`);
+  for (const klasse of [5, 6, 7, 8, 9, 10, 11, 12, 13]) {
+    for (const subject of EXERCISE_SUBJECTS) {
+      assert.ok(
+        rawBank.some((item) => item.klasse === klasse && item.fach === subject.fach),
+        `Klasse ${klasse} braucht Aufgaben in ${subject.fach}.`,
+      );
+    }
   }
-  assert.equal(newTasks.length, 308);
-  assert.equal(newTopicCount.size, 77);
+  assert.equal(newTasks.length, 428);
+  assert.equal(newTopicCount.size, 107);
   assert.ok(newTasks.every((item) => countBy(newTasks, (entry) => `${entry.fach}|${entry.klasse}|${entry.thema}`)[`${item.fach}|${item.klasse}|${item.thema}`] === 4));
   assert.ok(EXERCISE_SUBJECTS.every((subject) => subject.fach && subject.subjectId && subject.tone));
-  assert.deepEqual(BANK_CLASSES, [5, 6, 7, 8, 9, 10]);
+  assert.deepEqual(BANK_CLASSES, [5, 6, 7, 8, 9, 10, 11, 12, 13]);
 });
 
 test('Runde 36: Jede Aufgabe hat die gleiche Struktur, vier eindeutige Antworten und genau eine richtige Antwort', () => {
@@ -201,7 +209,7 @@ test('Runde 36: Keine doppelten IDs und keine doppelten Fragen', () => {
   const questions = rawBank.map((item) => normalize(item.frage));
   assert.equal(new Set(questions).size, questions.length);
   for (const item of rawBank) {
-    const match = /^(ma|de|en|ph|bi|ge)(5|6|7|8|9|10)-/.exec(item.id);
+    const match = /^(ma|de|en|ph|bi|ge)(1[0-3]|[5-9])-/.exec(item.id);
     assert.ok(match, `${item.id}: ID passt nicht zum Schema.`);
     assert.equal(Number(match[2]), item.klasse, `${item.id}: ID und Klasse widersprechen sich.`);
   }
@@ -254,10 +262,10 @@ test('Runde 36: Filter nach Klasse liefert nur passende Aufgaben; alle Klassen 5
   for (const klasse of EXERCISE_CLASSES) {
     const items = filterExercises(bank, { klasse });
     assert.ok(items.every((item) => item.klasse === klasse), `Klasse ${klasse}: fremde Aufgabe im Filter.`);
-    if (klasse <= 10) assert.ok(items.length > 0, `Klasse ${klasse}: keine Aufgaben.`);
-    else assert.equal(items.length, 0, `Klasse ${klasse}: noch keine Aufgaben erwartet.`);
+    assert.ok(items.length > 0, `Klasse ${klasse}: keine Aufgaben.`);
     for (const subject of EXERCISE_SUBJECTS) {
       const pair = filterExercises(bank, { klasse, fach: subject.fach });
+      assert.ok(pair.length > 0, `Klasse ${klasse} braucht Aufgaben in ${subject.fach}.`);
       assert.ok(pair.every((item) => item.klasse === klasse && item.fach === subject.fach));
     }
   }
@@ -279,11 +287,11 @@ test('Runde 36: Filter nach Klasse liefert nur passende Aufgaben; alle Klassen 5
     const round = buildExerciseRound(bank, { klasse: String(klasse), limit: 10 });
     assert.equal(round.length, 10);
     assert.ok(round.every((item) => item.klasse === klasse));
-    assert.ok(round.every((item) => ['Mathematik', 'Deutsch', 'Englisch'].includes(item.fach)));
+    assert.ok(round.every((item) => EXERCISE_SUBJECTS.some((subject) => subject.fach === item.fach)));
   }
-  assert.equal(filterExercises(bank, { fach: 'Physik', klasse: 8 }).length, 0);
-  assert.equal(filterExercises(bank, { klasse: 11 }).length, 0);
-  assert.equal(exerciseTopics(bank, 'Mathematik', '11').length, 0);
+  assert.equal(filterExercises(bank, { fach: 'Physik', klasse: 8 }).length, 4);
+  assert.equal(filterExercises(bank, { klasse: 11 }).length, 48);
+  assert.deepEqual(exerciseTopics(bank, 'Mathematik', '11'), ['Ableitungen', 'Analysis: Kurven und Extremstellen']);
   assert.equal(filterExercises(bank, { fach: 'Deutsch', klasse: 6 }).length, 20);
 });
 
@@ -309,8 +317,12 @@ test('Runde 36: Simulation filtert Fach und Klasse passend und kennt alle Fäche
   assert.equal(examPool(bank, { fach: 'Physik', klasse: 10 }).length, 16);
   assert.equal(examPool(bank, { fach: 'Biologie', klasse: 9 }).length, 16);
   assert.equal(examPool(bank, { fach: 'Geschichte', klasse: 10 }).length, 16);
-  assert.deepEqual(buildExamTasks(bank, { fach: 'Biologie', klasse: 8, minutes: 20 }), []);
-  assert.deepEqual(buildExamTasks(bank, { fach: 'Mathematik', klasse: 11, minutes: 20 }), []);
+  const bio8 = buildExamTasks(bank, { fach: 'Biologie', klasse: 8, minutes: 20 });
+  assert.equal(bio8.length, 4);
+  assert.ok(bio8.every((item) => item.fach === 'Biologie' && item.klasse === 8));
+  const mathOberstufe = buildExamTasks(bank, { fach: 'Mathematik', klasse: 11, minutes: 20 });
+  assert.equal(mathOberstufe.length, 10);
+  assert.ok(mathOberstufe.every((item) => item.fach === 'Mathematik' && [11, 12, 13].includes(item.klasse)));
 
   const session = createExamSession({
     bank,
@@ -343,9 +355,16 @@ test('Runde 36: Simulation filtert Fach und Klasse passend und kennt alle Fäche
   assert.ok(physics.taskIds.every((id) => byId.get(id).fach === 'Physik' && byId.get(id).klasse === 10));
 
   for (const klasse of [11, 12, 13]) {
-    assert.equal(createExamSession({ bank, fach: 'Mathematik', klasse, minutes: 20 }), null);
+    const upper = createExamSession({ bank, fach: 'Mathematik', klasse, minutes: 20 });
+    assert.ok(upper);
+    assert.equal(upper.taskIds.length, 10);
+    assert.ok(
+      upper.taskIds.every((id) => byId.get(id).fach === 'Mathematik' && [11, 12, 13].includes(byId.get(id).klasse)),
+    );
   }
-  assert.equal(createExamSession({ bank, fach: 'Biologie', klasse: 8, minutes: 20 }), null);
+  const bio8Session = createExamSession({ bank, fach: 'Biologie', klasse: 8, minutes: 20 });
+  assert.ok(bio8Session);
+  assert.equal(bio8Session.taskIds.length, 4);
   assert.equal(createExamSession({ bank, fach: 'Mathematik', klasse: 14, minutes: 20 }), null);
   assert.equal(normalizeExamSession({ ...session, klasse: 8 }, bank), null);
 });
@@ -378,8 +397,10 @@ test('Runde 36: Neue Fächer und Klassen wirken im Lernplan und im Fortschritt',
     today: '2026-12-25',
     settings: { examDate: '2027-01-04', examId: '', examLabel: '', subjects: ['mathematik'], klasse: 11, done: {} },
   });
-  assert.equal(plan11.status, 'no-data');
-  assert.ok(plan11.message.includes('keine Aufgaben'));
+  assert.equal(plan11.status, 'ok');
+  assert.equal(plan11.message, '');
+  const math11Ids = new Set(filterExercises(bank, { fach: 'Mathematik', klasse: 11 }).map((item) => item.id));
+  assert.ok(plan11.days.flatMap((day) => day.taskIds).every((id) => math11Ids.has(id)));
 
   const record = (subjectId, topic, id) => ({
     id,

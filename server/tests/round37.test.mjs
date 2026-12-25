@@ -159,7 +159,7 @@ test('Runde 37: Übungsbestand, Fächer, Klassen und Namen stimmen mit den Quell
   assert.equal(stats.bySubject.length, EXERCISE_SUBJECTS.length);
   assert.equal(EXERCISE_SUBJECTS.length, 6);
   assert.equal(stats.total, raw.length);
-  assert.equal(stats.total, 512);
+  assert.equal(stats.total, 704);
   assert.equal(EXERCISE_CLASSES[0], 5);
   assert.equal(EXERCISE_CLASSES[EXERCISE_CLASSES.length - 1], 13);
   assert.equal(EXERCISE_CLASS_RANGE_TEXT, 'Klasse 5 bis 13');
