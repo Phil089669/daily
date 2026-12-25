@@ -599,7 +599,11 @@ const patchPublicLearning = patch([
   ],
   [
     "      completedAt: item.completedAt || item.createdAt || '',\n    };\n    trainerAttempts.push({",
-    "      completedAt: item.completedAt || item.createdAt || '',\n      ...(['ai', 'stored', 'local'].includes(item.origin) ? { origin: item.origin } : {}),\n      ...(item.gradingMode === 'local' || item.gradingMode === 'ai' ? { gradingMode: item.gradingMode } : {}),\n    };\n    trainerAttempts.push({",
+    "      completedAt: item.completedAt || item.createdAt || '',\n      ...(['ai', 'stored', 'local'].includes(item.origin) ? { origin: item.origin } : {}),\n      ...(item.gradingMode === 'local' || item.gradingMode === 'ai' ? { gradingMode: item.gradingMode } : {}),\n      ...(item.type === 'mc' && Array.isArray(item.options)\n        ? {\n            type: 'mc',\n            options: item.options.slice(0, 4).map((option) => cleanLine(option, 220)).filter(Boolean),\n            correctIndex: Number.isInteger(Number(item.correctIndex)) ? Number(item.correctIndex) : -1,\n          }\n        : {}),\n    };\n    trainerAttempts.push({",
+  ],
+  [
+    "  const subjectIds = new Set(subjects.map((subject) => subject.id));\n  const subjectId = (value) => (subjectIds.has(value) ? value : '');",
+    "  const subjectIds = new Set(subjects.map((subject) => subject.id));\n  const bankSubjectIds = new Set(['bank-mathematik', 'bank-deutsch', 'bank-englisch']);\n  const subjectId = (value) => (subjectIds.has(value) || bankSubjectIds.has(value) ? value : '');",
   ],
   [
     "  if (rating === 'again') return { box: 1, days: 0 };",
@@ -723,7 +727,84 @@ const patchPublicLearnTrainer = patch([
   ],
   [
     "import ReuseOffer from './ReuseOffer.jsx';",
-    "import ReuseOffer from './ReuseOffer.jsx';\nimport { recordTrainerInStorage } from '../../../app/src/mistakeBook.js';",
+    "import ReuseOffer from './ReuseOffer.jsx';\nimport { recordTrainerInStorage } from '../../../app/src/mistakeBook.js';\nimport PublicExerciseBank from '../../../app/src/PublicExerciseBank.jsx';",
+  ],
+  [
+    `  if (subjects.length === 0) {
+    return (
+      <div className="learn-panel learn-trainer">
+        <div className="glass panel-pad">
+          <EmptyState
+            icon={GraduationCap}
+            tone="blue"
+            title="Noch kein Fach"
+            text="Der Prüfungstrainer arbeitet je Fach. Lege zuerst deine Fächer an, dann kannst du Themen, Aufgaben und deinen Fortschritt pro Fach führen."
+          >
+            <button
+              type="button"
+              className="btn btn--primary btn--sm"
+              onClick={() => onOpenTab && onOpenTab('subjects')}
+            >
+              Zu den Fächern
+            </button>
+          </EmptyState>
+        </div>
+      </div>
+    );
+  }`,
+    `  if (subjects.length === 0) {
+    return (
+      <div className="learn-panel learn-trainer">
+        <div className="glass panel-pad">
+          <EmptyState
+            icon={GraduationCap}
+            tone="blue"
+            title="Noch kein eigenes Fach"
+            text="Eigene Fächer legst du jederzeit an. Der Übungsbestand unten läuft sofort: Mathe, Deutsch und Englisch, ohne Konto und ohne KI."
+          >
+            <button
+              type="button"
+              className="btn btn--primary btn--sm"
+              onClick={() => onOpenTab && onOpenTab('subjects')}
+            >
+              Zu den Fächern
+            </button>
+          </EmptyState>
+        </div>
+        <PublicExerciseBank
+          learning={learning}
+          mutate={mutate}
+          today={today}
+          onNavigate={onNavigate}
+          requestConfirm={requestConfirm}
+        />
+      </div>
+    );
+  }`,
+  ],
+  [
+    `      {feedback ? (
+        <p className="learn-feedback" role="status">
+          {feedback}
+        </p>
+      ) : null}
+
+      {report && subject ? (`,
+    `      {feedback ? (
+        <p className="learn-feedback" role="status">
+          {feedback}
+        </p>
+      ) : null}
+
+      <PublicExerciseBank
+        learning={learning}
+        mutate={mutate}
+        today={today}
+        onNavigate={onNavigate}
+        requestConfirm={requestConfirm}
+      />
+
+      {report && subject ? (`,
   ],
   [
     "  const handleCompleted = (attempt) => {\n    if (!attempt) return;",
@@ -2052,7 +2133,7 @@ export const PUBLIC_VIEW_PATCHES = Object.freeze([
   target('src/components/learn/LearnCards.jsx', 'LearnCards.jsx', (code) => stripProPromos(patchPublicLearnCardsFold(patchPublicLearnCardsUndo(patch([[LEARNCARDS_QUOTA_HINT_OLD, LEARNCARDS_QUOTA_HINT_NEW]])(code)))), (code) => /\) : quotaBlocked \? \(\s*<p>\s*Alle KI-Aktionen[\s\S]*?\) : !ai\.hasKey \? \(/.test(String(code)) && has('dc-card-fold')(code) && has('data-undo-toast="card"')(code)),
   target('src/components/learn/PracticeSession.jsx', 'PracticeSession.jsx', (code) => patchPublicPracticeSessionStyles(patchPublicPracticeSession(code)), (code) => has('danach ist sie morgen wieder fällig')(code) && has('dc-w-')(code)),
   target('src/components/learn/LearnQuiz.jsx', 'LearnQuiz.jsx', (code) => patchPublicLearnQuizClean(patchPublicLearnQuizStyles(stripProPromos(patch([[LEARNQUIZ_QUOTA_HINT_OLD, LEARNQUIZ_QUOTA_HINT_NEW]])(code)))), (code) => /\) : quotaBlocked \? \(\s*<p>\s*Alle KI-Aktionen[\s\S]*?\) : !ai\.hasKey \? \(/.test(String(code)) && has('cleanAndNotify(answerText')(code) && has('dc-w-')(code)),
-  target('src/components/learn/LearnTrainer.jsx', 'LearnTrainer.jsx', (code) => stripProPromos(patchPublicLearnTrainer(code)), (code) => has('data-trainer-panel="progress"')(code) && has('cleanAndNotify(topicDraft')(code)),
+  target('src/components/learn/LearnTrainer.jsx', 'LearnTrainer.jsx', (code) => stripProPromos(patchPublicLearnTrainer(code)), (code) => has('data-trainer-panel="progress"')(code) && has('cleanAndNotify(topicDraft')(code) && has('PublicExerciseBank')(code)),
   target('src/components/learn/LearnMethods.jsx', 'LearnMethods.jsx', patchPublicLearnMethods, has('data-method-card={method.id}')),
   target('src/components/learn/LearnProgress.jsx', 'LearnProgress.jsx', (code) => patchPublicLearnProgressStyles(patchPublicLearnProgress(code)), (code) => has('dc-progress-history')(code) && has('data-progress-panel={entry.subject.id}')(code) && has('dc-w-')(code)),
   target('src/components/learn/LearnNotes.jsx', 'LearnNotes.jsx', (code) => patchPublicLearnNotesClean(patchNoProPromos(code)), (code) => !String(code).includes('Dayclear Pro ansehen') && has('cleanDeepStrings')(code) && has('title: safeDraft.title')(code)),

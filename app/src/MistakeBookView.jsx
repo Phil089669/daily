@@ -771,6 +771,9 @@ export default function MistakeBookView({ state, today }) {
                         Musterlösung anzeigen
                       </summary>
                       <p>{entry.answer}</p>
+                      {entry.explanation ? (
+                        <p className="dc-mb-entry__explain">{entry.explanation}</p>
+                      ) : null}
                     </details>
                   ) : (
                     <p className="dc-mb-entry__nosolution">Keine Musterlösung gespeichert.</p>

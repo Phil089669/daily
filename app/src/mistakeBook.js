@@ -449,9 +449,15 @@ export function recordSimulationAttempt(book, attempt = {}) {
   });
 }
 
+const BANK_SUBJECT_NAMES = {
+  'bank-mathematik': 'Mathematik',
+  'bank-deutsch': 'Deutsch',
+  'bank-englisch': 'Englisch',
+};
+
 function subjectNameFromLearning(learning, subjectId, fallback = '') {
   const subject = (learning?.subjects || []).find((entry) => entry && entry.id === subjectId);
-  return cleanLine(subject?.name || fallback, 80) || 'Fach';
+  return cleanLine(subject?.name || fallback || BANK_SUBJECT_NAMES[subjectId] || '', 80) || 'Fach';
 }
 
 /**
