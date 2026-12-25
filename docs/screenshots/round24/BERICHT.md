@@ -35,6 +35,10 @@ Der Kontrastscanner prüft Text und Icons gegen den effektiven Hintergrund (inkl
 2. **Leere Druck-PDFs:** Die später geladene Regel `.dc-print-root { display: none !important; }` aus `lazy.css` überschrieb den `@media print`-Block; die ersten PDFs waren 1.067 Bytes leer. Behoben mit einer höher spezifischen `@media print`-Regel in `app/src/publicPolish.css`; danach echte PDFs mit Inhalt.
 3. **Wochenplan auf zwei Seiten:** Der Freitag rutschte allein auf Seite 2. Kompakte Druckregeln nur für den Wochenplan in `app/src/publicPolish.css`; jetzt alle fünf Tage samt Fußzeile auf einer A4-Querseite.
 4. **WebKit-CSP-Meldung beim Screenshot:** Playwright injiziert beim Screenshot ein Inline-Stylesheet, das die strenge CSP der App ablehnt; im Probe-Lauf ohne Screenshot traten 0 Fehler auf. Kein App-Fehler; im Bericht als `harnessCsp` getrennt.
+5. **Wörtliche Anführungszeichen um „Leistungen ansehen“:** Auf allen fünf Plankarten stand `'Leistungen ansehen'` mit Hochkommas. Behoben in `app/src/ProView.jsx` als JSX-Text; ein Test prüft, dass die Hochkommas nicht im Quelltext stehen.
+6. **Doppelter Free-Hinweis:** In der Bezahlkarte stand „Dayclear ist gerade kostenlos nutzbar“ direkt hintereinander in der Fettschrift und im folgenden Hinweistext. Die Fettschrift sagt jetzt nur „Die Bezahlung ist noch nicht möglich.“
+7. **Wartelisten-Entwurf klang nach Speicherung:** „Notiert am … auf diesem Gerät.“ widersprach „nichts wird gespeichert“. Der Entwurf sagt jetzt „Erstellt am … mit Dayclear.“
+8. **Nachweise vor dem finalen Build:** Nach den Korrekturen 5–7 wurden `npm test` (492/492), alle drei Builds und sämtliche Browser-, Kontrast-, Offline- und Druckläufe gegen den finalen Build wiederholt; alle Ergebnisse wie oben, `r24-pdf.py` meldet `FAILURES: keine`. Die Screenshots in diesem Ordner stammen aus diesen Läufen.
 
 ## Screenshots und Dateien
 
@@ -48,8 +52,8 @@ Der Kontrastscanner prüft Text und Icons gegen den effektiven Hintergrund (inkl
 
 ## Deploy und Live-Nachweis
 
-- Commit **`2b61981`** auf `main`; GitHub-Actions-Lauf **`51693329464`** (`Deploy`): **completed success**.
-- **Live-Hashes:** 241 Dateien aus `dist/` von `https://phil089669.github.io/daily/` geladen: **239 bytegleich, 0 Fehler**, 2 Service Worker nur in der Precache-Reihenfolge anders (`sw.js` 65/65, `app/sw.js` 148/148, `setsEqual=true`).
+- Commits auf `main`: **`2b61981`** (Code, Tests, Doku, Screenshots; Lauf **`51693329464`**, success), **`b021987`** (Doku und Live-Nachweis; Lauf **`51696121624`**, success), **`493df3d`** (Nachbesserungen aus der Prüfung; Lauf **`51698023980`**, success).
+- **Live-Hashes (nach `493df3d`):** 241 Dateien aus `dist/` von `https://phil089669.github.io/daily/` geladen: **239 bytegleich, 0 Fehler**, 2 Service Worker nur in der Precache-Reihenfolge anders (`sw.js` 65/65, `app/sw.js` 148/148, `setsEqual=true`). App-Index `713ddee…`, `app/assets/index-1JF96QJZ.js` `a11e82d…`, `app/assets/index-7zv5sNTQ.css` `a8e7336…`, Root-Index `faaa05f…`, `assets/index-BXZSkMI9.js` `6c0f681…`, `assets/index-DTzeuQjU.css` `dd7c9de…`, `start/index.html` `e3061d4…`.
 - **Live-Probe:** Landing mit fünf Plankarten, Free-Hinweis, „noch nicht buchbar“, 0 Kaufbuttons und siebter FAQ; App mit 4 Status „Noch nicht buchbar – Bezahlung in Vorbereitung“, 0 Kaufbuttons, Warteliste (`mailto:` ohne Empfänger, Text kopiert, nichts gespeichert), Wunschkasten (zwei Wünsche, Export `dayclear-wuensche-2026-12-25.txt` mit 457 Zeichen, „Alle als Mail-Entwurf“ ohne Empfänger, „Alle kopieren“), 0 Fremd-Requests, 0 Fehler.
 
 ## Druckblätter im Einzelnen
