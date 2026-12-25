@@ -1,0 +1,15 @@
+# Optional: Nur nötig, wenn du den Worker per Kommandozeile (Wrangler) veröffentlichst.
+# Für den Weg über die Cloudflare-Webseite brauchst du diese Datei nicht.
+# Keine Geheimnisse in diese Datei schreiben: ADMIN_TOKEN ist ein Secret.
+
+name = "dayclear-waitlist"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[[kv_namespaces]]
+binding = "WAITLIST_KV"
+# Platzhalter: hier die KV-Namespace-ID aus dem Cloudflare-Dashboard eintragen.
+id = "HIER_PLATZHALTER_KV_ID_EINTRAGEN"
+
+[vars]
+ALLOWED_ORIGINS = "https://phil089669.github.io"

@@ -35,6 +35,7 @@ const AppearanceSection = lazy(() => import('./settings/AppearanceSection.jsx'))
 const InstallSection = lazy(() => import('./settings/InstallSection.jsx'));
 const LegalSection = lazy(() => import('./settings/LegalSection.jsx'));
 const WishesSection = lazy(() => import('./settings/WishesSection.jsx'));
+const KeySelfTestCard = lazy(() => import('./KeySelfTestCard.jsx'));
 const AiPanel = lazy(() => import('../../src/components/AiPanel.jsx'));
 const DeviceSyncSection = lazy(() => import('../../src/components/DeviceSyncSection.jsx'));
 
@@ -77,8 +78,8 @@ export default function PublicSettingsView({
     { id: 'modules', title: 'Module', description: 'Module für deine untere Leiste an- und abschalten', icon: Layers, tone: 'violet' },
     { id: 'order', title: 'Reihenfolge', description: 'Reihenfolge der Bereiche in der unteren Leiste', icon: ListTodo, tone: 'indigo' },
     { id: 'reminders', title: 'Erinnerungen', description: 'Termine, Aufgaben, Lernen und ruhige Zeiten', icon: BellRing, tone: 'amber' },
-    { id: 'ai', title: 'KI', description: 'Plan, Schlüssel, Kostenbremse und Aufgaben aus Text', icon: Sparkles, tone: 'blue' },
-    { id: 'wishes', title: 'Wunschkasten', description: 'Wünsche ohne Server notieren und selbst an Phil schicken', icon: Lightbulb, tone: 'amber' },
+    { id: 'ai', title: 'KI', description: 'Plan, Schlüssel, Selbsttest, Kostenbremse und Aufgaben aus Text', icon: Sparkles, tone: 'blue' },
+    { id: 'wishes', title: 'Wunschkasten', description: 'Wünsche notieren und an Phil weitergeben', icon: Lightbulb, tone: 'amber' },
     { id: 'backup', title: 'Sicherung', description: 'Sicherungsdatei und automatische Sicherung', icon: ShieldCheck, tone: 'teal' },
     { id: 'sync', title: 'Geräte-Sync', description: 'Aufgaben und Lernstand per Code übertragen', icon: QrCode, tone: 'blue' },
     { id: 'appearance', title: 'Darstellung', description: 'Hell oder dunkel, Bewegung, Kontrast und Tastaturkürzel', icon: Palette, tone: 'violet' },
@@ -88,6 +89,7 @@ export default function PublicSettingsView({
   const aiTabs = [
     { id: 'plan', label: 'Plan' },
     { id: 'key', label: 'Schlüssel' },
+    { id: 'test', label: 'Selbsttest' },
     { id: 'usage', label: 'Kostenbremse' },
     { id: 'tools', label: 'Aufgaben aus Text' },
   ];
@@ -230,6 +232,7 @@ export default function PublicSettingsView({
           {aiTab === 'plan' || aiTab === 'key' ? (
             <SampleTrialCard compact onOpenKey={openAiKeyTab} />
           ) : null}
+          {aiTab === 'test' ? <KeySelfTestCard /> : null}
         </>
       ) : null}
 

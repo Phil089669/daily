@@ -1,23 +1,30 @@
-# Bezahlung vorbereiten – Stand Runde 24
+# Bezahlung vorbereiten – Stand Runde 25
 
 **Kurzstatus:** Dayclear ist **gerade kostenlos nutzbar**. Es gibt keinen angeschlossenen
-Zahlungsanbieter, keinen Server, keine Konten, keine Abos und keine echte Zahlung. In der App
-steht an jeder Kaufstelle klar „noch nicht buchbar“; die Pläne zeigen nur die geplanten Preise
-und Leistungen.
+Zahlungsanbieter, kein Konto, kein Abo und keine echte Zahlung. In der App steht an jeder
+Kaufstelle klar „noch nicht buchbar“; die Pläne zeigen nur die geplanten Preise und Leistungen.
+Seit Runde 25 gibt es einen kleinen, optionalen Cloudflare-Worker für Warteliste und
+Wunschkasten im Ordner `server/waitlist-worker/` mit Anleitung in `server/README.md`. Die App
+sendet nur, wenn eine Worker-Adresse in `app/public/community.json` eingetragen ist; im
+Repository ist sie leer. Der Worker ist kein Zahlungsserver und keine Planprüfung.
 
 ## 1. Was schon im Projekt steckt
 
 | Bereich | Datei | Stand |
 | --- | --- | --- |
 | Preise, Pläne, Aktionen | `src/lib/aiPlans.js` | Fünf Pläne mit Preisen und Aktionen; `PAYMENT_CONNECTED` bleibt davon getrennt. |
-| Zahlungsregeln | `app/src/payment.js` | `PAYMENT_CONNECTED = false`; Regeln für Häkchen, Bestätigungs-Vorschau, Laufzeit, Kündigung/Widerruf als lokale Vorschau; Warteliste als Mail-Entwurf ohne Empfängeradresse. |
+| Zahlungsregeln | `app/src/payment.js` | `PAYMENT_CONNECTED = false`; Regeln für Häkchen, Bestätigungs-Vorschau, Laufzeit, Kündigung/Widerruf als lokale Vorschau; ohne Worker-Adresse bleibt die Warteliste ein Mail-Entwurf ohne Empfängeradresse. |
 | Pläne-Seite | `app/src/ProView.jsx` | Keine Kaufknöpfe für Kunden. Bezahlte Pläne zeigen „Noch nicht buchbar – Bezahlung in Vorbereitung“ als Text, nicht als Schaltfläche. „Dayclear ist gerade kostenlos nutzbar“ steht oben und in der Erklärung. |
-| Warteliste | `app/src/PaymentWaitlistCard.jsx` | Knopf „Bescheid geben, wenn es losgeht“ öffnet einen vorbereiteten Mail-Entwurf (`mailto:` **ohne** Empfängeradresse); „Text kopieren“ kopiert denselben Text. Nichts wird gespeichert oder automatisch gesendet. |
+| Warteliste | `app/src/PaymentWaitlistCard.jsx`, `app/src/community.js` | Ohne Worker-Adresse öffnet „Bescheid geben, wenn es losgeht“ einen vorbereiteten Mail-Entwurf (`mailto:` **ohne** Empfängeradresse); „Text kopieren“ kopiert denselben Text, und die Karte sagt, dass nichts gesendet wurde. Mit eingetragener https-Worker-Adresse sendet „E-Mail eintragen“ die E-Mail an `POST /waitlist` und zeigt Erfolg, Doppeleintrag oder Fehler klar an. |
+| Worker (optional) | `server/waitlist-worker/worker.js`, `server/README.md` | Cloudflare Worker mit KV-Bindung `WAITLIST_KV` und Secret `ADMIN_TOKEN`: `POST /waitlist`, `POST /wish`, `GET /health`, `GET /entries?type=…` (Bearer), `GET /admin` (HTML). Prüft Felder, Honeypot `website`, Größe (4 KiB), JSON-Typ und Ratenbegrenzung (5 Anfragen je 10 Minuten und IP-Hash). Legt keine IP und keine Geheimnisse ab. Kein Kaufweg, keine Zahlung. |
 | Interne Vorschau | `app/src/PaymentPreview.jsx` | Nur im Entwicklungsmodus mit `?zahlung=vorschau` oder `VITE_PAYMENT_PREVIEW=1` erreichbar; im Produktionsbuild nicht eingeblendet. Sie sagt selbst „keine echte Zahlung“. |
 | Rechtliches | `app/src/CheckoutLegalNotice.jsx`, `app/public/rechtliches/` | AGB, Widerruf, Datenschutz und Impressum sind vorhanden; die Platzhalter (`– bitte ergänzen –`) müssen vor einem echten Verkauf gefüllt und rechtlich geprüft werden. |
-| Tests | `server/tests/payment.test.mjs`, `round12.test.mjs`, `round24.test.mjs` | Prüfen unter anderem, dass die Zahlung nicht verbunden ist, keine echten Zahlungen ausgelöst werden und die Warteliste keine Adresse erfindet. |
+| Wunschkasten | `app/src/settings/WishesSection.jsx`, `app/src/community.js` | Wünsche bleiben lokal in `localStorage`. Ohne Worker-Adresse: Kopieren, Mail-Entwurf ohne Empfänger und `.txt`-Export. Mit Worker-Adresse: „An Phil senden“ je Wunsch an `POST /wish` mit klarer Rückmeldung; kein Automatikversand. |
+| Tests | `server/tests/payment.test.mjs`, `round12.test.mjs`, `round24.test.mjs`, `round25.test.mjs` | Prüfen unter anderem, dass die Zahlung nicht verbunden ist, keine echten Zahlungen ausgelöst werden, die Warteliste ohne Adresse keine Adresse erfindet und der Worker mit Attrappe (KV, Ratenlimit, Honeypot, Admin) sowie der Schlüssel-Selbsttest korrekt arbeiten. |
 
 ### Was die Warteliste wirklich tut
+
+**Ohne Worker-Adresse (Stand im Repository):**
 
 1. Der Nutzer trägt optional eine E-Mail oder Nachricht ein. Der Text bleibt nur im Eingabefeld
    dieser Seite.
@@ -27,7 +34,19 @@ und Leistungen.
 4. Alternativ kopiert er den Text und schickt ihn über einen anderen Weg.
 
 Es gibt **keine automatische Warteliste** auf einem Server und keine Zusage, dass jemand
-automatisch Bescheid gibt. Die Oberfläche sagt das ausdrücklich.
+automatisch Bescheid gibt. Die Oberfläche sagt das ausdrücklich: „Es wurde nichts gesendet.“
+
+**Mit eingetragener Worker-Adresse (von Phil in `app/public/community.json` gesetzt):**
+
+1. Die App lädt `community.json` und erkennt den Online-Weg (`data-waitlist-mode="online"`).
+2. „E-Mail eintragen“ sendet die geprüfte E-Mail (und optionale Notiz) per `POST` an den
+   Worker. Erfolg, Doppeleintrag und jeder Fehler (429, 503, Netz, ungültige Antwort) werden
+   klar angezeigt; bei Fehlern sagt die App ausdrücklich, dass nichts gesendet wurde.
+3. Der Worker speichert den Eintrag unter `waitlist:<Zeitstempel>:<UUID>` in Workers KV und
+   einen E-Mail-Hash für die Doppelt-Erkennung. Einträge sieht Phil im Browser unter
+   `GET /admin` mit dem Secret `ADMIN_TOKEN` oder per `curl` (`GET /entries?type=waitlist`).
+4. Eine automatische Benachrichtigung an Phil gibt es weiterhin nicht; er sieht die Liste
+   nach, wenn er `admin` öffnet. Ein Kaufweg ist damit nicht verbunden.
 
 ## 2. Was für einen echten Zahlungsanbieter fehlt
 
@@ -159,10 +178,13 @@ Anbieterpreise, Tests und Landing-Page zusammen angepasst werden.
 - Nach dem Anschluss: echte Bestätigungsseite mit Preis, Laufzeit, Widerrufshinweis,
   Kundenportal-Link und ohne erfundene Bewertungen oder Abo-Zahlen.
 
-## 7. Offen (Stand Runde 24)
+## 7. Offen (Stand Runde 25)
 
 - Kein Zahlungsanbieter ausgewählt oder angeschlossen.
-- Kein Server, keine Datenbank, keine Konten, keine Webhooks, keine echten Preise beim Anbieter.
-- Keine echte Warteliste; der vorbereitete Mail-Entwurf braucht eine Empfängeradresse, die der
-  Nutzer selbst im Mailprogramm einträgt. Im Projekt ist bewusst keine Adresse erfunden.
+- Keine Zahlungsdatenbank, keine Konten, keine Webhooks, keine echten Preise beim Anbieter.
+- Der Cloudflare-Worker ist gebaut, mit einer KV-Attrappe getestet und dokumentiert, aber noch
+  nicht in Cloudflare angelegt: Dafür muss Phil die Worker-Datei in Cloudflare einfügen, KV
+  binden, `ADMIN_TOKEN` setzen und die Worker-Adresse in `app/public/community.json` eintragen
+  (Schritte in `server/README.md`). Solange die Adresse leer ist, bleibt der Mail-Entwurf ohne
+  Empfängeradresse aktiv. Auch mit Worker gibt es keine automatische Benachrichtigung.
 - Keine serverseitige Planprüfung; siehe `docs/SICHERHEIT-PLANPRUEFUNG.md`.

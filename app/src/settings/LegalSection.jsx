@@ -40,9 +40,12 @@ export default function LegalSection({
           <div className="settings-row__text">
             <strong>Datenschutz in einfachen Worten</strong>
             <p>
-              Deine Einträge bleiben in diesem Browser auf diesem Gerät. Dayclear hat keinen
-              eigenen Server und kein Konto. Sie sind dort nicht verschlüsselt; wer Zugriff auf
-              dein Gerät oder dein Browserprofil hat, kann sie sehen. An die KI geht nur der Text
+              Deine Einträge bleiben in diesem Browser auf diesem Gerät. Dayclear hat kein Konto
+              und keinen dauerhaften Server für deine Einträge. Sie sind dort nicht verschlüsselt;
+              wer Zugriff auf dein Gerät oder dein Browserprofil hat, kann sie sehen. Warteliste
+              und Wunschkasten sind standardmäßig nicht angeschlossen. Ist die Warteliste
+              eingerichtet, gehen nur die Daten an den Cloudflare-Worker, die du dort selbst
+              absendest (E-Mail, Nachricht, Wunschtext, Kategorie, Zeitpunkt). An die KI geht nur der Text
               oder das Foto, das du in ein KI-Feld eingibst oder auswählst – direkt an deinen
               KI-Anbieter. Zusätzliche Einträge wie{' '}
               {schoolSelected ? 'Klasse oder Projekte' : 'Projekte oder Aufgaben'} werden nicht
@@ -102,7 +105,8 @@ export default function LegalSection({
             <p>
               Dayclear ist gerade kostenlos nutzbar und braucht kein Konto. Eine Bezahlung ist
               noch nicht angeschlossen; die angezeigten Pläne sind noch nicht buchbar. Es gibt
-              keine Werbung und kein Tracking. Wir bekommen keine Daten von dir.
+              keine Werbung und kein Tracking. Ohne KI und ohne dass du selbst etwas an Warteliste
+              oder Wunschkasten sendest, bekommen wir keine Daten von dir.
             </p>
           </div>
         </div>

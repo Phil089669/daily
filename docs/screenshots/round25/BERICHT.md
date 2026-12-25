@@ -1,0 +1,77 @@
+# Runde 25 – Worker-, Selbsttest-, WebKit- und Druckbericht
+
+**Prüfgerät:** Windows, lokaler Build (`http://127.0.0.1:4175/daily/`), Playwright mit Chromium, Firefox und WebKit. Browserläufe je 1280 × 900 im hellen Theme; zusätzlich Kontrast/Tablet (28 Kontrast-Ansichten in hell, dunkel und hohem Kontrast hell/dunkel plus 6 Tablet-Ansichten 820 × 1180 und 1180 × 820), Offline in allen drei Browsern und echte Druck-PDFs aus Chromium, Firefox und WebKit. Stand der Prüfung: 25.12.2026.
+
+## Prüfläufe
+
+| Lauf | Umfang | Ergebnis |
+| --- | --- | --- |
+| `npm test` | 513 Tests, davon 21 neue in `round25.test.mjs` | **513/513 bestanden**, 0 Fehler |
+| Chromium (`r25-browsers.mjs chromium`) | 70 Prüfungen, 13 Ansichten | **70/70 bestanden**, 0 App-Fehler, 0 Kontrastfunde, 0 Überläufe; 5 erwartete Netz-Konsolenmeldungen als `harnessNetwork` getrennt |
+| Firefox (`r25-browsers.mjs firefox`) | 70 Prüfungen, 13 Ansichten | **70/70 bestanden**, 0 App-Fehler, 0 Kontrastfunde, 0 Überläufe |
+| WebKit (`r25-browsers.mjs webkit`) | 69 Prüfungen, 13 Ansichten | **69/69 bestanden**, 0 App-Fehler, 0 Kontrastfunde, 0 Überläufe; Testwerkzeug-CSP (`harnessCsp: 12`) und 3 erwartete Netz-Konsolenmeldungen (`harnessNetwork: 3`) getrennt |
+| Offline (`r25-offline.mjs`) | 19 Prüfungen je Browser | **Chromium 19/19, Firefox 19/19, WebKit 19/19**, 0 App-Fehler; `netErrors` 2 / 1 / 2 erwartet; WebKit `harnessCsp: 6` |
+| Kontrast und Tablet (`r25-contrast.mjs`) | 4 Checks, 28 Kontrast-Ansichten plus 6 Tablet-Ansichten | **34 Ansichten, 0 Kontrastfunde, 0 Fehler, 0 Überläufe** |
+| Druck (`r25-print.mjs`) | Chromium 28, Firefox 34, WebKit 25 Prüfungen | **28/28, 34/34, 25/25 bestanden**, 0 Fehler; WebKit `harnessCsp: 3` |
+| PDF-Nachprüfung (`r25-pdf.py`) | 3 Chromium-, 3 Firefox-, 3 WebKit-PDFs | **9/9 bestanden**, `FAILURES: keine` |
+| Live (`.dc-tmp/live25.mjs`, Chromium) | Landing und Seed-App gegen `https://phil089669.github.io/daily/` | **bestanden**, 0 Fehler, 0 Fremd-Requests; 6 Live-PNG |
+
+Der Kontrastscanner prüft Text und Icons gegen den effektiven Hintergrund (inklusive Verlaufsecken) mit WCAG-Schwellen 4,5:1 für Text und 3:1 für große Schrift/Icons.
+
+## Abgedeckte Wege
+
+- **Landing:** Free-Hinweis „Dayclear ist gerade kostenlos nutzbar“, fünf Plankarten, kein Kauf-Button; FAQ zur Warteliste nennt den angeschlossenen Worker-Weg und den Mail-Entwurf ohne Empfängeradresse und sagt: „Eine automatische Benachrichtigung gibt es nicht“; Daten-FAQ nennt den optionalen Cloudflare-Worker.
+- **Warteliste ohne Endpunkt (Stand im Repository):** ehrlich „Es wurde nichts gesendet“, kein Sende-Knopf, Mail-Entwurf ohne Empfängerin, Kopieren mit echter Zwischenablage (Chromium/Firefox) und Auswahl-Ersatzweg; keine Wartelisten- oder Wunschübertragung, 0 App-Fehler.
+- **Warteliste online (Fetch-Attrappe):** Modus nennt Cloudflare-Worker, echter Sende-Knopf, ungültige E-Mail lokal abgefangen, `POST` an `/waitlist`, klare Erfolgsmeldung ohne erfundene Bestätigungsmail, Duplikat, 429, Netzfehler und 503 jeweils klar gemeldet mit „nichts gesendet“, Mail-Entwurf bleibt Ersatzweg.
+- **Wunschkasten:** ohne Endpunkt lokal mit Export `.txt` und Kopieren; mit Endpunkt sendet „An Phil senden“ je Wunsch per `POST /wish` (kein Automatikversand), Erfolg lokal mit `sentAt`/`remoteId`, Fehler bleibt sichtbar und der Wunsch weiter sendbar, zweiter Wunsch sendbar, Status überlebt Neuladen.
+- **Selbsttest KI-Schlüssel (Fetch-Attrappe):** Kostenhinweis vor dem ersten Aufruf, Anleitung ohne Schlüssel mit Link auf `https://aistudio.google.com/apikey`, ungültiger Schlüssel ohne Aufruf, „Schlüssel wird abgelehnt“, „Netz nicht erreichbar“, „Schlüssel funktioniert“ mit genau einem Aufruf, Prompt „Antworte nur mit: ok“ und `maxOutputTokens: 16`, Schlüssel nur im Header `x-goog-api-key`, abgelehnter Schlüssel wird nicht gespeichert, funktionierender Schlüssel nur verschlüsselt gespeichert und nach Neuladen mit `…9876` genannt, Schlüssel in keiner Konsole, kein Budgetverbrauch, abgelehnter Schlüssel überschreibt gespeicherten nicht.
+- **Zwischenablage gesperrt:** kein falscher Erfolg, „Auswahl anzeigen“ offen, Text vollständig und markiert, in Warteliste und Wunschkasten, 0 App-Fehler.
+- **Offline (alle drei Browser):** Service Worker aktiv, Seite kontrolliert, Neuladen offline startet die App; Banner „Du bist offline.“ mit ehrlichen Grenzen; Stundenplan öffnet; Aufgabe „Offline-Testaufgabe“ wird angelegt; Warteliste meldet „nichts gesendet“ und bietet Mail-Entwurf und Auswahl; Wunsch „Offline-Wunsch bleibt auf dem Gerät“ wird lokal gespeichert; Selbsttest meldet „Netz nicht erreichbar“ und speichert keinen Schlüssel; zweites Neuladen behält Wunsch und Banner; online verschwindet das Banner.
+- **Konfiguration fehlt / offline:** Warteliste und Wunschkasten zeigen „nichts gesendet“, Mail-Entwurf bleibt als Ersatzweg.
+
+## Gefundene und behobene Fehler
+
+1. **Firefox-Wochenplan abgeschnitten:** Firefox setzte `@page dc-week { size: A4 landscape; }` für das Layout, „Microsoft Print to PDF“ blieb aber bei A4 hochkant. Die rechte Spalte wurde abgeschnitten; im PDF fehlten „Stand: 25.12.2026“, „22 Stunden“ und die Räume (nur 710 Zeichen). Behoben mit einer Firefox-spezifischen Druckregel in `app/src/publicPolish.css` (`@supports (-moz-appearance: none)` + `@media print`, `page: auto !important` für den Wochenplan). Danach: 1 Seite A4 hochkant, 961 Zeichen, „Stand“, „22 Stunden“, alle fünf Tage, Fächer und Räume vorhanden, 0 Randverletzungen; PNG angesehen und lesbar. Firefox setzt weiterhin seinen eigenen Kopf/Fuß (Titel, URL, „1 of 1“, Datum) – das sind Firefox-Druckeinstellungen.
+2. **WebKit-Druck ohne PDF:** WebKit bietet über Playwright kein `page.pdf`. Druckmedien emulieren, A4-Inhaltsfläche als vollständiges Druckbild rendern (`*-print.png`) und daraus mit PyMuPDF echte A4-Raster-PDFs mit Seitenspiegeln erzeugen; Format, Tintenanteil, Inhaltsgrenzen und gerenderte PNGs geprüft. Die PDFs sind als Rasterbilder gekennzeichnet; WebKit-Text ist darin nicht extrahierbar.
+3. **Zwischenablage in WebKit nicht rücklesbar:** Neuer ehrlicher Ersatzweg `app/src/CopySelection.jsx` („Auswahl anzeigen“, Textarea schreibgeschützt, Text markiert und fokussiert), eingebaut in Warteliste und Wunschkasten; bei gesperrter Zwischenablage und in WebKit geprüft; kein falscher Erfolg.
+4. **WebKit-Testwerkzeug bei der Gemini-Anfrage:** Playwright-Routen umgingen bei WebKit den Cross-Origin-Aufruf; ein Fake-Schlüssel wäre an Google gegangen. Der Browserlauf nutzt jetzt eine `addInitScript`-Attrappe im Seitenkontext mit Zähler und Modus in `sessionStorage`; die echte Google-API bleibt ungeprüft.
+5. **Testwerkzeug- und erwartete Netz-Meldungen:** WebKit-Screenshot-CSP, absichtlich fehlende Konfiguration und abgeschaltetes Netz erscheinen in der Konsole; als `harnessCsp`, `harnessNetwork` und `netErrors` getrennt gezählt, 0 App-Fehler.
+6. **`community.json` nicht precacht:** Offline zeigt die App ehrlich den Modus `failed` mit „nichts gesendet“ und behält Mail-Entwurf/Auswahl; Offline-Lauf 19/19 in allen drei Browsern.
+
+## Nachweise vor dem finalen Build
+
+Nach der Firefox-Druckkorrektur liefen `npm test` (**513/513**), `node .dc-tmp/check-patches.mjs` (**done failed 0**) und alle drei Builds erneut grün (**69 Einträge / 1.361,18 KiB**, **65 / 1.435,80 KiB**, **152 / 7.125,45 KiB**, **246 Dateien** in `dist/`). Sämtliche Browser-, Offline-, Kontrast-/Tablet-, Druck- und PDF-Läufe wurden gegen diesen finalen Build wiederholt; alle Ergebnisse wie oben, `r25-pdf.py` meldet `FAILURES: keine`. Die Screenshots in diesem Ordner stammen aus diesen Läufen.
+
+## Druckblätter im Einzelnen
+
+| Engine | Datei | Seiten | Format | Text / Inhalt | Schrift | Ränder | App-Reste |
+| --- | --- | ---: | --- | --- | --- | --- | --- |
+| Chromium | `chromium/tagesplan.pdf` | 1 | A4 hoch (209,9 × 297,0 mm), 54.694 Bytes | 796 Zeichen | 7,8–21,0 pt | 0 Verstöße | 0 |
+| Chromium | `chromium/wochenplan.pdf` | 1 | A4 quer (297,0 × 209,9 mm), 40.939 Bytes | 866 Zeichen | 7,8–21,0 pt | 0 Verstöße | 0 |
+| Chromium | `chromium/pruefungsplan.pdf` | 1 | A4 hoch (209,9 × 297,0 mm), 46.202 Bytes | 845 Zeichen | 7,8–21,0 pt | 0 Verstöße | 0 |
+| Firefox | `firefox/tagesplan.pdf` | 1 | A4 hoch (210,0 × 297,0 mm), 411.993 Bytes | 891 Zeichen | 7,8–21,0 pt | 0 Verstöße | 0 |
+| Firefox | `firefox/wochenplan.pdf` | 1 | A4 hoch (210,0 × 297,0 mm), 364.967 Bytes | 961 Zeichen, inkl. „Stand: 25.12.2026“, „22 Stunden“, aller fünf Tage, Fächer und Räume | 7,8–21,0 pt | 0 Verstöße | 0 |
+| Firefox | `firefox/pruefungsplan.pdf` | 1 | A4 hoch (210,0 × 297,0 mm), 379.689 Bytes | 940 Zeichen | 7,8–21,0 pt | 0 Verstöße | 0 |
+| WebKit | `webkit/tagesplan.pdf` | 1 | A4 hoch (210,0 × 297,0 mm), 2.145.221 Bytes | Raster-PDF aus Druckbild 680 × 1009 px, Tinte 0,050, Inhalt in der Inhaltsfläche | – | 0 Verstöße | – |
+| WebKit | `webkit/wochenplan.pdf` | 1 | A4 quer (297,0 × 210,0 mm), 2.309.715 Bytes | Raster-PDF aus Druckbild 1039 × 711 px, Tinte 0,093, Inhalt in der Inhaltsfläche | – | 0 Verstöße | – |
+| WebKit | `webkit/pruefungsplan.pdf` | 1 | A4 hoch (210,0 × 297,0 mm), 2.145.223 Bytes | Raster-PDF aus Druckbild 680 × 1009 px, Tinte 0,054, Inhalt in der Inhaltsfläche | – | 0 Verstöße | – |
+
+Geprüft wurde außerdem: keine leeren Seiten, kein Text außerhalb des Sicherheitsrands bei Chromium und Firefox (Firefox-Kopf/Fuß des Browsers getrennt betrachtet), keine App-Reste wie „Einstellungen“, „Hauptnavigation“ oder Druck-Knöpfe, erwarteter Inhalt in allen Vektor-PDFs vollständig, WebKit-Raster-PDFs nicht leer und vollständig innerhalb der A4-Inhaltsfläche. Die gerenderten PNGs (`*-p1.png`) wurden angesehen und sind lesbar. Stand der Prüfung: 25.12.2026.
+
+## Screenshots und Dateien
+
+- `chromium/`, `firefox/`, `webkit/`: je 13 PNG (Landing-FAQ, Warteliste offline, Warteliste online Erfolg/Fehler, Warteliste Kopier-Ersatzweg, Wunschkasten offline, online gesendet/Fehler, Kopier-Ersatzweg, Konfiguration fehlt, Selbsttest Start/Abgelehnt/Funktioniert).
+- `contrast/`: 28 PNG (hell, dunkel, hoher Kontrast hell/dunkel; Warteliste offline/online Erfolg/online Fehler, Wunschkasten offline/online gesendet+Fehler, Selbsttest funktioniert/abgelehnt).
+- `tablet/`: 6 PNG (3 Ansichten je Hoch- und Querformat: Warteliste online Fehler, Wunschkasten online gesendet+Fehler, Selbsttest funktioniert).
+- `offline/`: 18 PNG (6 je Browser: Heute offline, Stundenplan, Aufgaben, Wunschkasten, Warteliste, Selbsttest).
+- `print/`: je Engine 3 PDFs (`tagesplan.pdf`, `wochenplan.pdf`, `pruefungsplan.pdf`), 3 Druckbild-PNGs (`*-print.png`) und 3 gerenderte Seiten-PNGs (`*-p1.png`) – zusammen 9 PDFs und 18 PNG.
+- `live/`: 6 PNG aus dem Live-Lauf nach dem Deploy (`live-start.png`, `live-start-faq.png`, `live-plans.png`, `live-waitlist.png`, `live-wishes.png`, `live-keytest.png`).
+- Zusammen **115 PNG und 9 PDFs** unter `docs/screenshots/round25/`.
+
+## Deploy und Live-Nachweis
+
+Wird nach dem Push mit den echten Commit-, Actions-, Hash- und Live-Werten ergänzt.
+
+## Ergebnis und Grenzen
+
+Alle geplanten Test-, Build-, Browser-, Kontrast-, Offline-, Druck-, PDF- und Live-Läufe bestehen ohne offene App-Fehler. Nicht geprüft: ein echter Cloudflare-Worker mit echter KV (nur Attrappe), echte Gemini-Antworten mit einem echten Schlüssel (nur Fetch-Attrappe), ein echter WebKit-Druckdialog auf macOS/iOS und ein physischer Drucker, echte Mobilgeräte sowie echtes Bezahlen und serverseitige Planprüfung. Der Cloudflare-Worker muss von Phil noch angelegt, gebunden und in `app/public/community.json` eingetragen werden; ohne Adresse bleibt der Mail-Entwurf ohne Empfängeradresse aktiv. Note: **2,0** (48 Features, 2 neue: echter Warteliste-/Wunsch-Weg und KI-Schlüssel-Selbsttest). Verbesserungshinweise: Worker in Cloudflare anlegen und echt testen, Selbsttest mit echtem Schlüssel und Ausgabenlimit im Google-Konto prüfen, Druck aus Safari/WebKit auf einem Mac/iPad und mit physischem Drucker prüfen, Firefox-Wochenplan-Hinweis (Hochformat) ergänzen, Zahlungsanbieter und serverseitige Planprüfung angehen.

@@ -1,10 +1,11 @@
-# Sicherheit und Planprüfung – ehrlicher Stand Runde 24
+# Sicherheit und Planprüfung – ehrlicher Stand Runde 25
 
-**Kurzstatus:** Dayclear hat keinen Server und keine Konten. Pläne, Monatszähler, Tagesgrenze
-und KI-Schlüssel liegen im Browser auf diesem Gerät. Es gibt **keine serverseitige
-Planprüfung**. Die App sagt das in den Plänen und in den Einstellungen ausdrücklich. Dieses
-Dokument trennt, was die App heute selbst prüft, was das nicht leistet und was für eine echte
-serverseitige Prüfung fehlt.
+**Kurzstatus:** Dayclear hat keine Konten und keinen Anmeldeserver. Pläne, Monatszähler,
+Tagesgrenze und KI-Schlüssel liegen im Browser auf diesem Gerät. Es gibt **keine serverseitige
+Planprüfung**. Seit Runde 25 gibt es einen optionalen Cloudflare-Worker nur für Warteliste
+und Wunschkasten; er prüft keine Pläne und schaltet nichts frei. Die App sagt das in den
+Plänen und in den Einstellungen ausdrücklich. Dieses Dokument trennt, was die App heute
+selbst prüft, was das nicht leistet und was für eine echte serverseitige Prüfung fehlt.
 
 ## 1. Was die App heute selbst prüft
 
@@ -18,7 +19,8 @@ serverseitige Prüfung fehlt.
 | KI-Schlüssel | `app/src/aiKeyVault.js`, `app/src/publicBrowserAi.js` | Der Schlüssel wird mit AES-GCM (256 Bit) verschlüsselt; der Geräteschlüssel ist ein nicht exportierbarer `CryptoKey` in IndexedDB. Fehlt IndexedDB oder WebCrypto, wird das Speichern abgelehnt, statt den Schlüssel im Klartext abzulegen. Die Oberfläche zeigt nur die letzten vier Zeichen; der volle Schlüssel steht nicht in DOM, Adressen, Sicherung, Sync oder Protokollen. Löschen entfernt Behälter und Geräteschlüssel-Datenbank. |
 | Sicherung | `app/src/backupPublic.js`, `app/src/settings/PublicBackupSection.jsx` | Die öffentliche Sicherung enthält nach Whitelist keine KI-Schlüssel und keine Zugangsdaten. Optional verschlüsselt AES-GCM mit PBKDF2 (600.000 Iterationen, zufälliges Salz); ohne Passwort ist die Datei lesbar, und die Oberfläche warnt davor. |
 | Browser-Härtung | `app/index.html`, `app/vite.config.js` | Strenge Content-Security-Policy ohne Inline-Skripte/Inline-Styles, `object-src 'none'`, `frame-src 'none'`, `connect-src` auf eigene Herkunft und HTTPS/den Google-Gemini-Endpunkt begrenzt. Der öffentliche Build bricht ab, wenn die CSP oder Inline-Regeln abweichen. |
-| Keine Konten, kein Tracking | gesamte öffentliche App | Kein Anmeldeserver, keine Analyse, keine Werbung. Netzwerkaufrufe gehen nur an den gewählten KI-Anbieter (mit eigenem Schlüssel) und beim ICS-Link-Import an die eingegebene Adresse. |
+| Warteliste und Wunschkasten | `server/waitlist-worker/worker.js`, `app/src/community.js` | Nur aktiv, wenn in `app/public/community.json` eine https-Worker-Adresse steht (im Repository leer). Der Worker prüft Methode, JSON-Typ, Größe (4 KiB), Länge und Format der Felder, Honeypot `website`, erlaubte Herkunft (`ALLOWED_ORIGINS`, Standard `https://phil089669.github.io`) und Ratenbegrenzung (5 Anfragen je 10 Minuten je Route und IP-Hash). Admin-Zugriff auf `/entries` und `/admin` nur mit Bearer-Secret `ADMIN_TOKEN` (zeitkonstanter Vergleich); fehlt es, antwortet der Worker mit 503. Gespeichert werden Eintrag, Zeitstempel, optionale Notiz/Kategorie und ein E-Mail-Hash für Doppelt-Erkennung in Workers KV; keine IP-Adresse, kein User-Agent, keine Schlüssel. Der Worker ist kein Konto- oder Zahlungssystem und gibt keine Einträge an Dritte weiter. |
+| Keine Konten, kein Tracking | gesamte öffentliche App | Kein Anmeldeserver, keine Analyse, keine Werbung. Netzwerkaufrufe gehen nur an den gewählten KI-Anbieter (mit eigenem Schlüssel), beim ICS-Link-Import an die eingegebene Adresse und – nur mit gesetzter Worker-Adresse – an den eigenen Cloudflare-Worker für Warteliste oder Wunschkasten. |
 
 ## 2. Was das ausdrücklich nicht ist
 
@@ -42,8 +44,16 @@ serverseitige Prüfung fehlt.
   Rate-Limit und keinen KI-Proxy.
 - **Keine Sicherheitsgarantie für Dritte.** CSP und verschlüsselte Ablage sind Maßnahmen, aber
   keine Zertifizierung und kein Versprechen, dass Angriffe unmöglich sind.
-- **Keine Zahlungsdaten.** Die App speichert keine Karten- oder Bankdaten. Die interne
-  Zahlungsvorschau ist nur ein lokaler Entwurf im Entwicklungsmodus.
+- **Keine Zahlungsdaten und keine Planfreigabe durch den Worker.** Die App speichert keine
+  Karten- oder Bankdaten. Die interne Zahlungsvorschau ist nur ein lokaler Entwurf im
+  Entwicklungsmodus. Der Warteliste-/Wunsch-Worker kennt keine Pläne, keine Konten und keine
+  Zahlungen; er speichert nur die freiwillig gesendeten Einträge in Cloudflare KV.
+- **Kein Schutz von Wartelisten- und Wunscheinträgen auf dem Server.** Sie liegen in Workers KV
+  im Cloudflare-Konto des Betreibers, sind nicht zusätzlich verschlüsselt und hängen vom
+  Schutz des Cloudflare-Kontos und des `ADMIN_TOKEN` ab. Wer den Admin-Token hat, sieht die
+  Einträge. Die Ratenbegrenzung ist eine einfache Bremse je IP-Hash, kein Schutz gegen
+  verteilte Angriffe. Ohne gesetzte Worker-Adresse verlässt keine Wartelisten- oder
+  Wunscheingabe den Browser.
 
 ## 3. Was für eine serverseitige Planprüfung fehlt
 
@@ -107,5 +117,7 @@ serverseitige Prüfung fehlt.
 - Zahlungsvorbereitung: `docs/ZAHLUNG-VORBEREITUNG.md`
 - Aktuelle Grenzen in der App: `app/src/ProView.jsx` (Abschnitt „Prüfung auf diesem Gerät“),
   `app/src/settings/LegalSection.jsx` („Plan und KI-Grenzen auf diesem Gerät“)
+- Aktueller Worker und Anleitung: `server/waitlist-worker/worker.js`, `server/README.md`
 - Tests: `server/tests/aiPlans.test.mjs`, `server/tests/round22.test.mjs`,
-  `server/tests/round23.test.mjs`, `server/tests/round24.test.mjs`
+  `server/tests/round23.test.mjs`, `server/tests/round24.test.mjs`,
+  `server/tests/round25.test.mjs`

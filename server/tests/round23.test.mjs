@@ -250,8 +250,12 @@ test('Runde 23: Wunschkasten speichert nur lokal, mit Kategorien, Kopieren und M
   assert.match(section, /data-wishes-privacy/);
   assert.match(section, /Meine Wünsche/);
   assert.match(section, /Entfernen/);
-  assert.match(section, /navigator\.clipboard/);
-  assert.match(section, /execCommand\('copy'\)/);
+  // Runde 25: Kopieren und der ehrliche Auswahl-Ersatzweg leben im gemeinsamen Helfer.
+  const clipboard = read('app/src/clipboard.js');
+  assert.match(clipboard, /navigator\.clipboard/);
+  assert.match(clipboard, /execCommand\('copy'\)/);
+  assert.match(section, /copyToClipboard/);
+  assert.match(section, /CopySelection/);
   assert.match(section, /Die Liste bleibt wie zuletzt gespeichert/);
   assert.match(section, /if \(persist\(removeWish\(wishes, wish\.id\)\)\) \{\s*setNotice\('Wunsch entfernt\.'\);/);
   assert.ok(section.indexOf('setWishes(next);') > section.indexOf('if (!saved)'), 'State erst nach erfolgreichem Speichern setzen');

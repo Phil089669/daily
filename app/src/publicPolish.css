@@ -525,6 +525,226 @@ html[data-design='dayclear'][data-dc-theme='light'] .dc-wishes__remove {
 .dc-wishes__send .dc-wishes__recipient {
   margin: 0;
 }
+/* Runde 25: echtes Senden, Fehlerhinweise, Auswahl-Ersatzweg und Schlüssel-Selbsttest. */
+.dc-waitlist__notice--error,
+.dc-waitlist__note[data-waitlist-config-error],
+.dc-wishes__send-text[role='alert'] {
+  color: var(--dc-danger-text, #ffb3ba);
+}
+.dc-wishes__sent {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  padding: 4px 10px;
+  border: 1px solid rgba(125, 211, 160, 0.45);
+  border-radius: 999px;
+  background: rgba(125, 211, 160, 0.12);
+  color: #b9f0d0;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.dc-copy-fallback {
+  padding: 8px 12px;
+  border: 1px solid var(--g-line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.dc-copy-fallback summary {
+  padding: 4px 0;
+  color: var(--g-text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.dc-copy-fallback__hint {
+  margin: 6px 0 8px;
+  color: var(--g-muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.dc-copy-fallback__text {
+  width: 100%;
+  min-height: 88px;
+  padding: 10px 12px;
+  border: 1px solid var(--g-line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--g-text);
+  font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  resize: vertical;
+}
+.dc-copy-stage {
+  position: fixed;
+  top: 0;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.dc-keytest {
+  display: grid;
+  gap: 14px;
+}
+.dc-keytest__cost {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--g-line);
+  border-left: 3px solid #e0b25c;
+  border-radius: 12px;
+  background: rgba(224, 178, 92, 0.1);
+  color: var(--g-text);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.dc-keytest__help {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--g-line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.dc-keytest__help strong {
+  color: var(--g-text);
+  font-size: 14px;
+  line-height: 1.35;
+}
+.dc-keytest__help p {
+  margin: 0;
+  color: var(--g-muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.dc-keytest__help a {
+  justify-self: start;
+  text-decoration: none;
+}
+.dc-keytest__stored {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--g-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.dc-keytest__stored svg {
+  flex-shrink: 0;
+}
+.dc-keytest__form {
+  display: grid;
+  gap: 10px;
+  max-width: 560px;
+}
+.dc-keytest__field {
+  display: grid;
+  gap: 6px;
+}
+.dc-keytest__field > span {
+  color: var(--g-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.dc-keytest__field input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--g-line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--g-text);
+  font: inherit;
+  letter-spacing: 0.02em;
+}
+.dc-keytest__field input::placeholder {
+  color: var(--g-muted);
+  opacity: 1;
+}
+.dc-keytest__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+.dc-keytest__note {
+  flex: 1 1 220px;
+  color: var(--g-muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.dc-keytest__result {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.dc-keytest__result--ok {
+  border-color: rgba(125, 211, 160, 0.45);
+  background: rgba(125, 211, 160, 0.14);
+  color: #b9f0d0;
+}
+.dc-keytest__result--error {
+  border-color: rgba(240, 128, 128, 0.45);
+  background: rgba(240, 128, 128, 0.15);
+  color: #ffc9cd;
+}
+html[data-design='dayclear'][data-dc-theme='light'] .dc-wishes__sent {
+  border-color: rgba(27, 74, 56, 0.5);
+  background: rgba(125, 211, 160, 0.2);
+  color: #1b4a38;
+}
+html[data-design='dayclear'][data-dc-theme='light'] .dc-waitlist__notice--error,
+html[data-design='dayclear'][data-dc-theme='light'] .dc-waitlist__note[data-waitlist-config-error],
+html[data-design='dayclear'][data-dc-theme='light'] .dc-wishes__send-text[role='alert'] {
+  color: #8f2d38;
+}
+html[data-design='dayclear'][data-dc-theme='light'] .dc-copy-fallback,
+html[data-design='dayclear'][data-dc-theme='light'] .dc-keytest__help {
+  border-color: #c9c5bb;
+  background: #fbfaf7;
+}
+html[data-design='dayclear'][data-dc-theme='light'] .dc-copy-fallback summary,
+html[data-design='dayclear'][data-dc-theme='light'] .dc-keytest__help strong,
+html[data-design='dayclear'][data-dc-theme='light'] .dc-keytest__field > span {
+  color: #1b1e23;
+}
+html[data-design='dayclear'][data-dc-theme='light'] .dc-copy-fallback__hint,
+html[data-design='dayclear'][data-dc-theme='light'] .dc-keytest__help p,
+html[data-design='dayclear'][data-dc-theme='light'] .dc-keytest__stored,
+html[data-design='dayclear'][data-dc-theme='light'] .dc-keytest__note {
+  color: #333840;
+}
+html[data-design='dayclear'][data-dc-theme='light'] .dc-copy-fallback__text,
+html[data-design='dayclear'][data-dc-theme='light'] .dc-keytest__field input {
+  border-color: #a9a69d;
+  background: #ffffff;
+  color: #1b1e23;
+  color-scheme: light;
+}
+html[data-design='dayclear'][data-dc-theme='light'] .dc-keytest__field input::placeholder {
+  color: #5a616b;
+}
+html[data-design='dayclear'][data-dc-theme='light'] .dc-keytest__cost {
+  border-color: #b9a26a;
+  border-left-color: #8a6a2f;
+  background: #fbf4e2;
+  color: #33291a;
+}
+html[data-design='dayclear'][data-dc-theme='light'] .dc-keytest__result--ok {
+  border-color: rgba(27, 74, 56, 0.45);
+  background: rgba(125, 211, 160, 0.2);
+  color: #1b4a38;
+}
+html[data-design='dayclear'][data-dc-theme='light'] .dc-keytest__result--error {
+  border-color: rgba(122, 38, 48, 0.45);
+  background: rgba(240, 128, 128, 0.16);
+  color: #7a2630;
+}
 html[data-design='dayclear'][data-dc-theme='light'] .pro-plan__state {
   border-color: #b9b6ad;
   background: #f4f2ed;
@@ -589,5 +809,26 @@ html[data-design='dayclear'][data-dc-theme='light'] .backup-status .pill--muted 
   }
   html[data-design='dayclear'] .dc-print-root[data-print-kind='week'] .dc-print-foot {
     margin-top: 2mm;
+  }
+}
+
+/* Runde 25: Firefox druckt den Wochenplan standardmäßig auf A4 hochkant, auch
+   wenn eine benannte @page-Regel Querformat verlangt. Ohne diese Regel layoutet
+   Firefox das Blatt in Querformat-Breite, der Druckertreiber schneidet dann die
+   rechte Spalte ab (im Firefox-PDF fehlten „Stand“, „22 Stunden“ und Räume).
+   Firefox bekommt deshalb für den Wochenplan die normale Druckseite; das Blatt
+   ist so gebaut, dass es hochkant vollständig und lesbar passt. Chromium und
+   WebKit behalten das A4-Querformat. */
+@supports (-moz-appearance: none) {
+  @media print {
+    html[data-design='dayclear'] .dc-print-root[data-print-kind='week'],
+    html[data-design='dayclear'] .dc-print-root[data-print-kind='week'] .dc-print-sheet--week,
+    html[data-design='dayclear'] .dc-print-root[data-print-kind='week'] .dc-print-week,
+    html[data-design='dayclear'] .dc-print-root[data-print-kind='week'] .dc-print-week__day,
+    html[data-design='dayclear'] .dc-print-root[data-print-kind='week'] .dc-print-weekgroup,
+    html[data-design='dayclear'] .dc-print-root[data-print-kind='week'] .dc-print-weeks,
+    html[data-design='dayclear'] .dc-print-root[data-print-kind='week'] .dc-print-foot {
+      page: auto !important;
+    }
   }
 }

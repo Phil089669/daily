@@ -84,7 +84,10 @@ test('Runde 24: Bezahlung bleibt ehrlich, Pläne sind nicht kaufbar und die Wart
   assert.match(landing, /Dayclear ist gerade kostenlos nutzbar/);
   assert.match(landing, /noch nicht buchbar/);
   assert.match(landing, /Wie bekomme ich Bescheid, wenn die Bezahlung startet\?/);
-  assert.match(landing, /keine automatische Warteliste/);
+  // Runde 25: Die Landing nennt die angeschlossene Warteliste und sagt ehrlich,
+  // dass es keine automatische Benachrichtigung gibt.
+  assert.match(landing, /automatische\s+Benachrichtigung gibt es nicht/);
+  assert.match(landing, /Mail-Entwurf/);
   assert.match(landing, /mailto|Mail-Entwurf/);
 });
 

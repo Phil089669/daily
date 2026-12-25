@@ -18,6 +18,14 @@ export const WISH_SEND_NOTE =
 export const WISH_PRIVACY_NOTE =
   'Wünsche bleiben nur in diesem Browser auf diesem Gerät. Es gibt keinen Server und keine automatische Übertragung; Sicherung und Geräte-Sync enthalten sie nicht. An Phil gehen sie erst, wenn du sie selbst kopierst, als Datei weitergibst und sendest oder den Mail-Entwurf in deinem Mailprogramm absendest.';
 
+/** Runde 25: ehrliche Hinweise, wenn der Cloudflare-Worker angeschlossen ist. */
+export const WISH_PRIVACY_NOTE_ONLINE =
+  'Wünsche bleiben zuerst nur in diesem Browser auf diesem Gerät. Erst wenn du „An Phil senden“ wählst, gehen Text, Kategorie und Zeitpunkt an den Cloudflare-Worker von Phil und werden dort gespeichert. Sicherung und Geräte-Sync enthalten die Wünsche nicht; Kopieren, Export und Mail-Entwurf senden nichts.';
+export const WISH_SEND_NOTE_ONLINE =
+  'Die Übergabe läuft über den Cloudflare-Worker von Phil. „An Phil senden“ überträgt Text, Kategorie und Zeitpunkt und zeigt dir danach, ob es geklappt hat. Nichts wird automatisch gesendet; Kopieren, Export und Mail-Entwurf bleiben als Ersatzweg.';
+export const WISH_CONFIG_ERROR_NOTE =
+  'Die Verbindung zum Wunschkasten konnte nicht geprüft werden (z. B. offline). Es wird nichts gesendet; nutze Kopieren, Export oder Mail-Entwurf.';
+
 export const WISH_CATEGORIES = Object.freeze([
   Object.freeze({ id: 'lernen', label: 'Lernen & Karten' }),
   Object.freeze({ id: 'planung', label: 'Planung & Kalender' }),
@@ -48,7 +56,16 @@ function normalizeWish(raw) {
     : 'sonstiges';
   const createdAt = Number.isFinite(Number(raw.createdAt)) ? Number(raw.createdAt) : Date.now();
   const id = typeof raw.id === 'string' && raw.id ? raw.id.slice(0, 80) : `w-${createdAt}`;
-  return { id, text, category, createdAt };
+  const sentAt = Number.isFinite(Number(raw.sentAt)) && Number(raw.sentAt) > 0 ? Number(raw.sentAt) : 0;
+  const remoteId = typeof raw.remoteId === 'string' ? raw.remoteId.slice(0, 80) : '';
+  return {
+    id,
+    text,
+    category,
+    createdAt,
+    ...(sentAt ? { sentAt } : {}),
+    ...(remoteId ? { remoteId } : {}),
+  };
 }
 
 function storageOrNull(storage) {
@@ -109,6 +126,20 @@ export function addWish(wishes, { text, category } = {}, now = Date.now()) {
 
 export function removeWish(wishes, id) {
   return (Array.isArray(wishes) ? wishes : []).filter((wish) => wish.id !== id);
+}
+
+/** Runde 25: merkt lokal, dass genau dieser Wunsch erfolgreich an den Worker ging. */
+export function markWishSent(wishes, id, { sentAt = Date.now(), remoteId = '' } = {}) {
+  const time = Number.isFinite(Number(sentAt)) && Number(sentAt) > 0 ? Number(sentAt) : Date.now();
+  return (Array.isArray(wishes) ? wishes : []).map((wish) =>
+    wish && wish.id === id
+      ? {
+          ...wish,
+          sentAt: time,
+          ...(typeof remoteId === 'string' && remoteId ? { remoteId: remoteId.slice(0, 80) } : {}),
+        }
+      : wish,
+  );
 }
 
 export function formatWishForCopy(wish) {
