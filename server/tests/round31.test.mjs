@@ -886,7 +886,10 @@ test('R31: Simulation ist im Prüfungstrainer eingebunden, ohne neuen Reiter und
   }
   assert.ok(component.includes('Übungsnote'));
   assert.ok(component.includes('keine Vorhersage'));
-  assert.ok(component.includes('Abschlussprüfung'));
+  assert.ok(component.includes('stage?.honesty'));
+  const stageSource = readSource('app/src/uebungen.js');
+  assert.ok(stageSource.includes('deine Abschlussprüfung'));
+  assert.ok(stageSource.includes('deine Prüfungen in der Oberstufe'));
   for (const banned of [/garantiert/i, /bestehen/i, /Traumnote/i, /schaffst du/i, /100\s*%/i]) {
     assert.equal(banned.test(component), false, `Werbeversprechen ${banned} in PublicExamSim.jsx.`);
   }

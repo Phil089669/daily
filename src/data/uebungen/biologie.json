@@ -520,9 +520,9 @@
     "frage": "Warum hat ein Eisbär weißes Fell?",
     "antworten": [
       "Damit ist er in Schnee und Eis getarnt.",
+      "Damit er besser hört.",
       "Damit er schneller schwimmen kann.",
-      "Damit er Wärme speichert.",
-      "Damit er besser hört."
+      "Damit er Wärme speichert."
     ],
     "richtig": 0,
     "erklaerung": "Weißes Fell fällt zwischen Schnee und Eis kaum auf. So bleibt der Eisbär bei der Jagd unentdeckt."
@@ -535,12 +535,12 @@
     "schwierigkeit": "leicht",
     "frage": "Welche Anpassung hilft einem Kaktus in der Wüste?",
     "antworten": [
+      "Ein wasserdichtes Fell",
       "Dicke, wasserspeichernde Stängel und Dornen statt Blätter",
       "Große, breite Blätter für viel Schatten",
-      "Ein wasserdichtes Fell",
       "Lange Beine zum Laufen"
     ],
-    "richtig": 0,
+    "richtig": 1,
     "erklaerung": "In der Wüste ist Wasser knapp. Kakteen speichern Wasser in dicken Stängeln. Dornen verlieren kaum Wasser."
   },
   {
@@ -551,12 +551,12 @@
     "schwierigkeit": "mittel",
     "frage": "Wozu dienen Kiemen bei Fischen?",
     "antworten": [
-      "Sie nehmen Sauerstoff aus dem Wasser auf.",
-      "Sie speichern Fett für den Winter.",
       "Sie helfen beim Hören.",
-      "Sie produzieren Eier."
+      "Sie produzieren Eier.",
+      "Sie nehmen Sauerstoff aus dem Wasser auf.",
+      "Sie speichern Fett für den Winter."
     ],
-    "richtig": 0,
+    "richtig": 2,
     "erklaerung": "Fische atmen mit Kiemen. Das Wasser strömt über die Kiemen, und der Sauerstoff gelangt ins Blut."
   },
   {
@@ -567,12 +567,12 @@
     "schwierigkeit": "mittel",
     "frage": "Welches Merkmal zeigt, dass ein Wal zu den Säugetieren gehört?",
     "antworten": [
-      "Er atmet mit Lungen und säugt seine Jungen.",
-      "Er hat Flossen und lebt im Wasser.",
+      "Er hat Kiemen zum Atmen.",
       "Er legt Eier im Meer.",
-      "Er hat Kiemen zum Atmen."
+      "Er hat Flossen und lebt im Wasser.",
+      "Er atmet mit Lungen und säugt seine Jungen."
     ],
-    "richtig": 0,
+    "richtig": 3,
     "erklaerung": "Wale leben im Wasser, sind aber Säugetiere. Sie atmen mit Lungen und ernähren ihre Jungen mit Milch."
   },
   {
@@ -584,9 +584,9 @@
     "frage": "Welche Stoffe braucht eine grüne Pflanze für die Fotosynthese?",
     "antworten": [
       "Wasser, Kohlenstoffdioxid und Licht",
-      "Sauerstoff, Zucker und Licht",
       "Nur Wasser und Erde",
-      "Nur Sauerstoff und Wärme"
+      "Nur Sauerstoff und Wärme",
+      "Sauerstoff, Zucker und Licht"
     ],
     "richtig": 0,
     "erklaerung": "Bei der Fotosynthese nimmt die Pflanze Wasser und Kohlenstoffdioxid auf. Mit Licht baut sie daraus Zucker auf und gibt Sauerstoff ab."
@@ -599,12 +599,12 @@
     "schwierigkeit": "mittel",
     "frage": "Welcher Zucker entsteht zuerst bei der Fotosynthese?",
     "antworten": [
+      "Rohrzucker (Saccharose) als einziges Produkt",
       "Traubenzucker (Glucose)",
       "Milchzucker (Laktose)",
-      "Rohrzucker (Saccharose) als einziges Produkt",
       "Stärke ohne Zwischenstufe"
     ],
-    "richtig": 0,
+    "richtig": 1,
     "erklaerung": "Zuerst entsteht Traubenzucker (Glucose). Daraus kann die Pflanze Stärke oder andere Stoffe aufbauen."
   },
   {
@@ -615,12 +615,12 @@
     "schwierigkeit": "leicht",
     "frage": "Welche Aufgabe hat die Wurzel einer Pflanze?",
     "antworten": [
-      "Sie nimmt Wasser und Mineralstoffe aus dem Boden auf.",
-      "Sie bildet die Blüten.",
       "Sie macht die Fotosynthese.",
+      "Sie bildet die Blüten.",
+      "Sie nimmt Wasser und Mineralstoffe aus dem Boden auf.",
       "Sie speichert nur Luft."
     ],
-    "richtig": 0,
+    "richtig": 2,
     "erklaerung": "Die Wurzeln verankern die Pflanze und nehmen Wasser und Mineralstoffe auf. Über die Leitbahnen gelangen sie in die Blätter."
   },
   {
@@ -631,12 +631,12 @@
     "schwierigkeit": "mittel",
     "frage": "Wo findet die Fotosynthese in einer Pflanzenzelle statt?",
     "antworten": [
-      "In den Chloroplasten",
-      "Im Zellkern",
+      "In den Mitochondrien",
       "In der Vakuole",
-      "In den Mitochondrien"
+      "Im Zellkern",
+      "In den Chloroplasten"
     ],
-    "richtig": 0,
+    "richtig": 3,
     "erklaerung": "Chloroplasten enthalten den grünen Farbstoff Chlorophyll. Dort läuft die Fotosynthese ab."
   },
   {
@@ -663,12 +663,12 @@
     "schwierigkeit": "leicht",
     "frage": "Welche Aufgabe haben Bänder?",
     "antworten": [
-      "Sie verbinden Knochen miteinander und stabilisieren Gelenke.",
-      "Sie verbinden Muskeln mit Knochen.",
       "Sie bilden die Haut.",
-      "Sie leiten Nervensignale."
+      "Sie verbinden Knochen miteinander und stabilisieren Gelenke.",
+      "Sie leiten Nervensignale.",
+      "Sie verbinden Muskeln mit Knochen."
     ],
-    "richtig": 0,
+    "richtig": 1,
     "erklaerung": "Bänder halten Knochen zusammen und sichern Gelenke. Sie verhindern, dass das Gelenk zu weit bewegt wird."
   },
   {
@@ -679,12 +679,12 @@
     "schwierigkeit": "mittel",
     "frage": "Welches Gelenk ist ein Kugelgelenk?",
     "antworten": [
-      "Das Schultergelenk",
+      "Die Wirbelsäule",
       "Das Scharniergelenk",
-      "Die Schädelnaht",
-      "Die Wirbelsäule"
+      "Das Schultergelenk",
+      "Die Schädelnaht"
     ],
-    "richtig": 0,
+    "richtig": 2,
     "erklaerung": "Ein Kugelgelenk erlaubt Bewegung in viele Richtungen. Das Schultergelenk ist dafür ein Beispiel."
   },
   {
@@ -695,12 +695,12 @@
     "schwierigkeit": "mittel",
     "frage": "Was besagt das Gegenspielerprinzip bei Muskeln?",
     "antworten": [
-      "Ein Muskel kann nur ziehen; ein Gegenspieler bewegt den Knochen in die Gegenrichtung.",
-      "Beide Muskeln ziehen immer gleichzeitig in dieselbe Richtung.",
       "Muskeln arbeiten nur ohne Knochen.",
-      "Nur ein Muskel im Körper kann sich anspannen."
+      "Nur ein Muskel im Körper kann sich anspannen.",
+      "Beide Muskeln ziehen immer gleichzeitig in dieselbe Richtung.",
+      "Ein Muskel kann nur ziehen; ein Gegenspieler bewegt den Knochen in die Gegenrichtung."
     ],
-    "richtig": 0,
+    "richtig": 3,
     "erklaerung": "Muskeln können sich nur zusammenziehen. Für die Gegenbewegung zieht ein Gegenspieler den Knochen zurück, etwa Bizeps und Trizeps."
   },
   {
@@ -712,8 +712,8 @@
     "frage": "Wofür sind weiße Blutkörperchen im Körper zuständig?",
     "antworten": [
       "Sie wehren Krankheitserreger ab.",
-      "Sie transportieren nur Sauerstoff.",
       "Sie produzieren Magensäure.",
+      "Sie transportieren nur Sauerstoff.",
       "Sie bilden Knochen."
     ],
     "richtig": 0,
@@ -727,12 +727,12 @@
     "schwierigkeit": "mittel",
     "frage": "Wie schützt eine Impfung vor einer Krankheit?",
     "antworten": [
-      "Der Körper bildet Abwehrstoffe und Gedächtniszellen, ohne die Krankheit zu durchleben.",
       "Sie tötet sofort alle Bakterien im Blut ab.",
+      "Der Körper bildet Abwehrstoffe und Gedächtniszellen, ohne die Krankheit zu durchleben.",
       "Sie ersetzt die Haut als Barriere.",
       "Sie verhindert jede Infektion für immer."
     ],
-    "richtig": 0,
+    "richtig": 1,
     "erklaerung": "Eine Impfung zeigt dem Körper harmlose Bestandteile des Erregers. Er bildet Antikörper und Gedächtniszellen und reagiert beim Kontakt schneller."
   },
   {
@@ -743,12 +743,12 @@
     "schwierigkeit": "mittel",
     "frage": "Welche Abwehr gehört zur ersten Schutzbarriere des Körpers?",
     "antworten": [
-      "Haut und Schleimhäute",
+      "Weiße Blutkörperchen nach einer Impfung",
       "Antikörper im Blut",
-      "Gedächtniszellen",
-      "Weiße Blutkörperchen nach einer Impfung"
+      "Haut und Schleimhäute",
+      "Gedächtniszellen"
     ],
-    "richtig": 0,
+    "richtig": 2,
     "erklaerung": "Haut und Schleimhäute halten Erreger zuerst fern. Erst wenn sie überwunden werden, greifen Zellen und Antikörper im Inneren an."
   },
   {
@@ -759,12 +759,12 @@
     "schwierigkeit": "schwer",
     "frage": "Warum helfen Antibiotika nicht bei einer Erkältung durch Viren?",
     "antworten": [
-      "Antibiotika wirken gegen Bakterien, nicht gegen Viren.",
+      "Antibiotika zerstören die Schleimhaut.",
       "Antibiotika wirken nur bei Fieber.",
       "Viren sind größer als Bakterien.",
-      "Antibiotika zerstören die Schleimhaut."
+      "Antibiotika wirken gegen Bakterien, nicht gegen Viren."
     ],
-    "richtig": 0,
+    "richtig": 3,
     "erklaerung": "Antibiotika stören typische Vorgänge in Bakterienzellen. Viren haben keine solchen Angriffsflächen und werden von Antibiotika nicht bekämpft."
   },
   {
@@ -791,12 +791,12 @@
     "schwierigkeit": "mittel",
     "frage": "Ein DNA-Abschnitt hat die Basenfolge TAC. Welche Folge hat der komplementäre DNA-Strang?",
     "antworten": [
+      "TTC",
       "ATG",
       "AUG",
-      "TTC",
       "GCA"
     ],
-    "richtig": 0,
+    "richtig": 1,
     "erklaerung": "Die Basenpaarung lautet A–T und G–C. Zur Folge TAC passt komplementär ATG; AUG wäre die mRNA, nicht die DNA."
   },
   {
@@ -807,12 +807,12 @@
     "schwierigkeit": "schwer",
     "frage": "Zwei heterozygote Eltern (Aa × Aa) bekommen ein Kind. Wie hoch ist die Wahrscheinlichkeit, dass es homozygot rezessiv (aa) ist?",
     "antworten": [
-      "25 %",
-      "50 %",
       "75 %",
-      "0 %"
+      "0 %",
+      "25 %",
+      "50 %"
     ],
-    "richtig": 0,
+    "richtig": 2,
     "erklaerung": "Im Punnett-Quadrat ergeben sich AA, Aa, Aa und aa. Nur eine von vier Kombinationen ist aa, also 25 %."
   },
   {
@@ -823,12 +823,12 @@
     "schwierigkeit": "leicht",
     "frage": "Wie viele Basen bilden ein Codon der mRNA?",
     "antworten": [
-      "3",
       "2",
       "4",
-      "6"
+      "6",
+      "3"
     ],
-    "richtig": 0,
+    "richtig": 3,
     "erklaerung": "Ein Codon besteht aus drei aufeinanderfolgenden Basen. Es legt fest, welche Aminosäure beim Aufbau eines Proteins eingebaut wird."
   },
   {
@@ -840,8 +840,8 @@
     "frage": "Welche Aufgabe haben die Mitochondrien?",
     "antworten": [
       "Sie liefern Energie in Form von ATP durch Zellatmung.",
-      "Sie enthalten die Erbinformation in der DNA.",
       "Sie bauen Proteine aus Aminosäuren.",
+      "Sie enthalten die Erbinformation in der DNA.",
       "Sie speichern Wasser in der Vakuole."
     ],
     "richtig": 0,
@@ -855,12 +855,12 @@
     "schwierigkeit": "mittel",
     "frage": "Wo findet die Translation der Proteinbiosynthese statt?",
     "antworten": [
-      "An den Ribosomen im Zytoplasma",
       "Im Zellkern an der DNA",
-      "In den Lysosomen",
-      "In der Zellwand"
+      "An den Ribosomen im Zytoplasma",
+      "In der Zellwand",
+      "In den Lysosomen"
     ],
-    "richtig": 0,
+    "richtig": 1,
     "erklaerung": "Bei der Translation wird die mRNA am Ribosom in eine Aminosäurekette übersetzt. Die Transkription der DNA findet dagegen im Zellkern statt."
   },
   {
@@ -871,12 +871,12 @@
     "schwierigkeit": "mittel",
     "frage": "Wann wird die DNA im Zellzyklus verdoppelt?",
     "antworten": [
-      "In der Interphase vor der Mitose",
-      "Während der Metaphase der Mitose",
       "Während der Zytokinese",
+      "Während der Metaphase der Mitose",
+      "In der Interphase vor der Mitose",
       "Nach der Mitose in der G1-Phase"
     ],
-    "richtig": 0,
+    "richtig": 2,
     "erklaerung": "Die DNA-Verdopplung läuft in der S-Phase der Interphase. Danach kann die Mitose die verdoppelten Chromatiden auf die Tochterzellen verteilen."
   },
   {
@@ -887,12 +887,12 @@
     "schwierigkeit": "schwer",
     "frage": "Eine Pflanzenzelle kommt in eine stark konzentrierte Salzlösung. Was geschieht durch Osmose?",
     "antworten": [
-      "Wasser verlässt die Zelle, die Zelle schrumpft (Plasmolyse).",
+      "Es ändert sich nichts, weil Salz nicht gelöst ist.",
       "Wasser strömt in die Zelle und sie platzt.",
       "Die Zelle nimmt Salz auf und wächst.",
-      "Es ändert sich nichts, weil Salz nicht gelöst ist."
+      "Wasser verlässt die Zelle, die Zelle schrumpft (Plasmolyse)."
     ],
-    "richtig": 0,
+    "richtig": 3,
     "erklaerung": "Außen ist die Salzkonzentration höher als innen. Wasser diffundiert durch die Membran nach außen, der Protoplast löst sich von der Zellwand – die Plasmolyse."
   },
   {
@@ -904,9 +904,9 @@
     "frage": "Welche Aussage beschreibt natürliche Selektion korrekt?",
     "antworten": [
       "Varianten mit größerem Fortpflanzungserfolg geben ihre Erbanlagen häufiger weiter.",
-      "Erworbene Merkmale werden gezielt an die Nachkommen vererbt.",
       "Alle Lebewesen einer Population sind genetisch gleich.",
-      "Die Umwelt passt sich an die Wünsche der Lebewesen an."
+      "Die Umwelt passt sich an die Wünsche der Lebewesen an.",
+      "Erworbene Merkmale werden gezielt an die Nachkommen vererbt."
     ],
     "richtig": 0,
     "erklaerung": "Natürliche Selektion setzt an erblichen Unterschieden an. Wer mehr überlebensfähige Nachkommen hat, gibt seine Gene häufiger weiter."
@@ -919,12 +919,12 @@
     "schwierigkeit": "mittel",
     "frage": "Warum gelten homologe Organe als Hinweis auf gemeinsame Vorfahren?",
     "antworten": [
-      "Sie haben denselben Grundbauplan, können aber unterschiedliche Aufgaben erfüllen.",
-      "Sie sehen immer völlig gleich aus.",
       "Sie entstehen bei jedem Lebewesen neu.",
-      "Sie kommen nur bei einer einzigen Art vor."
+      "Sie haben denselben Grundbauplan, können aber unterschiedliche Aufgaben erfüllen.",
+      "Sie kommen nur bei einer einzigen Art vor.",
+      "Sie sehen immer völlig gleich aus."
     ],
-    "richtig": 0,
+    "richtig": 1,
     "erklaerung": "Homologe Organe wie die Vorderbeine von Mensch, Wal und Fledermaus sind ähnlich aufgebaut. Unterschiedliche Funktionen entstanden durch Anpassung an verschiedene Lebensweisen."
   },
   {
@@ -935,12 +935,12 @@
     "schwierigkeit": "schwer",
     "frage": "Was ist allopatrische Artbildung?",
     "antworten": [
-      "Eine Population wird räumlich getrennt und entwickelt sich unabhängig zu neuen Arten.",
       "Zwei Arten leben am selben Ort und vermischen sich ständig.",
       "Eine Art verändert sich nur durch Lernen.",
+      "Eine Population wird räumlich getrennt und entwickelt sich unabhängig zu neuen Arten.",
       "Individuen tauschen absichtlich ihre Gene."
     ],
-    "richtig": 0,
+    "richtig": 2,
     "erklaerung": "Bei allopatrischer Artbildung trennt ein Hindernis eine Population. Über lange Zeit entstehen unterschiedliche Anpassungen und irgendwann Fortpflanzungsbarrieren."
   },
   {
@@ -951,12 +951,12 @@
     "schwierigkeit": "mittel",
     "frage": "Was beschreibt genetische Drift?",
     "antworten": [
-      "Zufällige Veränderung der Allelhäufigkeit, besonders in kleinen Populationen.",
       "Gezielte Auswahl durch den Menschen.",
       "Die Weitergabe erworbener Merkmale.",
-      "Die Verdopplung der DNA vor der Zellteilung."
+      "Die Verdopplung der DNA vor der Zellteilung.",
+      "Zufällige Veränderung der Allelhäufigkeit, besonders in kleinen Populationen."
     ],
-    "richtig": 0,
+    "richtig": 3,
     "erklaerung": "Bei genetischer Drift ändern sich Allelhäufigkeiten durch Zufall. In kleinen Populationen wirkt das stärker, weil einzelne Individuen anteilig mehr Gewicht haben."
   },
   {
@@ -968,9 +968,9 @@
     "frage": "Wie ist das Membranpotential einer Nervenzelle im Ruhezustand?",
     "antworten": [
       "Innen negativ, außen positiv, etwa −70 mV",
-      "Innen positiv, außen negativ, etwa +70 mV",
+      "Innen negativ, außen positiv, etwa −20 mV",
       "Innen und außen gleich, 0 mV",
-      "Innen negativ, außen positiv, etwa −20 mV"
+      "Innen positiv, außen negativ, etwa +70 mV"
     ],
     "richtig": 0,
     "erklaerung": "Im Ruhezustand ist die Membran innen negativ geladen, etwa −70 mV. Kalium-Ionen und die Ionenpumpe halten dieses Ruhepotential aufrecht."
@@ -983,12 +983,12 @@
     "schwierigkeit": "mittel",
     "frage": "Was löst am Axon eine Depolarisation aus?",
     "antworten": [
-      "Natrium-Ionen strömen in die Zelle ein.",
       "Kalium-Ionen strömen in die Zelle ein.",
+      "Natrium-Ionen strömen in die Zelle ein.",
       "Chlorid-Ionen verlassen die Zelle.",
       "Wasser verlässt die Zelle."
     ],
-    "richtig": 0,
+    "richtig": 1,
     "erklaerung": "Beim Aktionspotential öffnen sich Natriumkanäle. Na⁺ strömt in die Zelle, die Innenseite wird positiv – die Depolarisation."
   },
   {
@@ -999,12 +999,12 @@
     "schwierigkeit": "mittel",
     "frage": "Was geschieht an einer chemischen Synapse?",
     "antworten": [
-      "Neurotransmitter werden in den synaptischen Spalt ausgeschüttet und binden an Rezeptoren.",
-      "Nervensignale springen direkt von Zelle zu Zelle ohne Botenstoff.",
       "Muskeln ziehen sich ohne Signal zusammen.",
-      "Die präsynaptische Membran verschmilzt dauerhaft mit der postsynaptischen."
+      "Die präsynaptische Membran verschmilzt dauerhaft mit der postsynaptischen.",
+      "Neurotransmitter werden in den synaptischen Spalt ausgeschüttet und binden an Rezeptoren.",
+      "Nervensignale springen direkt von Zelle zu Zelle ohne Botenstoff."
     ],
-    "richtig": 0,
+    "richtig": 2,
     "erklaerung": "Ein Aktionspotential setzt Botenstoffe (Neurotransmitter) frei. Sie diffundieren durch den synaptischen Spalt und docken an Rezeptoren der nachfolgenden Zelle an."
   },
   {
@@ -1015,12 +1015,12 @@
     "schwierigkeit": "mittel",
     "frage": "Welche Struktur ermöglicht die saltatorische Erregungsleitung?",
     "antworten": [
-      "Die Myelinschicht mit Ranvier-Schnürringen",
-      "Die Dendriten",
       "Der Zellkern",
-      "Die Blut-Hirn-Schranke"
+      "Die Dendriten",
+      "Die Blut-Hirn-Schranke",
+      "Die Myelinschicht mit Ranvier-Schnürringen"
     ],
-    "richtig": 0,
+    "richtig": 3,
     "erklaerung": "Die Myelinschicht isoliert das Axon. Erregungen springen zwischen den freien Ranvier-Schnürringen weiter und erreichen das Ende schneller."
   },
   {
@@ -1032,9 +1032,9 @@
     "frage": "Welcher Vorgang erzeugt neue Kombinationen bereits vorhandener Allele?",
     "antworten": [
       "Crossing-over in der Meiose",
+      "Die Translation am Ribosom",
       "Eine Punktmutation",
-      "Die DNA-Replikation ohne Fehler",
-      "Die Translation am Ribosom"
+      "Die DNA-Replikation ohne Fehler"
     ],
     "richtig": 0,
     "erklaerung": "Beim Crossing-over tauschen homologe Chromosomen Abschnitte aus. So entstehen neue Allelkombinationen, ohne dass ein neues Allel entsteht."
@@ -1047,12 +1047,12 @@
     "schwierigkeit": "mittel",
     "frage": "Was geschieht beim Spleißen der prä-mRNA?",
     "antworten": [
-      "Introns werden entfernt und Exons verbunden.",
-      "Exons werden entfernt und Introns bleiben.",
       "Die DNA wird verdoppelt.",
-      "Aminosäuren werden zu Basen."
+      "Introns werden entfernt und Exons verbunden.",
+      "Aminosäuren werden zu Basen.",
+      "Exons werden entfernt und Introns bleiben."
     ],
-    "richtig": 0,
+    "richtig": 1,
     "erklaerung": "Die prä-mRNA enthält Exons und Introns. Beim Spleißen werden die nicht codierenden Introns herausgeschnitten und die Exons zur reifen mRNA verbunden."
   },
   {
@@ -1063,12 +1063,12 @@
     "schwierigkeit": "schwer",
     "frage": "Ein kranker Vater (XᵃY) und eine gesunde, reinerbige Mutter (XᴬXᴬ) haben Kinder. Welche Aussage stimmt für eine X-chromosomal rezessive Erkrankung?",
     "antworten": [
-      "Alle Töchter sind Konduktorinnen (XᴬXᵃ), alle Söhne sind gesund (XᴬY).",
-      "Alle Söhne sind krank, alle Töchter gesund.",
       "Alle Kinder sind krank.",
+      "Alle Söhne sind krank, alle Töchter gesund.",
+      "Alle Töchter sind Konduktorinnen (XᴬXᵃ), alle Söhne sind gesund (XᴬY).",
       "Kein Kind kann das kranke X-Allel tragen."
     ],
-    "richtig": 0,
+    "richtig": 2,
     "erklaerung": "Der Vater gibt sein Xᵃ an alle Töchter weiter, dazu kommt Xᴬ der Mutter – Töchter sind Konduktorinnen. Söhne erhalten vom Vater Y und von der Mutter Xᴬ; sie sind gesund."
   },
   {
@@ -1079,12 +1079,12 @@
     "schwierigkeit": "mittel",
     "frage": "Was kann DNA-Methylierung bewirken?",
     "antworten": [
-      "Sie kann die Genaktivität hemmen, ohne die Basensequenz zu ändern.",
+      "Sie entfernt alle Introns aus der DNA.",
       "Sie ersetzt eine Base durch eine andere.",
       "Sie verdoppelt die Anzahl der Chromosomen.",
-      "Sie entfernt alle Introns aus der DNA."
+      "Sie kann die Genaktivität hemmen, ohne die Basensequenz zu ändern."
     ],
-    "richtig": 0,
+    "richtig": 3,
     "erklaerung": "Methylgruppen können an DNA-Basen hängen und die Ablesbarkeit von Genen verändern. Die Buchstabenfolge bleibt gleich, die Genaktivität kann aber gehemmt werden."
   },
   {
@@ -1096,8 +1096,8 @@
     "frage": "Welche Wirkung hat ein hemmender Neurotransmitter wie GABA an der postsynaptischen Membran?",
     "antworten": [
       "Sie hyperpolarisiert die Zelle und senkt die Chance auf ein Aktionspotential.",
-      "Sie depolarisiert die Zelle und erhöht die Chance auf ein Aktionspotential.",
       "Sie löst sofort eine Muskelkontraktion aus.",
+      "Sie depolarisiert die Zelle und erhöht die Chance auf ein Aktionspotential.",
       "Sie zerstört die Myelinschicht."
     ],
     "richtig": 0,
@@ -1111,12 +1111,12 @@
     "schwierigkeit": "mittel",
     "frage": "Was geschieht bei der Habituation?",
     "antworten": [
+      "Nervenzellen verlieren ihre Synapsen vollständig.",
       "Ein Lebewesen reagiert auf einen wiederholten harmlosen Reiz immer schwächer.",
       "Ein Lebewesen lernt eine neue Bewegung durch viele Wiederholungen.",
-      "Ein Reiz wird dauerhaft im Langzeitgedächtnis gespeichert.",
-      "Nervenzellen verlieren ihre Synapsen vollständig."
+      "Ein Reiz wird dauerhaft im Langzeitgedächtnis gespeichert."
     ],
-    "richtig": 0,
+    "richtig": 1,
     "erklaerung": "Habituation ist eine einfache Lernform. Wiederholt sich ein Reiz ohne wichtige Folge, wird die Reaktion darauf schwächer."
   },
   {
@@ -1127,12 +1127,12 @@
     "schwierigkeit": "mittel",
     "frage": "Wie viele Synapsen hat ein monosynaptischer Reflexbogen?",
     "antworten": [
-      "Eine Synapse zwischen sensorischem und motorischem Neuron",
-      "Zwei Synapsen immer",
       "Drei Synapsen",
+      "Zwei Synapsen immer",
+      "Eine Synapse zwischen sensorischem und motorischem Neuron",
       "Keine Synapse"
     ],
-    "richtig": 0,
+    "richtig": 2,
     "erklaerung": "Bei einem monosynaptischen Reflex wird das Signal direkt vom sensorischen auf das motorische Neuron übertragen. Dazwischen liegt genau eine Synapse, etwa beim Kniesehnenreflex."
   },
   {
@@ -1143,12 +1143,12 @@
     "schwierigkeit": "schwer",
     "frage": "Was versteht man unter Langzeitpotenzierung (LTP)?",
     "antworten": [
-      "Eine länger anhaltende Verstärkung synaptischer Übertragung nach häufiger Nutzung.",
-      "Die dauerhafte Lähmung eines Muskels.",
+      "Die Verdopplung der DNA in Nervenzellen.",
       "Die Zerstörung von Synapsen durch Stress.",
-      "Die Verdopplung der DNA in Nervenzellen."
+      "Die dauerhafte Lähmung eines Muskels.",
+      "Eine länger anhaltende Verstärkung synaptischer Übertragung nach häufiger Nutzung."
     ],
-    "richtig": 0,
+    "richtig": 3,
     "erklaerung": "Bei der LTP werden Synapsen durch häufige, starke Reize empfindlicher. Das gilt als wichtige Grundlage für Lernen und Gedächtnis."
   }
 ]

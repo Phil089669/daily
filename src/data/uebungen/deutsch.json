@@ -2167,12 +2167,12 @@
     "schwierigkeit": "mittel",
     "frage": "Was ist eine Antithese in einer Erörterung?",
     "antworten": [
+      "Ein Zitat aus einem Sachtext.",
       "Eine Gegenbehauptung, die der These widerspricht.",
       "Ein Beispiel, das die These belegt.",
-      "Die Zusammenfassung am Ende.",
-      "Ein Zitat aus einem Sachtext."
+      "Die Zusammenfassung am Ende."
     ],
-    "richtig": 0,
+    "richtig": 1,
     "erklaerung": "Die Antithese stellt eine Gegenposition zur These auf. Wer beide Seiten prüft, argumentiert abwägend und überzeugt besser."
   },
   {
@@ -2183,12 +2183,12 @@
     "schwierigkeit": "mittel",
     "frage": "Welche Reihenfolge macht ein Argument vollständig?",
     "antworten": [
-      "Behauptung – Begründung – Beispiel",
-      "Beispiel – Schluss – Einleitung",
       "Gegenthese – Reim – Pointe",
-      "Zitat – Überschrift – Anhang"
+      "Zitat – Überschrift – Anhang",
+      "Behauptung – Begründung – Beispiel",
+      "Beispiel – Schluss – Einleitung"
     ],
-    "richtig": 0,
+    "richtig": 2,
     "erklaerung": "Ein Argument braucht eine klare Behauptung, eine Begründung und einen Beleg oder ein Beispiel. So wird der Gedanke nachvollziehbar."
   },
   {
@@ -2199,12 +2199,12 @@
     "schwierigkeit": "schwer",
     "frage": "Lies: „Digitale Schulbücher sind praktisch, weil sie leicht sind. Doch viele verlieren beim Lesen am Bildschirm leichter den Überblick.“ Welche Funktion hat der zweite Satz?",
     "antworten": [
-      "Er nennt ein Gegenargument zur ersten Aussage.",
-      "Er wiederholt die erste Aussage.",
       "Er liefert ein Beispiel für ein digitales Buch.",
-      "Er fasst den Schluss der Erörterung zusammen."
+      "Er fasst den Schluss der Erörterung zusammen.",
+      "Er wiederholt die erste Aussage.",
+      "Er nennt ein Gegenargument zur ersten Aussage."
     ],
-    "richtig": 0,
+    "richtig": 3,
     "erklaerung": "Der zweite Satz beginnt mit „Doch“ und stellt die Behauptung infrage. Er führt also ein Gegenargument ein, das in einer abwägenden Erörterung geprüft werden muss."
   },
   {
@@ -2216,9 +2216,9 @@
     "frage": "Was bedeutet Sprachwandel?",
     "antworten": [
       "Sprache verändert sich im Lauf der Zeit in Wortschatz, Grammatik und Aussprache.",
-      "Sprache bleibt über Jahrhunderte unverändert.",
+      "Nur die Rechtschreibung wird reformiert.",
       "Menschen sprechen plötzlich nur noch Englisch.",
-      "Nur die Rechtschreibung wird reformiert."
+      "Sprache bleibt über Jahrhunderte unverändert."
     ],
     "richtig": 0,
     "erklaerung": "Sprachwandel meint die langsamen Veränderungen einer Sprache. Neue Wörter entstehen, alte verschwinden, und Aussprache sowie Grammatik verändern sich."
@@ -2231,12 +2231,12 @@
     "schwierigkeit": "leicht",
     "frage": "Was ist ein Neologismus?",
     "antworten": [
+      "Ein Satz ohne Verb.",
       "Ein neu entstandenes Wort oder eine neue Wortbedeutung.",
       "Ein veraltetes Wort, das niemand mehr nutzt.",
-      "Ein Satz ohne Verb.",
       "Ein Fremdwort aus dem Lateinischen."
     ],
-    "richtig": 0,
+    "richtig": 1,
     "erklaerung": "Neologismen sind neue Wörter oder Bedeutungen, zum Beispiel aus Technik und Jugendsprache. Sie zeigen, dass Sprache auf neue Erfahrungen reagiert."
   },
   {
@@ -2247,12 +2247,12 @@
     "schwierigkeit": "mittel",
     "frage": "Welches Beispiel zeigt einen Bedeutungswandel?",
     "antworten": [
-      "„Geil“ bedeutete früher „fröhlich, übermütig“ und heißt heute umgangssprachlich „sehr gut“.",
       "„Fenster“ und „Fenster“ werden immer gleich geschrieben.",
       "Ein Satz wird ins Englische übersetzt.",
+      "„Geil“ bedeutete früher „fröhlich, übermütig“ und heißt heute umgangssprachlich „sehr gut“.",
       "Ein Wort wird mit einem Bindestrich getrennt."
     ],
-    "richtig": 0,
+    "richtig": 2,
     "erklaerung": "Beim Bedeutungswandel bleibt das Wort erhalten, aber seine Bedeutung ändert sich. „Geil“ hat über die Zeit eine neue umgangssprachliche Bedeutung bekommen."
   },
   {
@@ -2263,12 +2263,12 @@
     "schwierigkeit": "mittel",
     "frage": "Warum verändert sich der Wortschatz durch technische Entwicklungen besonders stark?",
     "antworten": [
-      "Für neue Geräte und Tätigkeiten entstehen neue Wörter oder Wörter werden entlehnt.",
+      "Weil alte Wörter automatisch gelöscht werden.",
       "Weil Grammatikregeln dann abgeschafft werden.",
       "Weil niemand mehr schreibt.",
-      "Weil alte Wörter automatisch gelöscht werden."
+      "Für neue Geräte und Tätigkeiten entstehen neue Wörter oder Wörter werden entlehnt."
     ],
-    "richtig": 0,
+    "richtig": 3,
     "erklaerung": "Neue Technik braucht Namen, etwa für Geräte, Apps oder Tätigkeiten. Oft werden Wörter aus anderen Sprachen übernommen oder neu gebildet."
   },
   {
@@ -2280,8 +2280,8 @@
     "frage": "Welche Frage klärt zuerst die Textsorte eines Sachtextes?",
     "antworten": [
       "Welche Textsorte liegt vor und welche Aufgabe hat sie, etwa Nachricht, Kommentar oder Bericht?",
-      "Wie viele Absätze hat der Text?",
       "Welche Farbe hat die Überschrift?",
+      "Wie viele Absätze hat der Text?",
       "Wie viele Wörter enthält der Text?"
     ],
     "richtig": 0,
@@ -2295,12 +2295,12 @@
     "schwierigkeit": "mittel",
     "frage": "Was gehört in die Einleitung einer Sachtextanalyse?",
     "antworten": [
+      "Nur das Erscheinungsdatum und der Preis",
       "Titel, Textart, Thema und die wichtigste Aussage des Textes",
-      "Nur die eigene Meinung zur Sprache des Autors",
       "Eine vollständige Nacherzählung ohne Thema",
-      "Nur das Erscheinungsdatum und der Preis"
+      "Nur die eigene Meinung zur Sprache des Autors"
     ],
-    "richtig": 0,
+    "richtig": 1,
     "erklaerung": "Die Einleitung ordnet den Text ein: Sie nennt Titel, Textsorte, Thema und Grundaussage. Danach folgen Inhaltsangabe und sprachliche Analyse."
   },
   {
@@ -2311,12 +2311,12 @@
     "schwierigkeit": "mittel",
     "frage": "Welches Stilmittel liegt in „Die Kosten steigen ins Unermessliche“ vor?",
     "antworten": [
-      "Hyperbel (Übertreibung)",
-      "Vergleich",
       "Lautmalerei",
+      "Vergleich",
+      "Hyperbel (Übertreibung)",
       "Ellipse"
     ],
-    "richtig": 0,
+    "richtig": 2,
     "erklaerung": "„Ins Unermessliche“ übertreibt die Aussage absichtlich. Eine solche Übertreibung heißt Hyperbel und verstärkt die Wirkung."
   },
   {
@@ -2327,12 +2327,12 @@
     "schwierigkeit": "schwer",
     "frage": "Warum schreibt man eine Sachtextanalyse im Präsens und in sachlichem Stil?",
     "antworten": [
-      "Weil die Analyse den Text nachvollziehbar beschreibt und nicht selbst werben oder polarisieren soll.",
+      "Weil der Autor den Text im Präsens geschrieben haben muss.",
       "Weil Vergangenheitsformen im Deutschen verboten sind.",
       "Weil dann keine Zitate nötig sind.",
-      "Weil der Autor den Text im Präsens geschrieben haben muss."
+      "Weil die Analyse den Text nachvollziehbar beschreibt und nicht selbst werben oder polarisieren soll."
     ],
-    "richtig": 0,
+    "richtig": 3,
     "erklaerung": "Die Analyse stellt Inhalt und Sprache dar. Präsens und sachlicher Ton halten die Darstellung klar und unterscheiden sie von der Meinung des Analysten."
   },
   {
@@ -2344,9 +2344,9 @@
     "frage": "Lies: „Ich ging an diesem Morgen zum ersten Mal in das Haus.“ Welche Erzählperspektive liegt vor?",
     "antworten": [
       "Ich-Erzähler",
-      "Allwissender Erzähler",
+      "Du-Erzähler",
       "Personaler Erzähler in der dritten Person",
-      "Du-Erzähler"
+      "Allwissender Erzähler"
     ],
     "richtig": 0,
     "erklaerung": "Das Pronomen „ich“ zeigt, dass eine Figur selbst erzählt. Es handelt sich um einen Ich-Erzähler, der nur seine eigene Sicht schildert."
@@ -2359,12 +2359,12 @@
     "schwierigkeit": "mittel",
     "frage": "Was umfasst die Analyse einer Dramenszene?",
     "antworten": [
+      "Nur die Bühnenbildkosten",
       "Inhalt, Figurenrede, Konflikt und sprachliche Mittel",
       "Nur die Namen der Schauspieler",
-      "Nur die Bühnenbildkosten",
       "Ausschließlich die Lebensdaten des Autors"
     ],
-    "richtig": 0,
+    "richtig": 1,
     "erklaerung": "Eine Dramenszene wird über Handlung, Figuren und ihre Rede, den Konflikt sowie sprachliche Mittel erschlossen. So wird sichtbar, wie die Szene wirkt."
   },
   {
@@ -2375,12 +2375,12 @@
     "schwierigkeit": "mittel",
     "frage": "Was ist ein Enjambement?",
     "antworten": [
-      "Ein Satz- oder Sinnübergang über das Versende hinaus.",
-      "Ein Reim am Ende jeder Strophe.",
+      "Ein Gedicht ohne Strophen.",
       "Eine Wiederholung am Versanfang.",
-      "Ein Gedicht ohne Strophen."
+      "Ein Satz- oder Sinnübergang über das Versende hinaus.",
+      "Ein Reim am Ende jeder Strophe."
     ],
-    "richtig": 0,
+    "richtig": 2,
     "erklaerung": "Beim Enjambement läuft die Satzstruktur über den Vers hinaus. Das verändert den Rhythmus und betont den Übergang zum nächsten Vers."
   },
   {
@@ -2391,12 +2391,12 @@
     "schwierigkeit": "mittel",
     "frage": "Welches Merkmal kennzeichnet Texte der Aufklärung?",
     "antworten": [
-      "Vernunft, Toleranz und Erziehung zur Mündigkeit stehen im Mittelpunkt.",
       "Nur dunkle Naturbilder und Rätsel stehen im Mittelpunkt.",
+      "Gefühle allein bestimmen jede Entscheidung.",
       "Texte werden ausschließlich mündlich weitergegeben.",
-      "Gefühle allein bestimmen jede Entscheidung."
+      "Vernunft, Toleranz und Erziehung zur Mündigkeit stehen im Mittelpunkt."
     ],
-    "richtig": 0,
+    "richtig": 3,
     "erklaerung": "Die Aufklärung setzt auf Vernunft und kritisches Denken. Toleranz und die Erziehung zur Mündigkeit sind zentrale Anliegen ihrer Literatur."
   },
   {
@@ -2409,8 +2409,8 @@
     "antworten": [
       "Ein personaler Erzähler, der die Wahrnehmung Gregors wiedergibt.",
       "Ein Ich-Erzähler, der die Geschichte selbst erlebt.",
-      "Ein allwissender Erzähler mit vielen Kommentaren.",
-      "Ein Du-Erzähler, der Gregor direkt anspricht."
+      "Ein Du-Erzähler, der Gregor direkt anspricht.",
+      "Ein allwissender Erzähler mit vielen Kommentaren."
     ],
     "richtig": 0,
     "erklaerung": "Der Text erzählt in der dritten Person, bleibt aber nah an Gregors Wahrnehmung. Diese personale Perspektive lässt die Verwandlung besonders unheimlich wirken."
@@ -2423,12 +2423,12 @@
     "schwierigkeit": "schwer",
     "frage": "Was zeichnet eine gute Deutungshypothese aus?",
     "antworten": [
-      "Sie ist am Text belegbar, nennt eine Deutung und lässt sich an weiteren Stellen prüfen.",
       "Sie wiederholt nur den Inhalt.",
-      "Sie nennt nur die Lebensdaten des Autors.",
-      "Sie ist so vage, dass keine Textstelle passt oder widerspricht."
+      "Sie ist am Text belegbar, nennt eine Deutung und lässt sich an weiteren Stellen prüfen.",
+      "Sie ist so vage, dass keine Textstelle passt oder widerspricht.",
+      "Sie nennt nur die Lebensdaten des Autors."
     ],
-    "richtig": 0,
+    "richtig": 1,
     "erklaerung": "Eine Deutungshypothese wird mit Textstellen begründet und bleibt überprüfbar. So kann die Interpretation schrittweise belegt oder eingeschränkt werden."
   },
   {
@@ -2439,12 +2439,12 @@
     "schwierigkeit": "leicht",
     "frage": "Was ist ein Motiv in der Literatur?",
     "antworten": [
-      "Ein wiederkehrendes inhaltliches Element, das eine Bedeutung trägt.",
       "Die äußere Form eines Buches.",
       "Die Anzahl der Kapitel.",
+      "Ein wiederkehrendes inhaltliches Element, das eine Bedeutung trägt.",
       "Ein Autor, der nur ein Werk geschrieben hat."
     ],
-    "richtig": 0,
+    "richtig": 2,
     "erklaerung": "Motive wie Heimkehr, Schuld oder Natur wiederholen sich in Texten und erhalten eine symbolische Bedeutung. Sie verbinden einzelne Stellen miteinander."
   },
   {
@@ -2455,12 +2455,12 @@
     "schwierigkeit": "mittel",
     "frage": "Welche Bereiche untersucht eine Gedichtanalyse vor allem?",
     "antworten": [
-      "Strophe und Vers, Reim und Rhythmus sowie sprachliche Bilder",
+      "Nur die Anzahl der Wörter",
       "Nur die Rechtschreibung und Zeichensetzung",
       "Nur das Cover und der Verlag",
-      "Nur die Anzahl der Wörter"
+      "Strophe und Vers, Reim und Rhythmus sowie sprachliche Bilder"
     ],
-    "richtig": 0,
+    "richtig": 3,
     "erklaerung": "Die Gedichtanalyse verbindet Form und Inhalt. Strophen, Verse, Reim, Rhythmus und sprachliche Bilder werden auf ihre Wirkung hin untersucht."
   },
   {
@@ -2472,9 +2472,9 @@
     "frage": "Was leistet ein Gegenargument in einer Erörterung?",
     "antworten": [
       "Es prüft die eigene These kritisch und macht die Abwägung nachvollziehbar.",
-      "Es ersetzt die eigene Meinung vollständig.",
+      "Es beweist die These ohne weitere Begründung.",
       "Es dient nur dazu, den Text länger zu machen.",
-      "Es beweist die These ohne weitere Begründung."
+      "Es ersetzt die eigene Meinung vollständig."
     ],
     "richtig": 0,
     "erklaerung": "Wer Gegenargumente ernst nimmt, wirkt glaubwürdiger. Die Erörterung zeigt, dass die eigene Position geprüft und abgewogen wurde."
@@ -2487,12 +2487,12 @@
     "schwierigkeit": "schwer",
     "frage": "Lies: „Wer mehr Hausaufgaben bekommt, lernt automatisch mehr.“ Welche Schwäche hat diese Behauptung?",
     "antworten": [
+      "Sie ist zu lang.",
       "Sie setzt Ursache und Wirkung zu einfach gleich und lässt Gegenbeispiele außer Acht.",
       "Sie enthält ein Zitat aus einem Gesetz.",
-      "Sie ist zu lang.",
       "Sie verwendet keine Fremdwörter."
     ],
-    "richtig": 0,
+    "richtig": 1,
     "erklaerung": "Die Behauptung behauptet einen automatischen Zusammenhang, ohne ihn zu belegen. Mehr Aufgaben können auch zu Zeitdruck und oberflächlichem Lernen führen."
   },
   {
@@ -2503,12 +2503,12 @@
     "schwierigkeit": "mittel",
     "frage": "Was ist ein zulässiges Argument in einer Erörterung?",
     "antworten": [
-      "Es ist begründet, mit einem Beispiel oder Beleg gestützt und für das Thema relevant.",
+      "Es nennt nur ein Gefühl ohne Begründung.",
       "Es ist möglichst lang und wiederholt die These.",
-      "Es greift die Person des Gegners an.",
-      "Es nennt nur ein Gefühl ohne Begründung."
+      "Es ist begründet, mit einem Beispiel oder Beleg gestützt und für das Thema relevant.",
+      "Es greift die Person des Gegners an."
     ],
-    "richtig": 0,
+    "richtig": 2,
     "erklaerung": "Ein gutes Argument bleibt beim Thema, begründet die Behauptung und stützt sie mit einem passenden Beispiel oder Beleg. Persönliche Angriffe gehören nicht dazu."
   },
   {
@@ -2519,12 +2519,12 @@
     "schwierigkeit": "leicht",
     "frage": "Welcher Schluss passt zu einer abwägenden Erörterung?",
     "antworten": [
-      "Ein Fazit, das die wichtigsten Argumente bündelt und eine begründete Position nennt.",
       "Ein neuer Gedanke ohne Bezug zum Text.",
       "Eine reine Wiederholung der Einleitung.",
-      "Eine Liste aller zitierten Wörter."
+      "Eine Liste aller zitierten Wörter.",
+      "Ein Fazit, das die wichtigsten Argumente bündelt und eine begründete Position nennt."
     ],
-    "richtig": 0,
+    "richtig": 3,
     "erklaerung": "Der Schluss führt die Argumente zusammen und nennt eine begründete Position. Neue Argumente erscheinen dort nicht mehr."
   }
 ]

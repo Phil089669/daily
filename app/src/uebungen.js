@@ -36,16 +36,34 @@ export const EXERCISE_CLASS_RANGE_TEXT = `Klasse ${EXERCISE_CLASSES[0]} bis ${EX
 // Stage labels used by the exam trainer. Class 10 is the final exam year;
 // classes 11 to 13 form the Oberstufe and share one exam pool per subject.
 export const EXERCISE_STAGES = {
-  abschluss: { key: 'abschluss', label: 'Abschlussprüfung (Klasse 10)', classes: [10] },
-  oberstufe: { key: 'oberstufe', label: 'Oberstufe (Klassen 11–13)', classes: [11, 12, 13] },
+  abschluss: {
+    key: 'abschluss',
+    label: 'Abschlussprüfung (Klasse 10)',
+    classes: [10],
+    honesty: 'deine Abschlussprüfung',
+    result: 'Abschlussprüfung.',
+  },
+  oberstufe: {
+    key: 'oberstufe',
+    label: 'Oberstufe (Klassen 11–13)',
+    classes: [11, 12, 13],
+    honesty: 'deine Prüfungen in der Oberstufe',
+    result: 'Prüfungen in der Oberstufe.',
+  },
 };
 
 export function exerciseStageForClass(klasse) {
   const value = Number(klasse);
-  if (!EXERCISE_CLASSES.includes(value)) return { key: '', label: '', classes: [] };
+  if (!EXERCISE_CLASSES.includes(value)) return { key: '', label: '', classes: [], honesty: '', result: '' };
   if (value === 10) return EXERCISE_STAGES.abschluss;
   if (value >= 11) return EXERCISE_STAGES.oberstufe;
-  return { key: `klasse-${value}`, label: `Klasse ${value}`, classes: [value] };
+  return {
+    key: `klasse-${value}`,
+    label: `Klasse ${value}`,
+    classes: [value],
+    honesty: 'deine nächste Prüfung',
+    result: 'nächste Prüfung.',
+  };
 }
 
 export const EXERCISE_DIFFICULTIES = [
@@ -124,7 +142,8 @@ export function validateExerciseItem(item) {
   }
   const erklaerung = cleanText(item.erklaerung, 4000);
   if (erklaerung.length < 20) errors.push('erklaerung fehlt oder ist zu kurz');
-  if (subject?.key === 'mathematik' || subject?.key === 'physik') {
+  const physicsCalculation = subject?.key === 'physik' && erklaerung.startsWith('Rechenweg:');
+  if (subject?.key === 'mathematik' || physicsCalculation) {
     const label = subject.key === 'mathematik' ? 'Mathe' : 'Physik';
     if (!erklaerung.startsWith('Rechenweg:')) {
       errors.push(`${label}-Erklärung muss mit "Rechenweg:" beginnen`);
@@ -136,8 +155,13 @@ export function validateExerciseItem(item) {
       errors.push(`${label}-Erklärung braucht eine Probe`);
     }
   }
-  if (subject?.key === 'physik' && !erklaerung.includes('Einheit:')) {
-    errors.push('Physik-Erklärung braucht einen Einheit-Schritt');
+  if (subject?.key === 'physik') {
+    if (physicsCalculation && !erklaerung.includes('Einheit:')) {
+      errors.push('Physik-Erklärung braucht einen Einheit-Schritt');
+    }
+    if (!physicsCalculation && /(Rechenweg:|Probe:|Einheit:)/.test(erklaerung)) {
+      errors.push('Physik-Erklärung ohne Rechenweg braucht keinen Rechenweg-, Probe- oder Einheit-Schritt');
+    }
   }
   return errors;
 }

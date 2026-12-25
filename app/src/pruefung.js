@@ -126,7 +126,7 @@ export function examTaskLimit(minutes) {
 export function examStageForClass(klasse) {
   const stage = exerciseStageForClass(klasse);
   if (!stage || !stage.classes.length) return null;
-  return { key: stage.key, label: stage.label, classes: [...stage.classes] };
+  return { ...stage, classes: [...stage.classes] };
 }
 
 /** All bank tasks for one subject and exam stage. Classes 5–10 stay exact. */

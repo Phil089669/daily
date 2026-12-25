@@ -428,9 +428,9 @@ export default function PublicExamSim({ state, learning, mutate, today = '', onN
       <div className="dc-exam-honesty" data-exam-honesty>
         <Info size={17} aria-hidden="true" />
         <p>
-          Die Note am Ende ist eine Übungsnote auf genau diese Aufgaben. Sie sagt nichts über
-          deine Abschlussprüfung voraus. Bei 0:00 wird automatisch abgegeben. Eine laufende
-          Simulation bleibt nach einem Neuladen erhalten und läuft offline weiter.
+          Die Note am Ende ist eine Übungsnote auf genau diese Aufgaben. Sie sagt nichts über{' '}
+          {stage?.honesty || 'deine nächste Prüfung'} voraus. Bei 0:00 wird automatisch abgegeben.
+          Eine laufende Simulation bleibt nach einem Neuladen erhalten und läuft offline weiter.
         </p>
       </div>
 
@@ -599,9 +599,7 @@ export default function PublicExamSim({ state, learning, mutate, today = '', onN
               <p className="dc-exam-result__honesty" data-exam-result-note>
                 <Info size={16} aria-hidden="true" />
                 Übungsnote auf genau diese Aufgaben. Das ist keine Vorhersage für deine{' '}
-                {resultStage?.key === 'oberstufe'
-                  ? 'Prüfungen in der Oberstufe.'
-                  : 'Abschlussprüfung.'}
+                {resultStage?.result || 'nächste Prüfung.'}
               </p>
               <div className="dc-exam-result__score">
                 <div className="dc-exam-result__ring" aria-hidden="true">

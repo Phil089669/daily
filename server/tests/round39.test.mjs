@@ -180,20 +180,52 @@ test('R39: Jede neue Aufgabe hat vier eindeutige Antworten, eine richtige Lösun
     difficulties.add(item.schwierigkeit);
     assert.equal(EXERCISE_SUBJECTS.some((subject) => subject.fach === item.fach), true);
     assert.match(item.id, new RegExp(`^${PREFIX[item.fach]}${item.klasse}-`), `${item.id}: ID passt nicht zu Fach und Klasse.`);
-    if (item.fach === 'Mathematik' || item.fach === 'Physik') {
+    const isPhysicsCalculation = item.fach === 'Physik' && item.erklaerung.startsWith('Rechenweg:');
+    if (item.fach === 'Mathematik' || isPhysicsCalculation) {
       assert.ok(item.erklaerung.startsWith('Rechenweg:'), `${item.id}: Rechenweg fehlt.`);
       assert.ok(item.erklaerung.includes('→'), `${item.id}: Rechenschritte fehlen.`);
       assert.ok(item.erklaerung.includes('Probe:'), `${item.id}: Probe fehlt.`);
+      if (item.fach === 'Physik') {
+        assert.ok(item.erklaerung.includes('Einheit:'), `${item.id}: Einheit fehlt.`);
+      }
     }
-    if (item.fach === 'Physik') {
-      assert.ok(item.erklaerung.includes('Einheit:'), `${item.id}: Einheit fehlt.`);
+    if (item.fach === 'Physik' && !isPhysicsCalculation) {
+      assert.equal(/(Rechenweg:|Probe:|Einheit:)/.test(item.erklaerung), false, `${item.id}: Konzeptaufgabe braucht keinen Rechenweg-/Einheit-Schritt.`);
     }
   }
   assert.deepEqual([...difficulties].sort(), ['leicht', 'mittel', 'schwer']);
   assert.equal(newTasks.filter((item) => item.klasse >= 11).length, 144);
   assert.equal(newTasks.filter((item) => item.klasse <= 8).length, 48);
+  assert.equal(newTasks.filter((item) => item.fach === 'Physik' && !item.erklaerung.startsWith('Rechenweg:')).length, 8);
   assert.equal(new Set(newTasks.map((item) => item.id)).size, 192);
   assert.equal(new Set(newTasks.map((item) => normalize(item.frage))).size, 192);
+
+  // Die richtige Antwort muss gleichmäßig über A, B, C und D verteilt sein.
+  assert.deepEqual(
+    [0, 1, 2, 3].map((index) => newTasks.filter((item) => item.richtig === index).length),
+    [48, 48, 48, 48],
+    'Neue Aufgaben müssen die richtige Antwort gleichmäßig auf A–D verteilen.',
+  );
+  for (const klasse of [11, 12, 13]) {
+    for (const fach of ['Mathematik', 'Deutsch', 'Englisch', 'Physik', 'Biologie', 'Geschichte']) {
+      const items = newTasks.filter((item) => item.klasse === klasse && item.fach === fach);
+      assert.deepEqual(
+        [0, 1, 2, 3].map((index) => items.filter((item) => item.richtig === index).length),
+        [2, 2, 2, 2],
+        `${fach} Klasse ${klasse}: Antwortpositionen unausgewogen.`,
+      );
+    }
+  }
+  for (const klasse of [5, 6, 7, 8]) {
+    for (const fach of ['Physik', 'Biologie', 'Geschichte']) {
+      const items = newTasks.filter((item) => item.klasse === klasse && item.fach === fach);
+      assert.deepEqual(
+        [0, 1, 2, 3].map((index) => items.filter((item) => item.richtig === index).length),
+        [1, 1, 1, 1],
+        `${fach} Klasse ${klasse}: Antwortpositionen unausgewogen.`,
+      );
+    }
+  }
 });
 
 test('R39: Oberstufen-Themen sind in Klasse 11 bis 13 vollständig abgedeckt', () => {
@@ -229,12 +261,18 @@ test('R39: Oberstufen-Themen sind in Klasse 11 bis 13 vollständig abgedeckt', (
 
 test('R39: Stufen helfen bei der Unterscheidung von Abschlussprüfung und Oberstufe', () => {
   assert.equal(EXERCISE_STAGES.abschluss.label, 'Abschlussprüfung (Klasse 10)');
+  assert.equal(EXERCISE_STAGES.abschluss.honesty, 'deine Abschlussprüfung');
+  assert.equal(EXERCISE_STAGES.abschluss.result, 'Abschlussprüfung.');
   assert.equal(EXERCISE_STAGES.oberstufe.label, 'Oberstufe (Klassen 11–13)');
+  assert.equal(EXERCISE_STAGES.oberstufe.honesty, 'deine Prüfungen in der Oberstufe');
+  assert.equal(EXERCISE_STAGES.oberstufe.result, 'Prüfungen in der Oberstufe.');
   for (const klasse of [11, 12, 13]) {
     const stage = exerciseStageForClass(klasse);
     assert.equal(stage.key, 'oberstufe');
     assert.equal(stage.label, 'Oberstufe (Klassen 11–13)');
     assert.deepEqual(stage.classes, [11, 12, 13]);
+    assert.equal(stage.honesty, 'deine Prüfungen in der Oberstufe');
+    assert.equal(stage.result, 'Prüfungen in der Oberstufe.');
     assert.deepEqual(examStageForClass(klasse), stage);
     assert.equal(examStageForClass(klasse).key, 'oberstufe');
   }
@@ -246,6 +284,8 @@ test('R39: Stufen helfen bei der Unterscheidung von Abschlussprüfung und Oberst
   for (const klasse of [5, 6, 7, 8, 9]) {
     assert.equal(exerciseStageForClass(klasse).key, `klasse-${klasse}`);
     assert.equal(exerciseStageForClass(klasse).label, `Klasse ${klasse}`);
+    assert.equal(exerciseStageForClass(klasse).honesty, 'deine nächste Prüfung');
+    assert.equal(exerciseStageForClass(klasse).result, 'nächste Prüfung.');
     assert.deepEqual(exerciseStageForClass(klasse).classes, [klasse]);
     assert.deepEqual(examStageForClass(klasse).classes, [klasse]);
     assert.equal(examStageForClass(klasse).key, `klasse-${klasse}`);
@@ -598,9 +638,11 @@ test('R39: Oberfläche zeigt Stufe im Prüfungstrainer, Klassen 5 bis 13 ohne le
   for (const marker of [
     'examStageForClass',
     'data-exam-stage',
+    'data-exam-honesty',
+    'data-exam-result-note',
     'Prüfungsniveau:',
-    'resultStage?.key === \'oberstufe\'',
-    "Prüfungen in der Oberstufe.",
+    'stage?.honesty',
+    'resultStage?.result',
     'EXERCISE_CLASSES.map',
     'uebungen/physik.json',
     'uebungen/biologie.json',
@@ -608,6 +650,8 @@ test('R39: Oberfläche zeigt Stufe im Prüfungstrainer, Klassen 5 bis 13 ohne le
   ]) {
     assert.ok(examView.includes(marker), `PublicExamSim.jsx: ${marker} fehlt.`);
   }
+  assert.equal(examView.includes('Abschlussprüfung'), false, 'Die Stufentexte gehören in EXERCISE_STAGES, nicht fest in PublicExamSim.');
+  assert.equal(examView.includes("resultStage?.key === 'oberstufe'"), false);
   assert.equal(examView.includes('fetch('), false);
   assert.equal(examView.includes('learnApi'), false);
 

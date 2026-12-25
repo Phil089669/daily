@@ -215,19 +215,29 @@ test('Runde 36: Keine doppelten IDs und keine doppelten Fragen', () => {
   }
 });
 
-test('Runde 36: Mathe- und Physik-Aufgaben haben Rechenweg, Probe, Einheiten und nachgerechnete Lösungen', () => {
+test('Runde 36: Mathe und Physik-Rechenaufgaben haben Rechenweg, Probe, Einheiten und nachgerechnete Lösungen', () => {
   assert.equal(Object.keys(NUMERIC_ANSWERS).length, 148);
   for (const item of rawBank.filter((entry) => entry.fach === 'Mathematik')) {
     assert.ok(item.erklaerung.startsWith('Rechenweg:'), `${item.id}: Rechenweg fehlt.`);
     assert.ok(item.erklaerung.includes('→'), `${item.id}: Schritte fehlen.`);
     assert.ok(item.erklaerung.includes('Probe:'), `${item.id}: Probe fehlt.`);
   }
+  let physicsCalculations = 0;
+  let physicsConcept = 0;
   for (const item of rawBank.filter((entry) => entry.fach === 'Physik')) {
-    assert.ok(item.erklaerung.startsWith('Rechenweg:'), `${item.id}: Rechenweg fehlt.`);
-    assert.ok(item.erklaerung.includes('→'), `${item.id}: Schritte fehlen.`);
-    assert.ok(item.erklaerung.includes('Probe:'), `${item.id}: Probe fehlt.`);
-    assert.ok(item.erklaerung.includes('Einheit:'), `${item.id}: Einheitenprüfung fehlt.`);
+    if (item.erklaerung.startsWith('Rechenweg:')) {
+      physicsCalculations += 1;
+      assert.ok(item.erklaerung.includes('→'), `${item.id}: Schritte fehlen.`);
+      assert.ok(item.erklaerung.includes('Probe:'), `${item.id}: Probe fehlt.`);
+      assert.ok(item.erklaerung.includes('Einheit:'), `${item.id}: Einheitenprüfung fehlt.`);
+    } else {
+      physicsConcept += 1;
+      assert.equal(/(Rechenweg:|Probe:|Einheit:)/.test(item.erklaerung), false, `${item.id}: Konzeptaufgabe braucht keinen Rechenweg-/Einheit-Schritt.`);
+      assert.ok(item.erklaerung.length >= 20, `${item.id}: Erklärung zu kurz.`);
+    }
   }
+  assert.equal(physicsConcept, 8, 'Acht Physik-Konzeptaufgaben in Klasse 5/6 erwartet.');
+  assert.equal(physicsCalculations, 64, 'Alle übrigen Physik-Aufgaben rechnen.');
   for (const [id, expected] of Object.entries(NUMERIC_ANSWERS)) {
     const item = byId.get(id);
     assert.ok(item, `${id} fehlt im Bestand.`);

@@ -520,12 +520,12 @@
     "frage": "Ein Stabmagnet wird in der Mitte in zwei Stücke geteilt. Was gilt für die beiden Stücke?",
     "antworten": [
       "Jedes Stück hat wieder einen Nordpol und einen Südpol.",
-      "Ein Stück hat nur einen Nordpol, das andere nur einen Südpol.",
       "Beide Stücke sind nicht mehr magnetisch.",
+      "Ein Stück hat nur einen Nordpol, das andere nur einen Südpol.",
       "Nur das linke Stück behält beide Pole."
     ],
     "richtig": 0,
-    "erklaerung": "Rechenweg: Ein Magnet hat immer zwei Pole → beim Teilen entsteht an der Bruchstelle ein neuer Nord- und Südpol → jedes Stück ist ein vollständiger Magnet. Einheit: Pol. Probe: Beide Stücke ziehen Eisen an und richten sich nach Norden und Süden aus."
+    "erklaerung": "Ein Magnet hat immer zwei Pole. Beim Teilen entsteht an der Bruchstelle ein neuer Nord- und Südpol, deshalb ist jedes Stück wieder ein vollständiger Magnet. Beide Stücke ziehen Eisen an und richten sich im Erdmagnetfeld nach Norden und Süden aus."
   },
   {
     "id": "ph5-magnet-02",
@@ -535,13 +535,13 @@
     "schwierigkeit": "leicht",
     "frage": "Welche Stoffe werden von einem Magneten angezogen?",
     "antworten": [
+      "Glas, Wasser und Papier",
       "Eisen, Kobalt und Nickel",
       "Kupfer, Aluminium und Holz",
-      "Glas, Wasser und Papier",
       "Nur Plastik"
     ],
-    "richtig": 0,
-    "erklaerung": "Rechenweg: Magnete ziehen ferromagnetische Stoffe an → dazu gehören Eisen, Kobalt und Nickel. Einheit: Pol. Probe: Ein Eisennagel bleibt am Magneten hängen, ein Aluminiumstück nicht."
+    "richtig": 1,
+    "erklaerung": "Magnete ziehen ferromagnetische Stoffe an. Dazu gehören Eisen, Kobalt und Nickel. Ein Eisennagel bleibt am Magneten hängen, ein Aluminiumstück dagegen nicht."
   },
   {
     "id": "ph5-magnet-03",
@@ -551,13 +551,13 @@
     "schwierigkeit": "mittel",
     "frage": "Warum zeigt eine Kompassnadel immer ungefähr nach Norden?",
     "antworten": [
-      "Die Erde hat selbst ein Magnetfeld, das die Nadel ausrichtet.",
       "Die Nadel wird vom Wind nach Norden gedrückt.",
       "Die Sonne zieht die Nadel an.",
+      "Die Erde hat selbst ein Magnetfeld, das die Nadel ausrichtet.",
       "Die Nadel ist aus Kunststoff."
     ],
-    "richtig": 0,
-    "erklaerung": "Rechenweg: Die Erde wirkt wie ein großer Magnet → die Kompassnadel richtet sich entlang der Feldlinien aus → ihr Nordpol zeigt ungefähr nach Norden. Einheit: Die Richtung wird als Himmelsrichtung angegeben. Probe: In einem anderen Land zeigt die Nadel ebenfalls ungefähr nach Norden."
+    "richtig": 2,
+    "erklaerung": "Die Erde wirkt wie ein großer Magnet. Die Kompassnadel richtet sich entlang der Feldlinien aus; ihr Nordpol zeigt deshalb ungefähr nach Norden. In einem anderen Land zeigt die Nadel ebenfalls ungefähr nach Norden."
   },
   {
     "id": "ph5-magnet-04",
@@ -567,13 +567,13 @@
     "schwierigkeit": "mittel",
     "frage": "Zwei Magnete stoßen sich ab. Welche Pole zeigen zueinander?",
     "antworten": [
-      "Nordpol und Nordpol",
-      "Nordpol und Südpol",
+      "Nordpol und Kupfer",
       "Südpol und Eisen",
-      "Nordpol und Kupfer"
+      "Nordpol und Südpol",
+      "Nordpol und Nordpol"
     ],
-    "richtig": 0,
-    "erklaerung": "Rechenweg: Gleiche Pole stoßen sich ab und ungleiche Pole ziehen sich an → bei Abstoßung zeigen zwei gleiche Pole zueinander. Einheit: Pol. Probe: Dreht man einen Magneten um, liegen Nordpol und Südpol gegenüber und sie ziehen sich an."
+    "richtig": 3,
+    "erklaerung": "Gleiche Pole stoßen sich ab, ungleiche Pole ziehen sich an. Bei Abstoßung zeigen deshalb zwei gleiche Pole zueinander, zum Beispiel Nordpol und Nordpol. Dreht man einen Magneten um, liegen Nord- und Südpol gegenüber und sie ziehen sich an."
   },
   {
     "id": "ph6-strom-01",
@@ -584,12 +584,12 @@
     "frage": "Was braucht ein einfacher Stromkreis mindestens, damit eine Lampe leuchtet?",
     "antworten": [
       "Eine Energiequelle, Leitungen und einen Verbraucher in einem geschlossenen Kreis.",
-      "Nur eine Lampe ohne Kabel.",
+      "Einen offenen Schalter und eine Batterie.",
       "Nur einen Magneten und ein Stück Holz.",
-      "Einen offenen Schalter und eine Batterie."
+      "Nur eine Lampe ohne Kabel."
     ],
     "richtig": 0,
-    "erklaerung": "Rechenweg: Strom fließt nur in einem geschlossenen Kreis → nötig sind Quelle, Leiter und Verbraucher. Einheit: Stromstärke in Ampere (A). Probe: Ist der Schalter offen, fehlt der geschlossene Kreis und die Lampe bleibt aus."
+    "erklaerung": "Strom fließt nur in einem geschlossenen Kreis. Damit eine Lampe leuchtet, braucht man eine Energiequelle, Leitungen und einen Verbraucher in einem geschlossenen Kreis. Ist der Schalter offen, fehlt der geschlossene Kreis und die Lampe bleibt aus."
   },
   {
     "id": "ph6-strom-02",
@@ -599,13 +599,13 @@
     "schwierigkeit": "mittel",
     "frage": "Zwei Lampen sind in Reihe geschaltet. Eine Lampe geht kaputt. Was passiert?",
     "antworten": [
-      "Beide Lampen sind aus, weil der Stromkreis unterbrochen ist.",
-      "Die andere Lampe leuchtet heller.",
       "Nur die kaputte Lampe ist aus.",
-      "Die andere Lampe leuchtet schwächer."
+      "Beide Lampen sind aus, weil der Stromkreis unterbrochen ist.",
+      "Die andere Lampe leuchtet schwächer.",
+      "Die andere Lampe leuchtet heller."
     ],
-    "richtig": 0,
-    "erklaerung": "Rechenweg: In einer Reihenschaltung gibt es nur einen Weg für den Strom → eine defekte Lampe unterbricht den ganzen Kreis. Einheit: Stromstärke in Ampere (A). Probe: Bei einer Parallelschaltung bleibt die andere Lampe an, in Reihe nicht."
+    "richtig": 1,
+    "erklaerung": "In einer Reihenschaltung gibt es nur einen Weg für den Strom. Eine defekte Lampe unterbricht daher den ganzen Kreis, und beide Lampen sind aus. Bei einer Parallelschaltung bleibt die andere Lampe dagegen an."
   },
   {
     "id": "ph6-strom-03",
@@ -615,13 +615,13 @@
     "schwierigkeit": "mittel",
     "frage": "In welche Richtung fließt der technische Strom außerhalb einer Batterie?",
     "antworten": [
-      "Vom Pluspol zum Minuspol",
       "Vom Minuspol zum Pluspol",
       "Immer nach oben",
+      "Vom Pluspol zum Minuspol",
       "Nur im Kreis herum ohne Richtung"
     ],
-    "richtig": 0,
-    "erklaerung": "Rechenweg: Die technische Stromrichtung wurde festgelegt → außerhalb der Quelle fließt Strom vom Pluspol zum Minuspol. Einheit: Richtung als Pfeil, Stromstärke in Ampere (A). Probe: Elektronen bewegen sich in Wirklichkeit entgegengesetzt, nämlich vom Minuspol zum Pluspol."
+    "richtig": 2,
+    "erklaerung": "Die technische Stromrichtung wurde vom Pluspol zum Minuspol festgelegt. Außerhalb der Stromquelle fließt der technische Strom deshalb vom Pluspol zum Minuspol. Die Elektronen bewegen sich in Wirklichkeit entgegengesetzt, also vom Minuspol zum Pluspol."
   },
   {
     "id": "ph6-strom-04",
@@ -631,13 +631,13 @@
     "schwierigkeit": "leicht",
     "frage": "Ein Schalter wird geöffnet. Was passiert mit der Lampe im Stromkreis?",
     "antworten": [
-      "Sie geht aus, weil der Stromkreis unterbrochen ist.",
-      "Sie leuchtet weiter.",
+      "Sie wechselt die Farbe.",
       "Sie wird heller.",
-      "Sie wechselt die Farbe."
+      "Sie leuchtet weiter.",
+      "Sie geht aus, weil der Stromkreis unterbrochen ist."
     ],
-    "richtig": 0,
-    "erklaerung": "Rechenweg: Ein geöffneter Schalter trennt die Leitung → es fließt kein Strom mehr. Einheit: Stromstärke in Ampere (A). Probe: Schließt man den Schalter wieder, leuchtet die Lampe erneut."
+    "richtig": 3,
+    "erklaerung": "Ein geöffneter Schalter trennt die Leitung. Dann fließt kein Strom mehr, und die Lampe geht aus, weil der Stromkreis unterbrochen ist. Schließt man den Schalter wieder, leuchtet die Lampe erneut."
   },
   {
     "id": "ph7-bewegung-01",
@@ -648,9 +648,9 @@
     "frage": "Ein Radfahrer fährt in 1,5 Stunden 18 km. Wie groß ist seine mittlere Geschwindigkeit?",
     "antworten": [
       "12 km/h",
+      "1,2 km/h",
       "27 km/h",
-      "6 km/h",
-      "1,2 km/h"
+      "6 km/h"
     ],
     "richtig": 0,
     "erklaerung": "Rechenweg: v = s : t = 18 km : 1,5 h = 12 km/h → Einheit: km/h. Probe: 12 km/h · 1,5 h = 18 km."
@@ -663,12 +663,12 @@
     "schwierigkeit": "leicht",
     "frage": "Ein Läufer braucht für 300 m 20 s. Wie schnell ist er?",
     "antworten": [
-      "15 m/s",
       "6 m/s",
-      "20 m/s",
-      "300 m/s"
+      "15 m/s",
+      "300 m/s",
+      "20 m/s"
     ],
-    "richtig": 0,
+    "richtig": 1,
     "erklaerung": "Rechenweg: v = s : t = 300 m : 20 s = 15 m/s → Einheit: m/s. Probe: 15 m/s · 20 s = 300 m."
   },
   {
@@ -679,12 +679,12 @@
     "schwierigkeit": "mittel",
     "frage": "Ein Körper hat die Masse 5 kg. Wie groß ist seine Gewichtskraft auf der Erde? (g = 10 N/kg)",
     "antworten": [
-      "50 N",
-      "0,5 N",
+      "500 N",
       "5 N",
-      "500 N"
+      "50 N",
+      "0,5 N"
     ],
-    "richtig": 0,
+    "richtig": 2,
     "erklaerung": "Rechenweg: F = m · g = 5 kg · 10 N/kg = 50 N → Einheit: N. Probe: m = F : g = 50 N : 10 N/kg = 5 kg."
   },
   {
@@ -695,12 +695,12 @@
     "schwierigkeit": "mittel",
     "frage": "Ein Rad braucht für 4 km bei 20 km/h wie viele Minuten?",
     "antworten": [
-      "12 min",
       "5 min",
       "80 min",
-      "48 min"
+      "48 min",
+      "12 min"
     ],
-    "richtig": 0,
+    "richtig": 3,
     "erklaerung": "Rechenweg: t = s : v = 4 km : 20 km/h = 0,2 h → 0,2 · 60 = 12 min → Einheit: min. Probe: 12 min = 0,2 h und 4 km : 0,2 h = 20 km/h."
   },
   {
@@ -713,8 +713,8 @@
     "antworten": [
       "200 J",
       "54 J",
-      "12,5 J",
-      "2000 J"
+      "2000 J",
+      "12,5 J"
     ],
     "richtig": 0,
     "erklaerung": "Rechenweg: W = F · s = 50 N · 4 m = 200 J → Einheit: N · m = J. Probe: F = W : s = 200 J : 4 m = 50 N."
@@ -727,12 +727,12 @@
     "schwierigkeit": "leicht",
     "frage": "Ein Gerät verrichtet in 20 s eine Arbeit von 600 J. Wie groß ist seine Leistung?",
     "antworten": [
-      "30 W",
-      "120 W",
       "12 000 W",
-      "0,03 W"
+      "30 W",
+      "0,03 W",
+      "120 W"
     ],
-    "richtig": 0,
+    "richtig": 1,
     "erklaerung": "Rechenweg: P = W : t = 600 J : 20 s = 30 W → Einheit: J/s = W. Probe: W = P · t = 30 W · 20 s = 600 J."
   },
   {
@@ -743,12 +743,12 @@
     "schwierigkeit": "mittel",
     "frage": "Eine Maschine nimmt 100 J Energie auf und nutzt davon 80 J. Wie groß ist der Wirkungsgrad?",
     "antworten": [
-      "80 %",
-      "20 %",
+      "180 %",
       "125 %",
-      "180 %"
+      "80 %",
+      "20 %"
     ],
-    "richtig": 0,
+    "richtig": 2,
     "erklaerung": "Rechenweg: η = Nutzenergie : zugeführte Energie = 80 J : 100 J = 0,8 → 80 %. Einheit: % oder dimensionslos. Probe: 0,8 · 100 J = 80 J."
   },
   {
@@ -759,12 +759,12 @@
     "schwierigkeit": "mittel",
     "frage": "Ein Heizgerät mit 2 kW läuft 3 Stunden. Wie viel Energie verbraucht es?",
     "antworten": [
-      "6 kWh",
+      "6000 kWh",
       "1,5 kWh",
       "0,67 kWh",
-      "6000 kWh"
+      "6 kWh"
     ],
-    "richtig": 0,
+    "richtig": 3,
     "erklaerung": "Rechenweg: E = P · t = 2 kW · 3 h = 6 kWh → Einheit: kW · h = kWh. Probe: P = E : t = 6 kWh : 3 h = 2 kW."
   },
   {
@@ -776,9 +776,9 @@
     "frage": "Ein Auto beschleunigt gleichmäßig aus dem Stand in 10 s auf 20 m/s. Wie groß ist die Beschleunigung?",
     "antworten": [
       "2 m/s²",
-      "0,5 m/s²",
+      "4 m/s²",
       "20 m/s²",
-      "4 m/s²"
+      "0,5 m/s²"
     ],
     "richtig": 0,
     "erklaerung": "Rechenweg: a = Δv : Δt = 20 m/s : 10 s = 2 m/s² → Einheit: (m/s)/s = m/s². Probe: v = a · t = 2 m/s² · 10 s = 20 m/s."
@@ -791,12 +791,12 @@
     "schwierigkeit": "mittel",
     "frage": "Ein Körper fällt aus 20 m Höhe. Wie groß ist seine Geschwindigkeit beim Aufprall? (g = 10 m/s², Luftwiderstand vernachlässigt)",
     "antworten": [
+      "40 m/s",
       "20 m/s",
       "10 m/s",
-      "400 m/s",
-      "40 m/s"
+      "400 m/s"
     ],
-    "richtig": 0,
+    "richtig": 1,
     "erklaerung": "Rechenweg: v = √(2 · g · h) = √(2 · 10 m/s² · 20 m) = √(400 m²/s²) → 20 m/s. Einheit: m/s. Probe: h = v² : (2 · g) = 400 : 20 = 20 m."
   },
   {
@@ -807,12 +807,12 @@
     "schwierigkeit": "mittel",
     "frage": "Ein Körper der Masse 2 kg fällt aus 5 m Höhe. Wie groß ist seine Geschwindigkeit am Boden? (g = 10 m/s²)",
     "antworten": [
-      "10 m/s",
+      "20 m/s",
       "5 m/s",
-      "100 m/s",
-      "20 m/s"
+      "10 m/s",
+      "100 m/s"
     ],
-    "richtig": 0,
+    "richtig": 2,
     "erklaerung": "Rechenweg: Energieansatz m · g · h = ½ · m · v² → v = √(2 · g · h) = √(2 · 10 · 5) = √100 → 10 m/s. Einheit: m/s. Probe: ½ · 2 kg · (10 m/s)² = 100 J und m · g · h = 2 · 10 · 5 = 100 J."
   },
   {
@@ -823,12 +823,12 @@
     "schwierigkeit": "schwer",
     "frage": "Ein Auto der Masse 800 kg fährt mit 15 m/s. Wie groß ist sein Impuls?",
     "antworten": [
-      "12 000 kg·m/s",
-      "53,3 kg·m/s",
+      "1 200 kg·m/s",
       "815 kg·m/s",
-      "1 200 kg·m/s"
+      "53,3 kg·m/s",
+      "12 000 kg·m/s"
     ],
-    "richtig": 0,
+    "richtig": 3,
     "erklaerung": "Rechenweg: p = m · v = 800 kg · 15 m/s = 12 000 kg·m/s → Einheit: kg·m/s. Probe: v = p : m = 12 000 : 800 = 15 m/s."
   },
   {
@@ -840,9 +840,9 @@
     "frage": "Ein Strom von 2 A fließt 5 Minuten lang. Welche Ladungsmenge fließt?",
     "antworten": [
       "600 C",
-      "10 C",
       "150 C",
-      "0,4 C"
+      "0,4 C",
+      "10 C"
     ],
     "richtig": 0,
     "erklaerung": "Rechenweg: Q = I · t = 2 A · 300 s = 600 C → Einheit: A · s = C. Probe: t = Q : I = 600 C : 2 A = 300 s = 5 min."
@@ -855,12 +855,12 @@
     "schwierigkeit": "mittel",
     "frage": "Zwei Widerstände mit 6 Ω und 3 Ω sind parallel geschaltet. Wie groß ist der Gesamtwiderstand?",
     "antworten": [
+      "18 Ω",
       "2 Ω",
-      "9 Ω",
       "4,5 Ω",
-      "18 Ω"
+      "9 Ω"
     ],
-    "richtig": 0,
+    "richtig": 1,
     "erklaerung": "Rechenweg: 1/R = 1/6 Ω + 1/3 Ω = 3/6 Ω = 1/2 Ω → R = 2 Ω. Einheit: Ω. Probe: 1/6 + 1/3 = 0,5 und 1 : 0,5 = 2 Ω."
   },
   {
@@ -871,12 +871,12 @@
     "schwierigkeit": "schwer",
     "frage": "Ein Kondensator mit C = 100 µF wird auf 200 V geladen. Wie viel Energie speichert er?",
     "antworten": [
-      "2 J",
-      "4 J",
       "0,02 J",
+      "4 J",
+      "2 J",
       "1 J"
     ],
-    "richtig": 0,
+    "richtig": 2,
     "erklaerung": "Rechenweg: E = ½ · C · U² = ½ · 100 · 10⁻⁶ F · (200 V)² = ½ · 10⁻⁴ · 40 000 → 2 J. Einheit: F · V² = J. Probe: U = √(2 · E : C) = √(4 : 10⁻⁴) = 200 V."
   },
   {
@@ -887,12 +887,12 @@
     "schwierigkeit": "schwer",
     "frage": "Ein Bügeleisen hat 2 kW Leistung an 230 V. Wie groß ist sein Widerstand ungefähr?",
     "antworten": [
-      "26,5 Ω",
-      "8,7 Ω",
+      "0,115 Ω",
       "115 Ω",
-      "0,115 Ω"
+      "8,7 Ω",
+      "26,5 Ω"
     ],
-    "richtig": 0,
+    "richtig": 3,
     "erklaerung": "Rechenweg: R = U² : P = (230 V)² : 2000 W = 52 900 : 2000 → 26,45 Ω. Einheit: V²/W = Ω. Probe: P = U² : R = 52 900 : 26,45 ≈ 2000 W."
   },
   {
@@ -919,12 +919,12 @@
     "schwierigkeit": "leicht",
     "frage": "Ein Plattenkondensator hat die Spannung 100 V und den Plattenabstand 2 cm. Wie groß ist die Feldstärke?",
     "antworten": [
+      "2 V/m",
       "5000 V/m",
       "50 V/m",
-      "200 V/m",
-      "2 V/m"
+      "200 V/m"
     ],
-    "richtig": 0,
+    "richtig": 1,
     "erklaerung": "Rechenweg: E = U : d = 100 V : 0,02 m = 5000 V/m → Einheit: V/m = N/C. Probe: U = E · d = 5000 V/m · 0,02 m = 100 V."
   },
   {
@@ -935,12 +935,12 @@
     "schwierigkeit": "mittel",
     "frage": "Ein Elektron fliegt mit 2 · 10⁶ m/s senkrecht durch ein Magnetfeld von 0,5 T. Wie groß ist die Lorentzkraft? (q = 1,6 · 10⁻¹⁹ C)",
     "antworten": [
-      "1,6 · 10⁻¹³ N",
       "3,2 · 10⁻¹³ N",
       "8 · 10⁻¹⁴ N",
+      "1,6 · 10⁻¹³ N",
       "1,6 · 10⁻¹⁹ N"
     ],
-    "richtig": 0,
+    "richtig": 2,
     "erklaerung": "Rechenweg: F = q · v · B = 1,6 · 10⁻¹⁹ C · 2 · 10⁶ m/s · 0,5 T = 1,6 · 10⁻¹³ N → Einheit: C · m/s · T = N. Probe: v = F : (q · B) = 1,6 · 10⁻¹³ : (1,6 · 10⁻¹⁹ · 0,5) = 2 · 10⁶ m/s."
   },
   {
@@ -951,12 +951,12 @@
     "schwierigkeit": "schwer",
     "frage": "Eine Punktladung von 2 µC erzeugt im Abstand 0,3 m ein elektrisches Feld. Wie groß ist die Feldstärke? (1/(4πε₀) ≈ 9 · 10⁹ N·m²/C²)",
     "antworten": [
-      "2 · 10⁵ N/C",
       "2 · 10³ N/C",
+      "1 · 10⁵ N/C",
       "6 · 10⁴ N/C",
-      "1 · 10⁵ N/C"
+      "2 · 10⁵ N/C"
     ],
-    "richtig": 0,
+    "richtig": 3,
     "erklaerung": "Rechenweg: E = (1/(4πε₀)) · Q : r² = 9 · 10⁹ · 2 · 10⁻⁶ : 0,09 = 2 · 10⁵ N/C → Einheit: N/C. Probe: Mit einer Probeladung von 1 µC wäre F = E · q = 2 · 10⁵ · 10⁻⁶ = 0,2 N."
   },
   {
@@ -969,8 +969,8 @@
     "antworten": [
       "8 m/s",
       "4 m/s",
-      "64 m/s",
-      "6,3 m/s"
+      "6,3 m/s",
+      "64 m/s"
     ],
     "richtig": 0,
     "erklaerung": "Rechenweg: m · g · h = ½ · m · v² → v = √(2 · 10 · 3,2) = √64 → 8 m/s. Einheit: m/s. Probe: E = 0,5 kg · 10 m/s² · 3,2 m = 16 J und ½ · 0,5 kg · (8 m/s)² = 16 J."
@@ -983,12 +983,12 @@
     "schwierigkeit": "mittel",
     "frage": "Ein Körper bewegt sich mit 10 m/s auf einer Kreisbahn mit Radius 20 m. Wie groß ist die Zentripetalbeschleunigung?",
     "antworten": [
+      "200 m/s²",
       "5 m/s²",
       "0,5 m/s²",
-      "200 m/s²",
       "2 m/s²"
     ],
-    "richtig": 0,
+    "richtig": 1,
     "erklaerung": "Rechenweg: a = v² : r = (10 m/s)² : 20 m = 100 : 20 = 5 m/s² → Einheit: m/s². Probe: Für m = 2 kg ist F = m · a = 10 N; v = √(a · r) = √(5 · 20) = 10 m/s."
   },
   {
@@ -999,12 +999,12 @@
     "schwierigkeit": "mittel",
     "frage": "Ein Körper der Masse 10 kg liegt auf einer schiefen Ebene mit 30°. Wie groß ist die Hangabtriebskraft? (g = 10 m/s²)",
     "antworten": [
-      "50 N",
       "86,6 N",
       "100 N",
+      "50 N",
       "25 N"
     ],
-    "richtig": 0,
+    "richtig": 2,
     "erklaerung": "Rechenweg: F_H = m · g · sin(α) = 10 · 10 · sin(30°) = 100 · 0,5 → 50 N. Einheit: kg · m/s² = N. Probe: Bei 30° ist sin(α) = 0,5, also halb so groß wie die Gewichtskraft 100 N."
   },
   {
@@ -1015,12 +1015,12 @@
     "schwierigkeit": "leicht",
     "frage": "Eine Feder mit der Federkonstanten 200 N/m wird um 0,15 m gedehnt. Wie groß ist die Federkraft?",
     "antworten": [
-      "30 N",
-      "1333 N",
       "13,3 N",
-      "400 N"
+      "1333 N",
+      "400 N",
+      "30 N"
     ],
-    "richtig": 0,
+    "richtig": 3,
     "erklaerung": "Rechenweg: F = D · s = 200 N/m · 0,15 m = 30 N → Einheit: N/m · m = N. Probe: s = F : D = 30 N : 200 N/m = 0,15 m."
   },
   {
@@ -1047,12 +1047,12 @@
     "schwierigkeit": "leicht",
     "frage": "Eine Wechselspannung hat den Scheitelwert 325 V. Wie groß ist ihr Effektivwert ungefähr?",
     "antworten": [
+      "460 V",
       "230 V",
       "325 V",
-      "460 V",
       "162,5 V"
     ],
-    "richtig": 0,
+    "richtig": 1,
     "erklaerung": "Rechenweg: U_eff = Û : √2 = 325 V : 1,414 ≈ 230 V → Einheit: V. Probe: U_eff · √2 = 230 V · 1,414 ≈ 325 V."
   },
   {
@@ -1063,12 +1063,12 @@
     "schwierigkeit": "schwer",
     "frage": "Ein Schwingkreis hat L = 0,1 H und C = 10 µF. Wie groß ist seine Frequenz ungefähr?",
     "antworten": [
-      "159 Hz",
-      "15,9 Hz",
       "1000 Hz",
-      "628 Hz"
+      "628 Hz",
+      "159 Hz",
+      "15,9 Hz"
     ],
-    "richtig": 0,
+    "richtig": 2,
     "erklaerung": "Rechenweg: f = 1 : (2π · √(L · C)) → 1 : (2π · √(0,1 · 10⁻⁵)) = 1 : (2π · 10⁻³) ≈ 159 Hz. Einheit: 1/s = Hz. Probe: T = 1 : f ≈ 0,00628 s und 2π · √(L · C) = 2π · 0,001 s ≈ 0,00628 s."
   },
   {
@@ -1079,12 +1079,12 @@
     "schwierigkeit": "mittel",
     "frage": "Ein Elektron wird durch eine Spannung von 100 V beschleunigt. Wie viel kinetische Energie erhält es? (e = 1,6 · 10⁻¹⁹ C)",
     "antworten": [
-      "1,6 · 10⁻¹⁷ J",
+      "1,6 · 10⁻²¹ J",
       "1,6 · 10⁻¹⁹ J",
       "100 J",
-      "1,6 · 10⁻²¹ J"
+      "1,6 · 10⁻¹⁷ J"
     ],
-    "richtig": 0,
+    "richtig": 3,
     "erklaerung": "Rechenweg: E = e · U = 1,6 · 10⁻¹⁹ C · 100 V = 1,6 · 10⁻¹⁷ J → Einheit: C · V = J. Probe: U = E : e = 1,6 · 10⁻¹⁷ : 1,6 · 10⁻¹⁹ = 100 V."
   },
   {
@@ -1096,8 +1096,8 @@
     "frage": "Ein Magnetfeld von 0,4 T durchsetzt senkrecht eine Fläche von 0,05 m². Wie groß ist der magnetische Fluss?",
     "antworten": [
       "0,02 Wb",
-      "0,2 Wb",
       "8 Wb",
+      "0,2 Wb",
       "0,002 Wb"
     ],
     "richtig": 0,
@@ -1111,12 +1111,12 @@
     "schwierigkeit": "schwer",
     "frage": "Ein Proton bewegt sich mit 2 · 10⁶ m/s senkrecht in einem Magnetfeld von 0,5 T. Wie groß ist der Radius seiner Kreisbahn? (m = 1,67 · 10⁻²⁷ kg, q = 1,6 · 10⁻¹⁹ C)",
     "antworten": [
+      "8,4 cm",
       "4,2 cm",
       "2,1 cm",
-      "8,4 cm",
       "42 cm"
     ],
-    "richtig": 0,
+    "richtig": 1,
     "erklaerung": "Rechenweg: r = m · v : (q · B) = (1,67 · 10⁻²⁷ · 2 · 10⁶) : (1,6 · 10⁻¹⁹ · 0,5) ≈ 0,0418 m → 4,2 cm. Einheit: kg · m/s : (C · T) = m. Probe: v = r · q · B : m ≈ 0,0418 · 8 · 10⁻²⁰ : 1,67 · 10⁻²⁷ ≈ 2 · 10⁶ m/s."
   },
   {
@@ -1127,12 +1127,12 @@
     "schwierigkeit": "mittel",
     "frage": "Ein Plattenkondensator hat die Fläche 0,02 m² und den Abstand 1 mm. Wie groß ist seine Kapazität? (ε₀ ≈ 8,85 · 10⁻¹² F/m)",
     "antworten": [
-      "1,77 · 10⁻¹⁰ F",
-      "1,77 · 10⁻⁹ F",
       "1,77 · 10⁻¹² F",
+      "1,77 · 10⁻⁹ F",
+      "1,77 · 10⁻¹⁰ F",
       "8,85 · 10⁻¹⁰ F"
     ],
-    "richtig": 0,
+    "richtig": 2,
     "erklaerung": "Rechenweg: C = ε₀ · A : d = 8,85 · 10⁻¹² · 0,02 : 0,001 = 1,77 · 10⁻¹⁰ F → Einheit: F/m · m²/m = F. Probe: Bei U = 100 V ist Q = C · U = 1,77 · 10⁻⁸ C und E = U/d = 10⁵ V/m."
   },
   {
@@ -1143,12 +1143,12 @@
     "schwierigkeit": "schwer",
     "frage": "Wie groß ist die Fallbeschleunigung an der Erdoberfläche? (M = 5,97 · 10²⁴ kg, r = 6,37 · 10⁶ m, G = 6,67 · 10⁻¹¹ N·m²/kg²)",
     "antworten": [
-      "9,82 m/s²",
+      "19,6 m/s²",
       "6,67 m/s²",
       "3,14 m/s²",
-      "19,6 m/s²"
+      "9,82 m/s²"
     ],
-    "richtig": 0,
+    "richtig": 3,
     "erklaerung": "Rechenweg: g = G · M : r² = 6,67 · 10⁻¹¹ · 5,97 · 10²⁴ : (6,37 · 10⁶)² ≈ 3,98 · 10¹⁴ : 4,06 · 10¹³ → 9,82 m/s². Einheit: N/kg = m/s². Probe: Ein Körper von 1 kg wiegt mit F = m · g = 9,82 N."
   }
 ]
