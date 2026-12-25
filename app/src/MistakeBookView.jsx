@@ -21,6 +21,7 @@ import { gradeMockTaskLocally } from './mockExam.js';
 import {
   MISTAKE_BOOK_FILE_PREFIX,
   MISTAKE_MASTERY_STREAK,
+  MISTAKE_REVIEW_INTERVALS,
   MISTAKE_ROUND_SIZE,
   addManualMistakeEntry,
   applyMistakePracticeResult,
@@ -35,6 +36,8 @@ import {
   mistakeBookToText,
   mistakeBookTopics,
   mistakeProgressLabel,
+  mistakeReviewLabel,
+  mistakeScheduleStats,
   mistakeSourceLabel,
   mistakeTopicStats,
   saveMistakeBook,
@@ -85,6 +88,28 @@ export default function MistakeBookView({ state, today }) {
     const synced = syncMistakeBookWithLearning(stored, learning);
     if (JSON.stringify(synced) !== JSON.stringify(stored)) saveMistakeBook(synced);
     setBook(synced);
+    // "Jetzt üben" aus dem Tagesblick startet die fällige Runde direkt.
+    try {
+      if (window.sessionStorage.getItem('dayclear.mistakeStart.v1') === '1') {
+        window.sessionStorage.removeItem('dayclear.mistakeStart.v1');
+        const tasks = buildTodayRound(synced.entries, {
+          limit: MISTAKE_ROUND_SIZE,
+          today: todayKey,
+        });
+        if (tasks.length) {
+          setRoundTasks(tasks);
+          setRoundIndex(0);
+          setRoundAnswer('');
+          setRoundFeedback(null);
+          setRoundResults([]);
+          setRoundFinished(false);
+          setRoundOpen(true);
+        }
+      }
+    } catch {
+      // Storage can be blocked; the normal mistake book still works.
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [learning]);
 
   const commitBook = (updater) => {
@@ -96,7 +121,11 @@ export default function MistakeBookView({ state, today }) {
   };
 
   const stats = mistakeBookStats(book.entries);
-  const todayRound = useMemo(() => buildTodayRound(book.entries, { limit: MISTAKE_ROUND_SIZE }), [book.entries]);
+  const schedule = useMemo(() => mistakeScheduleStats(book.entries, todayKey), [book.entries, todayKey]);
+  const todayRound = useMemo(
+    () => buildTodayRound(book.entries, { limit: MISTAKE_ROUND_SIZE, today: todayKey }),
+    [book.entries, todayKey],
+  );
   const weakTopics = useMemo(() => mistakeTopicStats(book.entries).slice(0, 3), [book.entries]);
   const subjects = mistakeBookSubjects(book.entries);
   const subjectSuggestions = useMemo(() => {
@@ -248,7 +277,7 @@ export default function MistakeBookView({ state, today }) {
   };
 
   const startRound = () => {
-    const tasks = buildTodayRound(book.entries, { limit: MISTAKE_ROUND_SIZE });
+    const tasks = buildTodayRound(book.entries, { limit: MISTAKE_ROUND_SIZE, today: todayKey });
     if (!tasks.length) return;
     setRoundTasks(tasks);
     setRoundIndex(0);
@@ -275,6 +304,11 @@ export default function MistakeBookView({ state, today }) {
     const entry = book.entries.find((item) => item.id === currentTask.id);
     const previousStreak = Math.max(0, Math.min(MISTAKE_MASTERY_STREAK, entry?.correctStreak || 0));
     const nextStreak = correct ? Math.min(MISTAKE_MASTERY_STREAK, previousStreak + 1) : 0;
+    const previousStage = Math.max(0, Number(entry?.reviewStage) || 0);
+    const nextStage = Math.min(MISTAKE_REVIEW_INTERVALS.length, previousStage + 1);
+    const intervalDays = correct
+      ? MISTAKE_REVIEW_INTERVALS[Math.min(nextStage, MISTAKE_REVIEW_INTERVALS.length - 1)]
+      : MISTAKE_REVIEW_INTERVALS[0];
     commitBook((previous) =>
       applyMistakePracticeResult(previous, currentTask.id, correct, { at: new Date().toISOString() }),
     );
@@ -286,6 +320,8 @@ export default function MistakeBookView({ state, today }) {
       correct,
       streak: nextStreak,
       settled: correct && nextStreak >= MISTAKE_MASTERY_STREAK,
+      intervalDays,
+      reviewMastered: correct && nextStage >= MISTAKE_REVIEW_INTERVALS.length,
       feedback: extra.feedback || '',
       missing: extra.missing || '',
       modelAnswer: currentTask.answer || '',
@@ -338,9 +374,10 @@ export default function MistakeBookView({ state, today }) {
           </span>
           <h1 id={titleId}>Fehlerheft</h1>
           <p className="dc-mb-hero__lead">
-            Alles, was im Prüfungstrainer oder in einer Prüfungssimulation falsch beantwortet
-            wurde, landet hier – mit Fach, Thema, Aufgabe und Datum. Zweimal hintereinander richtig
-            heißt gesessen.
+            Alles, was im Prüfungstrainer, in einer Probeklausur oder im Prüfungsmodus falsch
+            beantwortet wurde, landet hier – mit Fach, Thema, Aufgabe und Datum. Falsche Aufgaben
+            kommen nach 1, 3, 7 und 14 Tagen automatisch wieder. Zweimal hintereinander richtig
+            heißt gesessen; was sicher sitzt, kommt nur noch als seltene Auffrischung.
           </p>
           <dl className="dc-mb-stats" role="group" aria-label="Bestand im Fehlerheft">
             <div className="dc-mb-stat">
@@ -356,6 +393,13 @@ export default function MistakeBookView({ state, today }) {
               <dd data-mistake-stat="settled">{stats.settled}</dd>
             </div>
           </dl>
+          <p className="dc-mb-schedule" data-mistake-schedule>
+            <strong data-mistake-stat="due">{schedule.dueToday}</strong> heute fällig
+            {schedule.nextReviewOn
+              ? ` · nächste Wiederholung am ${formatMistakeDate(schedule.nextReviewOn)}`
+              : ''}
+            {' · '}Abstände 1 / 3 / 7 / 14 Tage
+          </p>
         </div>
         <div className="dc-mb-hero__actions">
           <button type="button" className="btn btn--soft" onClick={exportList} data-mistake-export>
@@ -491,8 +535,8 @@ export default function MistakeBookView({ state, today }) {
           <div>
             <h2 id="mistakes-today-title">Heute dran</h2>
             <p>
-              Kurze Übungsrunde aus dem Fehlerheft: schwache Themen zuerst, Aufgaben, die länger
-              nicht dran waren, später.
+              Kurze Übungsrunde aus dem Fehlerheft: fällige Wiederholungen zuerst (Abstand 1, 3, 7
+              oder 14 Tage), danach offene Aufgaben. Schwache Themen zuerst.
             </p>
           </div>
           {todayRound.length ? (
@@ -515,7 +559,10 @@ export default function MistakeBookView({ state, today }) {
           </p>
         ) : todayRound.length === 0 ? (
           <p className="dc-mb-today__empty" data-mistake-today-empty>
-            Heute ist nichts dran – alle {stats.total} {stats.total === 1 ? 'Eintrag ist' : 'Einträge sind'} gesessen.
+            Heute ist nichts fällig.
+            {schedule.nextReviewOn
+              ? ` Die nächste Wiederholung kommt am ${formatMistakeDate(schedule.nextReviewOn)}.`
+              : ' Alle Einträge sitzen sicher.'}{' '}
             Du findest sie weiter unten in der Liste.
           </p>
         ) : (
@@ -530,7 +577,7 @@ export default function MistakeBookView({ state, today }) {
                     <p className="dc-mb-today__prompt">{entry.prompt}</p>
                     <p className="dc-mb-today__meta">
                       {entry.subjectName} · {entry.topic} · zuletzt falsch am{' '}
-                      {formatMistakeDate(entry.lastWrongAt)}
+                      {formatMistakeDate(entry.lastWrongAt)} · {mistakeReviewLabel(entry, todayKey)}
                     </p>
                   </div>
                 </li>
@@ -714,6 +761,7 @@ export default function MistakeBookView({ state, today }) {
                         ? `Gesessen seit ${formatMistakeDate(entry.settledAt) || dateLabel}`
                         : mistakeProgressLabel(entry)}
                     </span>
+                    <span data-mistake-review={entry.id}>{mistakeReviewLabel(entry, todayKey)}</span>
                     <span>Quelle: {mistakeSourceLabel(entry.source)}</span>
                   </p>
                   {entry.answer ? (
@@ -903,12 +951,14 @@ export default function MistakeBookView({ state, today }) {
                         <b>Musterlösung:</b> {roundFeedback.modelAnswer}
                       </p>
                     ) : null}
-                    <p className="dc-mb-feedback__streak">
-                      {roundFeedback.settled
-                        ? 'Gesessen: zweimal hintereinander richtig. Die Aufgabe verschwindet aus „Heute dran“, bleibt aber in der Liste.'
-                        : roundFeedback.correct
-                          ? '1 von 2 richtigen Antworten in Folge. Noch einmal richtig, dann gilt sie als gesessen.'
-                          : 'Der Zähler beginnt wieder bei 0. Die Aufgabe bleibt offen für „Heute dran“.'}
+                    <p className="dc-mb-feedback__streak" data-mistake-feedback-spacing>
+                      {roundFeedback.correct
+                        ? roundFeedback.reviewMastered
+                          ? 'Sicher gesessen: Die Aufgabe kommt nicht mehr als Pflicht-Wiederholung zurück. Du kannst sie jederzeit in der Liste üben.'
+                          : roundFeedback.settled
+                            ? `Gesessen: zweimal hintereinander richtig. Nächste Auffrischung in ${roundFeedback.intervalDays} Tagen – danach seltener.`
+                            : `Richtig. Nächste Wiederholung in ${roundFeedback.intervalDays} Tagen (Abstand ${roundFeedback.intervalDays} Tage).`
+                        : 'Noch nicht richtig. Morgen kommt die Aufgabe wieder (Abstand 1 Tag). Der Zähler beginnt wieder bei 0.'}
                     </p>
                     <div className="dc-mb-practice__actions">
                       <button

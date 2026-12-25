@@ -5794,23 +5794,6 @@ html[data-design='dayclear'] .learn-trainer-countdown strong {
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
 }
-html[data-design='dayclear'] .focus-view .learn-timer-clock {
-  margin: 16px 0 10px;
-  color: var(--g-text);
-  font-size: clamp(58px, 19vw, 96px);
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.045em;
-  font-variant-numeric: tabular-nums;
-}
-html[data-design='dayclear'] .focus-view .learn-timer-preview strong {
-  color: var(--g-text);
-  font-size: clamp(38px, 14vw, 62px);
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.04em;
-  font-variant-numeric: tabular-nums;
-}
 html[data-design='dayclear'] .learn-quiz-result__why {
   margin-top: 8px;
   padding: 10px 12px;

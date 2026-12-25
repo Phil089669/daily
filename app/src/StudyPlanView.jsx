@@ -36,6 +36,9 @@ import {
   buildReadinessReport,
   readinessForSubject,
 } from './readiness.js';
+import ExamPathView from './ExamPathView.jsx';
+
+export const EXAM_PATH_OPEN_FLAG = 'dayclear.openExamPath.v1';
 
 const STEP_LABELS = ['Fächer & Prüfungsdatum', 'Themen', 'Plan prüfen'];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -98,6 +101,17 @@ export default function StudyPlanView({
   const subjects = learning.subjects || [];
   const plans = [...(learning.plans || [])].sort((a, b) => a.examDate.localeCompare(b.examDate));
   const [mode, setMode] = useState(() => (plans.length ? 'overview' : 'setup'));
+  const [pathOpen, setPathOpen] = useState(() => {
+    try {
+      if (window.sessionStorage.getItem(EXAM_PATH_OPEN_FLAG) === '1') {
+        window.sessionStorage.removeItem(EXAM_PATH_OPEN_FLAG);
+        return true;
+      }
+    } catch {
+      // Storage can be blocked; the normal plan still opens.
+    }
+    return false;
+  });
   const [step, setStep] = useState(1);
   const [rows, setRows] = useState(() => buildWizardRows(state, today));
   const [error, setError] = useState('');
@@ -260,6 +274,19 @@ export default function StudyPlanView({
   const todaySummary = todayStudyTasks(state, today);
   const readinessReport = buildReadinessReport(state, today);
 
+  if (pathOpen) {
+    return (
+      <ExamPathView
+        state={state}
+        today={today}
+        onNavigate={onNavigate}
+        onPractice={onPractice}
+        onOpenExam={onOpenExam}
+        onBack={() => setPathOpen(false)}
+      />
+    );
+  }
+
   return (
     <div className="view dc-plan-view" data-study-plan-view>
       <div className="dc-plan__top">
@@ -283,6 +310,18 @@ export default function StudyPlanView({
           >
             <ArrowLeft size={15} aria-hidden="true" />
             Startseite
+          </button>
+          <button
+            type="button"
+            className="btn btn--soft btn--sm"
+            onClick={() => {
+              window.scrollTo({ top: 0, behavior: 'auto' });
+              setPathOpen(true);
+            }}
+            data-open-exam-path
+          >
+            <CalendarDays size={15} aria-hidden="true" />
+            Lernweg je Klausur
           </button>
           {mode === 'overview' && plans.length ? (
             <button type="button" className="btn btn--soft btn--sm" onClick={beginWizard}>

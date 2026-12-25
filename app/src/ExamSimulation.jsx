@@ -483,6 +483,14 @@ export default function ExamSimulation({
 
   const summary = useMemo(() => (result ? simulationResultSummary(result) : null), [result]);
   const practiceTopic = summary ? summary.weakTopics[0] || summary.topicResults[0] || null : null;
+  const wrongResultTasks = useMemo(
+    () =>
+      (result?.tasks || []).filter(
+        (task) =>
+          !(Number(task.points) > 0 && Number(task.earnedPoints) >= Number(task.points) - 0.001),
+      ),
+    [result],
+  );
   const isSaved = Boolean(
     result && (savedFlag || simulationResultSaved(learning, result.id)),
   );
@@ -533,14 +541,33 @@ export default function ExamSimulation({
             <Timer size={16} />
           </span>
           <div>
-            <h3 id="examsim-setup-title">Prüfungssimulation</h3>
+            <h3 id="examsim-setup-title">Prüfungsmodus · Simulation</h3>
             <p>
-              Wähle Fach, Thema, Umfang und Zeit. Die Simulation läuft im Vollbild mit laufender
-              Uhr, warnt vor dem Ende und speichert deinen Zwischenstand bei einem versehentlichen
-              Neuladen.
+              Echte Simulation unter Prüfungsbedingungen: Zeitlimit läuft, keine Hilfen, Auswertung
+              nach Fach und Thema. Falsche Antworten landen automatisch im Fehlerheft. Der
+              Zwischenstand bleibt bei einem versehentlichen Neuladen erhalten.
             </p>
           </div>
         </header>
+
+        <ul className="dc-examsim-rules" aria-label="Regeln im Prüfungsmodus" data-exam-sim-rules>
+          <li data-exam-sim-rule="time">
+            <Clock size={15} aria-hidden="true" />
+            Zeitlimit läuft sichtbar – bei Ablauf wird automatisch abgegeben.
+          </li>
+          <li data-exam-sim-rule="no-help">
+            <ShieldCheck size={15} aria-hidden="true" />
+            Keine Hilfen: keine Musterlösung, keine Tipps, keine KI, kein Nachschlagen.
+          </li>
+          <li data-exam-sim-rule="subject-topic">
+            <ListChecks size={15} aria-hidden="true" />
+            Auswertung nach Fach und Thema: was saß, was nicht.
+          </li>
+          <li data-exam-sim-rule="mistakes">
+            <TriangleAlert size={15} aria-hidden="true" />
+            Falsche Antworten kommen mit Abstand 1, 3, 7 und 14 Tagen ins Fehlerheft zurück.
+          </li>
+        </ul>
 
         {!subjects.length ? (
           <div className="dc-examsim-empty" data-exam-sim-no-subject>
@@ -905,6 +932,11 @@ export default function ExamSimulation({
                       </p>
                     ) : null}
 
+                    <p className="dc-examsim-nohelp" data-exam-sim-no-help>
+                      <ShieldCheck size={15} aria-hidden="true" />
+                      Prüfungsmodus: Zeitlimit läuft. Keine Hilfen, keine Musterlösung, keine Tipps.
+                    </p>
+
                     <div className="dc-examsim-progress">
                       <div className="dc-examsim-progress__line">
                         <span>
@@ -1111,6 +1143,60 @@ export default function ExamSimulation({
                         </small>
                       </div>
                     </div>
+
+                    <section
+                      className="dc-examsim-honest"
+                      aria-labelledby="examsim-honest-title"
+                      data-exam-sim-honest
+                    >
+                      <h3 id="examsim-honest-title">Ehrlicher Blick: Was saß, was nicht</h3>
+                      <p className="dc-examsim-honest__subject" data-exam-sim-subject-result>
+                        <strong>Fach: {result.subjectName || 'Fach'}</strong>
+                        <span>
+                          {summary.earnedLabel} von {summary.totalLabel} P. · {summary.percent} % ·{' '}
+                          {summary.grade ? `Note ${summary.grade}` : 'keine Note'}
+                        </span>
+                      </p>
+                      <div className="dc-examsim-honest__grid">
+                        <div className="is-strong" data-exam-sim-honest-sat>
+                          <strong>Das saß</strong>
+                          {summary.strongTopics.length ? (
+                            <ul>
+                              {summary.strongTopics.map((topic) => (
+                                <li key={topic.title}>
+                                  {topic.title} · {topic.percent} %
+                                </li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <p>Noch kein Thema lag bei mindestens 67 %.</p>
+                          )}
+                        </div>
+                        <div className="is-weak" data-exam-sim-honest-missed>
+                          <strong>Das saß noch nicht</strong>
+                          {summary.weakTopics.length ? (
+                            <ul>
+                              {summary.weakTopics.map((topic) => (
+                                <li key={topic.title}>
+                                  {topic.title} · {topic.percent} %
+                                </li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <p>Alle Themen lagen bei mindestens 67 %.</p>
+                          )}
+                        </div>
+                      </div>
+                      <p className="dc-examsim-honest__mistakes" data-exam-sim-mistake-note>
+                        {wrongResultTasks.length > 0
+                          ? `${wrongResultTasks.length} ${plural(wrongResultTasks.length, 'Aufgabe', 'Aufgaben')} ${plural(wrongResultTasks.length, 'ist', 'sind')} automatisch im Fehlerheft gelandet – mit Wiederholung nach 1, 3, 7 und 14 Tagen.`
+                          : 'Keine falsche Antwort – im Fehlerheft ist nichts Neues gelandet.'}
+                      </p>
+                      <p className="dc-examsim-honest__note">
+                        Das ist dein Ergebnis in dieser Simulation, keine Prognose für die echte
+                        Prüfung. Die Note zählt nur, wenn du sie in der Notenübersicht einträgst.
+                      </p>
+                    </section>
 
                     <p className="dc-examsim-result__verdict">
                       {summary.grade

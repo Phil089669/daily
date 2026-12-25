@@ -2216,6 +2216,23 @@ html[data-design='dayclear'] .weekly-bars__col.is-empty .weekly-bars__value {
   color: var(--g-faint);
 }
 /* Große Zahlen: Countdown und Fokus */
+html[data-design='dayclear'] .focus-view .learn-timer-clock {
+  margin: 16px 0 10px;
+  color: var(--g-text);
+  font-size: clamp(58px, 19vw, 96px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+html[data-design='dayclear'] .focus-view .learn-timer-preview strong {
+  color: var(--g-text);
+  font-size: clamp(38px, 14vw, 62px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
 @media (max-width: 480px) {
   html[data-design='dayclear'] .grade-hero {
     align-items: flex-start;

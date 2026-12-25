@@ -6,11 +6,15 @@
  * answers in a row, and building the daily practice round. Only real data
  * from the notebook is used; nothing is estimated.
  */
+import { addDays, toDateKey } from '../../src/lib/dates.js';
 import { demoIsolatedKey } from './demoMode.js';
 
 export const MISTAKE_BOOK_KEY = demoIsolatedKey('dayclear.mistakeBook.v1');
 export const MISTAKE_ROUND_SIZE = 3;
 export const MISTAKE_MASTERY_STREAK = 2;
+/** Runde 28: Wiederholungen kommen nach 1, 3, 7 und 14 Tagen wieder. */
+export const MISTAKE_REVIEW_INTERVALS = [1, 3, 7, 14];
+export const MISTAKE_REVIEW_LAST_STAGE = MISTAKE_REVIEW_INTERVALS.length;
 export const MISTAKE_BOOK_FILE_PREFIX = 'fehlerheft';
 
 const SOURCES = ['trainer', 'mock', 'simulation', 'manual'];
@@ -52,6 +56,66 @@ function roundPoints(value) {
   const number = Number(value);
   if (!Number.isFinite(number)) return 0;
   return Math.max(0, Math.round(number * 2) / 2);
+}
+
+function isoDayKey(value) {
+  const iso = validIso(value);
+  return iso ? toDateKey(new Date(iso)) : '';
+}
+
+function validDateKey(value) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(value || '')) ? String(value) : '';
+}
+
+function defaultReviewStage(raw, correctStreak, settled) {
+  const explicit = Number(raw?.reviewStage);
+  if (Number.isInteger(explicit) && explicit >= 0 && explicit <= MISTAKE_REVIEW_LAST_STAGE) {
+    return explicit;
+  }
+  if (settled || correctStreak >= 2) return 2;
+  if (correctStreak === 1) return 1;
+  return 0;
+}
+
+function spacedFields({ raw, correctStreak, settled, lastWrongAt, lastCorrectAt }) {
+  const stage = defaultReviewStage(raw, correctStreak, settled);
+  const intervalDays = MISTAKE_REVIEW_INTERVALS[Math.min(stage, MISTAKE_REVIEW_INTERVALS.length - 1)];
+  const kept = validDateKey(raw?.nextReviewOn);
+  const baseKey = isoDayKey(lastCorrectAt) || isoDayKey(lastWrongAt);
+  const nextReviewOn =
+    stage >= MISTAKE_REVIEW_LAST_STAGE
+      ? ''
+      : kept || (baseKey ? addDays(baseKey, intervalDays) : '');
+  return {
+    reviewStage: stage,
+    intervalDays,
+    nextReviewOn,
+    reviewMastered: stage >= MISTAKE_REVIEW_LAST_STAGE,
+  };
+}
+
+function advancedReviewFields(existing, when, correct) {
+  const dayKey = isoDayKey(when);
+  if (!correct) {
+    const intervalDays = MISTAKE_REVIEW_INTERVALS[0];
+    return {
+      reviewStage: 0,
+      intervalDays,
+      nextReviewOn: dayKey ? addDays(dayKey, intervalDays) : '',
+      reviewMastered: false,
+    };
+  }
+  const rawStage = Number(existing?.reviewStage);
+  const currentStage = Number.isInteger(rawStage) && rawStage >= 0 ? rawStage : 0;
+  const nextStage = Math.min(MISTAKE_REVIEW_LAST_STAGE, currentStage + 1);
+  const intervalDays = MISTAKE_REVIEW_INTERVALS[Math.min(nextStage, MISTAKE_REVIEW_INTERVALS.length - 1)];
+  return {
+    reviewStage: nextStage,
+    intervalDays,
+    nextReviewOn:
+      nextStage >= MISTAKE_REVIEW_LAST_STAGE || !dayKey ? '' : addDays(dayKey, intervalDays),
+    reviewMastered: nextStage >= MISTAKE_REVIEW_LAST_STAGE,
+  };
 }
 
 export function emptyMistakeBook() {
@@ -113,6 +177,8 @@ function normalizeEntry(raw) {
   const lastWrongAt = validIso(raw.lastWrongAt, createdAt) || createdAt;
   const correctStreak = Math.max(0, Math.min(MISTAKE_MASTERY_STREAK, Math.round(Number(raw.correctStreak) || 0)));
   const settled = raw.settled === true || correctStreak >= MISTAKE_MASTERY_STREAK;
+  const lastCorrectAt = validIso(raw.lastCorrectAt);
+  const spaced = spacedFields({ raw, correctStreak, settled, lastWrongAt, lastCorrectAt });
   return {
     id,
     key,
@@ -130,11 +196,15 @@ function normalizeEntry(raw) {
     createdAt,
     lastWrongAt,
     lastPracticedAt: validIso(raw.lastPracticedAt),
-    lastCorrectAt: validIso(raw.lastCorrectAt),
+    lastCorrectAt,
     wrongCount: Math.max(1, Math.round(Number(raw.wrongCount) || 1)),
     correctStreak,
     settled,
     settledAt: settled ? validIso(raw.settledAt, lastWrongAt) : '',
+    reviewStage: spaced.reviewStage,
+    intervalDays: spaced.intervalDays,
+    nextReviewOn: spaced.nextReviewOn,
+    reviewMastered: spaced.reviewMastered,
   };
 }
 
@@ -270,6 +340,8 @@ export function recordMistakesFromAttemptTasks(bookInput, attempt = {}) {
           correctStreak: 0,
           settled: false,
           settledAt: '',
+          nextReviewOn: '',
+          ...advancedReviewFields(existing, completedAt, false),
         });
       } else {
         entries.push(
@@ -292,6 +364,8 @@ export function recordMistakesFromAttemptTasks(bookInput, attempt = {}) {
             wrongCount: 1,
             correctStreak: 0,
             settled: false,
+            nextReviewOn: '',
+            ...advancedReviewFields(null, completedAt, false),
           }),
         );
       }
@@ -322,6 +396,7 @@ export function recordMistakesFromAttemptTasks(bookInput, attempt = {}) {
       correctStreak: nextStreak,
       settled,
       settledAt,
+      ...advancedReviewFields(existing, completedAt, true),
     });
   }
   book = { ...book, entries };
@@ -476,6 +551,8 @@ export function addManualMistakeEntry(bookInput, input = {}, { now } = {}) {
       correctStreak: 0,
       settled: false,
       settledAt: '',
+      nextReviewOn: '',
+      ...advancedReviewFields(existing, at, false),
     });
     const entries = [...book.entries];
     entries[index] = entry;
@@ -497,6 +574,8 @@ export function addManualMistakeEntry(bookInput, input = {}, { now } = {}) {
     wrongCount: 1,
     correctStreak: 0,
     settled: false,
+    nextReviewOn: '',
+    ...advancedReviewFields(null, at, false),
   });
   return {
     book: normalizeMistakeBook({ ...book, entries: [...book.entries, entry] }),
@@ -531,6 +610,7 @@ export function applyMistakePracticeResult(bookInput, id, correct, { at } = {}) 
           ? existing.settledAt
           : when
         : '',
+      ...advancedReviewFields(existing, when, true),
     });
   } else {
     next = normalizeEntry({
@@ -541,6 +621,8 @@ export function applyMistakePracticeResult(bookInput, id, correct, { at } = {}) 
       correctStreak: 0,
       settled: false,
       settledAt: '',
+      nextReviewOn: '',
+      ...advancedReviewFields(existing, when, false),
     });
   }
   const entries = [...book.entries];
@@ -591,11 +673,91 @@ export function mistakeTopicStats(entries) {
  * Topic weakness = number of open tasks (then total wrong answers). Inside a
  * topic, the most recently seen task comes first and the longest unseen last.
  */
-export function buildTodayRound(entries, { limit = MISTAKE_ROUND_SIZE } = {}) {
-  const list = Array.isArray(entries) ? entries.filter((entry) => entry && !entry.settled) : [];
-  const stats = mistakeTopicStats(list);
+/** True when the next spaced repetition is due on or before `today`. */
+export function isMistakeDue(entry, today) {
+  if (!entry || entry.reviewMastered) return false;
+  const due = validDateKey(entry.nextReviewOn);
+  return Boolean(today && due && due <= today);
+}
+
+/**
+ * Runde 28: fällige Wiederholungen. Offene Einträge sind fällig, sobald ihr
+ * Abstand (1/3/7/14 Tage) erreicht ist. Gesessene Einträge kommen nur noch
+ * als seltene Auffrischung, solange sie nicht sicher sitzen.
+ */
+export function buildDueMistakeQueue(entries, { today = '', limit = Infinity } = {}) {
+  const list = (Array.isArray(entries) ? entries : [])
+    .filter((entry) => entry && entry.nextReviewOn && isMistakeDue(entry, today))
+    .sort(
+      (a, b) =>
+        String(a.nextReviewOn).localeCompare(String(b.nextReviewOn)) ||
+        (a.settled === b.settled ? 0 : a.settled ? 1 : -1) ||
+        String(a.subjectName).localeCompare(String(b.subjectName), 'de') ||
+        String(a.topic).localeCompare(String(b.topic), 'de') ||
+        String(a.prompt).localeCompare(String(b.prompt), 'de'),
+    );
+  const max = Number.isFinite(Number(limit)) ? Math.max(0, Math.round(Number(limit))) : list.length;
+  return list.slice(0, max);
+}
+
+export function mistakeScheduleStats(entries, today = '') {
+  const list = (Array.isArray(entries) ? entries : []).filter(Boolean);
+  const settled = list.filter((entry) => entry.settled).length;
+  const mastered = list.filter((entry) => entry.reviewMastered).length;
+  const due = list.filter((entry) => isMistakeDue(entry, today));
+  const upcoming = list
+    .filter((entry) => entry.nextReviewOn && entry.nextReviewOn > today && !entry.reviewMastered)
+    .map((entry) => entry.nextReviewOn)
+    .sort();
+  return {
+    total: list.length,
+    open: list.length - settled,
+    settled,
+    mastered,
+    dueToday: due.length,
+    dueOpen: due.filter((entry) => !entry.settled).length,
+    dueRefresh: due.filter((entry) => entry.settled).length,
+    nextReviewOn: upcoming[0] || '',
+  };
+}
+
+export function mistakeReviewLabel(entry, today = '') {
+  if (!entry) return '';
+  if (entry.reviewMastered) return 'Sitzt sicher · keine Wiederholung mehr nötig';
+  const days = Math.max(1, Math.round(Number(entry.intervalDays) || 1));
+  if (isMistakeDue(entry, today)) {
+    return entry.settled
+      ? `Auffrischung fällig · Abstand ${days} Tage`
+      : `Heute fällig · Abstand ${days} Tage`;
+  }
+  const when = validDateKey(entry.nextReviewOn);
+  const label = when ? `am ${formatMistakeDate(when)}` : 'bald';
+  return `Nächste Wiederholung ${label} · Abstand ${days} Tage`;
+}
+
+/**
+ * "Schwache Themen zuerst, Aufgaben, die länger nicht dran waren, später."
+ * Mit `today` kommen zusätzlich fällige Auffrischungen dazu; ohne `today`
+ * bleibt die bisherige Runde aus offenen Aufgaben erhalten.
+ */
+export function buildTodayRound(entries, { limit = MISTAKE_ROUND_SIZE, today = '' } = {}) {
+  const list = (Array.isArray(entries) ? entries : []).filter(
+    (entry) =>
+      entry &&
+      (!entry.settled || (today && entry.settled && isMistakeDue(entry, today))),
+  );
+  const stats = mistakeTopicStats(list.filter((entry) => !entry.settled));
   const rank = new Map(stats.map((item, index) => [normalizePromptKey(item.title), index]));
   const sorted = [...list].sort((a, b) => {
+    if (today) {
+      const dueA = isMistakeDue(a, today) ? 0 : 1;
+      const dueB = isMistakeDue(b, today) ? 0 : 1;
+      if (dueA !== dueB) return dueA - dueB;
+      if (dueA === 0) {
+        const dateOrder = String(a.nextReviewOn).localeCompare(String(b.nextReviewOn));
+        if (dateOrder !== 0) return dateOrder;
+      }
+    }
     const rankA = rank.get(normalizePromptKey(a.topic)) ?? 999;
     const rankB = rank.get(normalizePromptKey(b.topic)) ?? 999;
     if (rankA !== rankB) return rankA - rankB;

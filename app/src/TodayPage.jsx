@@ -13,6 +13,7 @@ import TaskRow from '../../src/components/TaskRow.jsx';
 import ViewLoading from '../../src/components/ViewLoading.jsx';
 import PrintButton from './PrintButton.jsx';
 const TodayOverview = lazy(() => import('./TodayOverview.jsx'));
+const ExamPathFocus = lazy(() => import('./ExamPathFocus.jsx'));
 const ExamDay = lazy(() => import('./ExamDay.jsx'));
 const StudyReadiness = lazy(() => import('./StudyReadiness.jsx'));
 const WeekAhead = lazy(() => import('./WeekAhead.jsx'));
@@ -83,6 +84,7 @@ export default function TodayPage({
   onSaveDayClosure,
   onNavigate,
   onOpenPlan,
+  onOpenMistakes,
   onPractice,
   onOpenExam,
   onSkipToday,
@@ -317,6 +319,15 @@ export default function TodayPage({
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
+  const openExamPath = () => {
+    try {
+      window.sessionStorage.setItem('dayclear.openExamPath.v1', '1');
+    } catch {
+      // Storage can be blocked; the normal plan still opens.
+    }
+    onOpenPlan?.();
+  };
+
   if (moreView) {
     return (
       <div className="dc-today-sub" data-today-sub={moreView}>
@@ -363,6 +374,20 @@ export default function TodayPage({
             label="Tagesplan drucken"
           />
         </div>
+
+        {showLearning ? (
+          <Suspense fallback={<ViewLoading label="Heute dran wird geladen" />}>
+            <ExamPathFocus
+              state={state}
+              today={today}
+              onPractice={onPractice}
+              onOpenMistakes={onOpenMistakes}
+              onOpenPlan={openExamPath}
+              onOpenExam={onOpenExam}
+              onNavigate={onNavigate}
+            />
+          </Suspense>
+        ) : null}
 
         <div className="dc-today-top__grid">
           <article

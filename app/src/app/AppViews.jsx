@@ -136,6 +136,7 @@ export default function AppViews({
           onSaveDayClosure={saveDayClosure}
           onNavigate={navigate}
           onOpenPlan={() => navigate('learn', 'plan')}
+          onOpenMistakes={() => navigate('mistakes')}
           onPractice={(task) =>
             setPlanPractice(task ? { ...task, sessionKey: newId('practice') } : null)
           }

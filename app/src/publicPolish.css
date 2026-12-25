@@ -1597,3 +1597,632 @@ html[data-design='dayclear'] [data-today-exam-room] {
     margin-left: 0;
   }
 }
+
+/* ---------- Runde 28: Lernweg je Klausur, Fehlerheft-Abstände, fokussierter Tagesblick ---------- */
+html[data-design='dayclear'] .dc-mb-schedule {
+  margin: 10px 0 0;
+  color: var(--g-text-soft);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+html[data-design='dayclear'] .dc-mb-schedule strong {
+  color: var(--g-text);
+  font-weight: 700;
+}
+
+html[data-design='dayclear'] .dc-path-focus {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 18px;
+  margin: 14px 0 16px;
+  padding: 18px 20px;
+  border: 1px solid var(--g-line);
+  border-radius: 18px;
+  color: var(--g-text);
+}
+
+html[data-design='dayclear'] .dc-path-focus.is-mistake {
+  border-color: rgba(196, 132, 36, 0.65);
+}
+
+html[data-design='dayclear'] .dc-path-focus.is-setup,
+html[data-design='dayclear'] .dc-path-focus.is-pause {
+  border-color: var(--g-line);
+}
+
+html[data-design='dayclear'] .dc-path-focus__exam,
+html[data-design='dayclear'] .dc-path-focus__one {
+  min-width: 0;
+}
+
+html[data-design='dayclear'] .dc-path-focus__exam {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding-right: 18px;
+  border-right: 1px dashed var(--g-line);
+}
+
+html[data-design='dayclear'] .dc-path-focus__examtitle {
+  color: var(--g-text);
+  font-size: 19px;
+  font-weight: 750;
+  line-height: 1.25;
+}
+
+html[data-design='dayclear'] .dc-path-focus__meta {
+  margin: 0;
+  color: var(--g-text-soft);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+html[data-design='dayclear'] .dc-path-focus__countdown {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 2px 0 0;
+  color: var(--g-text);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+html[data-design='dayclear'] .dc-path-focus__countdown [data-today-focus-countdown] {
+  font-size: 15px;
+  font-weight: 750;
+}
+
+html[data-design='dayclear'] .dc-path-focus__date,
+html[data-design='dayclear'] .dc-path-focus__same {
+  color: var(--g-text-soft);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+html[data-design='dayclear'] .dc-path-focus__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--g-text-soft);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+html[data-design='dayclear'] .dc-path-focus__one h2 {
+  margin: 4px 0 4px;
+  color: var(--g-text);
+  font-size: 20px;
+  font-weight: 750;
+  line-height: 1.25;
+}
+
+html[data-design='dayclear'] .dc-path-focus__detail {
+  margin: 0 0 4px;
+  color: var(--g-text);
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+html[data-design='dayclear'] .dc-path-focus__note {
+  margin: 0 0 8px;
+  color: var(--g-text-soft);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+html[data-design='dayclear'] .dc-path-focus__actions,
+html[data-design='dayclear'] .dc-path-empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+html[data-design='dayclear'] .dc-path-focus__actions .btn,
+html[data-design='dayclear'] .dc-path-today .btn,
+html[data-design='dayclear'] .dc-path-empty__actions .btn {
+  min-height: 44px;
+}
+
+html[data-design='dayclear'] .dc-exam-path-view {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+html[data-design='dayclear'] .dc-path-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--g-text);
+}
+
+html[data-design='dayclear'] .dc-path-empty h2 {
+  margin: 4px 0 0;
+  color: var(--g-text);
+  font-size: 20px;
+}
+
+html[data-design='dayclear'] .dc-path-empty p {
+  margin: 0;
+  color: var(--g-text-soft);
+  line-height: 1.5;
+}
+
+html[data-design='dayclear'] .dc-path-steps {
+  margin: 4px 0 6px;
+  padding-left: 20px;
+  color: var(--g-text);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+html[data-design='dayclear'] .dc-path-muted {
+  margin: 0;
+  color: var(--g-text-soft);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+html[data-design='dayclear'] .dc-path-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+html[data-design='dayclear'] .dc-path-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 190px;
+  padding: 10px 14px;
+  border: 1px solid var(--g-line);
+  border-radius: 14px;
+  color: var(--g-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+html[data-design='dayclear'] .dc-path-tab.is-active {
+  border-color: rgba(123, 160, 255, 0.75);
+  box-shadow: 0 0 0 1px rgba(123, 160, 255, 0.35);
+}
+
+html[data-design='dayclear'] .dc-path-tab__when {
+  color: var(--g-text-soft);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+html[data-design='dayclear'] .dc-path-tab strong {
+  color: var(--g-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+html[data-design='dayclear'] .dc-path-tab small {
+  color: var(--g-text-soft);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+html[data-design='dayclear'] .dc-path-today {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border: 1px solid var(--g-line);
+  border-radius: 16px;
+  color: var(--g-text);
+}
+
+html[data-design='dayclear'] .dc-path-today h2 {
+  margin: 3px 0;
+  color: var(--g-text);
+  font-size: 18px;
+}
+
+html[data-design='dayclear'] .dc-path-today p {
+  margin: 0;
+  color: var(--g-text-soft);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+html[data-design='dayclear'] .dc-path-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--g-text);
+}
+
+html[data-design='dayclear'] .dc-path-panel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+html[data-design='dayclear'] .dc-path-panel__head h2 {
+  margin: 0 0 2px;
+  color: var(--g-text);
+  font-size: 20px;
+}
+
+html[data-design='dayclear'] .dc-path-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+
+html[data-design='dayclear'] .dc-path-stats div {
+  min-width: 86px;
+  padding: 8px 10px;
+  border: 1px solid var(--g-line);
+  border-radius: 12px;
+}
+
+html[data-design='dayclear'] .dc-path-stats dt {
+  color: var(--g-text-soft);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+html[data-design='dayclear'] .dc-path-stats dd {
+  margin: 2px 0 0;
+  color: var(--g-text);
+  font-size: 17px;
+  font-weight: 750;
+}
+
+html[data-design='dayclear'] .dc-path-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--g-line);
+  border-radius: 12px;
+  color: var(--g-text);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+html[data-design='dayclear'] .dc-path-note--warn {
+  border-color: rgba(196, 132, 36, 0.7);
+  background: rgba(196, 132, 36, 0.14);
+}
+
+html[data-design='dayclear'] .dc-path-mistakebox {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 13px;
+  border: 1px solid var(--g-line);
+  border-radius: 13px;
+  color: var(--g-text);
+}
+
+html[data-design='dayclear'] .dc-path-mistakebox strong {
+  display: block;
+  color: var(--g-text);
+  font-size: 13.5px;
+}
+
+html[data-design='dayclear'] .dc-path-mistakebox p {
+  margin: 2px 0 0;
+  color: var(--g-text-soft);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+html[data-design='dayclear'] .dc-path-due {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: var(--g-text);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+html[data-design='dayclear'] .dc-path-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+html[data-design='dayclear'] .dc-path-legend__item,
+html[data-design='dayclear'] .dc-path-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 1px solid var(--g-line);
+  border-radius: 999px;
+  color: var(--g-text);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+html[data-design='dayclear'] .dc-path-days {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+html[data-design='dayclear'] .dc-path-day {
+  display: grid;
+  grid-template-columns: 118px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 1px solid var(--g-line);
+  border-left-width: 4px;
+  border-radius: 12px;
+  color: var(--g-text);
+}
+
+html[data-design='dayclear'] .dc-path-day.is-weekend {
+  border-left-color: rgba(123, 160, 255, 0.85);
+}
+
+html[data-design='dayclear'] .dc-path-day.is-ferien {
+  border-left-color: rgba(86, 196, 160, 0.9);
+  background: rgba(86, 196, 160, 0.08);
+}
+
+html[data-design='dayclear'] .dc-path-day.is-pause {
+  border-left-color: rgba(196, 132, 36, 0.9);
+  background: rgba(196, 132, 36, 0.08);
+}
+
+html[data-design='dayclear'] .dc-path-day.is-reviewday {
+  border-left-color: rgba(176, 140, 255, 0.95);
+  background: rgba(176, 140, 255, 0.1);
+}
+
+html[data-design='dayclear'] .dc-path-day.is-occupied {
+  border-left-color: var(--g-line);
+  opacity: 0.92;
+}
+
+html[data-design='dayclear'] .dc-path-day.is-today {
+  box-shadow: 0 0 0 1px rgba(123, 160, 255, 0.45);
+}
+
+html[data-design='dayclear'] .dc-path-day__date {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+html[data-design='dayclear'] .dc-path-day__date strong {
+  color: var(--g-text);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+html[data-design='dayclear'] .dc-path-day__date span {
+  color: var(--g-text-soft);
+  font-size: 11px;
+}
+
+html[data-design='dayclear'] .dc-path-day__body {
+  min-width: 0;
+}
+
+html[data-design='dayclear'] .dc-path-day__body strong {
+  display: block;
+  color: var(--g-text);
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+html[data-design='dayclear'] .dc-path-day__body p {
+  margin: 2px 0 0;
+  color: var(--g-text-soft);
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+html[data-design='dayclear'] .dc-path-day__badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  max-width: 230px;
+}
+
+html[data-design='dayclear'] .dc-path-foot {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+html[data-design='dayclear'] .dc-examsim-rules {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+html[data-design='dayclear'] .dc-examsim-rules li {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 8px 10px;
+  border: 1px solid var(--g-line);
+  border-radius: 11px;
+  color: var(--g-text);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+html[data-design='dayclear'] .dc-examsim-nohelp {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--g-line);
+  border-radius: 10px;
+  color: var(--g-text);
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+html[data-design='dayclear'] .dc-examsim-honest {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--g-line);
+  border-radius: 14px;
+  color: var(--g-text);
+}
+
+html[data-design='dayclear'] .dc-examsim-honest h3 {
+  margin: 0 0 6px;
+  color: var(--g-text);
+  font-size: 16px;
+}
+
+html[data-design='dayclear'] .dc-examsim-honest__subject {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0 0 8px;
+  color: var(--g-text-soft);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+html[data-design='dayclear'] .dc-examsim-honest__subject strong {
+  color: var(--g-text);
+}
+
+html[data-design='dayclear'] .dc-examsim-honest__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+html[data-design='dayclear'] .dc-examsim-honest__grid > div {
+  padding: 9px 10px;
+  border: 1px solid var(--g-line);
+  border-radius: 11px;
+}
+
+html[data-design='dayclear'] .dc-examsim-honest__grid strong {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--g-text);
+  font-size: 12.5px;
+}
+
+html[data-design='dayclear'] .dc-examsim-honest__grid ul {
+  margin: 0;
+  padding-left: 16px;
+  color: var(--g-text);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+html[data-design='dayclear'] .dc-examsim-honest__grid p,
+html[data-design='dayclear'] .dc-examsim-honest__mistakes,
+html[data-design='dayclear'] .dc-examsim-honest__note {
+  margin: 4px 0 0;
+  color: var(--g-text-soft);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+html[data-design='dayclear'] .dc-examsim-honest__mistakes {
+  color: var(--g-text);
+  font-weight: 650;
+}
+
+html[data-design='dayclear'] .dc-finalexam-progress__detail,
+html[data-design='dayclear'] .dc-finalexam-topics__head small,
+html[data-design='dayclear'] .dc-finalexam-topics__hint,
+html[data-design='dayclear'] .dc-finalexam-check__text small,
+html[data-design='dayclear'] .dc-finalexam-topic-chip small,
+html[data-design='dayclear'] .dc-finalexam-day__date small {
+  color: var(--g-text-soft);
+}
+
+@media (max-width: 900px) {
+  html[data-design='dayclear'] .dc-path-focus {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html[data-design='dayclear'] .dc-path-focus__exam {
+    padding-right: 0;
+    padding-bottom: 12px;
+    border-right: 0;
+    border-bottom: 1px dashed var(--g-line);
+  }
+
+  html[data-design='dayclear'] .dc-path-day {
+    grid-template-columns: 96px minmax(0, 1fr);
+  }
+
+  html[data-design='dayclear'] .dc-path-day__badges {
+    grid-column: 2 / -1;
+    justify-content: flex-start;
+    max-width: none;
+  }
+}
+
+@media (max-width: 560px) {
+  html[data-design='dayclear'] .dc-path-focus {
+    padding: 14px;
+  }
+
+  html[data-design='dayclear'] .dc-path-focus__one h2 {
+    font-size: 18px;
+  }
+
+  html[data-design='dayclear'] .dc-path-day {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+  }
+
+  html[data-design='dayclear'] .dc-path-day__date {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  html[data-design='dayclear'] .dc-path-day__badges {
+    grid-column: 1 / -1;
+  }
+
+  html[data-design='dayclear'] .dc-examsim-rules,
+  html[data-design='dayclear'] .dc-examsim-honest__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
