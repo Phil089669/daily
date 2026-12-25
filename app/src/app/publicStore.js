@@ -6,6 +6,7 @@
  * small while backups stay compatible.
  */
 import { STORAGE_KEYS } from '../../../src/lib/appVariant.js';
+import { notifyBeforeDataWrite } from '../../../src/lib/dataWriteEvent.js';
 import { normalizeAiQuota } from '../../../src/lib/aiPlans.js';
 import { cleanDeepStrings } from '../../../src/lib/cleanInput.js';
 import { parsePublicJson } from '../../../src/lib/publicInput.js';
@@ -301,7 +302,10 @@ export function loadState() {
 
 export function saveState(state) {
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const nextRaw = JSON.stringify(state);
+    const previousRaw = window.localStorage.getItem(STORAGE_KEY);
+    if (previousRaw && previousRaw !== nextRaw) notifyBeforeDataWrite();
+    window.localStorage.setItem(STORAGE_KEY, nextRaw);
     return true;
   } catch {
     return false;

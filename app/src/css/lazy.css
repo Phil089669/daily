@@ -12062,8 +12062,8 @@ html[data-design='dayclear'][data-dc-theme='light'] .dc-finalexam-safe-list li {
   padding-top: 10px;
   border-top: 1px solid var(--g-line, rgba(255, 255, 255, 0.1));
 }
-.dc-backup-block h4,
-.dc-backup-overwrite h4 {
+.dc-backup-block h3,
+.dc-backup-overwrite h3 {
   margin: 0 0 6px;
   color: var(--g-text, #f2f4f7);
   font-size: 12.5px;

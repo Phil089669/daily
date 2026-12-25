@@ -41,7 +41,11 @@ export default function AppNotices({
           <CheckCircle2 size={18} aria-hidden="true" />
           <div>
             <strong>Sicherung wiederhergestellt.</strong>
-            <p>Deine Daten, Einstellungen und Erinnerungen wurden aus der Datei geladen.</p>
+            <p>
+              {restoreNotice === 'auto'
+                ? 'Dein letzter Stand auf diesem Gerät wurde aus der automatischen Sicherung wiederhergestellt – nicht aus einer Datei. Eine Sicherungsdatei bleibt der Schutz, wenn der Browser Speicher löscht.'
+                : 'Deine Daten, Einstellungen und Erinnerungen wurden aus der Datei geladen.'}
+            </p>
           </div>
           <button
             type="button"

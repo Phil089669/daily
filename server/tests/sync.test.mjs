@@ -833,7 +833,7 @@ test('QR encoder: capacities, function patterns, svg output and size guard', () 
   assert.ok(svg.endsWith('</svg>'));
 });
 
-test('backup status: honest "Letzte Sicherung" label and reminder after 7 days', () => {
+test('backup status: honest "Letzte Sicherung" label and reminder after 14 days', () => {
   const storage = new MemoryStorage();
   const day0 = new Date(2026, 11, 22, 10, 0, 0);
   const initial = loadBackupStatus(storage);
@@ -862,12 +862,19 @@ test('backup status: honest "Letzte Sicherung" label and reminder after 7 days',
   assert.equal(info.due, false);
   assert.equal(info.reminder, '');
 
+  assert.equal(BACKUP_REMINDER_DAYS, 14);
+  const day13 = new Date(2026, 11, 22 + BACKUP_REMINDER_DAYS - 1, 10, 0, 0);
+  info = backupStatusInfo(loadBackupStatus(storage), day13);
+  assert.equal(info.days, 13);
+  assert.equal(info.due, false);
+  assert.equal(info.reminder, '');
+
   const dueDay = new Date(2026, 11, 22 + BACKUP_REMINDER_DAYS, 10, 0, 0);
   info = backupStatusInfo(loadBackupStatus(storage), dueDay);
-  assert.equal(info.days, 7);
-  assert.equal(info.label, 'Letzte Sicherung: vor 7 Tagen');
+  assert.equal(info.days, 14);
+  assert.equal(info.label, 'Letzte Sicherung: vor 14 Tagen');
   assert.equal(info.due, true);
-  assert.match(info.reminder, /7 Tage her/);
+  assert.match(info.reminder, /14 Tage her/);
 
   const later = new Date(2027, 0, 10, 10, 0, 0);
   info = backupStatusInfo(loadBackupStatus(storage), later);

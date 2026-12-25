@@ -3659,6 +3659,35 @@ html[data-design='dayclear'] .auto-backup__row strong {
   color: var(--g-text);
   font-weight: 680;
 }
+html[data-design='dayclear'] .auto-backup__list {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+html[data-design='dayclear'] .auto-backup__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--g-line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.032);
+  color: var(--g-muted);
+  font-size: 13px;
+}
+html[data-design='dayclear'] .auto-backup__when {
+  color: var(--g-text);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+html[data-design='dayclear'] .auto-backup__kind {
+  color: var(--g-muted);
+  font-size: 12px;
+}
 html[data-design='dayclear'] .auto-backup__actions {
   margin-top: 0;
 }

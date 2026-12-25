@@ -11,6 +11,7 @@ import { getAllExams } from './app/learningLite.js';
 import { EXERCISE_SUBJECTS, normalizeKey } from './uebungen.js';
 import { EXAM_STRONG_PCT, examGradeForPercent } from './pruefung.js';
 import { normalizeMistakeBook } from './mistakeBook.js';
+import { notifyBeforeDataWrite } from '../../src/lib/dataWriteEvent.js';
 
 export const DAILY_PLAN_STORAGE_KEY = 'dayclear.dailyPlan.v1';
 export const DAILY_PLAN_MAX_MINUTES = 30;
@@ -151,11 +152,14 @@ export function loadDailyPlan(storage) {
   }
 }
 
-export function saveDailyPlan(settings, storage) {
+export function saveDailyPlan(settings, storage, { notify = true } = {}) {
   try {
     const store = storage || (typeof window !== 'undefined' ? window.localStorage : null);
     if (!store) return false;
-    store.setItem(DAILY_PLAN_STORAGE_KEY, JSON.stringify(normalizeDailyPlanSettings(settings)));
+    const nextRaw = JSON.stringify(normalizeDailyPlanSettings(settings));
+    const previousRaw = store.getItem(DAILY_PLAN_STORAGE_KEY);
+    if (notify && previousRaw && previousRaw !== nextRaw) notifyBeforeDataWrite();
+    store.setItem(DAILY_PLAN_STORAGE_KEY, nextRaw);
     return true;
   } catch {
     return false;

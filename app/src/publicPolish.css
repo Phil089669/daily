@@ -4636,3 +4636,19 @@ html[data-design='dayclear'] .dc-exam-nav__count {
     display: none;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Runde 34: Startbildschirm (Standalone) – Statusleiste und Notch freihalten
+   -------------------------------------------------------------------------- */
+
+@media (display-mode: standalone) {
+  html[data-design='dayclear'] .topbar {
+    padding-top: calc(13px + env(safe-area-inset-top, 0px));
+  }
+}
+
+@media (display-mode: standalone) and (max-width: 860px) {
+  html[data-design='dayclear'] .topbar {
+    padding-top: calc(10px + env(safe-area-inset-top, 0px));
+  }
+}

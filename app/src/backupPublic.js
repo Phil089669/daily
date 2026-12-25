@@ -29,6 +29,12 @@ import {
   saveMistakeBook,
 } from './mistakeBook.js';
 import {
+  clearDailyPlan,
+  loadDailyPlan,
+  normalizeDailyPlanSettings,
+  saveDailyPlan,
+} from './lernplan.js';
+import {
   BackupCryptoError,
   ENCRYPTED_BACKUP_DAMAGED_MESSAGE,
   ENCRYPTED_BACKUP_PASSWORD_REQUIRED_MESSAGE,
@@ -77,9 +83,14 @@ function countLessons(store) {
 }
 
 /** Explicit facts for the areas named in the backup preview. */
-export function countBackupData(store) {
+export function countBackupData(store, dailyPlan = null) {
   const source = isObject(store) ? store : {};
   const learning = isObject(source.learning) ? source.learning : {};
+  const attempts = list(learning.trainerAttempts);
+  const simulations = attempts.filter((entry) =>
+    /^Prüfungssimulation\b/.test(String(entry?.title || '')),
+  ).length;
+  const plan = isObject(dailyPlan) ? dailyPlan : null;
   return {
     tasks: list(source.tasks).length,
     projects: list(source.projects).length,
@@ -91,7 +102,21 @@ export function countBackupData(store) {
     notes: list(source.notes).length,
     events: list(source.events).length,
     dayClosures: isObject(source.dayClosures) ? Object.keys(source.dayClosures).length : 0,
+    trainerAttempts: attempts.length,
+    simulations,
+    dailyPlanDays: plan && isObject(plan.done) ? Object.keys(plan.done).length : 0,
+    dailyPlanSubjects: plan && Array.isArray(plan.subjects) ? plan.subjects.length : 0,
   };
+}
+
+function dailyPlanConfigured(plan) {
+  if (!isObject(plan)) return false;
+  return Boolean(
+    plan.examDate ||
+      plan.examId ||
+      (Array.isArray(plan.subjects) && plan.subjects.length > 0) ||
+      (isObject(plan.done) && Object.keys(plan.done).length > 0),
+  );
 }
 
 export function themeLabel(appearance) {
@@ -111,12 +136,14 @@ export function buildPublicBackup({ storage = globalThis.localStorage, now = new
   const base = buildBackup({ storage, now });
   const appearance = loadAppearance(storage);
   const mistakeBook = loadMistakeBook(storage);
+  const dailyPlan = loadDailyPlan(storage);
   return {
     ...base,
     data: {
       ...base.data,
       appearance,
       mistakeBook,
+      dailyPlan,
     },
   };
 }
@@ -125,13 +152,18 @@ export function describeCurrentData({ storage = globalThis.localStorage } = {}) 
   const store = readJson(storage, STORAGE_KEY);
   const settings = readJson(storage, SETTINGS_KEY) || {};
   const appearance = loadAppearance(storage);
+  const dailyPlan = loadDailyPlan(storage);
   const mistakeCount = loadMistakeBook(storage).entries.length;
-  const counts = countBackupData(store);
-  const hasAnyData = Object.values(counts).some((value) => value > 0) || mistakeCount > 0;
+  const counts = countBackupData(store, dailyPlan);
+  const hasAnyData =
+    Object.values(counts).some((value) => value > 0) ||
+    mistakeCount > 0 ||
+    dailyPlanConfigured(dailyPlan);
   return {
     counts,
     mistakeCount,
     hasAnyData,
+    hasDailyPlan: dailyPlanConfigured(dailyPlan),
     hasReminderSettings: isObject(settings) && Boolean(settings.reminders),
     theme: themeLabel(appearance),
   };
@@ -141,9 +173,11 @@ export function describeCurrentData({ storage = globalThis.localStorage } = {}) 
 export function describePublicBackup(backup, { current = null } = {}) {
   const base = describeBackup(backup);
   const mistakeBook = normalizeMistakeBook(backup.data.mistakeBook);
+  const dailyPlanIncluded = Object.hasOwn(backup.data, 'dailyPlan');
+  const dailyPlan = dailyPlanIncluded ? normalizeDailyPlanSettings(backup.data.dailyPlan) : null;
   const counts = {
     ...base.counts,
-    ...countBackupData(backup.data.store),
+    ...countBackupData(backup.data.store, dailyPlan),
     appearanceIncluded: Boolean(backup.data.appearance),
     theme: themeLabel(backup.data.appearance),
     reminderTime: backup.data.settings?.reminders?.taskTime || '',
@@ -154,6 +188,8 @@ export function describePublicBackup(backup, { current = null } = {}) {
     mistakeCount: mistakeBook.entries.length,
     mistakeSettledCount: mistakeBook.entries.filter((entry) => entry.settled).length,
     mistakeBookIncluded: Object.hasOwn(backup.data, 'mistakeBook'),
+    dailyPlanIncluded,
+    dailyPlanExamDate: dailyPlan?.examDate || '',
     appearanceIncluded: Boolean(backup.data.appearance),
     themeLabel: themeLabel(backup.data.appearance),
     current,
@@ -220,12 +256,15 @@ export function inspectPublicBackup(
   }
   const appearance = appearanceFromRaw(parsed);
   const mistakeBook = normalizeMistakeBook(parsed?.data?.mistakeBook);
+  const hasDailyPlan = Object.hasOwn(parsed?.data || {}, 'dailyPlan');
+  const dailyPlan = hasDailyPlan ? normalizeDailyPlanSettings(parsed.data.dailyPlan) : null;
   const backup = {
     ...validated,
     data: {
       ...validated.data,
       appearance,
       ...(Object.hasOwn(parsed?.data || {}, 'mistakeBook') ? { mistakeBook } : {}),
+      ...(hasDailyPlan ? { dailyPlan } : {}),
     },
   };
   const info = describePublicBackup(backup, {
@@ -235,16 +274,17 @@ export function inspectPublicBackup(
 }
 
 /**
- * Writes a validated backup into local storage, including appearance and the
- * mistake book. Older backups without a mistake book stay readable: they
- * arrive cleanly and start with an empty mistake book. The AI key is never
- * part of a backup and stays untouched.
+ * Writes a validated backup into local storage, including appearance, the
+ * mistake book and the daily learning plan. Older backups without a mistake
+ * book or daily plan stay readable: they arrive cleanly and start with an
+ * empty mistake book or plan. The AI key is never part of a backup and stays
+ * untouched.
  */
 export function applyPublicBackup(backup, { storage = globalThis.localStorage } = {}) {
   const validated = validateBackup(backup);
   applyBackupLocal(backup, storage);
   if (backup?.data?.appearance) {
-    saveAppearance(normalizeAppearance(backup.data.appearance), storage);
+    saveAppearance(normalizeAppearance(backup.data.appearance), storage, { notify: false });
     try {
       applyAppearance(backup.data.appearance);
     } catch {
@@ -254,7 +294,12 @@ export function applyPublicBackup(backup, { storage = globalThis.localStorage } 
   const mistakeBook = Object.hasOwn(backup?.data || {}, 'mistakeBook')
     ? normalizeMistakeBook(backup.data.mistakeBook)
     : { version: 1, entries: [], processed: [] };
-  saveMistakeBook(mistakeBook, storage);
+  saveMistakeBook(mistakeBook, storage, { notify: false });
+  if (Object.hasOwn(backup?.data || {}, 'dailyPlan')) {
+    saveDailyPlan(normalizeDailyPlanSettings(backup.data.dailyPlan), storage, { notify: false });
+  } else {
+    clearDailyPlan(storage);
+  }
   return validated;
 }
 

@@ -34,6 +34,9 @@ import {
   inspectPublicBackup,
 } from '../backupPublic.js';
 
+const BACKUP_TOO_LARGE_FOR_RESTORE =
+  'Deine Sicherung wäre größer als 5 MB und könnte deshalb nicht wieder eingelesen werden. Bitte lösche alte Einträge oder Fotos und versuche es noch einmal.';
+
 function formatFileSize(bytes) {
   if (bytes < 1024) return `${bytes} Bytes`;
   if (bytes < 1024 * 1024) {
@@ -71,6 +74,8 @@ function contentsSummary(info, { includeSettings = true } = {}) {
     `${c.grades} ${c.grades === 1 ? 'Note' : 'Noten'}`,
     `${c.lessons} ${c.lessons === 1 ? 'Stunde' : 'Stunden'} im Stundenplan`,
     `${c.exams} ${c.exams === 1 ? 'Prüfung' : 'Prüfungen'}`,
+    `${c.trainerAttempts} ${c.trainerAttempts === 1 ? 'Übungsergebnis' : 'Übungsergebnisse'}`,
+    `${c.simulations} ${c.simulations === 1 ? 'Simulationsergebnis' : 'Simulationsergebnisse'}`,
   ];
   if (includeSettings) {
     parts.push(
@@ -89,8 +94,31 @@ function extraSummary(info) {
     `${c.dayClosures} ${c.dayClosures === 1 ? 'Tagesabschluss' : 'Tagesabschlüsse'}`,
     `${Number(info.mistakeCount) || 0} ${Number(info.mistakeCount) === 1 ? 'Eintrag' : 'Einträge'} im Fehlerheft`,
   ];
-  if (info.counts.plan) parts.push(`Plan ${info.counts.plan}`);
+  if (info.counts.plan) parts.push(`KI-Plan ${info.counts.plan}`);
   return parts.join(' · ');
+}
+
+function formatPlanDate(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ''));
+  return match ? `${match[3]}.${match[2]}.${match[1]}` : String(value || '');
+}
+
+function dailyPlanSentence(info) {
+  if (!info.dailyPlanIncluded) {
+    return 'nicht in dieser älteren Sicherung – startet leer';
+  }
+  const c = info.counts;
+  const parts = [];
+  if (c.dailyPlanSubjects > 0) {
+    parts.push(`${c.dailyPlanSubjects} ${c.dailyPlanSubjects === 1 ? 'Fach' : 'Fächer'}`);
+  }
+  if (c.dailyPlanDays > 0) {
+    parts.push(
+      `${c.dailyPlanDays} ${c.dailyPlanDays === 1 ? 'erledigter Tag' : 'erledigte Tage'}`,
+    );
+  }
+  if (info.dailyPlanExamDate) parts.push(`Prüfung am ${formatPlanDate(info.dailyPlanExamDate)}`);
+  return parts.length ? parts.join(', ') : 'noch nicht eingerichtet (wird mitgesichert)';
 }
 
 function FileFacts({ info }) {
@@ -98,6 +126,11 @@ function FileFacts({ info }) {
     <ul className="backup-contents dc-backup-facts">
       <li>Stand: {info.exportedLabel}</li>
       <li>Inhalt: {contentsSummary(info, { includeSettings: false })}</li>
+      <li>
+        Übungsergebnisse: {Number(info.counts.trainerAttempts) || 0} (davon{' '}
+        {Number(info.counts.simulations) || 0} Prüfungssimulationen / Simulationsergebnisse)
+      </li>
+      <li>Lernplan: {dailyPlanSentence(info)}</li>
       <li>
         Fehlerheft:{' '}
         {info.mistakeBookIncluded
@@ -120,14 +153,14 @@ function OverwriteFacts({ info }) {
   const counts = current?.counts;
   return (
     <div className="dc-backup-overwrite" data-backup-overwrite>
-      <h4>Was überschrieben wird</h4>
+      <h3>Was überschrieben wird</h3>
       <p>
         Alle aktuellen Daten in Dayclear werden durch die Sicherung vom {info.exportedLabel}{' '}
         ersetzt – nicht zusammengeführt. Danach lädt Dayclear neu.
       </p>
       <p className="dc-backup-overwrite__current" data-backup-current>
         {counts && current?.hasAnyData
-          ? `Aktuell in diesem Browser: ${counts.tasks} Aufgaben, ${counts.projects} Projekte, ${counts.cards} Karten, ${counts.grades} Noten, ${counts.lessons} Stunden, ${counts.exams} Prüfungen, ${Number(current?.mistakeCount) || 0} Fehlerheft-Einträge und Einstellungen.`
+          ? `Aktuell in diesem Browser: ${counts.tasks} Aufgaben, ${counts.projects} Projekte, ${counts.cards} Karten, ${counts.grades} Noten, ${counts.lessons} Stunden, ${counts.exams} Prüfungen, ${counts.trainerAttempts} Übungsergebnisse, ${counts.simulations} Simulationsergebnisse, ${counts.dailyPlanDays} erledigte Lernplan-Tage, ${Number(current?.mistakeCount) || 0} Fehlerheft-Einträge und Einstellungen.`
           : 'Bisher sind in diesem Browser keine Daten gespeichert; die Sicherung wird neu eingelesen.'}
       </p>
       <p className="dc-backup-overwrite__note">
@@ -141,8 +174,9 @@ function OverwriteFacts({ info }) {
 
 /**
  * Public Dayclear backup card: one JSON file with every local area (tasks,
- * projects, cards, grades, timetable, exams, settings and appearance) plus a
- * preview that says what is in the file and what will be replaced.
+ * projects, cards, grades, timetable, exams, mistake book, practice and
+ * simulation results, learning plan, settings and appearance) plus a preview
+ * that says what is in the file and what will be replaced.
  */
 export default function PublicBackupSection({
   requestConfirm,
@@ -181,22 +215,32 @@ export default function PublicBackupSection({
       if (password) {
         const result = await encryptPublicBackup({ now, password });
         const { envelope, envelopeText, fileName } = result;
+        if (envelopeText.length > PUBLIC_BACKUP_MAX_BYTES) {
+          setExportError(BACKUP_TOO_LARGE_FOR_RESTORE);
+          setExporting(false);
+          return;
+        }
         downloadTextFile(fileName, envelopeText);
         const nextStatus = markBackupDone(now, window.localStorage);
         onBackupStatusChange?.(nextStatus);
         setExportPassword('');
         setExportMessage(
-          `Verschlüsselte Sicherung „${fileName}“ heruntergeladen (${formatFileSize(new Blob([envelopeText]).size)}). Geschützt mit AES-GCM (256 Bit) und PBKDF2 (${envelope.iterations.toLocaleString('de-DE')} Iterationen, zufälliges Salz). Ohne Passwort nicht lesbar; das Passwort wurde nicht gespeichert.`,
+          `Verschlüsselte Sicherung „${fileName}“ heruntergeladen (${formatFileSize(new Blob([envelopeText]).size)}). Geschützt mit AES-GCM (256 Bit) und PBKDF2 (${envelope.iterations.toLocaleString('de-DE')} Iterationen, zufälliges Salz). Ohne Passwort nicht lesbar; das Passwort wurde nicht gespeichert. Enthalten sind Klausuren, Aufgaben, Fehlerheft, Übungsergebnisse, Simulationsergebnisse, Lernplan und Einstellungen.`,
         );
       } else {
         const backup = buildPublicBackup({ now });
         const text = JSON.stringify(backup, null, 2);
+        if (text.length > PUBLIC_BACKUP_MAX_BYTES) {
+          setExportError(BACKUP_TOO_LARGE_FOR_RESTORE);
+          setExporting(false);
+          return;
+        }
         const name = backupFileName({ now });
         downloadTextFile(name, text);
         const nextStatus = markBackupDone(now, window.localStorage);
         onBackupStatusChange?.(nextStatus);
         setExportMessage(
-          `Sicherung „${name}“ heruntergeladen (${formatFileSize(new Blob([text]).size)}). Ohne Passwort ist die Datei im Klartext lesbar. Eine Datei mit Aufgaben, Projekten, Karten, Noten, Stundenplan, Prüfungen, Fehlerheft und Einstellungen. Fotos und KI-Schlüssel sind nicht enthalten.`,
+          `Alles gesichert: „${name}“ heruntergeladen (${formatFileSize(new Blob([text]).size)}). Ohne Passwort ist die Datei im Klartext lesbar. Enthalten sind Klausuren, Aufgaben, Projekte, Karten, Noten, Stundenplan, Fehlerheft, Übungsergebnisse, Simulationsergebnisse, Lernplan und Einstellungen. Fotos und KI-Schlüssel sind nicht enthalten.`,
         );
       }
     } catch (error) {
@@ -303,6 +347,12 @@ export default function PublicBackupSection({
     setRestoring(true);
     setRestoreError('');
     try {
+      try {
+        const { saveBeforeRestoreAutoBackup } = await import('../autoBackup.js');
+        await saveBeforeRestoreAutoBackup({ storage: window.localStorage, now: new Date() });
+      } catch {
+        // The confirmed file restore still proceeds if the local safety copy cannot be written.
+      }
       applyPublicBackup(backup);
       const nextStatus = markRestoreDone(
         { exportedAt: backup.exportedAt, now: new Date() },
@@ -335,8 +385,8 @@ export default function PublicBackupSection({
     if (!pending || !requestConfirm) return;
     const { backup, info } = pending;
     requestConfirm({
-      title: 'Sicherung wiederherstellen?',
-      message: `Alle aktuellen Daten in Dayclear werden durch die Sicherung vom ${info.exportedLabel} ersetzt (nicht zusammengeführt): ${contentsSummary(info)}, ${Number(info.mistakeCount) || 0} ${Number(info.mistakeCount) === 1 ? 'Fehlerheft-Eintrag' : 'Fehlerheft-Einträge'}${info.mistakeBookIncluded ? '' : ' (ältere Sicherung ohne Fehlerheft: startet leer)'}. Danach lädt Dayclear neu. Fotos bleiben unverändert.`,
+      title: 'Sicherung einlesen und Daten ersetzen?',
+      message: `Alle aktuellen Daten in Dayclear werden durch die Sicherung vom ${info.exportedLabel} ersetzt (nicht zusammengeführt): ${contentsSummary(info)}, ${Number(info.mistakeCount) || 0} ${Number(info.mistakeCount) === 1 ? 'Fehlerheft-Eintrag' : 'Fehlerheft-Einträge'}${info.mistakeBookIncluded ? '' : ' (ältere Sicherung ohne Fehlerheft: startet leer)'}, Lernplan: ${dailyPlanSentence(info)}. Vorher sichert Dayclear deinen jetzigen Stand automatisch auf diesem Gerät. Danach lädt Dayclear neu. Fotos bleiben unverändert.`,
       confirmLabel: 'Daten ersetzen und neu laden',
       onConfirm: () => {
         void performRestore(backup);
@@ -372,12 +422,14 @@ export default function PublicBackupSection({
       </div>
 
       <p className="settings-backup-text">
-        Eine Sicherung enthält alle lokalen Daten in einer JSON-Datei: Aufgaben, Projekte,
-        Karteikarten, Noten, Stundenplan, Prüfungen, Termine, Notizen, Tagesabschlüsse, Lernen,
-        Plan und KI-Aktionszähler, das Fehlerheft (Einträge, „gesessen“-Stand und bearbeitete
-        Versuche) sowie Einstellungen (Erinnerungen und Darstellung hell/dunkel). Fotos und dein
-        KI-Schlüssel werden nie gespeichert. Ältere Sicherungen ohne Fehlerheft lassen sich weiter
-        einlesen und starten mit einem leeren Fehlerheft. Alles bleibt bei dir, ohne Konto.
+        „Alles sichern“ lädt eine JSON-Datei mit allen lokalen Daten herunter: Klausuren und
+        Prüfungen, Aufgaben, Projekte, Karteikarten, Noten, Stundenplan, Termine, Notizen,
+        Tagesabschlüsse, Lernen, Übungsergebnisse, Simulationsergebnisse, Lernplan, das Fehlerheft
+        (Einträge, „gesessen“-Stand und bearbeitete Versuche) sowie Einstellungen (Erinnerungen und
+        Darstellung hell/dunkel). Fotos und dein KI-Schlüssel werden nie gespeichert. Ältere
+        Sicherungen ohne Fehlerheft oder Lernplan lassen sich weiter einlesen und starten dort leer.
+        Die Sicherung ist eine Datei auf deinem Gerät oder in einer Cloud, die du selbst wählst.
+        Es gibt kein Konto und keine Übertragung an uns.
       </p>
 
       <div className="field backup-password-field">
@@ -415,11 +467,7 @@ export default function PublicBackupSection({
           data-backup-export
         >
           <Download size={17} aria-hidden="true" />
-          {exporting
-            ? 'Sicherung wird erstellt…'
-            : exportPassword
-              ? 'Verschlüsselte Sicherung herunterladen'
-              : 'Sicherung herunterladen'}
+          {exporting ? 'Sicherung wird erstellt…' : 'Alles sichern'}
         </button>
         <button
           type="button"
@@ -429,7 +477,7 @@ export default function PublicBackupSection({
           data-backup-import
         >
           <FileUp size={17} aria-hidden="true" />
-          Sicherung wiederherstellen
+          Sicherung einlesen
         </button>
         <input
           ref={fileInputRef}
@@ -551,7 +599,7 @@ export default function PublicBackupSection({
           </div>
 
           <div className="dc-backup-block" data-backup-inside>
-            <h4>Was in der Datei ist</h4>
+            <h3>Was in der Datei ist</h3>
             <FileFacts info={pending.info} />
           </div>
 
@@ -567,7 +615,8 @@ export default function PublicBackupSection({
 
           <p className="backup-preview__note">
             <Info size={14} aria-hidden="true" />
-            Es wird nichts ins Internet hochgeladen. Die Datei bleibt auf diesem Gerät.
+            Die Datei bleibt auf deinem Gerät oder in einer Cloud, die du selbst wählst. Kein Konto,
+            keine Übertragung an uns.
           </p>
 
           {restoreError ? (
@@ -606,8 +655,8 @@ export default function PublicBackupSection({
         <ShieldAlert size={14} aria-hidden="true" />
         Bewahre die Sicherungsdatei an einem sicheren Ort auf. Ohne Passwort liegt sie im Klartext
         vor; mit Passwort schützt AES-GCM sie vor Mitlesen. Sie enthält deine Inhalte und
-        Einstellungen, aber keine Fotos und keinen KI-Schlüssel. Es wird nichts ins Internet
-        hochgeladen oder veröffentlicht.
+        Einstellungen, aber keine Fotos und keinen KI-Schlüssel. Die Datei liegt auf deinem Gerät
+        oder in einer Cloud, die du selbst wählst. Es gibt kein Konto und keine Übertragung an uns.
       </p>
     </section>
   );

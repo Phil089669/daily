@@ -8,6 +8,7 @@
  */
 import { addDays, toDateKey } from '../../src/lib/dates.js';
 import { demoIsolatedKey } from './demoMode.js';
+import { notifyBeforeDataWrite } from '../../src/lib/dataWriteEvent.js';
 
 export const MISTAKE_BOOK_KEY = demoIsolatedKey('dayclear.mistakeBook.v1');
 export const MISTAKE_ROUND_SIZE = 3;
@@ -237,11 +238,14 @@ export function loadMistakeBook(storage) {
   }
 }
 
-export function saveMistakeBook(book, storage) {
+export function saveMistakeBook(book, storage, { notify = true } = {}) {
   try {
     const store = storage || (typeof window !== 'undefined' ? window.localStorage : null);
     if (!store) return false;
-    store.setItem(MISTAKE_BOOK_KEY, JSON.stringify(normalizeMistakeBook(book)));
+    const nextRaw = JSON.stringify(normalizeMistakeBook(book));
+    const previousRaw = store.getItem(MISTAKE_BOOK_KEY);
+    if (notify && previousRaw && previousRaw !== nextRaw) notifyBeforeDataWrite();
+    store.setItem(MISTAKE_BOOK_KEY, nextRaw);
     return true;
   } catch {
     return false;

@@ -366,6 +366,10 @@ test('Runde 13: Sicherung exportiert und importiert alle Bereiche samt Darstellu
     notes: 1,
     events: 1,
     dayClosures: 0,
+    trainerAttempts: 0,
+    simulations: 0,
+    dailyPlanDays: 0,
+    dailyPlanSubjects: 0,
   });
   assert.deepEqual(result.info, {
     appearanceIncluded: true,

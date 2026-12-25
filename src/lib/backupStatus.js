@@ -6,7 +6,7 @@ import { dayDiff, toDateKey } from './dates.js';
 import { STORAGE_KEYS } from './appVariant.js';
 
 export const BACKUP_STATUS_KEY = STORAGE_KEYS.backupStatus;
-export const BACKUP_REMINDER_DAYS = 7;
+export const BACKUP_REMINDER_DAYS = 14;
 
 function isObject(value) {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
@@ -82,6 +82,22 @@ export function markRestoreDone(
   );
 }
 
+/**
+ * Remembers restoring a local automatic snapshot. That is not a backup file,
+ * so lastBackupAt stays unchanged and the file-backup reminder keeps working.
+ */
+export function markAutoRestoreDone(now = new Date(), storage = globalThis.localStorage) {
+  const previous = loadBackupStatus(storage);
+  const stamp = (now instanceof Date ? now : new Date(now)).toISOString();
+  return saveBackupStatus(
+    {
+      ...previous,
+      lastRestoreAt: stamp,
+    },
+    storage,
+  );
+}
+
 /** Calculates the label and whether a reminder is due. */
 export function backupStatusInfo(status, now = new Date()) {
   const lastBackupAt = validTimestamp(status?.lastBackupAt);
@@ -101,6 +117,7 @@ export function backupStatusInfo(status, now = new Date()) {
   const days = Math.max(0, dayDiff(toDateKey(now), toDateKey(date)));
   const when = days === 0 ? 'heute' : days === 1 ? 'vor 1 Tag' : `vor ${days} Tagen`;
   const due = days >= BACKUP_REMINDER_DAYS;
+  const daysLabel = days === 1 ? '1 Tag' : `${days} Tage`;
   return {
     lastBackupAt,
     days,
@@ -108,16 +125,16 @@ export function backupStatusInfo(status, now = new Date()) {
     due,
     label: `Letzte Sicherung: ${when}`,
     detail: due
-      ? `Deine letzte Sicherung ist ${days} Tage her.`
+      ? `Deine letzte Sicherung ist ${daysLabel} her.`
       : 'Neue Änderungen seitdem sind noch nicht in der Datei.',
     reminder: due
-      ? `Deine letzte Sicherung ist ${days} Tage her. Sichere deine Daten jetzt.`
+      ? `Deine letzte Sicherung ist ${daysLabel} her. Sichere deine Daten jetzt in einer Datei.`
       : '',
   };
 }
 
 /** True when there is user content worth reminding about. Sample data does not count. */
-export function hasBackupWorthyData(state) {
+export function hasBackupWorthyData(state, storage = globalThis.localStorage) {
   if (!isObject(state)) return false;
   if (
     ['tasks', 'events', 'projects', 'absences', 'schoolLessons', 'notes', 'grades'].some(
@@ -156,5 +173,32 @@ export function hasBackupWorthyData(state) {
   if (learningKeys.some((key) => Array.isArray(learning[key]) && learning[key].length > 0)) {
     return true;
   }
-  return isObject(learning.examSubjects) && Object.keys(learning.examSubjects).length > 0;
+  if (isObject(learning.examSubjects) && Object.keys(learning.examSubjects).length > 0) {
+    return true;
+  }
+  try {
+    const read = (key) => {
+      const raw = storage?.getItem(key);
+      return raw ? JSON.parse(raw) : null;
+    };
+    const mistakeBook = read(`${STORAGE_KEYS.prefix}mistakeBook.v1`);
+    if (Array.isArray(mistakeBook?.entries) && mistakeBook.entries.length > 0) {
+      return true;
+    }
+    const dailyPlan = read(`${STORAGE_KEYS.prefix}dailyPlan.v1`);
+    if (
+      isObject(dailyPlan) &&
+      Boolean(
+        dailyPlan.examDate ||
+          dailyPlan.examId ||
+          (Array.isArray(dailyPlan.subjects) && dailyPlan.subjects.length > 0) ||
+          (isObject(dailyPlan.done) && Object.keys(dailyPlan.done).length > 0),
+      )
+    ) {
+      return true;
+    }
+  } catch {
+    // Storage may be blocked; then only the in-memory state counts.
+  }
+  return false;
 }

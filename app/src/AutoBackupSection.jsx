@@ -2,22 +2,25 @@ import { useState } from 'react';
 import { ArchiveRestore, Check, ShieldCheck, Trash2, TriangleAlert } from 'lucide-react';
 import CardHead from '../../src/components/CardHead.jsx';
 import { STORAGE_KEYS } from '../../src/lib/appVariant.js';
-import { markRestoreDone } from '../../src/lib/backupStatus.js';
+import { markAutoRestoreDone } from '../../src/lib/backupStatus.js';
 import {
+  AUTO_BACKUP_BEFORE_CHANGE_MIN_MS,
   AUTO_BACKUP_DELETE_ERROR,
   AUTO_BACKUP_ERROR,
   AUTO_BACKUP_LIMIT,
   AUTO_BACKUP_RESTORE_ERROR,
+  autoBackupKindLabel,
   autoBackupState,
   deleteOldAutoBackups,
-  formatAutoBackupTime,
+  formatAutoBackupFullTime,
   loadAutoBackupInfo,
   restoreLatestAutoBackup,
 } from './autoBackup.js';
 
 /**
- * Daily automatic on-device backup card. The manual file export/import in
- * BackupSection stays untouched right below it.
+ * Automatic on-device backup card: the last three states before important
+ * changes (plus daily open and restore safety states). The manual file
+ * export/import in PublicBackupSection stays right below it.
  */
 export default function AutoBackupSection({
   autoBackup = {},
@@ -31,8 +34,12 @@ export default function AutoBackupSection({
   const [message, setMessage] = useState('');
   const count = Math.max(0, Number(autoBackup.count) || 0);
   const error = autoBackup.error || '';
-  const lastAutoLabel = autoBackup.lastAutoAt ? formatAutoBackupTime(autoBackup.lastAutoAt) : 'noch keine';
-  const latestLabel = autoBackup.latestAt ? formatAutoBackupTime(autoBackup.latestAt) : '';
+  const entries = (Array.isArray(autoBackup.entries) ? autoBackup.entries : []).slice(
+    0,
+    AUTO_BACKUP_LIMIT,
+  );
+  const latestEntry = entries[0] || null;
+  const latestLabel = latestEntry ? formatAutoBackupFullTime(latestEntry.createdAt) : '';
 
   const applySummary = (result, clearError = true) => {
     onAutoBackupChange?.(autoBackupState(result, clearError ? '' : error));
@@ -55,18 +62,15 @@ export default function AutoBackupSection({
         setBusy('');
         return;
       }
-      const nextStatus = markRestoreDone(
-        { exportedAt: result.restored?.exportedAt, now: new Date() },
-        window.localStorage,
-      );
+      const nextStatus = markAutoRestoreDone(new Date(), window.localStorage);
       onBackupStatusChange?.(nextStatus);
       try {
-        sessionStorage.setItem(STORAGE_KEYS.backupRestored, '1');
+        sessionStorage.setItem(STORAGE_KEYS.backupRestored, 'auto');
       } catch {
         // Session storage may be blocked; the reload still restores everything.
       }
       applySummary(result);
-      setMessage('Sicherung wiederhergestellt. Dayclear wird neu geladen …');
+      setMessage('Letzter Stand wiederhergestellt. Dayclear wird neu geladen …');
       window.setTimeout(() => window.location.reload(), 500);
     } catch {
       setRestoreError(AUTO_BACKUP_RESTORE_ERROR);
@@ -77,11 +81,11 @@ export default function AutoBackupSection({
   const requestRestore = () => {
     if (!count || busy || !requestConfirm) return;
     requestConfirm({
-      title: 'Letzte Sicherung wiederherstellen?',
-      message: `Dayclear sichert zuerst deinen jetzigen Stand. Danach werden deine aktuellen Daten durch die letzte Sicherung${
+      title: 'Letzten Stand wiederherstellen?',
+      message: `Dayclear sichert zuerst deinen jetzigen Stand. Danach werden deine aktuellen Daten durch den letzten Stand${
         latestLabel ? ` (${latestLabel})` : ''
       } ersetzt und die App neu geladen.`,
-      confirmLabel: 'Wiederherstellen',
+      confirmLabel: 'Letzten Stand wiederherstellen',
       onConfirm: () => {
         void handleRestore();
       },
@@ -135,6 +139,8 @@ export default function AutoBackupSection({
     });
   };
 
+  const seconds = Math.round(AUTO_BACKUP_BEFORE_CHANGE_MIN_MS / 1000);
+
   return (
     <section
       className="card glass settings-section auto-backup"
@@ -146,7 +152,7 @@ export default function AutoBackupSection({
         tone="blue"
         titleId="auto-backup-title"
         title="Automatische Sicherung"
-        subtitle="Beim ersten Öffnen jeden Tag automatisch auf diesem Gerät."
+        subtitle="Vor wichtigen Änderungen bleibt ein Stand auf diesem Gerät."
       />
 
       {error ? (
@@ -170,16 +176,31 @@ export default function AutoBackupSection({
 
       <div className="auto-backup__rows">
         <div className="auto-backup__row">
-          <span>Letzte automatische Sicherung</span>
-          <strong data-auto-backup-last>{lastAutoLabel}</strong>
+          <span>Letzter Stand</span>
+          <strong data-auto-backup-last>{latestLabel || 'noch keine'}</strong>
         </div>
         <div className="auto-backup__row">
-          <span>Sicherungen auf diesem Gerät</span>
+          <span>Stände auf diesem Gerät</span>
           <strong data-auto-backup-count>
             {count} von {AUTO_BACKUP_LIMIT}
           </strong>
         </div>
       </div>
+
+      {entries.length ? (
+        <ul className="auto-backup__list" data-auto-backup-list aria-label="Gespeicherte Stände">
+          {entries.map((entry, index) => (
+            <li
+              key={entry.id || `${entry.createdAt || 'stand'}-${index}`}
+              className="auto-backup__item"
+              data-auto-backup-entry={entry.kind || 'auto'}
+            >
+              <span className="auto-backup__when">{formatAutoBackupFullTime(entry.createdAt)}</span>
+              <span className="auto-backup__kind">{autoBackupKindLabel(entry.kind)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
 
       <div className="backup-actions auto-backup__actions">
         <button
@@ -190,7 +211,7 @@ export default function AutoBackupSection({
           disabled={count === 0 || Boolean(busy)}
         >
           <ArchiveRestore size={17} aria-hidden="true" />
-          {busy === 'restore' ? 'Wird wiederhergestellt…' : 'Wiederherstellen'}
+          {busy === 'restore' ? 'Wird wiederhergestellt…' : 'Letzten Stand wiederherstellen'}
         </button>
       </div>
 
@@ -214,8 +235,10 @@ export default function AutoBackupSection({
       ) : null}
 
       <p className="settings-note">
-        Dayclear sichert beim ersten Öffnen jeden Tag automatisch auf diesem Gerät. Die letzten
-        sieben Sicherungen bleiben erhalten und werden nie ins Internet hochgeladen.
+        Beim ersten Öffnen am Tag und vor wichtigen Änderungen sichert Dayclear einen Stand auf
+        diesem Gerät – höchstens alle {seconds} Sekunden und nicht bei jedem Tastendruck. Die
+        letzten {AUTO_BACKUP_LIMIT} Stände bleiben erhalten; ältere werden automatisch entfernt.
+        Alles bleibt lokal: kein Konto, keine Übertragung an uns.
       </p>
     </section>
   );

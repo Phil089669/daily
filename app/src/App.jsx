@@ -125,14 +125,15 @@ export default function App() {
   const demoExit = useDemoExit();
   const [restoreNotice, setRestoreNotice] = useState(() => {
     try {
-      if (sessionStorage.getItem(STORAGE_KEYS.backupRestored) === '1') {
+      const restored = sessionStorage.getItem(STORAGE_KEYS.backupRestored);
+      if (restored === '1' || restored === 'auto') {
         sessionStorage.removeItem(STORAGE_KEYS.backupRestored);
-        return true;
+        return restored;
       }
     } catch {
       // Session storage may be blocked; no notice then.
     }
-    return false;
+    return '';
   });
   const [backupStatus, setBackupStatus] = useState(() => loadBackupStatus());
   const { autoBackup, setAutoBackup, autoBackupDeleting, requestDeleteOldAutoBackups } =

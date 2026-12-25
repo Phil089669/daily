@@ -3,6 +3,7 @@
  * store so the chosen design and reminder preferences stay on this device.
  */
 import { STORAGE_KEYS } from '../lib/appVariant.js';
+import { notifyBeforeDataWrite } from '../lib/dataWriteEvent.js';
 
 export const SETTINGS_KEY = STORAGE_KEYS.settings;
 export const DEFAULT_DESIGN = 'silber';
@@ -121,7 +122,10 @@ function readSettings() {
 
 function writeSettings(settings) {
   try {
-    window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    const nextRaw = JSON.stringify(settings);
+    const previousRaw = window.localStorage.getItem(SETTINGS_KEY);
+    if (previousRaw && previousRaw !== nextRaw) notifyBeforeDataWrite();
+    window.localStorage.setItem(SETTINGS_KEY, nextRaw);
     return true;
   } catch {
     return false;

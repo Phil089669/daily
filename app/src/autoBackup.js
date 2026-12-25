@@ -1,17 +1,19 @@
 /**
  * Automatic local backups on the device (public Dayclear only).
  *
- * One backup per local calendar day is stored in IndexedDB, so full snapshots
- * never compete with the main localStorage state for its small quota. The
- * pure entry logic is separated from the IndexedDB adapter so Node tests can
- * cover the daily boundary, pruning and restore safety without a browser.
+ * Runde 34: Beim ersten Öffnen am Tag und vor wichtigen Änderungen wird ein
+ * Stand in IndexedDB gehalten. Es bleiben die letzten drei Stände; häufige
+ * Änderungen werden gedrosselt, damit nicht bei jedem Tastendruck geschrieben
+ * wird. Die reine Eintragslogik ist vom IndexedDB-Adapter getrennt, damit
+ * Node-Tests Drosselung, Begrenzung und Wiederherstellen ohne Browser prüfen.
  */
 import { validateBackup } from '../../src/lib/backup.js';
 import { applyPublicBackup, buildPublicBackup } from './backupPublic.js';
 import { dayDiff, toDateKey } from '../../src/lib/dates.js';
 import { DEMO_AUTO_BACKUP_DB, isDemoMode } from './demoMode.js';
 
-export const AUTO_BACKUP_LIMIT = 7;
+export const AUTO_BACKUP_LIMIT = 3;
+export const AUTO_BACKUP_BEFORE_CHANGE_MIN_MS = 15000;
 export const AUTO_BACKUP_DB = isDemoMode() ? DEMO_AUTO_BACKUP_DB : 'dayclear-auto-backups';
 export const AUTO_BACKUP_STORE = 'backups';
 
@@ -22,7 +24,7 @@ export const AUTO_BACKUP_RESTORE_ERROR =
 export const AUTO_BACKUP_DELETE_ERROR =
   'Alte Sicherungen konnten nicht gelöscht werden, weil der Speicher auf diesem Gerät gesperrt ist.';
 
-const VALID_KINDS = new Set(['auto', 'before-restore']);
+const VALID_KINDS = new Set(['auto', 'before-change', 'before-restore']);
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function validDate(value) {
@@ -51,7 +53,7 @@ function isEntry(entry) {
   );
 }
 
-/** Normalises, de-duplicates and prunes stored snapshots to the newest seven. */
+/** Normalises, de-duplicates and prunes stored snapshots to the newest three. */
 export function pruneAutoBackups(entries, limit = AUTO_BACKUP_LIMIT) {
   const seen = new Set();
   const list = [];
@@ -72,13 +74,18 @@ export function pruneAutoBackups(entries, limit = AUTO_BACKUP_LIMIT) {
 
 export function summarizeAutoBackups(entries, now = new Date()) {
   const list = pruneAutoBackups(entries);
-  const automatic = list.filter((entry) => entry.kind === 'auto');
+  const automatic = list.filter((entry) => entry.kind === 'auto' || entry.kind === 'before-change');
   return {
     count: list.length,
     lastAutoAt: automatic[0]?.createdAt || null,
     latestAt: list[0]?.createdAt || null,
     latestKind: list[0]?.kind || '',
     latestId: list[0]?.id || '',
+    entries: list.map((entry) => ({
+      id: entry.id,
+      createdAt: entry.createdAt,
+      kind: entry.kind,
+    })),
     todayKey: toDateKey(now instanceof Date ? now : new Date(now)),
   };
 }
@@ -91,6 +98,13 @@ export function autoBackupState(result = {}, error = '') {
     latestAt: result.latestAt ?? null,
     latestKind: result.latestKind ?? '',
     latestId: result.latestId ?? '',
+    entries: Array.isArray(result.entries)
+      ? result.entries.map((entry) => ({
+          id: entry.id,
+          createdAt: entry.createdAt,
+          kind: entry.kind,
+        }))
+      : [],
     error,
   };
 }
@@ -104,18 +118,33 @@ function isValidStoredBackup(entry) {
   }
 }
 
+function backupFingerprint(backup) {
+  const text = JSON.stringify(backup?.data ?? null);
+  let hash = 2166136261;
+  for (let index = 0; index < text.length; index += 1) {
+    hash ^= text.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `${text.length}-${(hash >>> 0).toString(36)}`;
+}
+
 function makeEntry(kind, now, storage) {
   const backup = buildPublicBackup({ storage, now });
   const day = toDateKey(now);
+  const stamp = now.getTime().toString(36);
+  const suffix = Math.random().toString(36).slice(2, 6);
   const id =
     kind === 'auto'
       ? `auto-${day}`
-      : `before-restore-${now.getTime().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+      : kind === 'before-change'
+        ? `before-change-${stamp}-${suffix}`
+        : `before-restore-${stamp}-${suffix}`;
   return {
     id,
     createdAt: now.toISOString(),
     day,
     kind,
+    fingerprint: backupFingerprint(backup),
     backup,
   };
 }
@@ -139,6 +168,30 @@ export function formatAutoBackupTime(value, now = new Date()) {
     year: 'numeric',
   }).format(date);
   return `${day}, ${time}`;
+}
+
+/** Absolute date and time for the list of the last three states. */
+export function formatAutoBackupFullTime(value) {
+  const stamp = validDate(value);
+  if (!stamp) return 'noch nie';
+  const date = new Date(stamp);
+  const day = new Intl.DateTimeFormat('de-DE', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(date);
+  const time = new Intl.DateTimeFormat('de-DE', {
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date);
+  return `${day}, ${time} Uhr`;
+}
+
+/** Short German label for a stored snapshot kind. */
+export function autoBackupKindLabel(kind) {
+  if (kind === 'before-change') return 'vor einer Änderung';
+  if (kind === 'before-restore') return 'vor dem Wiederherstellen';
+  return 'beim Öffnen';
 }
 
 /**
@@ -246,6 +299,17 @@ export async function loadAutoBackupInfo({ adapter = autoBackupAdapter, now = ne
   }
 }
 
+let backupWriteQueue = Promise.resolve();
+
+function enqueueBackupWrite(work) {
+  const run = backupWriteQueue.then(work, work);
+  backupWriteQueue = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
+}
+
 /**
  * Creates the daily backup when today has none yet. Existing snapshots are
  * read first; same-day opens skip the write completely.
@@ -255,33 +319,139 @@ export async function runDailyAutoBackup({
   storage = globalThis.localStorage,
   now = new Date(),
 } = {}) {
-  const date = now instanceof Date ? now : new Date(now);
-  let entries;
-  try {
-    entries = pruneAutoBackups(await adapter.readAll());
-  } catch {
-    return {
-      status: 'failed',
-      error: AUTO_BACKUP_ERROR,
-      ...summarizeAutoBackups([], date),
-    };
-  }
-  const todayKey = toDateKey(date);
-  if (entries.some((entry) => entry.kind === 'auto' && entry.day === todayKey)) {
-    return { status: 'skipped', ...summarizeAutoBackups(entries, date) };
-  }
-  try {
-    const entry = makeEntry('auto', date, storage);
-    const next = pruneAutoBackups([entry, ...entries]);
-    await adapter.writeAll(next);
-    return { status: 'created', ...summarizeAutoBackups(next, date) };
-  } catch {
-    return {
-      status: 'failed',
-      error: AUTO_BACKUP_ERROR,
-      ...summarizeAutoBackups(entries, date),
-    };
-  }
+  return enqueueBackupWrite(async () => {
+    const date = now instanceof Date ? now : new Date(now);
+    let entries;
+    try {
+      entries = pruneAutoBackups(await adapter.readAll());
+    } catch {
+      return {
+        status: 'failed',
+        error: AUTO_BACKUP_ERROR,
+        ...summarizeAutoBackups([], date),
+      };
+    }
+    const todayKey = toDateKey(date);
+    if (entries.some((entry) => entry.kind === 'auto' && entry.day === todayKey)) {
+      return { status: 'skipped', ...summarizeAutoBackups(entries, date) };
+    }
+    try {
+      const entry = makeEntry('auto', date, storage);
+      const next = pruneAutoBackups([entry, ...entries]);
+      await adapter.writeAll(next);
+      return { status: 'created', ...summarizeAutoBackups(next, date) };
+    } catch {
+      return {
+        status: 'failed',
+        error: AUTO_BACKUP_ERROR,
+        ...summarizeAutoBackups(entries, date),
+      };
+    }
+  });
+}
+
+async function saveSnapshot({
+  kind = 'before-change',
+  adapter = autoBackupAdapter,
+  storage = globalThis.localStorage,
+  now = new Date(),
+  minIntervalMs = 0,
+  throttle = false,
+} = {}) {
+  return enqueueBackupWrite(async () => {
+    const date = now instanceof Date ? now : new Date(now);
+    let entry;
+    try {
+      entry = makeEntry(kind, date, storage);
+    } catch {
+      return {
+        ok: false,
+        status: 'failed',
+        error: AUTO_BACKUP_ERROR,
+        ...summarizeAutoBackups([], date),
+      };
+    }
+    let entries;
+    try {
+      entries = pruneAutoBackups(await adapter.readAll());
+    } catch {
+      return {
+        ok: false,
+        status: 'failed',
+        error: AUTO_BACKUP_ERROR,
+        ...summarizeAutoBackups([], date),
+      };
+    }
+    const latest = entries[0];
+    if (latest?.fingerprint && latest.fingerprint === entry.fingerprint) {
+      return { ok: true, status: 'skipped', ...summarizeAutoBackups(entries, date) };
+    }
+    const interval = Math.max(0, Number(minIntervalMs) || 0);
+    const latestTime = Date.parse(latest?.createdAt || '') || 0;
+    if (
+      throttle &&
+      interval > 0 &&
+      latest &&
+      latestTime &&
+      (latest.kind === 'auto' || latest.kind === 'before-change') &&
+      date.getTime() - latestTime < interval
+    ) {
+      return { ok: true, status: 'skipped', ...summarizeAutoBackups(entries, date) };
+    }
+    try {
+      const next = pruneAutoBackups([entry, ...entries]);
+      await adapter.writeAll(next);
+      return { ok: true, status: 'created', ...summarizeAutoBackups(next, date) };
+    } catch {
+      return {
+        ok: false,
+        status: 'failed',
+        error: AUTO_BACKUP_ERROR,
+        ...summarizeAutoBackups(entries, date),
+      };
+    }
+  });
+}
+
+/**
+ * Runde 34: Holds the previous state before an important change. The caller
+ * passes a storage snapshot taken before the write. Repeated writes in quick
+ * succession are throttled, identical states are skipped, and only the newest
+ * three snapshots stay on the device.
+ */
+export async function saveBeforeChangeAutoBackup({
+  adapter = autoBackupAdapter,
+  storage = globalThis.localStorage,
+  now = new Date(),
+  minIntervalMs = AUTO_BACKUP_BEFORE_CHANGE_MIN_MS,
+} = {}) {
+  return saveSnapshot({
+    kind: 'before-change',
+    adapter,
+    storage,
+    now,
+    minIntervalMs,
+    throttle: true,
+  });
+}
+
+/**
+ * Holds the current state before a manual backup file replaces all data, so
+ * a wrong file pick can be undone with "Letzten Stand wiederherstellen".
+ */
+export async function saveBeforeRestoreAutoBackup({
+  adapter = autoBackupAdapter,
+  storage = globalThis.localStorage,
+  now = new Date(),
+} = {}) {
+  return saveSnapshot({
+    kind: 'before-restore',
+    adapter,
+    storage,
+    now,
+    minIntervalMs: 0,
+    throttle: false,
+  });
 }
 
 /**

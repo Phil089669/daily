@@ -4,6 +4,7 @@
  * its own appearance key so real light/dark, motion and contrast stay intact.
  */
 import { DEMO_APPEARANCE_KEY, isDemoMode } from './demoMode.js';
+import { notifyBeforeDataWrite } from '../../src/lib/dataWriteEvent.js';
 
 export const APPEARANCE_KEY = isDemoMode() ? DEMO_APPEARANCE_KEY : 'dayclear.appearance.v1';
 
@@ -39,11 +40,15 @@ export function loadAppearance(storage) {
   }
 }
 
-export function saveAppearance(value, storage) {
+export function saveAppearance(value, storage, { notify = true } = {}) {
   const next = normalizeAppearance(value);
   try {
     const store = storage || (typeof window !== 'undefined' ? window.localStorage : null);
-    store?.setItem(APPEARANCE_KEY, JSON.stringify(next));
+    if (!store) return false;
+    const nextRaw = JSON.stringify(next);
+    const previousRaw = store.getItem(APPEARANCE_KEY);
+    if (notify && previousRaw && previousRaw !== nextRaw) notifyBeforeDataWrite();
+    store.setItem(APPEARANCE_KEY, nextRaw);
     return true;
   } catch {
     return false;

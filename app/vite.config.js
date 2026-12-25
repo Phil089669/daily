@@ -436,6 +436,7 @@ export default defineConfig(({ mode }) => {
           start_url: base,
           scope: base,
           display: 'standalone',
+          display_override: ['standalone'],
           orientation: 'any',
           background_color: '#060708',
           theme_color: '#060708',

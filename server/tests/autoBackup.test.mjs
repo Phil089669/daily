@@ -178,7 +178,7 @@ test('Auto-Sicherung: höchstens eine pro lokalem Kalendertag, auch über Mitter
   assert.equal(adapter.writes(), 3);
 });
 
-test('Auto-Sicherung: behält genau die letzten sieben und räumt alte weg', async () => {
+test('Auto-Sicherung: behält genau die letzten drei und räumt alte weg', async () => {
   const adapter = memoryAdapter();
   const storage = seedStorage();
 
@@ -192,22 +192,22 @@ test('Auto-Sicherung: behält genau die letzten sieben und räumt alte weg', asy
     assert.equal(result.count, Math.min(day, AUTO_BACKUP_LIMIT));
   }
 
-  assert.equal(AUTO_BACKUP_LIMIT, 7);
+  assert.equal(AUTO_BACKUP_LIMIT, 3);
   const entries = adapter.entries();
-  assert.equal(entries.length, 7);
+  assert.equal(entries.length, 3);
   assert.deepEqual(
     entries.map((entry) => entry.day),
-    ['2026-12-10', '2026-12-09', '2026-12-08', '2026-12-07', '2026-12-06', '2026-12-05', '2026-12-04'],
+    ['2026-12-10', '2026-12-09', '2026-12-08'],
   );
   assert.ok(entries.every((entry) => entry.kind === 'auto'));
   assert.ok(entries.every((entry) => entry.backup?.data?.store?.tasks?.length === 1));
   const summary = await loadAutoBackupInfo({ adapter, now: local(2026, 12, 10, 12, 0) });
-  assert.equal(summary.count, 7);
+  assert.equal(summary.count, 3);
   assert.equal(summary.lastAutoAt, local(2026, 12, 10, 9, 0).toISOString());
   assert.equal(summary.latestKind, 'auto');
   assert.equal(summary.todayKey, '2026-12-10');
 
-  // Auch eine zusätzliche Sicherung vor dem Wiederherstellen lässt nur sieben stehen.
+  // Auch eine zusätzliche Sicherung vor dem Wiederherstellen lässt nur drei stehen.
   const info = summarizeAutoBackups(
     [
       ...entries,
@@ -221,13 +221,13 @@ test('Auto-Sicherung: behält genau die letzten sieben und räumt alte weg', asy
     ],
     local(2026, 12, 11, 9, 0),
   );
-  assert.equal(info.count, 7);
+  assert.equal(info.count, 3);
   assert.equal(info.latestKind, 'before-restore');
-  assert.equal(pruneAutoBackups([...entries, ...entries]).length, 7, 'doppelte IDs zählen nicht extra');
+  assert.equal(pruneAutoBackups([...entries, ...entries]).length, 3, 'doppelte IDs zählen nicht extra');
 
   const trimmed = await deleteOldAutoBackups({ adapter });
   assert.equal(trimmed.ok, true);
-  assert.equal(trimmed.deleted, 6);
+  assert.equal(trimmed.deleted, 2);
   assert.deepEqual(adapter.entries().map((entry) => entry.day), ['2026-12-10']);
 });
 
