@@ -95,6 +95,7 @@
 | Komplette Ansichten (`r29-pruefung.mjs` Chromium) | 163 Ansichten inkl. Pläne, Rechtliches, Einstellungen, Wünsche, Sicherung | **163/163, 0 Befunde, 0 Fehler, 0 Überlauf** |
 | Druck (`r36-print.mjs` Chromium) | A4-Druckbild mit geöffneter Vorschau, Klasse 5 Mathematik, 20 Aufgaben | **14/14 Prüfungen, 0 Fehler**; PDF `uebungsbestand.pdf` |
 | Offline (`r36-offline.mjs` Chromium) | Service Worker, Cache, Offline-Neuladen, Filter, Simulation | **19/19 Prüfungen, 0 Fehler**, 159 Cache-Einträge |
+| Live (`live37.mjs`, `live36-hash.mjs`) | `https://phil089669.github.io/daily/`, Landing, Pläne dunkel/hell/Tablet, Mobil 320, echte Karteninhalte | **15/15 Prüfungen, 0 Fehler, 0 px Überlauf**; **256 Live-Dateien: 254 bytegleich, 0 Fehler, 2 Service Worker nur in der Precache-Reihenfolge (gleiche Mengen 159/159 und 68/68)** |
 | Pläne-Screenshots (`r37-shots.mjs`) | Pläne dunkel/hell, Tablet 820, Rechtliches | **4 Bilder**, Tablet-Überlauf **0 px**; Plan-Text enthält „Für alle Pläne gilt: höchstens 8 KI-Aufrufe pro Tag und 248 im Monat“ und „Unlimited: …“, kein alter Unlimited-Satz |
 | `src/App.jsx` | Zeilenlimit | **unverändert 1190 Zeilen** (< 1200) |
 | Build (`node app/scripts/split-dayclear-css.mjs && npm run build:app`) | Workspace | Exit 0; JS `app/assets/index-DH1IU-py.js` 218.142 B, CSS `app/assets/index-BYQfYPls.css` 317.396 B, `sw.js` 9.682 B, **159 Precache-Einträge** (7596,62 KiB) |
@@ -119,6 +120,13 @@
 - **Rechtstexte:** Die Platzhalter „– bitte ergänzen –“ in Impressum, Datenschutz, AGB und Widerruf (Name, Anschrift, E-Mail) sind rechtliche Angaben und bleiben unangetastet; `legal.test.mjs` prüft weiter, dass die Seiten vorhanden und ehrlich sind. Hier muss Phil die echten Angaben eintragen.
 - **Private Web-Variante:** `npm run build:web` baut weiterhin die private Variante mit „Tagesklar“-Texten; der R37-Texttest prüft die öffentlichen Dateien. Die öffentliche App (`build:app`) enthält kein „Tagesklar“/„PC-App“/„Trading“.
 
-## 8. Deployment
+## 8. Deployment und Live-Nachweis
 
-- **Status:** Dieser Bericht wird vor dem Deployment geschrieben. Der Deploy-Nachweis (Commit, GitHub-Actions-Lauf, Live-Hashes und Live-Probe gegen `https://phil089669.github.io/daily/`) wird nach dem Deploy in diesen Abschnitt nachgetragen.
+- **Code-Commit:** `c2dbe14` („Siebenunddreißigster Durchgang: Texte, Grenzen, Sackgassen und Langzeitverhalten“) auf `main`; 78 Dateien, 877 Einfügungen, 311 Löschungen.
+- **GitHub Actions:** Lauf [51826557994](https://github.com/Phil089669/daily/actions/runs/51826557994) zu `c2dbe147547a5cb42524634d9485949b037e9089`: **success**; `build` 1 min 3 s (`npm ci`, `npm test`, `npm run build:web`, `npm run build:app`, Pages-Upload), `deploy` 8 s.
+- **Live-Hashes (`live36-hash.mjs`, `.dc-tmp/live37-hashes.log`):** 256 Dateien geprüft, **254 bytegleich, 0 Fehler**; 2 Abweichungen nur in der Precache-Reihenfolge der Service Worker (`app/sw.js` 159/159, `sw.js` 68/68, gleiche Mengen). `app/assets/index-DH1IU-py.js`, `app/assets/index-BYQfYPls.css`, `app/index.html`, `start/index.html` und `assets/index-CLNADoem.js` stimmen bytegleich.
+- **Live-Probe (`.dc-tmp/live37.mjs` gegen `https://phil089669.github.io/daily/`):** **15/15 Prüfungen, 0 Fehler, 0 Konsolenfehler, 0 px Überlauf**:
+  - **Landing:** „Schülerinnen und Schüler“ in Meta/OG/Twitter/Footer; alle fünf Plan-Karten nennen „Höchstens 8 KI-Aufrufe pro Tag und 248 im Monat“; Unlimited „Für alle, die täglich mit KI lernen.“; keine „KI-Anfragen“/„faire Tagesgrenze“/„noch nicht buchbar“/„in Vorbereitung“; FAQ „Kann ich mich für die Bezahlung vormerken lassen?“ und „Bei Interesse melden“; Mobil 320×640 ohne Überlauf.
+  - **Pläne dunkel 1280×900 und hell/Tablet 820×1180:** gemeinsame Zeile „Für alle Pläne gilt: höchstens 8 KI-Aufrufe pro Tag und 248 im Monat.“; Unlimited-Karte mit „Feste Grenze: 8 KI-Aufrufe pro Tag und 248 im Monat“ und „Für alle, die täglich mit KI lernen.“; Status „Bezahlung nicht angeschlossen“ und „Dein aktueller Plan auf diesem Gerät“; Preise Kostenlos, 1,49 €, 4,99 €, 9,99 €, 19,99 €; keine Alttexte.
+- **Live-Bilder:** `docs/screenshots/round37/live/live-01-landing.png`, `live-02-plaene-dunkel.png`, `live-03-plaene-tablet-hell.png`, `live-04-landing-320.png` (auf der Live-Seite aufgenommen).
+- **Lokale Vorschau:** Der Vorschau-Server `http://127.0.0.1:4175/daily/app/` läuft weiter und liefert den R37-Build (`assets/index-DH1IU-py.js`).
