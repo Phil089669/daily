@@ -542,7 +542,7 @@ export default function ExamSimulation({
           <div>
             <h3 id="examsim-setup-title">Prüfungsmodus · Simulation</h3>
             <p>
-              Echte Simulation unter Prüfungsbedingungen: Zeitlimit läuft, keine Hilfen, Auswertung
+              Simulation unter Prüfungsbedingungen: Zeitlimit läuft, keine Hilfen, Auswertung
               nach Fach und Thema. Falsche Antworten landen automatisch im Fehlerheft. Der
               Zwischenstand bleibt bei einem versehentlichen Neuladen erhalten.
             </p>

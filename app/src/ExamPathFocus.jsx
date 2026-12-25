@@ -5,7 +5,7 @@
  */
 import { useMemo } from 'react';
 import { ArrowRight, CalendarDays, GraduationCap } from 'lucide-react';
-import { dayDiff, formatWeekdayDate } from '../../src/lib/dates.js';
+import { dayDiff, formatShortDate, formatWeekdayDate } from '../../src/lib/dates.js';
 import { loadMistakeBook } from './mistakeBook.js';
 import { buildExamLearningPaths } from './examLearningPath.js';
 import { examDisplayTitle, examTypeLabel } from './app/learningLite.js';
@@ -123,7 +123,7 @@ export default function ExamPathFocus({
             </p>
             <p className="dc-path-focus__countdown">
               <span data-today-focus-countdown>{countdown}</span>
-              <span className="dc-path-focus__date">{nextExam.date}</span>
+              <span className="dc-path-focus__date">{formatShortDate(nextExam.date)}</span>
               {sameDayCount > 1 ? (
                 <span className="dc-path-focus__same" data-today-focus-same-day>
                   {sameDayCount} Klausuren an diesem Tag

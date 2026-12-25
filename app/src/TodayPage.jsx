@@ -482,11 +482,10 @@ export default function TodayPage({
             ) : (
               <>
                 <strong className="dc-today-essential__title is-soft">
-                  Heute steht oben im Lernweg.
+                  Deine eine Sache für heute steht oben im Lernweg.
                 </strong>
                 <p className="dc-today-essential__meta">
-                  Die eine Sache für heute findest du oben. Fächer, Karten und Lernplan stehen im
-                  Lernbereich bereit.
+                  Fächer, Karten und Lernplan findest du im Lernbereich.
                 </p>
                 <div className="dc-today-essential__actions">
                   <button

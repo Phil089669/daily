@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   Smartphone,
   Sparkles,
+  CreditCard,
   User,
 } from 'lucide-react';
 import ViewLoading from '../../src/components/ViewLoading.jsx';
@@ -85,6 +86,7 @@ export default function PublicSettingsView({
     { id: 'appearance', title: 'Darstellung', description: 'Hell oder dunkel, Bewegung, Kontrast und Tastaturkürzel', icon: Palette, tone: 'violet' },
     { id: 'install', title: 'Installation', description: 'Dayclear aufs Handy', icon: Smartphone, tone: 'teal' },
     { id: 'legal', title: 'Rechtliches', description: 'Über Dayclear, Sicherheit und Rechtstexte', icon: Info, tone: 'teal' },
+    { id: 'plans', title: 'Pläne', description: 'Die fünf Pläne und die Warteliste – noch nicht buchbar', icon: CreditCard, tone: 'blue' },
   ];
   const aiTabs = [
     { id: 'plan', label: 'Plan' },
@@ -106,6 +108,10 @@ export default function PublicSettingsView({
     }, 80);
   };
   const goSection = (id) => {
+    if (id === 'plans') {
+      if (onNavigate) onNavigate('plans');
+      return;
+    }
     lastTileRef.current = id;
     if (id === 'ai') setAiTab('plan');
     setSection(id);

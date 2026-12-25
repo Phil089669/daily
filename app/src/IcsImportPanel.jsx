@@ -629,7 +629,7 @@ export default function IcsImportPanel({
               </button>
             </div>
             <p className="dc-ics__small">
-              Manche Anbieter blockieren den direkten Abruf. Dann klappt der Datei-Weg immer.
+              Manche Anbieter blockieren den direkten Abruf. Der Datei-Weg funktioniert auch dann.
             </p>
           </div>
           <div className="dc-ics__source dc-ics__source--pdf">
@@ -648,7 +648,7 @@ export default function IcsImportPanel({
             />
             <p className="dc-ics__small">
               Liest Fächer, Räume und Zeiten lokal. Unklare Stellen fragt die App ab, statt zu
-              raten. Testdatei: docs/testdateien/round27/webuntis-stundenplan-test.pdf
+              raten.
             </p>
           </div>
         </div>

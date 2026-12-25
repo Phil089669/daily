@@ -78,9 +78,9 @@ export default function ExamPathView({
   };
 
   const examDateFor = (path) => {
-    const exam = pathData.upcomingExams.find(
-      (item) => (item.id || item.refId) === path.examId || item.date === path.examDate,
-    );
+    // Only the exam's own id counts: two exams on the same day must keep
+    // their own titles instead of borrowing the first exam's title.
+    const exam = pathData.upcomingExams.find((item) => (item.id || item.refId) === path.examId);
     const subject = subjects.find((item) => item.id === path.subjectId) || null;
     return exam ? examDisplayTitle(exam, subject?.name || path.subjectName) : path.title;
   };

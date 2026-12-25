@@ -8,7 +8,7 @@
  * units, and spaced repetitions from the mistake book (1/3/7/14 days).
  * Only saved exams, subjects, topics and mistake entries are used.
  */
-import { addDays, dayDiff, fromDateKey, toDateKey } from '../../src/lib/dates.js';
+import { addDays, dayDiff, formatShortDate, fromDateKey, toDateKey } from '../../src/lib/dates.js';
 import { normalizeLearning } from '../../src/lib/learning.js';
 import { getAllExams, sortExamsByDate } from './app/learningLite.js';
 import { collectTopicOptions, topicWeaknessScores } from './studyPlan.js';
@@ -633,7 +633,7 @@ export function buildExamLearningPaths(
         const todayDay = activePath.days.find((row) => row.date === day) || null;
         const nextEntry = activePath.entries.find((entry) => entry.date > day) || null;
         const dueSoon = mistakeStats.nextReviewOn
-          ? ` · nächste Fehlerheft-Wiederholung am ${mistakeStats.nextReviewOn}`
+          ? ` · nächste Fehlerheft-Wiederholung am ${formatShortDate(mistakeStats.nextReviewOn)}`
           : '';
         todayFocus = {
           kind: 'pause',
@@ -643,8 +643,8 @@ export function buildExamLearningPaths(
             ? 'Heute ist ein anderes Fach dran'
             : 'Heute ist Pause',
           detail: nextEntry
-            ? `Nächste Einheit: ${nextEntry.title} am ${nextEntry.date} · ${nextEntry.minutes} Min`
-            : `Keine Einheit mehr vor der Klausur am ${activePath.examDate}.`,
+            ? `Nächste Einheit: ${nextEntry.title} am ${formatShortDate(nextEntry.date)} · ${nextEntry.minutes} Min`
+            : `Keine Einheit mehr vor der Klausur am ${formatShortDate(activePath.examDate)}.`,
           subjectId: activePath.subjectId,
           subjectName: activePath.subjectName,
           topic: '',

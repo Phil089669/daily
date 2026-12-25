@@ -46,8 +46,8 @@ export default function ProView({ quota, onNavigate, hasLearning = false, paymen
         <p className="pro-hero__lead">
           Dayclear ist gerade kostenlos nutzbar. Fünf Pläne mit klaren Preisen zeigen, was später
           geplant ist; bezahlen, abonnieren oder wechseln kann man noch nichts. Bei Frei bis Alles
-          zählt die Zahl der KI-Aktionen pro Monat. Unlimited hat keine Monatsgrenze in der App; KI-Anfragen
-          laufen über deinen eigenen Schlüssel oder eine faire Tagesgrenze. Alle Funktionen ohne
+          zählt die Zahl der KI-Aktionen pro Monat. Unlimited hat keine Monatsgrenze in der App; KI-Aufrufe
+          laufen über deinen eigenen Schlüssel und eine faire Tagesgrenze. Alle Funktionen ohne
           KI sind in jedem Plan frei.
         </p>
 
@@ -214,7 +214,7 @@ export default function ProView({ quota, onNavigate, hasLearning = false, paymen
           </li>
           <li>
             <strong>Unlimited ehrlich erklärt:</strong> Keine Monatsgrenze in der App für
-            Aktionen. KI-Anfragen laufen über deinen eigenen Schlüssel (du zahlst direkt beim
+            Aktionen. KI-Aufrufe laufen über deinen eigenen Schlüssel (du zahlst direkt beim
             Anbieter) und höchstens 8 Aufrufe pro Tag. Dayclear bezahlt keine KI und verspricht
             keine unbegrenzten Gratis-Aufrufe.
           </li>
