@@ -14,6 +14,7 @@
 | Offline Chromium (`r24-offline.mjs chromium`) | 11 Prüfungen | **11/11 bestanden**, 0 Fehler; Service Worker aktiv, 148 Cache-Einträge |
 | Offline Firefox (`r24-offline.mjs firefox`) | 11 Prüfungen | **11/11 bestanden**, 0 Fehler; Service Worker aktiv, 148 Cache-Einträge |
 | Druck (`r24-print.mjs` + `r24-pdf.py`) | 10 Prüfungen, 3 PDFs | **10/10 bestanden**, 3/3 PDFs inhaltlich und geometrisch geprüft, 0 Fehler |
+| Live (`.dc-tmp/live24.mjs`, Chromium) | Landing und Seed-App gegen `https://phil089669.github.io/daily/` | **bestanden**, 0 Fehler, 0 Fremd-Requests; 6 Live-PNG |
 
 Der Kontrastscanner prüft Text und Icons gegen den effektiven Hintergrund (inklusive Verlaufsecken) mit WCAG-Schwellen 4,5:1 für Text und 3:1 für große Schrift/Icons.
 
@@ -42,7 +43,14 @@ Der Kontrastscanner prüft Text und Icons gegen den effektiven Hintergrund (inkl
 - `contrast/`: 24 PNG (hoher Kontrast hell/dunkel, inkl. Pläne und Warteliste).
 - `offline/`: 8 PNG (Chromium und Firefox: Heute offline, Stundenplan, Aufgaben, Wunschkasten).
 - `print/`: 3 PDFs (`tagesplan.pdf`, `wochenplan.pdf`, `pruefungsplan.pdf`) und 3 gerenderte Seiten-PNGs (`-p1.png`).
-- Zusammen **106 PNG und 3 PDFs** unter `docs/screenshots/round24/`.
+- `live/`: 6 PNG aus dem Live-Lauf nach dem Deploy (`live-start.png`, `live-start-plans.png`, `live-start-faq.png`, `live-plans.png`, `live-waitlist.png`, `live-wishes.png`).
+- Zusammen **112 PNG und 3 PDFs** unter `docs/screenshots/round24/`.
+
+## Deploy und Live-Nachweis
+
+- Commit **`2b61981`** auf `main`; GitHub-Actions-Lauf **`51693329464`** (`Deploy`): **completed success**.
+- **Live-Hashes:** 241 Dateien aus `dist/` von `https://phil089669.github.io/daily/` geladen: **239 bytegleich, 0 Fehler**, 2 Service Worker nur in der Precache-Reihenfolge anders (`sw.js` 65/65, `app/sw.js` 148/148, `setsEqual=true`).
+- **Live-Probe:** Landing mit fünf Plankarten, Free-Hinweis, „noch nicht buchbar“, 0 Kaufbuttons und siebter FAQ; App mit 4 Status „Noch nicht buchbar – Bezahlung in Vorbereitung“, 0 Kaufbuttons, Warteliste (`mailto:` ohne Empfänger, Text kopiert, nichts gespeichert), Wunschkasten (zwei Wünsche, Export `dayclear-wuensche-2026-12-25.txt` mit 457 Zeichen, „Alle als Mail-Entwurf“ ohne Empfänger, „Alle kopieren“), 0 Fremd-Requests, 0 Fehler.
 
 ## Druckblätter im Einzelnen
 
@@ -56,4 +64,4 @@ Geprüft wurde außerdem: keine leeren Seiten, kein Text außerhalb des Sicherhe
 
 ## Ergebnis und Grenzen
 
-Alle geplanten Browser-, Tablet-, Kontrast-, Offline- und Druckläufe bestehen ohne offene App-Fehler. Nicht geprüft: echte Mobilgeräte (iOS/Android), WebKit offline, ein physischer Drucker, Druck aus Firefox/WebKit, echte KI-Antworten mit Schlüssel, echtes Bezahlverfahren und eine echte Warteliste auf einem Server. Der Wartelisten- und Wunsch-Übergabeweg endet bewusst bei einem Mail-Entwurf ohne Empfängeradresse; nichts wird automatisch gespeichert oder gesendet. Note: **2,0** (46 Features, kein neues Feature; gegenüber Runde 23 unverändert). Verbesserungshinweise: echter Zahlungsanbieter mit serverseitiger Planprüfung, echte Empfängeradresse oder Server-Endpunkt für Warteliste/Wünsche, Tests auf echten Geräten und mit Drucker, Test mit echtem KI-Schlüssel.
+Alle geplanten Browser-, Tablet-, Kontrast-, Offline-, Druck- und Live-Läufe bestehen ohne offene App-Fehler. Nicht geprüft: echte Mobilgeräte (iOS/Android), WebKit offline, ein physischer Drucker, Druck aus Firefox/WebKit, echte KI-Antworten mit Schlüssel, echtes Bezahlverfahren und eine echte Warteliste auf einem Server. Der Wartelisten- und Wunsch-Übergabeweg endet bewusst bei einem Mail-Entwurf ohne Empfängeradresse; nichts wird automatisch gespeichert oder gesendet. Note: **2,0** (46 Features, kein neues Feature; gegenüber Runde 23 unverändert). Verbesserungshinweise: echter Zahlungsanbieter mit serverseitiger Planprüfung, echte Empfängeradresse oder Server-Endpunkt für Warteliste/Wünsche, Tests auf echten Geräten und mit Drucker, Test mit echtem KI-Schlüssel.
