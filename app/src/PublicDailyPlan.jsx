@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   CalendarDays,
@@ -9,6 +9,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import Modal from '../../src/components/Modal.jsx';
+import { nextDailyPlanRoundOnClose } from './publicRoundState.js';
 import { updateTrainerReviews } from '../../src/lib/trainer.js';
 import { addDays, fromDateKey } from '../../src/lib/dates.js';
 import { loadMistakeBook, recordTrainerInStorage } from './mistakeBook.js';
@@ -138,6 +139,10 @@ export default function PublicDailyPlan({
   const [formError, setFormError] = useState('');
   const [refresh, setRefresh] = useState(0);
   const [round, setRound] = useState(null);
+  const questionRef = useRef(null);
+  const feedbackRef = useRef(null);
+  const resultRef = useRef(null);
+  const continueRef = useRef(null);
 
   const examOptions = useMemo(
     () => dailyPlanExamOptions(state, todayKey),
@@ -356,19 +361,7 @@ export default function PublicDailyPlan({
 
   function requestCloseRound() {
     if (!round) return;
-    if (round.closeAsk) {
-      setRound((previous) => (previous ? { ...previous, closeAsk: false } : previous));
-      return;
-    }
-    if (round.result) {
-      closeRound();
-      return;
-    }
-    if (Object.keys(round.answers).length > 0) {
-      setRound((previous) => (previous ? { ...previous, closeAsk: true } : previous));
-      return;
-    }
-    closeRound();
+    setRound(nextDailyPlanRoundOnClose(round));
   }
 
   const currentItem = round && !round.result && !round.closeAsk
@@ -376,6 +369,35 @@ export default function PublicDailyPlan({
     : null;
   const currentSelected = currentItem ? round.answers[currentItem.id] : undefined;
   const currentAnswered = Number.isInteger(currentSelected);
+
+  useEffect(() => {
+    if (!round) return undefined;
+    const frame = window.requestAnimationFrame(() => {
+      if (round.closeAsk) continueRef.current?.focus({ preventScroll: true });
+      else if (round.result) resultRef.current?.focus({ preventScroll: true });
+      else if (currentAnswered) feedbackRef.current?.focus({ preventScroll: true });
+      else questionRef.current?.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [round?.dayDate, round?.index, round?.result, round?.closeAsk, currentAnswered]);
+
+  function handleDaysKeyDown(event) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const current = event.target?.closest?.('[data-dplan-day-start]');
+    if (!current) return;
+    const buttons = [...event.currentTarget.querySelectorAll('[data-dplan-day-start]')];
+    const position = buttons.indexOf(current);
+    if (position < 0) return;
+    let next = -1;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (position + 1) % buttons.length;
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+      next = (position - 1 + buttons.length) % buttons.length;
+    } else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = buttons.length - 1;
+    if (next < 0) return;
+    event.preventDefault();
+    buttons[next]?.focus({ preventScroll: false });
+  }
   const roundSubtitle = round
     ? round.result
       ? `${round.result.correct} von ${round.result.total} richtig`
@@ -626,7 +648,16 @@ export default function PublicDailyPlan({
             {plural(plan.weakTopics.length, 'schwaches Thema', 'schwache Themen')} · {plan.dueCount}{' '}
             {plural(plan.dueCount, 'fällige Wiederholung', 'fällige Wiederholungen')}
           </p>
-          <ol className="dc-dplan-days" data-dplan-days>
+          <p className="dc-dplan-keys" id="dc-dplan-keys" data-dplan-keys>
+            Mit den Pfeiltasten wechselst du zwischen den offenen Tagen.
+          </p>
+          <ol
+            className="dc-dplan-days"
+            data-dplan-days
+            aria-label="Lerntage bis zur Prüfung"
+            aria-describedby="dc-dplan-keys"
+            onKeyDown={handleDaysKeyDown}
+          >
             {plan.days.map((day) => {
               if (day.status === 'done') {
                 const info = day.doneInfo || { correct: 0, total: 0 };
@@ -757,7 +788,14 @@ export default function PublicDailyPlan({
       ) : null}
 
       {round ? (
-        <Modal title={roundTitle} subtitle={roundSubtitle} onClose={requestCloseRound} size="lg">
+        <Modal
+          title={roundTitle}
+          subtitle={roundSubtitle}
+          onClose={requestCloseRound}
+          onEscape={requestCloseRound}
+          returnFocusSelector="[data-dplan-day-start]"
+          size="lg"
+        >
           {round.closeAsk ? (
             <div data-dplan-round-close-ask>
               <p className="confirm-text">
@@ -768,6 +806,7 @@ export default function PublicDailyPlan({
                 <button
                   type="button"
                   className="btn btn--ghost"
+                  ref={continueRef}
                   onClick={() =>
                     setRound((previous) =>
                       previous ? { ...previous, closeAsk: false } : previous,
@@ -788,7 +827,17 @@ export default function PublicDailyPlan({
               </div>
             </div>
           ) : round.result ? (
-            <div className="dc-dplan-result" data-dplan-result>
+            <div
+              className="dc-dplan-result"
+              data-dplan-result
+              tabIndex={-1}
+              ref={resultRef}
+              role="region"
+              aria-label="Ergebnis der Lernplan-Runde"
+            >
+              <p className="dc-sr-only" role="status" aria-live="polite">
+                Runde abgeschlossen: {round.result.correct} von {round.result.total} richtig.
+              </p>
               <div className="dc-bank-result__score">
                 <div className="dc-bank-result__ring" aria-hidden="true">
                   <strong>
@@ -882,7 +931,13 @@ export default function PublicDailyPlan({
                 <span>{difficultyLabel(currentItem.schwierigkeit)}</span>
                 <span>Klasse {currentItem.klasse}</span>
               </div>
-              <p className="dc-bank-session__question" data-dplan-round-question>
+              <p
+                className="dc-bank-session__question"
+                data-dplan-round-question
+                tabIndex={-1}
+                ref={questionRef}
+                data-autofocus
+              >
                 {currentItem.frage}
               </p>
               <div className="dc-bank-options" role="group" aria-label="Antwortmöglichkeiten">
@@ -927,7 +982,10 @@ export default function PublicDailyPlan({
                     currentSelected === currentItem.richtig ? 'is-correct' : 'is-wrong'
                   }`}
                   role="status"
+                  aria-live="polite"
                   data-dplan-feedback
+                  tabIndex={-1}
+                  ref={feedbackRef}
                 >
                   <div className="dc-bank-feedback__head">
                     {currentSelected === currentItem.richtig ? (

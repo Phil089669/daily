@@ -117,6 +117,21 @@ export default function PublicSettingsView({
     setSection(id);
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
+  const moveAiTab = (event) => {
+    const current = aiTabs.findIndex((tab) => tab.id === aiTab);
+    let next = -1;
+    if (event.key === 'ArrowRight') next = (current + 1) % aiTabs.length;
+    else if (event.key === 'ArrowLeft') next = (current - 1 + aiTabs.length) % aiTabs.length;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = aiTabs.length - 1;
+    if (next < 0) return;
+    event.preventDefault();
+    const tab = aiTabs[next];
+    setAiTab(tab.id);
+    window.requestAnimationFrame(() => {
+      document.querySelector(`[data-ai-tab-button="${tab.id}"]`)?.focus();
+    });
+  };
   const goOverview = () => {
     setSection('overview');
     setAiTab('plan');
@@ -201,13 +216,19 @@ export default function PublicSettingsView({
       <Suspense fallback={<ViewLoading label="Bereich wird geladen" />}>
       {section === 'ai' ? (
         <>
-          <div className="dc-settings-tabs" role="tablist" aria-label="KI-Einstellungen">
+          <div
+            className="dc-settings-tabs"
+            role="tablist"
+            aria-label="KI-Einstellungen"
+            onKeyDown={moveAiTab}
+          >
             {aiTabs.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 role="tab"
                 aria-selected={aiTab === tab.id}
+                tabIndex={aiTab === tab.id ? 0 : -1}
                 data-ai-tab-button={tab.id}
                 className={`dc-settings-tab${aiTab === tab.id ? ' is-active' : ''}`}
                 onClick={() => {

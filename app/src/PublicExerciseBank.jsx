@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   BookOpenCheck,
@@ -65,6 +65,9 @@ export default function PublicExerciseBank({
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState({});
   const [result, setResult] = useState(null);
+  const questionRef = useRef(null);
+  const feedbackRef = useRef(null);
+  const resultRef = useRef(null);
 
   const reviews = Array.isArray(learning?.trainerReviews) ? learning.trainerReviews : [];
   const todayKey = /^\d{4}-\d{2}-\d{2}$/.test(today || '') ? today : new Date().toISOString().slice(0, 10);
@@ -130,6 +133,16 @@ export default function PublicExerciseBank({
   const currentItem = session ? session.items[index] : null;
   const currentSelected = currentItem ? answers[currentItem.id] : undefined;
   const answered = Number.isInteger(currentSelected);
+
+  useEffect(() => {
+    if (!session) return undefined;
+    const frame = window.requestAnimationFrame(() => {
+      if (result) resultRef.current?.focus({ preventScroll: true });
+      else if (answered) feedbackRef.current?.focus({ preventScroll: true });
+      else questionRef.current?.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [session, index, result, answered]);
 
   const selectOption = (optionIndex) => {
     if (!currentItem || answered) return;
@@ -404,9 +417,24 @@ export default function PublicExerciseBank({
       )}
 
       {sessionOpen ? (
-        <Modal title={modalTitle} subtitle={modalSubtitle} onClose={requestClose}>
+        <Modal
+          title={modalTitle}
+          subtitle={modalSubtitle}
+          onClose={requestClose}
+          onEscape={closeSession}
+        >
           {result ? (
-            <div className="dc-bank-result" data-bank-result>
+            <div
+              className="dc-bank-result"
+              data-bank-result
+              tabIndex={-1}
+              ref={resultRef}
+              role="region"
+              aria-label="Ergebnis der Übungsrunde"
+            >
+              <p className="dc-sr-only" role="status" aria-live="polite">
+                Runde abgeschlossen: {result.correct} von {result.total} richtig.
+              </p>
               <div className="dc-bank-result__score">
                 <div className="dc-bank-result__ring" aria-hidden="true">
                   <strong>
@@ -519,7 +547,13 @@ export default function PublicExerciseBank({
                 <span>{difficultyLabel(currentItem.schwierigkeit)}</span>
                 <span>Klasse {currentItem.klasse}</span>
               </div>
-              <p className="dc-bank-session__question" data-bank-question>
+              <p
+                className="dc-bank-session__question"
+                data-bank-question
+                tabIndex={-1}
+                ref={questionRef}
+                data-autofocus
+              >
                 {currentItem.frage}
               </p>
               <div className="dc-bank-options" role="group" aria-label="Antwortmöglichkeiten">
@@ -563,7 +597,10 @@ export default function PublicExerciseBank({
                     currentSelected === currentItem.richtig ? 'is-correct' : 'is-wrong'
                   }`}
                   role="status"
+                  aria-live="polite"
                   data-bank-feedback
+                  tabIndex={-1}
+                  ref={feedbackRef}
                 >
                   <div className="dc-bank-feedback__head">
                     {currentSelected === currentItem.richtig ? (

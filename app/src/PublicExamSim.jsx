@@ -12,6 +12,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import Modal from '../../src/components/Modal.jsx';
+import { examFocusKey } from './publicRoundState.js';
 import ConfirmDialog from '../../src/components/ConfirmDialog.jsx';
 import { updateTrainerReviews } from '../../src/lib/trainer.js';
 import { recordTrainerInStorage } from './mistakeBook.js';
@@ -98,6 +99,8 @@ export default function PublicExamSim({ learning, mutate, today = '', onNavigate
   const [startError, setStartError] = useState('');
   const [confirmState, setConfirmState] = useState(null);
   const finishingRef = useRef(Boolean(initialRef.current.session?.finished));
+  const questionRef = useRef(null);
+  const resultRef = useRef(null);
 
   const session = exam.session;
   const result = exam.result;
@@ -316,6 +319,44 @@ export default function PublicExamSim({ learning, mutate, today = '', onNavigate
     onNavigate?.('mistakes');
   }
 
+  const focusKey = examFocusKey(session, result);
+  useEffect(() => {
+    if (!modalOpen || !session) return undefined;
+    const frame = window.requestAnimationFrame(() => {
+      if (result) resultRef.current?.focus({ preventScroll: true });
+      else if (!session.finished) questionRef.current?.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [modalOpen, focusKey]);
+
+  function hideRunning() {
+    setExam((previous) =>
+      previous.session?.finished ? previous : { ...previous, modalOpen: false },
+    );
+  }
+
+  function handleRunKeyDown(event) {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (!session || session.finished || confirmState) return;
+    const target = event.target;
+    if (
+      target &&
+      typeof target.closest === 'function' &&
+      target.closest('input, textarea, select, [contenteditable="true"]')
+    ) {
+      return;
+    }
+    if (event.key === 'ArrowRight') {
+      if (session.index >= session.taskIds.length - 1) return;
+      event.preventDefault();
+      updateRunning((current) => setExamIndex(current, current.index + 1));
+    } else if (event.key === 'ArrowLeft') {
+      if (session.index <= 0) return;
+      event.preventDefault();
+      updateRunning((current) => setExamIndex(current, current.index - 1));
+    }
+  }
+
   const currentItem = session && !session.finished ? items[session.index] || null : null;
   const currentSelected = currentItem ? session.answers[currentItem.id] : undefined;
   const answeredCount = session
@@ -448,7 +489,11 @@ export default function PublicExamSim({ learning, mutate, today = '', onNavigate
               {availableCount} {plural(availableCount, 'Aufgabe', 'Aufgaben')} verfügbar · diese
               Simulation nutzt {plannedCount} {plural(plannedCount, 'Aufgabe', 'Aufgaben')}.
             </p>
-            <button type="submit" className="btn btn--primary" data-exam-start>
+            <button
+              type="submit"
+              className="btn btn--primary"
+              data-exam-start
+            >
               <Play size={16} aria-hidden="true" />
               Simulation starten
             </button>
@@ -504,9 +549,27 @@ export default function PublicExamSim({ learning, mutate, today = '', onNavigate
       ) : null}
 
       {modalOpen && session ? (
-        <Modal title={modalTitle} subtitle={modalSubtitle} onClose={requestCloseModal}>
+        <Modal
+          title={modalTitle}
+          subtitle={modalSubtitle}
+          onClose={requestCloseModal}
+          onEscape={result ? closeResult : hideRunning}
+          returnFocusSelector={result ? '[data-exam-start]' : '[data-exam-resume]'}
+        >
           {result ? (
-            <div className="dc-exam-result" data-exam-result>
+            <div
+              className="dc-exam-result"
+              data-exam-result
+              tabIndex={-1}
+              ref={resultRef}
+              role="region"
+              aria-label="Ergebnis der Simulation"
+            >
+              <p className="dc-sr-only" role="status" aria-live="polite">
+                {result.autoSubmitted ? 'Zeit abgelaufen. Simulation automatisch abgegeben. ' : ''}
+                Simulation abgeschlossen: {result.points} von {result.maxPoints} Punkten,
+                Übungsnote {result.grade}.
+              </p>
               {result.autoSubmitted ? (
                 <p className="dc-exam-autonote" role="status" data-exam-auto-note>
                   <Clock3 size={18} aria-hidden="true" />
@@ -658,7 +721,7 @@ export default function PublicExamSim({ learning, mutate, today = '', onNavigate
               </div>
             </div>
           ) : currentItem ? (
-            <div className="dc-exam-run" data-exam-run>
+            <div className="dc-exam-run" data-exam-run onKeyDown={handleRunKeyDown}>
               {restored ? (
                 <p className="dc-exam-restored" role="status" data-exam-restored>
                   Diese Simulation wurde nach dem Neuladen fortgesetzt. Die Zeit läuft weiter.
@@ -723,7 +786,13 @@ export default function PublicExamSim({ learning, mutate, today = '', onNavigate
                   <span>Klasse {currentItem.klasse}</span>
                 </p>
               </div>
-              <p className="dc-exam-question" data-exam-question>
+              <p
+                className="dc-exam-question"
+                data-exam-question
+                tabIndex={-1}
+                ref={questionRef}
+                data-autofocus
+              >
                 {currentItem.frage}
               </p>
               <div className="dc-exam-options" role="group" aria-label="Antwortmöglichkeiten">
@@ -778,12 +847,14 @@ export default function PublicExamSim({ learning, mutate, today = '', onNavigate
                     updateRunning((current) => setExamIndex(current, current.index - 1))
                   }
                   data-exam-prev
+                  aria-keyshortcuts="ArrowLeft"
                 >
                   <ArrowLeft size={16} aria-hidden="true" />
                   Zurück
                 </button>
                 <span className="dc-exam-nav__count">
                   Frage {session.index + 1} von {session.taskIds.length}
+                  <small className="dc-exam-keys">Pfeiltasten ← → blättern</small>
                 </span>
                 <button
                   type="button"
@@ -793,6 +864,7 @@ export default function PublicExamSim({ learning, mutate, today = '', onNavigate
                     updateRunning((current) => setExamIndex(current, current.index + 1))
                   }
                   data-exam-next
+                  aria-keyshortcuts="ArrowRight"
                 >
                   Weiter
                   <ArrowRight size={16} aria-hidden="true" />

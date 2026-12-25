@@ -13,10 +13,39 @@ import SampleTrialCard from './SampleTrialCard.jsx';
 export default function IntroSlides({ onDone, onAddFirstTask }) {
   const [firstTask, setFirstTask] = useState('');
   const primaryRef = useRef(null);
+  const introRef = useRef(null);
 
   useEffect(() => {
     primaryRef.current?.focus({ preventScroll: true });
   }, []);
+
+  const moveFocus = (event) => {
+    if (event.key !== 'Tab') return;
+    const root = introRef.current;
+    if (!root) return;
+    const list = [
+      ...root.querySelectorAll(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
+    ].filter((element) => element.getClientRects().length > 0 && element.getAttribute('aria-hidden') !== 'true');
+    if (!list.length) {
+      event.preventDefault();
+      return;
+    }
+    const first = list[0];
+    const last = list[list.length - 1];
+    const active = document.activeElement;
+    if (!root.contains(active)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    } else if (event.shiftKey && active === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
 
   const handleSubmit = () => {
     const title = firstTask.trim();
@@ -33,11 +62,21 @@ export default function IntroSlides({ onDone, onAddFirstTask }) {
 
   return (
     <div
+      ref={introRef}
       className="dc-intro"
       role="dialog"
       aria-modal="true"
       aria-labelledby="dc-intro-title"
       data-intro-step="start"
+      onKeyDown={(event) => {
+        if (event.defaultPrevented) return;
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          skipIntro();
+          return;
+        }
+        moveFocus(event);
+      }}
     >
       <div className="dc-intro__shell">
         <header className="dc-intro__top">

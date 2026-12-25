@@ -712,7 +712,13 @@ export default function StudyPlanPractice({
   );
 
   return (
-    <Modal title={title} subtitle={subtitle} onClose={requestClose} size="md">
+    <Modal
+      title={title}
+      subtitle={subtitle}
+      onClose={requestClose}
+      returnFocusSelector='[data-modal-return-focus="plan-practice"]'
+      size="md"
+    >
       <div className="dc-practice" data-study-practice data-practice-phase={phase}>
         {phase === 'intro' ? renderIntro() : null}
         {phase === 'running' || phase === 'grading' ? renderRunning() : null}

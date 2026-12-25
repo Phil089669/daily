@@ -4528,3 +4528,111 @@ html[data-design='dayclear'][data-dc-motion='reduce'] .dc-dplan-day__card {
     display: none;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Runde 33: Tastatur, Screenreader, 44-px-Ziele, Fokus und Zoom
+   -------------------------------------------------------------------------- */
+
+.dc-sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* Jedes bedienbare Ziel ist mindestens 44 x 44 CSS-Pixel groß, auch wenn
+   eine spätere Lazy-CSS-Datei kleinere Werte setzt. */
+html[data-design='dayclear'] button,
+html[data-design='dayclear'] [role='button'],
+html[data-design='dayclear'] .btn {
+  min-width: 44px !important;
+  min-height: 44px !important;
+}
+
+html[data-design='dayclear'] button,
+html[data-design='dayclear'] [role='button'],
+html[data-design='dayclear'] .btn,
+html[data-design='dayclear'] select,
+html[data-design='dayclear'] textarea,
+html[data-design='dayclear'] input:not([type='checkbox']):not([type='radio']):not([type='hidden']),
+html[data-design='dayclear'] summary {
+  min-height: 44px !important;
+}
+
+html[data-design='dayclear'] label:has(> input[type='checkbox']),
+html[data-design='dayclear'] label:has(> input[type='radio']),
+html[data-design='dayclear'] .dc-dplan-subject,
+html[data-design='dayclear'] .dc-examsim-option,
+html[data-design='dayclear'] .dc-examsim-mode__opt,
+html[data-design='dayclear'] .dc-mb-practice__option {
+  min-height: 44px;
+}
+
+html[data-design='dayclear'] .topbar__search {
+  width: 44px !important;
+  min-width: 44px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+}
+
+html[data-design='dayclear'] .dc-bank-filter select {
+  min-height: 44px !important;
+}
+
+/* Sichtbarer Fokus auch auf per Skript fokussierten Rückmeldungen,
+   Fragen und Ergebnisflächen. */
+html[data-design='dayclear'] .dc-bank-session__question:focus,
+html[data-design='dayclear'] .dc-bank-feedback:focus,
+html[data-design='dayclear'] .dc-bank-result:focus,
+html[data-design='dayclear'] .dc-dplan-result:focus,
+html[data-design='dayclear'] .dc-exam-question:focus,
+html[data-design='dayclear'] .dc-exam-result:focus,
+html[data-design='dayclear'] .dc-mb-practice__summary:focus {
+  outline: 2px solid var(--dc-r26-focus, #f4f7fb) !important;
+  outline-offset: 3px;
+  border-radius: 12px;
+}
+
+html[data-design='dayclear'][data-dc-theme='light'] .dc-bank-session__question:focus,
+html[data-design='dayclear'][data-dc-theme='light'] .dc-bank-feedback:focus,
+html[data-design='dayclear'][data-dc-theme='light'] .dc-bank-result:focus,
+html[data-design='dayclear'][data-dc-theme='light'] .dc-dplan-result:focus,
+html[data-design='dayclear'][data-dc-theme='light'] .dc-exam-question:focus,
+html[data-design='dayclear'][data-dc-theme='light'] .dc-exam-result:focus,
+html[data-design='dayclear'][data-dc-theme='light'] .dc-mb-practice__summary:focus {
+  outline-color: var(--dc-r26-focus, #171c24) !important;
+}
+
+html[data-design='dayclear'] .dc-exam-keys,
+html[data-design='dayclear'] .dc-dplan-keys {
+  display: block;
+  margin: 4px 0 0;
+  color: var(--text-soft);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: normal;
+}
+
+html[data-design='dayclear'] .dc-dplan-keys {
+  margin: 0 0 8px;
+}
+
+html[data-design='dayclear'] .dc-exam-nav__count {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  text-align: center;
+}
+
+@media print {
+  html[data-design='dayclear'] .dc-dplan-keys {
+    display: none;
+  }
+}

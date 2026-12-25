@@ -19,6 +19,7 @@ export default function Topbar({
 }) {
   const [open, setOpen] = useState(false);
   const dateNavRef = useRef(null);
+  const dateButtonRef = useRef(null);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -27,7 +28,9 @@ export default function Topbar({
       if (dateNavRef.current && !dateNavRef.current.contains(event.target)) setOpen(false);
     };
     const handleKey = (event) => {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key !== 'Escape') return;
+      setOpen(false);
+      window.requestAnimationFrame(() => dateButtonRef.current?.focus());
     };
 
     document.addEventListener('pointerdown', handlePointer);
@@ -38,9 +41,12 @@ export default function Topbar({
     };
   }, [open]);
 
-  const chooseDate = (key) => {
+  const chooseDate = (key, fromPopover = false) => {
     if (key) onSelectDate(key);
     setOpen(false);
+    if (fromPopover) {
+      window.requestAnimationFrame(() => dateButtonRef.current?.focus());
+    }
   };
 
   return (
@@ -66,6 +72,7 @@ export default function Topbar({
           </button>
 
           <button
+            ref={dateButtonRef}
             type="button"
             className="date-btn"
             onClick={() => setOpen((value) => !value)}
@@ -112,7 +119,7 @@ export default function Topbar({
                       type="button"
                       className={`quick-chip${active ? ' is-active' : ''}`}
                       aria-pressed={active}
-                      onClick={() => chooseDate(date)}
+                      onClick={() => chooseDate(date, true)}
                     >
                       {label}
                     </button>

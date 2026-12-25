@@ -80,6 +80,7 @@ export default function MistakeBookView({ state, today }) {
   const deleteConfirmRef = useRef(null);
   const nextRef = useRef(null);
   const practiceAnswerRef = useRef(null);
+  const summaryRef = useRef(null);
 
   // Existing trainer/probexams from before R20 are collected once. Deleted
   // entries stay deleted because processed attempts are remembered.
@@ -160,6 +161,14 @@ export default function MistakeBookView({ state, today }) {
     });
     return () => window.cancelAnimationFrame(frame);
   }, [roundOpen, roundIndex, roundFeedback, roundTasks]);
+
+  useEffect(() => {
+    if (!roundOpen || !roundFinished) return undefined;
+    const frame = window.requestAnimationFrame(() => {
+      if (summaryRef.current?.isConnected) summaryRef.current.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [roundOpen, roundFinished]);
 
   useEffect(() => {
     if (!deleteId) return undefined;
@@ -379,7 +388,7 @@ export default function MistakeBookView({ state, today }) {
             kommen nach 1, 3, 7 und 14 Tagen automatisch wieder. Zweimal hintereinander richtig
             heißt gesessen; was sicher sitzt, kommt nur noch als seltene Auffrischung.
           </p>
-          <dl className="dc-mb-stats" role="group" aria-label="Bestand im Fehlerheft">
+          <dl className="dc-mb-stats">
             <div className="dc-mb-stat">
               <dt>Einträge</dt>
               <dd data-mistake-stat="total">{stats.total}</dd>
@@ -821,11 +830,21 @@ export default function MistakeBookView({ state, today }) {
               : 'Deine kurze Runde aus dem Fehlerheft'
           }
           onClose={closeRound}
+          returnFocusSelector="[data-mistake-add-toggle]"
           size="md"
         >
           <div className="dc-mb-practice" data-mistake-practice>
             {roundFinished ? (
-              <div className="dc-mb-practice__summary" data-mistake-practice-summary>
+              <div
+                className="dc-mb-practice__summary"
+                data-mistake-practice-summary
+                tabIndex={-1}
+                ref={summaryRef}
+              >
+                <p className="dc-sr-only" role="status" aria-live="polite">
+                  Übungsrunde beendet: {roundCorrect} von {roundResults.length} Aufgaben richtig
+                  beantwortet.
+                </p>
                 <span className="icon-tile tone-violet" aria-hidden="true">
                   <CheckCircle2 size={20} />
                 </span>

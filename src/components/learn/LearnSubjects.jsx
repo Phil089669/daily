@@ -255,6 +255,8 @@ export default function LearnSubjects({ state, learning, mutate, today, requestC
           </EmptyState>
         </div>
       ) : (
+        <>
+        <h2 className="dc-sr-only">Fächer im Überblick</h2>
         <div className="learn-subjects-grid">
           {learning.subjects.map((subject) => {
             const next = openBySubject(subject.id)[0] || null;
@@ -324,6 +326,7 @@ export default function LearnSubjects({ state, learning, mutate, today, requestC
             );
           })}
         </div>
+        </>
       )}
 
       {editing ? (
