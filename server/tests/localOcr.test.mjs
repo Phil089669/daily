@@ -53,6 +53,11 @@ test('Sechster Durchgang: lokale Texterkennung nutzt nur eigene Dateien und blei
   assert.match(vite, /const target = path\.join\(outDir, 'ocr'\)/);
   assert.match(vite, /'ocr\/\*\*'/);
   assert.match(vite, /runtimeCaching: \[/);
+  const runtimeStart = vite.indexOf('runtimeCaching: [');
+  const runtimeEnd = vite.indexOf('devOptions:', runtimeStart);
+  const runtimeBlock = vite.slice(runtimeStart, runtimeEnd);
+  assert.equal((runtimeBlock.match(/urlPattern:/g) || []).length, 1, 'genau eine Runtime-Cache-Regel');
+  assert.equal(/https?:\/\//.test(runtimeBlock), false, 'keine fremden URLs im Runtime-Cache');
   assert.ok(
     vite.includes('urlPattern: /\\/daily\\/app\\/assets\\/.*\\.(?:js|mjs|css)$/i'),
     'Runtime-Cache bleibt auf eigene App-Dateien begrenzt.',

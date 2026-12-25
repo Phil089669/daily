@@ -43,6 +43,7 @@
 - Jede Seite hat genau eine `<link rel="canonical">` auf sich selbst (absolute URL), `lang="de"`, eigene Beschreibung und eigene OG-/Twitter-Angaben; die Startseite und Start haben `robots=index,follow`, die 404-Seite `noindex,nofollow`.
 - **Sitemap:** `https://phil089669.github.io/daily/sitemap.xml` mit genau den acht oben genannten URLs, `lastmod` 2026-12-25, keine 404- oder OCR-Seiten.
 - **robots.txt:** `https://phil089669.github.io/daily/robots.txt` mit `User-agent: *`, `Allow: /daily/`, `Disallow: /daily/404.html`, `Disallow: /daily/app/ocr/`, `Sitemap: https://phil089669.github.io/daily/sitemap.xml`. Kein `Disallow: /daily/` und kein `Disallow: /daily/app/` mehr; alle Regeln liegen unter `/daily/`.
+- **Protokollgrenze bei robots.txt (wichtig für Google/Bing):** Crawler lesen eine Robots-Datei nur am Ursprung (`https://phil089669.github.io/robots.txt`). Diese Adresse liefert **404**, weil der Ursprung nicht zu diesem Projekt-Repository gehört; `/daily/robots.txt` liefert 200, wird aber nicht als Robots-Datei ausgewertet. Die Vorgabe „robots.txt nur unter `/daily/`“ ist damit formal erfüllt; die Sitemap muss zusätzlich in der **Google Search Console** und den **Bing Webmaster Tools** eingereicht werden (siehe Abschnitt 9).
 - **Strukturierte Daten:** Startseite: `@graph` mit `WebSite` und `WebApplication` (Name „Dayclear“, URL `https://phil089669.github.io/daily/app/`, Preis 0, Angebot). Start: `WebApplication` und `FAQPage` mit sieben Fragen; die Fragen sind per Test und im Browser gegen die sieben sichtbaren `<details>`-FAQ abgeglichen. Die App-Seite selbst hat wegen ihrer strikten CSP keine Inline-JSON-LD-Blöcke; die strukturierten Angaben stehen auf Startseite und Start, die App ist über `WebApplication.url` verknüpft.
 
 ## 4. Icon und Tab
@@ -93,7 +94,7 @@
 | App-Browser-Regression (`r38-browser.mjs`, Chromium) | Desktop dunkel/hell 1280×900, Tablet 820×1180, Mobil 390×844 und 320×640, Tastatur; axe, Kontrast, Überlauf | **151/151 Prüfungen, 0 Fehler**: 0 axe-Verstöße, 0 Kontrastfunde, 0 px Überlauf, 0 Konsolenfehler |
 | Druck (`r38-print.mjs`, Chromium) | A4-Druckbild mit geöffneter Vorschau, Klasse 5 Mathematik, 20 Aufgaben | **14/14 Prüfungen, 0 Fehler**; PDF 4 Seiten, 1.960.788 B (`docs/screenshots/round38/print/chromium/uebungsbestand.pdf`) |
 | Offline (`r38-offline.mjs`, Chromium) | Service Worker, Cache, Offline-Neuladen, Filter, Simulation | **19/19 Prüfungen, 0 Fehler**, 157 Cache-Einträge (155 Precache + 2 Runtime) |
-| Live-Probe (`live38.mjs`) | 8 Seiten Meta/Canonical/OG, JSON-LD, robots, Sitemap + Ziele, 404-Status, OG-Bild, 16 Icons, Manifest, Browser Desktop/Mobil/Tablet, App, 404 | **69/69 Prüfungen, 0 Fehler, 0 Konsolenfehler**; 404 liefert HTTP 404; OG-Bild 1200×630; 6 Live-Bilder |
+| Live-Probe (`live38.mjs`) | 8 Seiten Meta/Canonical/OG, JSON-LD, robots, Sitemap + Ziele, 404-Status, OG-Bild, 16 Icons, Manifest, Browser Desktop/Mobil/Tablet (820), App, 404 | **71/71 Prüfungen, 0 Fehler, 0 Konsolenfehler**; 404 liefert HTTP 404; OG-Bild 1200×630; 6 Live-Bilder |
 | Live-Hashes (`live38-hash.mjs`) | 192 Dateien in `dist/` gegen live | **191 bytegleich, 0 Fehler**; 1 Abweichung nur in der Precache-Reihenfolge (`app/sw.js`, gleiche Menge 155/155) |
 | Screenshots | `docs/screenshots/round38/` | **44 Dateien**: Startseite Desktop/Vollseite/Tablet/Mobil, Start Desktop/Mobil, App, Rechtliches (5), 404 Desktop/Tablet/Mobil, Teilen-Vorschau WhatsApp/X, OG-Bild, Icon-Größen, App-Regression (14), Druck (PNG+PDF), Offline (2), Live (6) |
 | `app/src/App.jsx` | Zeilenlimit | unverändert **1190 Zeilen** (< 1200) |
@@ -113,6 +114,7 @@
 
 ## 9. Offene Punkte (bewusst nicht geändert)
 
+- **robots.txt am Ursprung / Sitemap einreichen:** `/daily/robots.txt` ist die geforderte Datei unter `/daily/` (HTTP 200), aber der Ursprung `https://phil089669.github.io/robots.txt` ist 404 und liegt außerhalb dieses Projekt-Repos. Google und Bing lesen Robots-Regeln nur am Ursprung; deshalb die Sitemap `https://phil089669.github.io/daily/sitemap.xml` in der Google Search Console und in den Bing Webmaster Tools einreichen. Die 404-Seite trägt zusätzlich `noindex,nofollow`; die OCR-Dateien sind keine HTML-Seiten. Falls Dayclear später unter einer eigenen Domain oder als Root-Seite läuft, kann dort eine Root-`robots.txt` mit denselben Regeln liegen.
 - **Instagram/TikTok:** Keine Link-Karten in normalen Beiträgen; OG/Twitter decken WhatsApp, X, iMessage und andere Crawler ab. Die Vorschaubilder sind Mocks aus echten Meta-Daten und dem echten OG-Bild, keine Screenshots der jeweiligen Apps.
 - **Rechtstexte:** Die Platzhalter „– bitte ergänzen –“ in Impressum, Datenschutz, AGB und Widerruf (Name, Anschrift, E-Mail) sind rechtliche Angaben und bleiben unangetastet. Sie müssen vor dem öffentlichen Start mit echten Angaben gefüllt werden; `legal.test.mjs` prüft weiter, dass die Seiten vorhanden und ehrlich sind.
 - **Strukturierte Daten der App:** Die CSP der App blockiert Inline-JSON-LD; `WebApplication` und `FAQPage` stehen deshalb auf Startseite und Start, die App ist über `WebApplication.url` verlinkt.
@@ -123,13 +125,15 @@
 
 - **Code-Commit:** `a545c7d` („Achtunddreißigster Durchgang: Teilen, Suche, Icons, 404 und Tempo“) auf `main`; 78 Dateien, 1.856 Einfügungen, 98 Löschungen.
 - **GitHub Actions:** Lauf [51833919558](https://github.com/Phil089669/daily/actions/runs/51833919558) zu `a545c7dfa3a5225a684ebf5faf13eb7bf79ff7c0`: **success** (build in 1m1s mit `npm test`, `npm run build:web`, `npm run build:app`, Pages-Upload; deploy in 8s).
-- **Live-Probe (`.dc-tmp/live38.mjs`, 69/69, 0 Fehler, 0 Konsolenfehler):**
+- **Live-Probe (`.dc-tmp/live38.mjs`, 71/71, 0 Fehler, 0 Konsolenfehler):**
   - Acht Seiten mit HTTP 200, eindeutigen Titeln und Beschreibungen, korrekter kanonischer Adresse und vollständigen OG-/Twitter-Angaben; OG-Bild live als JPEG 1200×630 mit 57.484 B.
   - Startseite: JSON-LD `WebSite` + `WebApplication` (Name, URL `/daily/app/`, Preis 0); Start: `FAQPage` mit 7 Fragen = 7 sichtbare FAQ, dazu `WebApplication`; robots.txt und Sitemap.xml mit 8 Zielen, alle Ziele HTTP 200.
-  - Fehlende Adresse `/daily/r38-gibt-es-nicht-xyz/`: **HTTP 404**, Seite „Seite nicht gefunden | Dayclear“, `noindex,nofollow`, Links zu App, Startseite und Start; Desktop und Mobil 390 px ohne Überlauf.
+  - Fehlende Adresse `/daily/r38-gibt-es-nicht-xyz/`: **HTTP 404**, Seite „Seite nicht gefunden | Dayclear“, `noindex,nofollow`, Links zu App, Startseite und Start; Desktop, Tablet 820 und Mobil 390 px ohne Überlauf.
   - Manifest live: Name, Kurzname, Farben `#060708`, Start/Scope `/daily/app/`, Icons 48/192/512/1024/maskable; 16 Icon-Dateien mit echten PNG-/ICO-Größen; App mit Titel, Canonical und theme-color.
-  - Browser live: Startseite Desktop/Mobil ohne Überlauf, alle internen Links erreichbar; Start 7 FAQ sichtbar = JSON-LD; App mit Seed dunkel ohne Überlauf; 404 Desktop/Mobil.
+  - Browser live: Startseite Desktop/Mobil/Tablet 820 ohne Überlauf, alle internen Links erreichbar; Start 7 FAQ sichtbar = JSON-LD; App mit Seed dunkel ohne Überlauf; 404 Desktop/Tablet 820/Mobil.
+  - **robots.txt:** `/daily/robots.txt` liefert live 200 mit den erwarteten Regeln; `/robots.txt` am Ursprung liefert live 404 (Protokollgrenze, siehe Abschnitte 3 und 9).
   - **Live-Bilder:** `docs/screenshots/round38/live/live-01-startseite-desktop.png`, `live-02-startseite-mobil-390.png`, `live-03-start.png`, `live-04-app.png`, `live-05-404-desktop.png`, `live-06-404-mobil-390.png`.
 - **Live-Hashes (`.dc-tmp/live38-hash.mjs`, `.dc-tmp/live38-hashes.log`):** 192 Dateien geprüft, **191 bytegleich, 0 Fehler**; 1 Abweichung nur in der Precache-Reihenfolge von `app/sw.js` (155/155 gleiche Mengen, `setsEqual=true`). `index.html`, `start/index.html`, `app/index.html`, `app/assets/index-uEEX0c8a.js`, `app/assets/index-BYQfYPls.css` und `app/sw.js` sind live bestätigt.
 - **Lokale Vorschau:** Der Vorschau-Server `http://127.0.0.1:4175/daily/` läuft weiter und liefert den R38-Build: `/daily/` neue Startseite, `/daily/app/` neue App (`assets/index-uEEX0c8a.js`), `/daily/404.html` die 404-Seite; der Server wurde nicht beendet.
+- **Nachzug (Tests und Bericht):** `server/tests/localOcr.test.mjs` prüft jetzt genau eine Runtime-Cache-Regel und schließt fremde URLs im Block aus; die Live-Probe wurde um je eine Tablet-820-Prüfung für Startseite und 404 erweitert (71/71) und der robots-Hinweis sowie die Protokollgrenze in den Bericht aufgenommen. Am ausgelieferten Build ändert das nichts; die Live-Hashes nach `a545c7d` bleiben gültig.
 - **Doku-Nachzug:** Dieser Bericht, die Live-Bilder und die Screenshots unter `docs/screenshots/round38/` liegen im anschließenden Doku-Commit auf `main`.
