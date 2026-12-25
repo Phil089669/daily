@@ -1278,3 +1278,322 @@ html[data-design='dayclear'][data-dc-appearance-motion='reduce'] *::after {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------- Runde 27: Einzelauswahl, PDF-Vorschau und Prüfungsraum ---------- */
+html[data-design='dayclear'] .dc-ics__source--pdf {
+  padding-top: 8px;
+  border-top: 1px dashed var(--g-line);
+}
+
+html[data-design='dayclear'] .dc-ics-preview-item {
+  align-items: flex-start;
+}
+
+html[data-design='dayclear'] .dc-ics-check input,
+html[data-design='dayclear'] .dc-ics-item-check,
+html[data-design='dayclear'] .dc-pdf-row__pick input,
+html[data-design='dayclear'] .dc-pdf-noroom input {
+  accent-color: var(--g-text-soft);
+}
+
+html[data-design='dayclear'] .dc-ics-item-check {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  cursor: pointer;
+}
+
+html[data-design='dayclear'] .dc-ics-item-check:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+html[data-design='dayclear'] .dc-ics-preview-item__main {
+  flex: 1 1 auto;
+}
+
+html[data-design='dayclear'] .dc-ics-preview-item.is-selected {
+  border-color: rgba(211, 217, 226, 0.32);
+}
+
+html[data-design='dayclear'] .dc-ics-preview-item.is-update {
+  border-color: rgba(157, 195, 255, 0.42);
+  opacity: 1;
+}
+
+html[data-design='dayclear'] .dc-ics-state.is-new {
+  border: 1px solid var(--g-line);
+  color: var(--g-text-soft);
+}
+
+html[data-design='dayclear'] .dc-ics-state.is-update {
+  border: 1px solid rgba(80, 140, 220, 0.55);
+  color: var(--g-text);
+}
+
+html[data-design='dayclear'] .dc-ics-state.is-open {
+  border: 1px solid rgba(196, 132, 36, 0.7);
+  color: var(--g-text);
+}
+
+html[data-design='dayclear'] .dc-pdf-preview {
+  gap: 10px;
+}
+
+html[data-design='dayclear'] .dc-pdf-testfile {
+  margin: 6px 0 0 !important;
+  padding: 6px 8px;
+  border: 1px solid rgba(196, 132, 36, 0.65);
+  border-radius: 9px;
+  background: rgba(196, 132, 36, 0.14);
+  color: var(--g-text) !important;
+  font-size: 11.5px !important;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+html[data-design='dayclear'] .dc-pdf-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+html[data-design='dayclear'] .dc-pdf-head .dc-ics-check {
+  min-height: 32px;
+}
+
+html[data-design='dayclear'] .dc-pdf-list {
+  display: grid;
+  gap: 8px;
+  max-height: 440px;
+  margin: 0;
+  padding: 0 2px 0 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+html[data-design='dayclear'] .dc-pdf-row {
+  display: grid;
+  grid-template-columns: 26px minmax(92px, 1.05fr) minmax(64px, 0.7fr) minmax(64px, 0.7fr) minmax(110px, 1.35fr) minmax(82px, 0.95fr) auto;
+  align-items: end;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--g-line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+html[data-design='dayclear'] .dc-pdf-row.is-selected {
+  border-color: rgba(211, 217, 226, 0.3);
+}
+
+html[data-design='dayclear'] .dc-pdf-row.is-open {
+  border-color: rgba(196, 132, 36, 0.65);
+  background: rgba(196, 132, 36, 0.08);
+}
+
+html[data-design='dayclear'] .dc-pdf-row.is-duplicate {
+  opacity: 0.7;
+}
+
+html[data-design='dayclear'] .dc-pdf-row__pick {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 9px;
+}
+
+html[data-design='dayclear'] .dc-pdf-row__pick input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  cursor: pointer;
+}
+
+html[data-design='dayclear'] .dc-pdf-row__pick input:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+html[data-design='dayclear'] .lesson .dc-import-tag {
+  border-color: var(--g-line);
+  background: rgba(127, 127, 127, 0.12);
+  color: var(--g-text);
+}
+
+html[data-design='dayclear'] .dc-ics-state.is-duplicate {
+  color: var(--g-text);
+}
+
+html[data-design='dayclear'] .dc-pdf-field {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  color: var(--g-text);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+html[data-design='dayclear'] .dc-pdf-field input,
+html[data-design='dayclear'] .dc-pdf-field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 8px;
+  border: 1px solid var(--g-line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--g-text);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+html[data-design='dayclear'] .dc-ics__url-row input::placeholder {
+  color: var(--g-muted);
+  opacity: 1;
+}
+
+html[data-design='dayclear'] .dc-pdf-field input::placeholder {
+  color: var(--g-muted);
+  opacity: 1;
+}
+
+html[data-design='dayclear'] .dc-pdf-field input:disabled {
+  opacity: 0.65;
+}
+
+html[data-design='dayclear'] .dc-pdf-field input:focus-visible,
+html[data-design='dayclear'] .dc-pdf-field select:focus-visible {
+  outline: 2px solid var(--g-text);
+  outline-offset: 2px;
+}
+
+html[data-design='dayclear'] .dc-pdf-row__status {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding-bottom: 7px;
+}
+
+html[data-design='dayclear'] .dc-pdf-row__status .dc-ics-state {
+  max-width: 190px;
+  white-space: normal;
+}
+
+html[data-design='dayclear'] .dc-pdf-questions {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 5px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--g-line);
+}
+
+html[data-design='dayclear'] .dc-pdf-question {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  color: var(--g-text);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+html[data-design='dayclear'] .dc-pdf-question > svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--g-text-soft);
+}
+
+html[data-design='dayclear'] .dc-pdf-noroom {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  margin-left: 20px;
+  color: var(--g-text);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+html[data-design='dayclear'] .dc-pdf-noroom input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+}
+
+html[data-design='dayclear'] .dc-pdf-preview .dc-ics__actions .btn {
+  min-height: 44px;
+}
+
+html[data-design='dayclear'] .learn-exam__room {
+  margin: 4px 0 0;
+  color: var(--g-text-soft);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+html[data-design='dayclear'] [data-today-exam-room] {
+  margin-top: 2px;
+  color: var(--g-text-soft);
+  font-weight: 650;
+}
+
+@media (max-width: 900px) {
+  html[data-design='dayclear'] .dc-pdf-row {
+    grid-template-columns: 26px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  html[data-design='dayclear'] .dc-pdf-field--subject {
+    grid-column: 2 / 4;
+  }
+
+  html[data-design='dayclear'] .dc-pdf-field--room {
+    grid-column: 4 / 5;
+  }
+
+  html[data-design='dayclear'] .dc-pdf-row__status {
+    grid-column: 2 / -1;
+    justify-content: flex-start;
+    padding-bottom: 0;
+  }
+
+  html[data-design='dayclear'] .dc-pdf-row__status .dc-ics-state {
+    max-width: none;
+  }
+}
+
+@media (max-width: 560px) {
+  html[data-design='dayclear'] .dc-pdf-row {
+    grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  html[data-design='dayclear'] .dc-pdf-field--subject {
+    grid-column: 2 / -1;
+  }
+
+  html[data-design='dayclear'] .dc-pdf-field--room {
+    grid-column: 2 / -1;
+  }
+
+  html[data-design='dayclear'] .dc-pdf-row__pick {
+    align-items: flex-start;
+    padding-top: 16px;
+    padding-bottom: 0;
+  }
+
+  html[data-design='dayclear'] .dc-pdf-row__status {
+    grid-column: 2 / -1;
+  }
+
+  html[data-design='dayclear'] .dc-pdf-noroom {
+    margin-left: 0;
+  }
+}

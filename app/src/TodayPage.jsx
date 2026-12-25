@@ -386,6 +386,11 @@ export default function TodayPage({
                     .filter(Boolean)
                     .join(' · ')}
                 </p>
+                {nextExam.room ? (
+                  <p className="dc-today-essential__sub" data-today-exam-room>
+                    Raum {nextExam.room}
+                  </p>
+                ) : null}
                 {examStudy ? (
                   <>
                     <button

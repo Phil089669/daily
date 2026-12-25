@@ -595,7 +595,7 @@ const patchPublicLearning = patch([
   ],
   [
     "      source: 'local',\n      externalId: null,\n    });\n  }\n\n  const materials = [];",
-    "      source: item.source === 'ics-import' ? 'ics-import' : 'local',\n      externalId: cleanLine(item.externalId, 160) || null,\n    });\n  }\n\n  const materials = [];",
+    "      room: cleanLine(item.room, 40) || '',\n      source: item.source === 'ics-import' ? 'ics-import' : 'local',\n      externalId: cleanLine(item.externalId, 160) || null,\n    });\n  }\n\n  const materials = [];",
   ],
   [
     "      completedAt: item.completedAt || item.createdAt || '',\n    };\n    trainerAttempts.push({",
@@ -818,6 +818,10 @@ const patchPublicLearnExams = patch([
     "                ? 'Trage Klassenarbeiten, Tests, mündliche Prüfungen und Präsentationen mit Datum ein. Du kannst beliebig viele Termine anlegen.'",
     "                ? 'Trage Klassenarbeiten, Tests, mündliche Prüfungen und Präsentationen mit Datum ein. Termine, Klausuren und Stundenplan kannst du auch im Kalender als ICS-Datei oder Link importieren.'",
   ],
+  [
+    '      {exam.note ? <p className="learn-exam__note">{exam.note}</p> : null}',
+    '      {exam.room ? <p className="learn-exam__room" data-exam-room>Raum {exam.room}</p> : null}\n      {exam.note ? <p className="learn-exam__note">{exam.note}</p> : null}',
+  ],
 ]);
 
 // Timetable.jsx: imported ICS lessons show their origin, and the timetable
@@ -897,7 +901,7 @@ const patchPublicTimetable = patch([
   ],
   [
     '                        <span className="lesson__subject">{lesson.subject}</span>\n                        {lesson.room ? (',
-    '                        <span className="lesson__subject">{lesson.subject}</span>\n                        {lesson.source === \'ics-import\' ? (\n                          <em className="dc-import-tag" data-timetable-origin="ics">aus Kalender importiert</em>\n                        ) : null}\n                        {lesson.room ? (',
+    '                        <span className="lesson__subject">{lesson.subject}</span>\n                        {lesson.source === \'ics-import\' ? (\n                          <em className="dc-import-tag" data-timetable-origin="ics">aus Kalender importiert</em>\n                        ) : null}\n                        {lesson.source === \'webuntis-pdf\' ? (\n                          <em className="dc-import-tag" data-timetable-origin="pdf">aus WebUntis-PDF importiert</em>\n                        ) : null}\n                        {lesson.room ? (',
   ],
 ]);
 

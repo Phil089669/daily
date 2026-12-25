@@ -42,6 +42,9 @@ const SUBJECT_KEYWORDS = [
 const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const BYDAY_INDEX = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 const SUBJECT_COLORS = ['blue', 'violet', 'teal', 'amber', 'rose', 'sky'];
+const MAX_ICS_CHARS = 2_500_000;
+const MAX_ICS_EVENTS = 2000;
+const MAX_ICS_OCCURRENCES = 6000;
 
 // Windows TZIDs appear in Outlook/phone exports; map the common ones to IANA names.
 const WINDOWS_TIMEZONES = {
@@ -811,7 +814,14 @@ function fail(code, message) {
  * Parse an ICS text into calendar occurrences. Never throws for bad input.
  */
 export function parseIcsCalendar(text, { today = '', windowDays = 400, timeZone = '' } = {}) {
-  const source = String(text || '').trim();
+  const rawText = String(text || '');
+  if (rawText.length > MAX_ICS_CHARS) {
+    return fail(
+      'too-large',
+      'Die Kalenderdatei ist zu groß für den Import auf dem Gerät (höchstens 2,5 MB). Bitte exportiere einen kleineren Zeitraum.',
+    );
+  }
+  const source = rawText.trim();
   if (!source) {
     return fail('empty', 'Die Datei ist leer. Bitte wähle eine ICS-Datei mit Terminen.');
   }
@@ -833,6 +843,11 @@ export function parseIcsCalendar(text, { today = '', windowDays = 400, timeZone 
   }
   if (!rawEvents.length) {
     return fail('empty-calendar', 'Der Kalender enthält keine Termine.');
+  }
+  let truncated = 0;
+  if (rawEvents.length > MAX_ICS_EVENTS) {
+    truncated = rawEvents.length - MAX_ICS_EVENTS;
+    rawEvents.length = MAX_ICS_EVENTS;
   }
   const todayKey = /^\d{4}-\d{2}-\d{2}$/.test(String(today)) ? today : new Date().toISOString().slice(0, 10);
   const windowStart = todayKey;
@@ -948,6 +963,10 @@ export function parseIcsCalendar(text, { today = '', windowDays = 400, timeZone 
   occurrences.sort(
     (a, b) => a.date.localeCompare(b.date) || String(a.start).localeCompare(String(b.start)),
   );
+  if (occurrences.length > MAX_ICS_OCCURRENCES) {
+    truncated += occurrences.length - MAX_ICS_OCCURRENCES;
+    occurrences.length = MAX_ICS_OCCURRENCES;
+  }
   const calendarName = calendarNames.join(' + ');
   return {
     ok: true,
@@ -955,6 +974,7 @@ export function parseIcsCalendar(text, { today = '', windowDays = 400, timeZone 
     calendarNames,
     occurrences,
     skipped,
+    truncated,
     windowStart,
     windowEnd,
     timeZone: targetTimeZone,
@@ -1133,6 +1153,12 @@ export function planIcsImport(calendar, { today = '', state = {}, now = '' } = {
   const existingEvents = Array.isArray(state?.events) ? state.events : [];
   const existingExams = Array.isArray(learning.exams) ? learning.exams : [];
   const timetable = state?.timetable && typeof state.timetable === 'object' ? state.timetable : {};
+  const existingLessonRecords = [];
+  for (const day of Object.keys(timetable)) {
+    for (const lesson of Array.isArray(timetable[day]) ? timetable[day] : []) {
+      if (lesson && typeof lesson === 'object') existingLessonRecords.push({ day, lesson });
+    }
+  }
 
   const eventKeys = new Set(existingEvents.map(existingEventKey));
   const existingEventExternal = new Set(
@@ -1176,27 +1202,56 @@ export function planIcsImport(calendar, { today = '', state = {}, now = '' } = {
     if (isExamOccurrence(occ)) {
       const title = extractExamTitle(occ);
       const key = `${occ.date}|${normalize(title)}`;
-      const duplicate = examKeys.has(key);
-      if (!duplicate) examKeys.add(key);
       const subjectName = inferSubjectName(hay, subjects) || extractSubjectName(occ, subjects);
       const subject = ensureSubject(subjectName);
+      const type = inferExamType(hay);
+      const note = noteFromOccurrence(occ).slice(0, 600);
+      const room = extractRoom(occ);
+      let duplicate = examKeys.has(key);
+      let willUpdate = false;
+      let existingId = '';
+      const match = existingExams.find(
+        (entry) =>
+          entry &&
+          entry.id &&
+          entry.source === ICS_SOURCE &&
+          ((occ.externalId && entry.externalId === occ.externalId) || existingExamKey(entry) === key),
+      );
+      if (match) {
+        const changed =
+          (match.title || '') !== title ||
+          (match.date || '') !== occ.date ||
+          (match.type || 'klassenarbeit') !== type ||
+          (match.note || '') !== note ||
+          (match.room || '') !== room ||
+          (match.subjectId || '') !== subject.id;
+        if (changed) {
+          duplicate = true;
+          willUpdate = true;
+          existingId = match.id;
+        }
+      }
+      if (!duplicate) examKeys.add(key);
       items.exams.push({
         kind: 'exam',
         uid: `exam-${hashString(`${occ.externalId}|${title}`)}`,
         externalId: occ.externalId,
         title,
         date: occ.date,
-        type: inferExamType(hay),
-        note: noteFromOccurrence(occ).slice(0, 600),
+        type,
+        note,
+        room,
         subjectId: subject.id,
         subjectName: subject.name,
         newSubject: subject.isNew,
         source: ICS_SOURCE,
         sourceLabel: ICS_SOURCE_LABEL,
         duplicate,
-        duplicateOf: duplicate ? 'Klausur schon vorhanden' : '',
+        willUpdate,
+        existingId,
+        duplicateOf: willUpdate ? 'wird aktualisiert' : duplicate ? 'Klausur schon vorhanden' : '',
         label: title,
-        meta: `${occ.date} · ${subject.name}`,
+        meta: `${occ.date} · ${subject.name}${room ? ` · Raum ${room}` : ''}`,
       });
       continue;
     }
@@ -1213,7 +1268,29 @@ export function planIcsImport(calendar, { today = '', state = {}, now = '' } = {
       // Recurring weekly lessons produce many occurrences; one preview row per weekly slot.
       if (seenTimetableKeys.has(key)) continue;
       seenTimetableKeys.add(key);
-      const duplicate = timetableKeys.has(key);
+      let duplicate = timetableKeys.has(key);
+      let willUpdate = false;
+      let existingId = '';
+      const match = existingLessonRecords.find(
+        (record) =>
+          record.day === day &&
+          record.lesson.source === ICS_SOURCE &&
+          record.lesson.id &&
+          occ.externalId &&
+          record.lesson.externalId === occ.externalId,
+      );
+      if (match) {
+        const changed =
+          (match.lesson.start || '') !== occ.start ||
+          (match.lesson.end || '') !== end ||
+          normalize(match.lesson.subject) !== normalize(subject) ||
+          normalize(match.lesson.room) !== normalize(room);
+        if (changed) {
+          duplicate = true;
+          willUpdate = true;
+          existingId = match.lesson.id;
+        }
+      }
       if (!duplicate) timetableKeys.add(key);
       items.timetable.push({
         kind: 'timetable',
@@ -1227,7 +1304,9 @@ export function planIcsImport(calendar, { today = '', state = {}, now = '' } = {
         source: ICS_SOURCE,
         sourceLabel: ICS_SOURCE_LABEL,
         duplicate,
-        duplicateOf: duplicate ? 'Stunde schon vorhanden' : '',
+        willUpdate,
+        existingId,
+        duplicateOf: willUpdate ? 'wird aktualisiert' : duplicate ? 'Stunde schon vorhanden' : '',
         label: subject,
         meta: `${day.toUpperCase()} ${occ.start}–${end}${room ? ` · Raum ${room}` : ''}`,
       });
@@ -1237,11 +1316,39 @@ export function planIcsImport(calendar, { today = '', state = {}, now = '' } = {
     const title = cleanTitle(occ.title);
     const key = existingEventKey({ date: occ.date, start: occ.start || '', title });
     const externalDuplicate = existingEventExternal.has(occ.externalId);
-    const duplicate = eventKeys.has(key) || externalDuplicate;
-    if (!duplicate) eventKeys.add(key);
     const note = noteFromOccurrence(occ);
     const endDate = occ.allDay && occ.endDate && occ.endDate > occ.date ? occ.endDate : '';
+    const start = occ.allDay ? '' : occ.start || '';
+    const end = occ.allDay ? '' : occ.end && occ.end !== '24:00' ? occ.end : occ.end === '24:00' ? '23:59' : '';
+    const allDay = Boolean(occ.allDay);
+    let duplicate = eventKeys.has(key) || externalDuplicate;
+    let willUpdate = false;
+    let existingId = '';
+    const match = existingEvents.find(
+      (entry) =>
+        entry &&
+        entry.id &&
+        entry.source === ICS_SOURCE &&
+        ((occ.externalId && entry.externalId === occ.externalId) || existingEventKey(entry) === key),
+    );
+    if (match) {
+      const changed =
+        (match.title || '') !== title ||
+        (match.date || '') !== occ.date ||
+        (match.endDate || '') !== endDate ||
+        (match.start || '') !== start ||
+        (match.end || '') !== end ||
+        Boolean(match.allDay) !== allDay ||
+        (match.note || '') !== note;
+      if (changed) {
+        duplicate = true;
+        willUpdate = true;
+        existingId = match.id;
+      }
+    }
+    if (!duplicate) eventKeys.add(key);
     const dateRange = endDate ? `${occ.date} – ${endDate}` : occ.date;
+    const eventSubject = matchSubject(hay, subjects)?.name || inferSubjectName(hay, subjects) || '';
     items.events.push({
       kind: 'event',
       uid: `ev-${hashString(`${occ.externalId}|${title}`)}`,
@@ -1249,14 +1356,17 @@ export function planIcsImport(calendar, { today = '', state = {}, now = '' } = {
       title,
       date: occ.date,
       endDate,
-      start: occ.allDay ? '' : occ.start || '',
-      end: occ.allDay ? '' : occ.end && occ.end !== '24:00' ? occ.end : occ.end === '24:00' ? '23:59' : '',
-      allDay: Boolean(occ.allDay),
+      start,
+      end,
+      allDay,
       note,
+      subjectName: eventSubject,
       source: ICS_SOURCE,
       sourceLabel: ICS_SOURCE_LABEL,
       duplicate,
-      duplicateOf: duplicate ? 'Termin schon vorhanden' : '',
+      willUpdate,
+      existingId,
+      duplicateOf: willUpdate ? 'wird aktualisiert' : duplicate ? 'Termin schon vorhanden' : '',
       label: title,
       meta: `${dateRange}${occ.allDay ? ' · Ganztägig' : occ.start ? ` · ${occ.start}${occ.end ? `–${occ.end}` : ''}` : ''}`,
     });
@@ -1316,7 +1426,9 @@ export function planIcsImport(calendar, { today = '', state = {}, now = '' } = {
     newSubjects,
     skipped,
     totalNew,
+    totalUpdates: [...items.events, ...items.exams, ...items.timetable].filter((item) => item.willUpdate).length,
     totalDuplicates: counts.events.duplicate + counts.exams.duplicate + counts.timetable.duplicate,
+    truncated: Number(calendar.truncated || 0),
   };
 }
 
@@ -1349,6 +1461,8 @@ export function mergeIcsPlan(state, plan, selection = {}, now = '') {
     exams: selection.exams !== false,
     timetable: selection.timetable !== false,
   };
+  const onlyUids = Array.isArray(selection.uids) ? new Set(selection.uids) : null;
+  const isPicked = (item) => !onlyUids || onlyUids.has(item.uid);
 
   const usedEventIds = new Set(existingEvents.map((entry) => entry?.id).filter(Boolean));
   const usedExamIds = new Set(existingExams.map((entry) => entry?.id).filter(Boolean));
@@ -1360,10 +1474,48 @@ export function mergeIcsPlan(state, plan, selection = {}, now = '') {
     }
   }
 
+  let unselected = 0;
+  let updatedEvents = 0;
+  let updatedExams = 0;
+  let updatedTimetable = 0;
+
   const addedEvents = [];
+  const updatedEventMap = new Map();
   if (choose.events) {
     for (const item of plan.items.events || []) {
-      if (item.duplicate) continue;
+      if (item.duplicate) {
+        if (item.willUpdate && item.existingId) {
+          if (!isPicked(item)) {
+            unselected += 1;
+            continue;
+          }
+          const index = existingEvents.findIndex((entry) => entry?.id === item.existingId);
+          if (index >= 0) {
+            const previous = existingEvents[index];
+            updatedEventMap.set(index, {
+              ...previous,
+              title: item.title,
+              date: item.date,
+              endDate: item.allDay ? item.endDate || '' : '',
+              start: item.allDay ? '' : item.start || '',
+              end: item.allDay ? '' : item.end || '',
+              allDay: Boolean(item.allDay),
+              note: item.note || '',
+              source: item.source || ICS_SOURCE,
+              sourceLabel: item.sourceLabel || ICS_SOURCE_LABEL,
+              externalId: item.externalId || previous.externalId || '',
+              importedAt: timestamp,
+              updatedAt: timestamp,
+            });
+            updatedEvents += 1;
+          }
+        }
+        continue;
+      }
+      if (!isPicked(item)) {
+        unselected += 1;
+        continue;
+      }
       addedEvents.push({
         id: uniqueId(`ics-${item.uid}`, usedEventIds),
         title: item.title,
@@ -1373,20 +1525,54 @@ export function mergeIcsPlan(state, plan, selection = {}, now = '') {
         end: item.allDay ? '' : item.end || '',
         allDay: Boolean(item.allDay),
         note: item.note || '',
-        source: ICS_SOURCE,
-        sourceLabel: ICS_SOURCE_LABEL,
+        source: item.source || ICS_SOURCE,
+        sourceLabel: item.sourceLabel || ICS_SOURCE_LABEL,
         externalId: item.externalId || '',
         importedAt: timestamp,
       });
     }
   }
+  const nextEvents = existingEvents
+    .map((entry, index) => updatedEventMap.get(index) || entry)
+    .concat(addedEvents);
 
   const addedSubjectIds = new Set();
   const addedSubjects = [];
   const addedExams = [];
+  const updatedExamMap = new Map();
   if (choose.exams) {
     for (const item of plan.items.exams || []) {
-      if (item.duplicate) continue;
+      if (item.duplicate) {
+        if (item.willUpdate && item.existingId) {
+          if (!isPicked(item)) {
+            unselected += 1;
+            continue;
+          }
+          const index = existingExams.findIndex((entry) => entry?.id === item.existingId);
+          if (index >= 0) {
+            const previous = existingExams[index];
+            updatedExamMap.set(index, {
+              ...previous,
+              subjectId: item.subjectId || previous.subjectId || '',
+              title: item.title,
+              date: item.date,
+              type: item.type || previous.type || 'klassenarbeit',
+              note: item.note || '',
+              room: item.room || '',
+              source: item.source || ICS_SOURCE,
+              sourceLabel: item.sourceLabel || ICS_SOURCE_LABEL,
+              externalId: item.externalId || previous.externalId || '',
+              updatedAt: timestamp,
+            });
+            updatedExams += 1;
+          }
+        }
+        continue;
+      }
+      if (!isPicked(item)) {
+        unselected += 1;
+        continue;
+      }
       if (item.newSubject && !usedSubjectIds.has(item.subjectId)) {
         const source = (plan.newSubjects || []).find((subject) => subject.id === item.subjectId);
         if (source) {
@@ -1410,59 +1596,132 @@ export function mergeIcsPlan(state, plan, selection = {}, now = '') {
         date: item.date,
         type: item.type || 'klassenarbeit',
         note: item.note || '',
-        source: ICS_SOURCE,
-        sourceLabel: ICS_SOURCE_LABEL,
+        room: item.room || '',
+        source: item.source || ICS_SOURCE,
+        sourceLabel: item.sourceLabel || ICS_SOURCE_LABEL,
         externalId: item.externalId || '',
         createdAt: timestamp,
         updatedAt: timestamp,
       });
     }
   }
+  const nextExams = existingExams
+    .map((entry, index) => updatedExamMap.get(index) || entry)
+    .concat(addedExams);
 
-  const timetable = { ...existingTimetable };
+  const workingTimetable = {};
+  if (choose.timetable) {
+    for (const day of Object.keys(existingTimetable)) {
+      workingTimetable[day] = Array.isArray(existingTimetable[day]) ? [...existingTimetable[day]] : [];
+    }
+  }
   let timetableCount = 0;
   if (choose.timetable) {
     for (const item of plan.items.timetable || []) {
-      if (item.duplicate || !item.day) continue;
+      if (item.needsAnswer) continue;
+      if (item.duplicate) {
+        if (item.willUpdate && item.existingId) {
+          if (!isPicked(item)) {
+            unselected += 1;
+            continue;
+          }
+          let foundDay = '';
+          let foundIndex = -1;
+          for (const day of Object.keys(workingTimetable)) {
+            const index = workingTimetable[day].findIndex((lesson) => lesson?.id === item.existingId);
+            if (index >= 0) {
+              foundDay = day;
+              foundIndex = index;
+              break;
+            }
+          }
+          if (foundIndex >= 0) {
+            const previous = workingTimetable[foundDay][foundIndex];
+            const updated = {
+              ...previous,
+              subject: item.subject,
+              room: item.room || '',
+              start: item.start,
+              end: item.end,
+              source: item.source || ICS_SOURCE,
+              sourceLabel: item.sourceLabel || ICS_SOURCE_LABEL,
+              externalId: item.externalId || previous.externalId || '',
+              updatedAt: timestamp,
+            };
+            if (item.day && item.day !== foundDay) {
+              workingTimetable[foundDay] = workingTimetable[foundDay].filter(
+                (lesson) => lesson?.id !== item.existingId,
+              );
+              workingTimetable[item.day] = [
+                ...(Array.isArray(workingTimetable[item.day]) ? workingTimetable[item.day] : []),
+                updated,
+              ];
+            } else {
+              const targetDay = item.day || foundDay;
+              workingTimetable[targetDay] = workingTimetable[targetDay].map((lesson) =>
+                lesson?.id === item.existingId ? updated : lesson,
+              );
+            }
+            updatedTimetable += 1;
+          }
+        }
+        continue;
+      }
+      if (!item.day) continue;
+      if (!isPicked(item)) {
+        unselected += 1;
+        continue;
+      }
       const lesson = {
         id: uniqueId(`ics-${item.uid}`, usedTimetableIds),
         subject: item.subject,
         room: item.room || '',
         start: item.start,
         end: item.end,
-        source: ICS_SOURCE,
-        sourceLabel: ICS_SOURCE_LABEL,
+        source: item.source || ICS_SOURCE,
+        sourceLabel: item.sourceLabel || ICS_SOURCE_LABEL,
         externalId: item.externalId || '',
         createdAt: timestamp,
       };
-      timetable[item.day] = [...(Array.isArray(timetable[item.day]) ? timetable[item.day] : []), lesson];
+      workingTimetable[item.day] = [
+        ...(Array.isArray(workingTimetable[item.day]) ? workingTimetable[item.day] : []),
+        lesson,
+      ];
       timetableCount += 1;
     }
   }
 
   const changes = {
-    events: [...existingEvents, ...addedEvents],
-    timetable,
+    events: nextEvents,
+    timetable: choose.timetable ? workingTimetable : { ...existingTimetable },
     learning: {
       ...learning,
       subjects: [...existingSubjects, ...addedSubjects],
-      exams: [...existingExams, ...addedExams],
+      exams: nextExams,
     },
   };
 
-  return {
-    changes,
-    summary: {
-      events: addedEvents.length,
-      exams: addedExams.length,
-      timetable: timetableCount,
-      subjects: addedSubjects.length,
-      skippedDuplicates:
-        (choose.events ? plan.counts?.events?.duplicate || 0 : 0) +
-        (choose.exams ? plan.counts?.exams?.duplicate || 0 : 0) +
-        (choose.timetable ? plan.counts?.timetable?.duplicate || 0 : 0),
-    },
+  const summary = {
+    events: addedEvents.length,
+    exams: addedExams.length,
+    timetable: timetableCount,
+    subjects: addedSubjects.length,
+    skippedDuplicates:
+      (choose.events
+        ? (plan.items.events || []).filter((item) => item.duplicate && !item.willUpdate).length
+        : 0) +
+      (choose.exams
+        ? (plan.items.exams || []).filter((item) => item.duplicate && !item.willUpdate).length
+        : 0) +
+      (choose.timetable
+        ? (plan.items.timetable || []).filter((item) => item.duplicate && !item.willUpdate).length
+        : 0),
   };
+  const updated = updatedEvents + updatedExams + updatedTimetable;
+  if (updated > 0) summary.updated = updated;
+  if (unselected > 0) summary.unselected = unselected;
+
+  return { changes, summary };
 }
 
 export const ICS_DAY_LABELS = {
