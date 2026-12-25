@@ -99,7 +99,7 @@ Alle gesammelten sichtbaren Texte (163 Ansichten) wurden auf KI-Klang geprüft: 
 | `check-patches.mjs` | Patch-/Marker-Prüfung | `done failed 0` |
 | `App.jsx` | Zeilenlimit | 1189 Zeilen (< 1200) |
 
-**Build (Workspace):** JS `index-D0x7Kbxn.js` 213.930 B, CSS `index-Ck76F5DL.css` 270.007 B, `sw.js` 9.480 B, **156 Precache-Einträge** (7.218,00 KiB). Gzip-Werte und Deploy-Zahlen stehen im Deploy-Abschnitt.
+**Build (Workspace und Deploy-Klon identisch):** JS `index-D0x7Kbxn.js` 213.930 B (69.606 B gzip), CSS `index-Ck76F5DL.css` 270.007 B (47.409 B gzip), `sw.js` 9.533 B (3.180 B gzip), **156 Precache-Einträge** (7.218,00 KiB).
 
 ## 8. Grenzen der Prüfung
 
@@ -110,4 +110,11 @@ Alle gesammelten sichtbaren Texte (163 Ansichten) wurden auf KI-Klang geprüft: 
 
 ## 9. Deploy und Live-Nachweis
 
-Wird nach dem Deploy ergänzt (Commit, Lauf, Build-Gzip, Live-Hashes, Live-Probe, Screenshot-Zahlen).
+- **Code-Commit:** **`6ea4dae`** (513 Dateien: 501 neu, 12 geändert; 727 Einfügungen, 21 Löschungen) auf `main`, gepusht nach `https://github.com/Phil089669/daily.git`; darin Quelländerungen, `package.json`, 10 R29-Tests, 6 Testdateien, Prüfbericht, Screenshot-Bericht und 493 Screenshot-/Belegdateien.
+- **Deploy-Lauf:** **51750540012** („Deploy“, `https://github.com/Phil089669/daily/actions/runs/51750540012`), `gh run watch 51750540012 --exit-status` → **success**.
+- **Build im Klon:** `npm test` **553/553**, `npm run build`, `npm run build:web`, `npm run build:app` alle mit Exit 0; gleiche Dateinamen und Größen wie im Workspace, 156 Precache-Einträge.
+- **Live-Hashes:** `.dc-tmp/live29-hashes.json`: **250 Dateien** gegen `https://phil089669.github.io/daily/` geladen, **248 bytegleich, 0 Fehler**, 2 Service Worker nur in der Precache-Reihenfolge anders (`app/sw.js` 156/156, `sw.js` 65/65, `setsEqual=true`). App-JS `app/assets/index-D0x7Kbxn.js` MATCH `b586eeb7…`, App-CSS `app/assets/index-Ck76F5DL.css` MATCH `dd7c9de7…`, App-HTML `app/index.html` MATCH `2783e2b6…`, Startseite `index.html` MATCH `75201b71…`.
+- **Live-Probe:** `.dc-tmp/live29.mjs` (Chromium gegen Live-URL) → **0 Konsolenfehler, 0 Seitenfehler**, Exit 0; Landing 5 Pläne/0 Kaufbuttons. Zwei Klausuren am selben Tag: Reiter „Klausur Alpha“/„Klausur Beta“, Plan „Klausur Beta“, Tagesblick „2 Klausuren an diesem Tag“. Pläne über die Einstellungs-Kachel erreichbar. KI-Kostenbremse „0 / 8“ und „0 / 248“. 320 px: Erinnerungen Überlauf 0, alle 4 Vorlauf-Knöpfe (5/15/30/60 Min.) sichtbar und ungeklippt; Selbsttest Überlauf 0, 0 getrennte Elemente außerhalb eines Scrollbereichs; Kalender-Import mit 0 Terminen meldet „Der Kalender enthält keine Termine.“, kein Doku-Pfad.
+- **Live-Screenshots:** 7 PNG unter `docs/screenshots/round29/live/` (Tagesblick-Fokus, Lernweg gleicher Tag, Pläne, KI-Kostenbremse, 320 px Erinnerungen, Selbsttest, Import leer).
+- **Screenshots gesamt:** **500 Dateien** unter `docs/screenshots/round29/` (488 PNG, 9 PDF, 2 WebM, 1 Bericht `BERICHT.md`); Live-Bilder und dieser Abschnitt kamen im Doku-Nachzug dazu.
+- **Grenzen:** Die Live-Probe ist wie alle Läufe ein Browserlauf mit Attrappen für Warteliste/Wunschkasten und ohne echten KI-Schlüssel; sie ersetzt keinen Test auf echtem Handy oder mit echtem Anbieterkonto.

@@ -12,7 +12,7 @@ Stand: 25.12.2026. Alles läuft lokal im Browser, ohne Konto, ohne Schlüssel un
 - `offline/` – 21 PNG: Offline-Suite in drei Engines.
 - `print/` – 27 Dateien: 18 Druck-Screenshots und 9 PDFs (je 3 Ansichten × 3 Engines).
 - `transitions/` – 2 WebM: Übergänge hell und dunkel.
-- `live/` – 7 PNG der Live-Probe gegen `https://phil089669.github.io/daily/` (Tagesblick-Fokus, Lernweg mit zwei Klausuren am selben Tag, Pläne über Einstellungen, KI-Kostenbremse, 320 px Erinnerungen, 320 px Selbsttest, 320 px Import mit 0 Terminen).
+- `live/` – 7 PNG der Live-Probe gegen `https://phil089669.github.io/daily/` (Tagesblick-Fokus, Lernweg mit zwei Klausuren am selben Tag, Pläne über Einstellungen, KI-Kostenbremse, 320 px Erinnerungen, 320 px Selbsttest, 320 px Import mit 0 Terminen). Live-Probe: 0 Konsolenfehler, 0 Seitenfehler, alle Prüfungen grün; Live-Hashes: 250 Dateien geladen, 248 bytegleich, 0 Fehler, 2 Service Worker nur in der Reihenfolge anders.
 
 ## Inhaltliche Belege
 
