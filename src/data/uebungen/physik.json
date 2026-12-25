@@ -1,0 +1,514 @@
+[
+  {
+    "id": "ph9-geschw-01",
+    "klasse": 9,
+    "fach": "Physik",
+    "thema": "Geschwindigkeit und Weg",
+    "schwierigkeit": "leicht",
+    "frage": "Ein Läufer schafft 150 m in 30 s. Wie groß ist seine Geschwindigkeit?",
+    "antworten": [
+      "5 m/s",
+      "4 m/s",
+      "6 m/s",
+      "120 m/s"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: Geschwindigkeit v = Weg s : Zeit t → v = 150 m : 30 s = 5 m/s → Einheit: m : s = m/s. Probe: v · t = 5 m/s · 30 s = 150 m."
+  },
+  {
+    "id": "ph9-geschw-02",
+    "klasse": 9,
+    "fach": "Physik",
+    "thema": "Geschwindigkeit und Weg",
+    "schwierigkeit": "mittel",
+    "frage": "Ein Rad fährt 5 s lang mit 12 m/s. Welchen Weg legt es zurück?",
+    "antworten": [
+      "2,4 m",
+      "600 m",
+      "17 m",
+      "60 m"
+    ],
+    "richtig": 3,
+    "erklaerung": "Rechenweg: Weg s = v · t → s = 12 m/s · 5 s = 60 m → Einheit: m/s · s = m. Probe: s : t = 60 m : 5 s = 12 m/s."
+  },
+  {
+    "id": "ph9-geschw-03",
+    "klasse": 9,
+    "fach": "Physik",
+    "thema": "Geschwindigkeit und Weg",
+    "schwierigkeit": "mittel",
+    "frage": "Ein Fahrzeug legt 240 m mit 8 m/s zurück. Wie lange dauert das?",
+    "antworten": [
+      "30 s",
+      "32 s",
+      "1920 s",
+      "24 s"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: Zeit t = s : v → t = 240 m : 8 m/s = 30 s → Einheit: m : (m/s) = s. Probe: v · t = 8 m/s · 30 s = 240 m."
+  },
+  {
+    "id": "ph9-geschw-04",
+    "klasse": 9,
+    "fach": "Physik",
+    "thema": "Geschwindigkeit und Weg",
+    "schwierigkeit": "schwer",
+    "frage": "Ein Bus braucht für 6 km eine halbe Stunde. Wie groß ist seine mittlere Geschwindigkeit?",
+    "antworten": [
+      "0,08 km/h",
+      "6 km/h",
+      "12 km/h",
+      "3 km/h"
+    ],
+    "richtig": 2,
+    "erklaerung": "Rechenweg: v = s : t mit t = 0,5 h → v = 6 km : 0,5 h = 12 km/h → Einheit: km : h = km/h. Probe: v · t = 12 km/h · 0,5 h = 6 km."
+  },
+  {
+    "id": "ph9-kraft-01",
+    "klasse": 9,
+    "fach": "Physik",
+    "thema": "Kraft und Masse",
+    "schwierigkeit": "leicht",
+    "frage": "Ein Körper hat die Masse 4 kg. Wie groß ist seine Gewichtskraft? Rechne mit g = 10 N/kg.",
+    "antworten": [
+      "0,4 N",
+      "400 N",
+      "4 N",
+      "40 N"
+    ],
+    "richtig": 3,
+    "erklaerung": "Rechenweg: Gewichtskraft F = m · g → F = 4 kg · 10 N/kg = 40 N → Einheit: kg · N/kg = N. Probe: m = F : g = 40 N : 10 N/kg = 4 kg."
+  },
+  {
+    "id": "ph9-kraft-02",
+    "klasse": 9,
+    "fach": "Physik",
+    "thema": "Kraft und Masse",
+    "schwierigkeit": "mittel",
+    "frage": "Eine Tasche hat die Masse 2,5 kg. Wie groß ist ihre Gewichtskraft? Rechne mit g = 10 N/kg.",
+    "antworten": [
+      "12,5 N",
+      "2,5 N",
+      "25 N",
+      "250 N"
+    ],
+    "richtig": 2,
+    "erklaerung": "Rechenweg: F = m · g → F = 2,5 kg · 10 N/kg = 25 N → Einheit: kg · N/kg = N. Probe: m = F : g = 25 N : 10 N/kg = 2,5 kg."
+  },
+  {
+    "id": "ph9-kraft-03",
+    "klasse": 9,
+    "fach": "Physik",
+    "thema": "Kraft und Masse",
+    "schwierigkeit": "mittel",
+    "frage": "Ein Schüler wiegt 350 N. Wie groß ist seine Masse? Rechne mit g = 10 N/kg.",
+    "antworten": [
+      "3500 kg",
+      "35 kg",
+      "3,5 kg",
+      "350 kg"
+    ],
+    "richtig": 1,
+    "erklaerung": "Rechenweg: m = F : g → m = 350 N : 10 N/kg = 35 kg → Einheit: N : (N/kg) = kg. Probe: F = m · g = 35 kg · 10 N/kg = 350 N."
+  },
+  {
+    "id": "ph9-kraft-04",
+    "klasse": 9,
+    "fach": "Physik",
+    "thema": "Kraft und Masse",
+    "schwierigkeit": "schwer",
+    "frage": "Ein Körper mit 4 kg wird mit 3 m/s² beschleunigt. Wie groß ist die Kraft?",
+    "antworten": [
+      "12 N",
+      "48 N",
+      "7 N",
+      "1,33 N"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: Kraft F = m · a → F = 4 kg · 3 m/s² = 12 N → Einheit: kg · m/s² = N. Probe: a = F : m = 12 N : 4 kg = 3 m/s²."
+  },
+  {
+    "id": "ph9-arbeit-01",
+    "klasse": 9,
+    "fach": "Physik",
+    "thema": "Arbeit und Energie",
+    "schwierigkeit": "leicht",
+    "frage": "Eine Kraft von 50 N bewegt einen Körper 4 m weit. Wie viel Arbeit wird verrichtet?",
+    "antworten": [
+      "54 J",
+      "12,5 J",
+      "200 J",
+      "2000 J"
+    ],
+    "richtig": 2,
+    "erklaerung": "Rechenweg: Arbeit W = F · s → W = 50 N · 4 m = 200 J → Einheit: N · m = J. Probe: F = W : s = 200 J : 4 m = 50 N."
+  },
+  {
+    "id": "ph9-arbeit-02",
+    "klasse": 9,
+    "fach": "Physik",
+    "thema": "Arbeit und Energie",
+    "schwierigkeit": "mittel",
+    "frage": "Mit einer Kraft von 120 N wird ein Schlitten 5 m gezogen. Wie viel Arbeit wird verrichtet?",
+    "antworten": [
+      "24 J",
+      "125 J",
+      "6000 J",
+      "600 J"
+    ],
+    "richtig": 3,
+    "erklaerung": "Rechenweg: W = F · s → W = 120 N · 5 m = 600 J → Einheit: N · m = J. Probe: F = W : s = 600 J : 5 m = 120 N."
+  },
+  {
+    "id": "ph9-arbeit-03",
+    "klasse": 9,
+    "fach": "Physik",
+    "thema": "Arbeit und Energie",
+    "schwierigkeit": "mittel",
+    "frage": "Ein Körper mit 3 kg wird 2 m hochgehoben. Wie viel Lageenergie gewinnt er? Rechne mit g = 10 N/kg.",
+    "antworten": [
+      "60 J",
+      "600 J",
+      "15 J",
+      "6 J"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: Lageenergie E = m · g · h → E = 3 kg · 10 N/kg · 2 m = 60 J → Einheit: kg · N/kg · m = N · m = J. Probe: h = E : (m · g) = 60 J : (3 kg · 10 N/kg) = 2 m."
+  },
+  {
+    "id": "ph9-arbeit-04",
+    "klasse": 9,
+    "fach": "Physik",
+    "thema": "Arbeit und Energie",
+    "schwierigkeit": "schwer",
+    "frage": "Ein Körper mit 2 kg bewegt sich mit 3 m/s. Wie groß ist seine Bewegungsenergie?",
+    "antworten": [
+      "18 J",
+      "9 J",
+      "3 J",
+      "6 J"
+    ],
+    "richtig": 1,
+    "erklaerung": "Rechenweg: Bewegungsenergie E = ½ · m · v² → E = ½ · 2 kg · (3 m/s)² = 1 kg · 9 m²/s² = 9 J → Einheit: kg · m²/s² = J. Probe: 2 · E : m = 2 · 9 J : 2 kg = 9 m²/s², also v = 3 m/s."
+  },
+  {
+    "id": "ph9-strom-01",
+    "klasse": 9,
+    "fach": "Physik",
+    "thema": "Strom und Spannung",
+    "schwierigkeit": "leicht",
+    "frage": "Ein Strom von 2 A fließt 30 s lang. Wie viel Ladung fließt durch den Leiter?",
+    "antworten": [
+      "15 C",
+      "32 C",
+      "60 C",
+      "0,067 C"
+    ],
+    "richtig": 2,
+    "erklaerung": "Rechenweg: Ladung Q = I · t → Q = 2 A · 30 s = 60 C → Einheit: A · s = C. Probe: I = Q : t = 60 C : 30 s = 2 A."
+  },
+  {
+    "id": "ph9-strom-02",
+    "klasse": 9,
+    "fach": "Physik",
+    "thema": "Strom und Spannung",
+    "schwierigkeit": "mittel",
+    "frage": "In 60 s fließen 90 C durch einen Leiter. Wie groß ist die Stromstärke?",
+    "antworten": [
+      "0,67 A",
+      "5400 A",
+      "1,5 A",
+      "30 A"
+    ],
+    "richtig": 2,
+    "erklaerung": "Rechenweg: Stromstärke I = Q : t → I = 90 C : 60 s = 1,5 A → Einheit: C : s = A. Probe: Q = I · t = 1,5 A · 60 s = 90 C."
+  },
+  {
+    "id": "ph9-strom-03",
+    "klasse": 9,
+    "fach": "Physik",
+    "thema": "Strom und Spannung",
+    "schwierigkeit": "mittel",
+    "frage": "Wie lange dauert es, bis bei 3 A insgesamt 120 C geflossen sind?",
+    "antworten": [
+      "40 s",
+      "0,025 s",
+      "20 s",
+      "360 s"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: Zeit t = Q : I → t = 120 C : 3 A = 40 s → Einheit: C : A = s. Probe: Q = I · t = 3 A · 40 s = 120 C."
+  },
+  {
+    "id": "ph9-strom-04",
+    "klasse": 9,
+    "fach": "Physik",
+    "thema": "Strom und Spannung",
+    "schwierigkeit": "schwer",
+    "frage": "Ein Gerät nimmt 4 Minuten lang 0,5 A auf. Wie viel Ladung fließt?",
+    "antworten": [
+      "30 C",
+      "60 C",
+      "2 C",
+      "120 C"
+    ],
+    "richtig": 3,
+    "erklaerung": "Rechenweg: Zeit in Sekunden: t = 4 min · 60 s/min = 240 s → Q = I · t = 0,5 A · 240 s = 120 C → Einheit: A · s = C. Probe: I = Q : t = 120 C : 240 s = 0,5 A."
+  },
+  {
+    "id": "ph10-ohm-01",
+    "klasse": 10,
+    "fach": "Physik",
+    "thema": "Ohmsches Gesetz und Widerstand",
+    "schwierigkeit": "leicht",
+    "frage": "Ein Widerstand hat 20 Ω. Durch ihn fließen 0,5 A. Wie groß ist die Spannung?",
+    "antworten": [
+      "0,025 V",
+      "20,5 V",
+      "40 V",
+      "10 V"
+    ],
+    "richtig": 3,
+    "erklaerung": "Rechenweg: Spannung U = R · I → U = 20 Ω · 0,5 A = 10 V → Einheit: Ω · A = V. Probe: I = U : R = 10 V : 20 Ω = 0,5 A."
+  },
+  {
+    "id": "ph10-ohm-02",
+    "klasse": 10,
+    "fach": "Physik",
+    "thema": "Ohmsches Gesetz und Widerstand",
+    "schwierigkeit": "mittel",
+    "frage": "An einem Widerstand liegen 12 V, es fließen 0,4 A. Wie groß ist der Widerstand?",
+    "antworten": [
+      "30 Ω",
+      "4,8 Ω",
+      "0,033 Ω",
+      "12,4 Ω"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: Widerstand R = U : I → R = 12 V : 0,4 A = 30 Ω → Einheit: V : A = Ω. Probe: U = R · I = 30 Ω · 0,4 A = 12 V."
+  },
+  {
+    "id": "ph10-ohm-03",
+    "klasse": 10,
+    "fach": "Physik",
+    "thema": "Ohmsches Gesetz und Widerstand",
+    "schwierigkeit": "mittel",
+    "frage": "An einem Widerstand von 12 Ω liegen 6 V. Wie groß ist die Stromstärke?",
+    "antworten": [
+      "0,05 A",
+      "0,5 A",
+      "72 A",
+      "2 A"
+    ],
+    "richtig": 1,
+    "erklaerung": "Rechenweg: Stromstärke I = U : R → I = 6 V : 12 Ω = 0,5 A → Einheit: V : Ω = A. Probe: U = R · I = 12 Ω · 0,5 A = 6 V."
+  },
+  {
+    "id": "ph10-ohm-04",
+    "klasse": 10,
+    "fach": "Physik",
+    "thema": "Ohmsches Gesetz und Widerstand",
+    "schwierigkeit": "schwer",
+    "frage": "Zwei Widerstände von 10 Ω und 20 Ω sind in Reihe geschaltet und liegen an 6 V. Wie groß ist die Stromstärke?",
+    "antworten": [
+      "0,2 A",
+      "2 A",
+      "0,5 A",
+      "0,02 A"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: In Reihe addieren sich die Widerstände: R_ges = 10 Ω + 20 Ω = 30 Ω → I = U : R_ges = 6 V : 30 Ω = 0,2 A → Einheit: V : Ω = A. Probe: U = R_ges · I = 30 Ω · 0,2 A = 6 V."
+  },
+  {
+    "id": "ph10-energie-01",
+    "klasse": 10,
+    "fach": "Physik",
+    "thema": "Elektrische Energie und Kosten",
+    "schwierigkeit": "leicht",
+    "frage": "Ein Gerät liegt an 230 V und nimmt 0,5 A auf. Wie groß ist seine Leistung?",
+    "antworten": [
+      "115 W",
+      "460 W",
+      "230,5 W",
+      "0,002 W"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: Leistung P = U · I → P = 230 V · 0,5 A = 115 W → Einheit: V · A = W. Probe: I = P : U = 115 W : 230 V = 0,5 A."
+  },
+  {
+    "id": "ph10-energie-02",
+    "klasse": 10,
+    "fach": "Physik",
+    "thema": "Elektrische Energie und Kosten",
+    "schwierigkeit": "mittel",
+    "frage": "Eine Lampe mit 100 W läuft 5 Stunden. Wie viel Energie nimmt sie auf?",
+    "antworten": [
+      "500 kWh",
+      "0,5 kWh",
+      "0,05 kWh",
+      "20 kWh"
+    ],
+    "richtig": 1,
+    "erklaerung": "Rechenweg: 100 W = 0,1 kW → Energie E = P · t = 0,1 kW · 5 h = 0,5 kWh → Einheit: kW · h = kWh. Probe: P = E : t = 0,5 kWh : 5 h = 0,1 kW = 100 W."
+  },
+  {
+    "id": "ph10-energie-03",
+    "klasse": 10,
+    "fach": "Physik",
+    "thema": "Elektrische Energie und Kosten",
+    "schwierigkeit": "mittel",
+    "frage": "Ein Haushalt verbraucht 2 kWh. Eine Kilowattstunde kostet 0,30 €. Wie hoch sind die Kosten?",
+    "antworten": [
+      "0,60 €",
+      "2,30 €",
+      "0,06 €",
+      "6,00 €"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: Kosten = Energie · Preis → Kosten = 2 kWh · 0,30 €/kWh = 0,60 € → Einheit: kWh · €/kWh = €. Probe: E = Kosten : Preis = 0,60 € : 0,30 €/kWh = 2 kWh."
+  },
+  {
+    "id": "ph10-energie-04",
+    "klasse": 10,
+    "fach": "Physik",
+    "thema": "Elektrische Energie und Kosten",
+    "schwierigkeit": "schwer",
+    "frage": "Ein Gerät gibt in 20 s eine Energie von 600 J ab. Wie groß ist seine Leistung?",
+    "antworten": [
+      "0,03 W",
+      "620 W",
+      "12 000 W",
+      "30 W"
+    ],
+    "richtig": 3,
+    "erklaerung": "Rechenweg: Leistung P = Energie W : Zeit t → P = 600 J : 20 s = 30 W → Einheit: J/s = W. Probe: W = P · t = 30 W · 20 s = 600 J."
+  },
+  {
+    "id": "ph10-druck-01",
+    "klasse": 10,
+    "fach": "Physik",
+    "thema": "Druck und Auftrieb",
+    "schwierigkeit": "leicht",
+    "frage": "Eine Kraft von 100 N wirkt auf eine Fläche von 0,5 m². Wie groß ist der Druck?",
+    "antworten": [
+      "50 Pa",
+      "150 Pa",
+      "200 Pa",
+      "0,005 Pa"
+    ],
+    "richtig": 2,
+    "erklaerung": "Rechenweg: Druck p = F : A → p = 100 N : 0,5 m² = 200 Pa → Einheit: N/m² = Pa. Probe: F = p · A = 200 Pa · 0,5 m² = 100 N."
+  },
+  {
+    "id": "ph10-druck-02",
+    "klasse": 10,
+    "fach": "Physik",
+    "thema": "Druck und Auftrieb",
+    "schwierigkeit": "mittel",
+    "frage": "Eine Kraft von 40 N wirkt auf 0,02 m². Wie groß ist der Druck?",
+    "antworten": [
+      "0,8 Pa",
+      "200 Pa",
+      "2000 Pa",
+      "20 Pa"
+    ],
+    "richtig": 2,
+    "erklaerung": "Rechenweg: p = F : A → p = 40 N : 0,02 m² = 2000 Pa → Einheit: N/m² = Pa. Probe: F = p · A = 2000 Pa · 0,02 m² = 40 N."
+  },
+  {
+    "id": "ph10-druck-03",
+    "klasse": 10,
+    "fach": "Physik",
+    "thema": "Druck und Auftrieb",
+    "schwierigkeit": "mittel",
+    "frage": "Wie groß ist der Wasserdruck in 2 m Tiefe? Rechne mit ρ = 1000 kg/m³ und g = 10 N/kg.",
+    "antworten": [
+      "20 000 Pa",
+      "2 000 Pa",
+      "5 000 Pa",
+      "200 000 Pa"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: Druck p = ρ · g · h → p = 1000 kg/m³ · 10 N/kg · 2 m = 20 000 Pa → Einheit: kg/m³ · N/kg · m = N/m² = Pa. Probe: h = p : (ρ · g) = 20 000 Pa : (1000 kg/m³ · 10 N/kg) = 2 m."
+  },
+  {
+    "id": "ph10-druck-04",
+    "klasse": 10,
+    "fach": "Physik",
+    "thema": "Druck und Auftrieb",
+    "schwierigkeit": "schwer",
+    "frage": "Ein Körper verdrängt 0,002 m³ Wasser. Wie groß ist die Auftriebskraft? Rechne mit ρ = 1000 kg/m³ und g = 10 N/kg.",
+    "antworten": [
+      "2 N",
+      "200 N",
+      "0,02 N",
+      "20 N"
+    ],
+    "richtig": 3,
+    "erklaerung": "Rechenweg: Auftriebskraft F_A = ρ · g · V → F_A = 1000 kg/m³ · 10 N/kg · 0,002 m³ = 20 N → Einheit: kg/m³ · N/kg · m³ = N. Probe: V = F_A : (ρ · g) = 20 N : (1000 kg/m³ · 10 N/kg) = 0,002 m³."
+  },
+  {
+    "id": "ph10-waerme-01",
+    "klasse": 10,
+    "fach": "Physik",
+    "thema": "Wärmelehre",
+    "schwierigkeit": "leicht",
+    "frage": "Wie viel Energie braucht man, um 2 kg Wasser um 10 K zu erwärmen? Rechne mit c = 4,2 kJ/(kg·K).",
+    "antworten": [
+      "84 kJ",
+      "42 kJ",
+      "840 kJ",
+      "8,4 kJ"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: Wärme Q = c · m · ΔT (ΔT ist der Temperaturunterschied) → Q = 4,2 kJ/(kg·K) · 2 kg · 10 K = 84 kJ → Einheit: kJ/(kg·K) · kg · K = kJ. Probe: ΔT = Q : (c · m) = 84 kJ : (4,2 kJ/(kg·K) · 2 kg) = 10 K."
+  },
+  {
+    "id": "ph10-waerme-02",
+    "klasse": 10,
+    "fach": "Physik",
+    "thema": "Wärmelehre",
+    "schwierigkeit": "mittel",
+    "frage": "Wie viel Energie braucht man, um 0,5 kg Wasser um 20 K zu erwärmen? Rechne mit c = 4,2 kJ/(kg·K).",
+    "antworten": [
+      "4,2 kJ",
+      "420 kJ",
+      "42 kJ",
+      "21 kJ"
+    ],
+    "richtig": 2,
+    "erklaerung": "Rechenweg: Q = c · m · ΔT → Q = 4,2 kJ/(kg·K) · 0,5 kg · 20 K = 42 kJ → Einheit: kJ/(kg·K) · kg · K = kJ. Probe: ΔT = Q : (c · m) = 42 kJ : (4,2 kJ/(kg·K) · 0,5 kg) = 20 K."
+  },
+  {
+    "id": "ph10-waerme-03",
+    "klasse": 10,
+    "fach": "Physik",
+    "thema": "Wärmelehre",
+    "schwierigkeit": "mittel",
+    "frage": "1 kg Wasser wird von 20 °C auf 70 °C erwärmt. Wie viel Energie braucht man? Rechne mit c = 4,2 kJ/(kg·K).",
+    "antworten": [
+      "210 kJ",
+      "84 kJ",
+      "105 kJ",
+      "294 kJ"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: Temperaturunterschied ΔT = 70 °C − 20 °C = 50 K (ein Unterschied von 1 °C ist so groß wie 1 K) → Q = c · m · ΔT = 4,2 kJ/(kg·K) · 1 kg · 50 K = 210 kJ → Einheit: kJ/(kg·K) · kg · K = kJ. Probe: ΔT = Q : (c · m) = 210 kJ : (4,2 kJ/(kg·K) · 1 kg) = 50 K und 20 °C + 50 K = 70 °C."
+  },
+  {
+    "id": "ph10-waerme-04",
+    "klasse": 10,
+    "fach": "Physik",
+    "thema": "Wärmelehre",
+    "schwierigkeit": "schwer",
+    "frage": "Ein Erwärmer gibt in 5 Minuten 84 kJ Energie ab. Wie groß ist seine Leistung?",
+    "antworten": [
+      "28 W",
+      "16 800 W",
+      "2 800 W",
+      "280 W"
+    ],
+    "richtig": 3,
+    "erklaerung": "Rechenweg: Energie in Joule: Q = 84 kJ = 84 000 J → Zeit in Sekunden: t = 5 min · 60 s/min = 300 s → Leistung P = Q : t = 84 000 J : 300 s = 280 W → Einheit: J/s = W. Probe: Q = P · t = 280 W · 300 s = 84 000 J = 84 kJ."
+  }
+]

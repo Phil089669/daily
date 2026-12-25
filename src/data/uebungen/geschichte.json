@@ -1,0 +1,514 @@
+[
+  {
+    "id": "ge9-revolution-01",
+    "klasse": 9,
+    "fach": "Geschichte",
+    "thema": "Französische Revolution",
+    "schwierigkeit": "leicht",
+    "frage": "Welche drei Stände gab es in Frankreich vor 1789?",
+    "antworten": [
+      "Ritter, Mönche und Händler",
+      "König, Papst und Bauern",
+      "Klerus (Geistlichkeit), Adel und Dritter Stand (Bürger und Bauern)",
+      "Arbeiter, Fabrikbesitzer und Gewerkschaften"
+    ],
+    "richtig": 2,
+    "erklaerung": "Der Klerus und der Adel hatten besondere Rechte und zahlten kaum Steuern. Der Dritte Stand umfasste die große Mehrheit der Bevölkerung und trug fast alle Steuern."
+  },
+  {
+    "id": "ge9-revolution-02",
+    "klasse": 9,
+    "fach": "Geschichte",
+    "thema": "Französische Revolution",
+    "schwierigkeit": "mittel",
+    "frage": "Was forderte der Dritte Stand 1789?",
+    "antworten": [
+      "Die Wiedereinführung der Leibeigenschaft.",
+      "Eine absolute Monarchie mit noch mehr Macht für den König.",
+      "Die Abschaffung aller Schulen.",
+      "Mehr politische Mitbestimmung und gleiche Rechte."
+    ],
+    "richtig": 3,
+    "erklaerung": "Die Abgeordneten des Dritten Standes erklärten sich zur Nationalversammlung. Sie wollten eine Verfassung und mehr Rechte für die Bürger."
+  },
+  {
+    "id": "ge9-revolution-03",
+    "klasse": 9,
+    "fach": "Geschichte",
+    "thema": "Französische Revolution",
+    "schwierigkeit": "mittel",
+    "frage": "Was geschah am 14. Juli 1789 in Paris?",
+    "antworten": [
+      "Das Volk stürmte das Gefängnis Bastille.",
+      "Der Wiener Kongress begann.",
+      "Der Erste Weltkrieg begann.",
+      "Napoleon wurde zum Kaiser gekrönt."
+    ],
+    "richtig": 0,
+    "erklaerung": "Der Sturm auf die Bastille gilt als symbolischer Beginn der Französischen Revolution. Die Bastille war ein Gefängnis und ein Symbol der königlichen Macht."
+  },
+  {
+    "id": "ge9-revolution-04",
+    "klasse": 9,
+    "fach": "Geschichte",
+    "thema": "Französische Revolution",
+    "schwierigkeit": "schwer",
+    "frage": "Welcher Grundsatz steht in der Erklärung der Menschen- und Bürgerrechte von 1789?",
+    "antworten": [
+      "Bauern müssen für ihren Grundherrn arbeiten.",
+      "Menschen sind frei und gleich an Rechten geboren.",
+      "Der König allein bestimmt alle Gesetze.",
+      "Nur Adlige dürfen Eigentum besitzen."
+    ],
+    "richtig": 1,
+    "erklaerung": "Die Erklärung von 1789 legte fest: Menschen werden frei und gleich an Rechten geboren. Sie haben Meinungs-, Glaubens- und Eigentumsrechte."
+  },
+  {
+    "id": "ge9-indust-01",
+    "klasse": 9,
+    "fach": "Geschichte",
+    "thema": "Industrialisierung",
+    "schwierigkeit": "leicht",
+    "frage": "Welche Erfindung machte die Dampfmaschine ab etwa 1769 in Fabriken nutzbar?",
+    "antworten": [
+      "James Watts Verbesserung der Dampfmaschine",
+      "Das Telefon von Bell",
+      "Der Buchdruck von Gutenberg",
+      "Das Internet"
+    ],
+    "richtig": 0,
+    "erklaerung": "James Watt verbesserte die Dampfmaschine. Sie konnte nun Maschinen antreiben, zum Beispiel in Spinnereien und später bei Eisenbahnen."
+  },
+  {
+    "id": "ge9-indust-02",
+    "klasse": 9,
+    "fach": "Geschichte",
+    "thema": "Industrialisierung",
+    "schwierigkeit": "mittel",
+    "frage": "Was veränderte sich durch die Industrialisierung für viele Menschen?",
+    "antworten": [
+      "Die Städte verloren stark an Bevölkerung.",
+      "Handwerk und Landwirtschaft wurden vollständig abgeschafft.",
+      "Fast alle Menschen arbeiteten weiter nur auf dem eigenen Feld.",
+      "Viele zogen vom Land in Städte und arbeiteten in Fabriken."
+    ],
+    "richtig": 3,
+    "erklaerung": "Fabriken entstanden in Städten. Menschen suchten dort Arbeit und zogen vom Land weg. Die Städte wuchsen schnell, oft mit schlechten Wohnungen."
+  },
+  {
+    "id": "ge9-indust-03",
+    "klasse": 9,
+    "fach": "Geschichte",
+    "thema": "Industrialisierung",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Arbeitsbedingungen waren im 19. Jahrhundert in Fabriken häufig?",
+    "antworten": [
+      "Acht Stunden Arbeit, Fünf-Tage-Woche und Betriebsrat.",
+      "Nur Heimarbeit ohne Maschinen.",
+      "Lange Arbeitszeiten, niedrige Löhne und gefährliche Maschinen.",
+      "Kurze Arbeitszeiten, hohe Löhne und Urlaub für alle."
+    ],
+    "richtig": 2,
+    "erklaerung": "Im 19. Jahrhundert arbeiteten viele Menschen 12 Stunden oder länger. Es gab kaum Schutz an Maschinen. Frauen und Kinder wurden oft schlechter bezahlt."
+  },
+  {
+    "id": "ge9-indust-04",
+    "klasse": 9,
+    "fach": "Geschichte",
+    "thema": "Industrialisierung",
+    "schwierigkeit": "schwer",
+    "frage": "Wofür kämpften Gewerkschaften und die Arbeiterbewegung im 19. Jahrhundert?",
+    "antworten": [
+      "Für die Abschaffung von Schulen.",
+      "Für bessere Löhne, kürzere Arbeitszeiten und das Recht, sich zu organisieren.",
+      "Gegen jede Form von Mitbestimmung.",
+      "Für mehr Rechte des Adels."
+    ],
+    "richtig": 1,
+    "erklaerung": "Arbeiter schlossen sich zusammen, um gemeinsam zu verhandeln. Gewerkschaften setzten Schritt für Schritt bessere Arbeitsbedingungen durch."
+  },
+  {
+    "id": "ge9-kaiser-01",
+    "klasse": 9,
+    "fach": "Geschichte",
+    "thema": "Deutsches Kaiserreich und Erster Weltkrieg",
+    "schwierigkeit": "leicht",
+    "frage": "Wann wurde das Deutsche Kaiserreich gegründet?",
+    "antworten": [
+      "1871",
+      "1914",
+      "1848",
+      "1933"
+    ],
+    "richtig": 0,
+    "erklaerung": "Am 18. Januar 1871 wurde Wilhelm I. im Spiegelsaal von Versailles zum deutschen Kaiser ausgerufen. Der Norddeutsche Bund und die süddeutschen Staaten bildeten das Deutsche Reich."
+  },
+  {
+    "id": "ge9-kaiser-02",
+    "klasse": 9,
+    "fach": "Geschichte",
+    "thema": "Deutsches Kaiserreich und Erster Weltkrieg",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Staatsform hatte das Deutsche Kaiserreich von 1871?",
+    "antworten": [
+      "Eine parlamentarische Republik mit einem Kanzler als Staatsoberhaupt.",
+      "Eine Diktatur ohne Parlament.",
+      "Eine absolute Monarchie ohne Verfassung.",
+      "Eine konstitutionelle Monarchie mit Kaiser und Reichstag."
+    ],
+    "richtig": 3,
+    "erklaerung": "Das Kaiserreich hatte eine Verfassung, einen Kaiser und einen Reichstag. Der Reichstag wurde gewählt, hatte aber weniger Macht als Kaiser und Kanzler."
+  },
+  {
+    "id": "ge9-kaiser-03",
+    "klasse": 9,
+    "fach": "Geschichte",
+    "thema": "Deutsches Kaiserreich und Erster Weltkrieg",
+    "schwierigkeit": "mittel",
+    "frage": "Was war der Anlass für den Ausbruch des Ersten Weltkriegs 1914?",
+    "antworten": [
+      "Die Ermordung des österreichisch-ungarischen Thronfolgers Franz Ferdinand in Sarajevo.",
+      "Der Bau der Berliner Mauer 1961.",
+      "Die Französische Revolution 1789.",
+      "Der Angriff Deutschlands auf Polen 1939."
+    ],
+    "richtig": 0,
+    "erklaerung": "Am 28. Juni 1914 wurde Franz Ferdinand in Sarajevo ermordet. Die Bündnisse zogen weitere Staaten in den Konflikt. Im August 1914 begann der Erste Weltkrieg."
+  },
+  {
+    "id": "ge9-kaiser-04",
+    "klasse": 9,
+    "fach": "Geschichte",
+    "thema": "Deutsches Kaiserreich und Erster Weltkrieg",
+    "schwierigkeit": "schwer",
+    "frage": "Wann endete der Erste Weltkrieg?",
+    "antworten": [
+      "1945",
+      "1918",
+      "1914",
+      "1939"
+    ],
+    "richtig": 1,
+    "erklaerung": "Der Erste Weltkrieg dauerte von 1914 bis 1918. Am 11. November 1918 wurde ein Waffenstillstand unterzeichnet. 1919 folgte der Versailler Vertrag."
+  },
+  {
+    "id": "ge9-weimar-01",
+    "klasse": 9,
+    "fach": "Geschichte",
+    "thema": "Weimarer Republik",
+    "schwierigkeit": "leicht",
+    "frage": "Wann trat die Weimarer Reichsverfassung in Kraft?",
+    "antworten": [
+      "1919",
+      "1933",
+      "1945",
+      "1871"
+    ],
+    "richtig": 0,
+    "erklaerung": "Die verfassunggebende Nationalversammlung tagte in Weimar. 1919 beschloss sie die Reichsverfassung. Daher heißt die erste deutsche Republik Weimarer Republik."
+  },
+  {
+    "id": "ge9-weimar-02",
+    "klasse": 9,
+    "fach": "Geschichte",
+    "thema": "Weimarer Republik",
+    "schwierigkeit": "mittel",
+    "frage": "Warum war die Weimarer Republik von Anfang an belastet?",
+    "antworten": [
+      "Alle Parteien und Bürger unterstützten sie einmütig.",
+      "Sie wurde von ausländischen Truppen regiert.",
+      "Viele lehnten den Versailler Vertrag und die Demokratie ab; es gab Gewalt und wirtschaftliche Krisen.",
+      "Sie hatte keine Verfassung und kein Parlament."
+    ],
+    "richtig": 2,
+    "erklaerung": "Der Versailler Vertrag von 1919 galt vielen als ungerecht. Rechts- und linksradikale Gruppen bekämpften die Demokratie. Die Inflation 1923 und die Weltwirtschaftskrise 1929 verschärften die Lage."
+  },
+  {
+    "id": "ge9-weimar-03",
+    "klasse": 9,
+    "fach": "Geschichte",
+    "thema": "Weimarer Republik",
+    "schwierigkeit": "mittel",
+    "frage": "Was kennzeichnete die Inflation von 1923?",
+    "antworten": [
+      "Das Geld verlor sehr schnell an Wert, die Preise stiegen rasant.",
+      "Die Preise sanken stark und das Geld wurde mehr wert.",
+      "Lebensmittel wurden kostenlos verteilt.",
+      "Die Reichsbank gab kein Geld mehr aus."
+    ],
+    "richtig": 0,
+    "erklaerung": "1923 stiegen die Preise immer schneller. Für ein Brot musste man bald Milliarden Mark bezahlen. Sparguthaben verloren ihren Wert."
+  },
+  {
+    "id": "ge9-weimar-04",
+    "klasse": 9,
+    "fach": "Geschichte",
+    "thema": "Weimarer Republik",
+    "schwierigkeit": "schwer",
+    "frage": "Welche Rechte sicherte die Weimarer Verfassung von 1919?",
+    "antworten": [
+      "Der Kaiser konnte den Reichstag auflösen und allein regieren.",
+      "Nur Adlige durften ein Unternehmen gründen.",
+      "Nur Männer durften wählen.",
+      "Meinungsfreiheit, Versammlungsfreiheit und das Wahlrecht für Frauen und Männer."
+    ],
+    "richtig": 3,
+    "erklaerung": "Die Weimarer Verfassung legte Grundrechte fest. Frauen und Männer durften wählen. Der Reichstag wurde vom Volk gewählt."
+  },
+  {
+    "id": "ge10-ns-01",
+    "klasse": 10,
+    "fach": "Geschichte",
+    "thema": "Nationalsozialismus und Zweiter Weltkrieg",
+    "schwierigkeit": "leicht",
+    "frage": "Wie kam die NSDAP 1933 an die Regierung?",
+    "antworten": [
+      "Hitler übernahm durch einen Militärputsch die Macht.",
+      "Die NSDAP gewann die absolute Mehrheit bei freien Wahlen und bildete allein die Regierung.",
+      "Reichspräsident Hindenburg ernannte Hitler am 30. Januar 1933 zum Reichskanzler.",
+      "Der Reichstag wählte Hitler mit absoluter Mehrheit zum Kanzler."
+    ],
+    "richtig": 2,
+    "erklaerung": "Nach der Reichstagswahl von November 1932 war die NSDAP stärkste Partei, hatte aber keine Mehrheit. Reichspräsident Hindenburg ernannte Hitler zum Kanzler. Danach errichteten die Nationalsozialisten mit Terror und Notstandsgesetzen die Diktatur."
+  },
+  {
+    "id": "ge10-ns-02",
+    "klasse": 10,
+    "fach": "Geschichte",
+    "thema": "Nationalsozialismus und Zweiter Weltkrieg",
+    "schwierigkeit": "mittel",
+    "frage": "Was war das Ermächtigungsgesetz vom März 1933?",
+    "antworten": [
+      "Ein Gesetz, das die Demokratie und die Grundrechte schützte.",
+      "Ein Gesetz, das den Kaiser wieder einsetzte.",
+      "Ein Gesetz, das nur die Steuern senkte.",
+      "Ein Gesetz, das die Regierung ermächtigte, Gesetze ohne den Reichstag zu erlassen, und die Gewaltenteilung aushöhlte."
+    ],
+    "richtig": 3,
+    "erklaerung": "Das Ermächtigungsgesetz übertrug der Regierung die Gesetzgebungsgewalt. Der Reichstag gab damit seine Kontrollfunktion auf. Die NSDAP errichtete so die Diktatur."
+  },
+  {
+    "id": "ge10-ns-03",
+    "klasse": 10,
+    "fach": "Geschichte",
+    "thema": "Nationalsozialismus und Zweiter Weltkrieg",
+    "schwierigkeit": "mittel",
+    "frage": "Mit welchem Ereignis begann der Zweite Weltkrieg in Europa?",
+    "antworten": [
+      "Mit dem deutschen Überfall auf Polen am 1. September 1939.",
+      "Mit der Machtübernahme Hitlers 1933.",
+      "Mit dem Waffenstillstand 1918.",
+      "Mit dem Angriff auf die Sowjetunion 1941."
+    ],
+    "richtig": 0,
+    "erklaerung": "Am 1. September 1939 griff die Wehrmacht Polen an. Großbritannien und Frankreich erklärten daraufhin Deutschland den Krieg. Der Weltkrieg dauerte bis 1945."
+  },
+  {
+    "id": "ge10-ns-04",
+    "klasse": 10,
+    "fach": "Geschichte",
+    "thema": "Nationalsozialismus und Zweiter Weltkrieg",
+    "schwierigkeit": "schwer",
+    "frage": "Wann kapitulierte das Deutsche Reich im Zweiten Weltkrieg?",
+    "antworten": [
+      "1939",
+      "1949",
+      "Im Mai 1945",
+      "1941"
+    ],
+    "richtig": 2,
+    "erklaerung": "Nach dem Suizid Hitlers am 30. April 1945 unterzeichnete die Wehrmacht am 8. Mai 1945 die bedingungslose Kapitulation. Der Zweite Weltkrieg in Europa endete."
+  },
+  {
+    "id": "ge10-holocaust-01",
+    "klasse": 10,
+    "fach": "Geschichte",
+    "thema": "Holocaust und Erinnerung",
+    "schwierigkeit": "leicht",
+    "frage": "Was bezeichnet der Begriff Holocaust?",
+    "antworten": [
+      "Den Ersten Weltkrieg zwischen 1914 und 1918.",
+      "Die systematische Ermordung von etwa sechs Millionen europäischen Jüdinnen und Juden durch das nationalsozialistische Deutschland.",
+      "Die Gründung der Bundesrepublik 1949.",
+      "Die Flucht von Menschen aus der DDR."
+    ],
+    "richtig": 1,
+    "erklaerung": "Die Nationalsozialisten verfolgten und ermordeten Jüdinnen und Juden aus rassistischen Gründen. Auch Sinti und Roma, Menschen mit Behinderungen und andere Gruppen wurden verfolgt. Der Holocaust ist ein beispielloses Verbrechen."
+  },
+  {
+    "id": "ge10-holocaust-02",
+    "klasse": 10,
+    "fach": "Geschichte",
+    "thema": "Holocaust und Erinnerung",
+    "schwierigkeit": "mittel",
+    "frage": "Was legten die Nürnberger Gesetze von 1935 fest?",
+    "antworten": [
+      "Sie führten das Kaiserreich wieder ein.",
+      "Sie beendeten die Verfolgung von Jüdinnen und Juden.",
+      "Sie nahmen Jüdinnen und Juden die gleichen Bürgerrechte und verboten Ehen zwischen Juden und Nichtjuden.",
+      "Sie stellten die volle Gleichberechtigung her."
+    ],
+    "richtig": 2,
+    "erklaerung": "Die Nürnberger Gesetze von 1935 schrieben die Ausgrenzung von Jüdinnen und Juden in Gesetze. Sie galten als Bürger minderen Rechts. Ehen zwischen Juden und Nichtjuden wurden verboten."
+  },
+  {
+    "id": "ge10-holocaust-03",
+    "klasse": 10,
+    "fach": "Geschichte",
+    "thema": "Holocaust und Erinnerung",
+    "schwierigkeit": "mittel",
+    "frage": "Was geschah in der Pogromnacht vom 9. auf den 10. November 1938?",
+    "antworten": [
+      "Der Zweite Weltkrieg begann.",
+      "Die NSDAP verbot sich selbst.",
+      "Jüdische Familien erhielten Schutz und Entschädigung.",
+      "Synagogen, Geschäfte und Wohnungen von Jüdinnen und Juden wurden angegriffen und zerstört."
+    ],
+    "richtig": 3,
+    "erklaerung": "In der Nacht vom 9. auf den 10. November 1938 organisierten Nationalsozialisten Gewalt gegen Jüdinnen und Juden. Synagogen brannten, Geschäfte wurden zerstört, Menschen verhaftet. Der Staat nannte es „Reichskristallnacht“; heute sagt man Novemberpogrome."
+  },
+  {
+    "id": "ge10-holocaust-04",
+    "klasse": 10,
+    "fach": "Geschichte",
+    "thema": "Holocaust und Erinnerung",
+    "schwierigkeit": "schwer",
+    "frage": "Wie erinnert Deutschland heute an die Verbrechen des Nationalsozialismus?",
+    "antworten": [
+      "Mit Gedenkstätten, Mahnmalen, Dokumentationen und Unterricht; Holocaustleugnung ist strafbar.",
+      "Die Verbrechen werden in Schulen nicht behandelt und es gibt keine Gedenkorte.",
+      "Die Gedenkstätten dienen nur als Spielplätze.",
+      "Die Täter werden als Helden gefeiert."
+    ],
+    "richtig": 0,
+    "erklaerung": "Deutschland erinnert an die Opfer, zum Beispiel im Holocaust-Mahnmal in Berlin und in Gedenkstätten an Tatorten. In Schulen wird die Geschichte behandelt. Das Leugnen des Holocaust ist in Deutschland nach § 130 StGB strafbar."
+  },
+  {
+    "id": "ge10-teilung-01",
+    "klasse": 10,
+    "fach": "Geschichte",
+    "thema": "Besatzung und Teilung Deutschlands",
+    "schwierigkeit": "leicht",
+    "frage": "In welche vier Besatzungszonen wurde Deutschland nach 1945 aufgeteilt?",
+    "antworten": [
+      "Preußische, bayerische, sächsische und hessische Zone",
+      "Österreichische, schweizerische, polnische und dänische Zone",
+      "Zwei deutsche Zonen und zwei österreichische Zonen",
+      "Amerikanische, britische, französische und sowjetische Zone"
+    ],
+    "richtig": 3,
+    "erklaerung": "Die Alliierten besiegten Deutschland 1945. Auf der Konferenz von Potsdam teilten sie es in vier Zonen. Berlin erhielt einen eigenen Status mit vier Sektoren."
+  },
+  {
+    "id": "ge10-teilung-02",
+    "klasse": 10,
+    "fach": "Geschichte",
+    "thema": "Besatzung und Teilung Deutschlands",
+    "schwierigkeit": "mittel",
+    "frage": "Warum entstand 1949 ein geteiltes Deutschland?",
+    "antworten": [
+      "Die westlichen Besatzungsmächte und die Sowjetunion konnten sich nicht auf eine gemeinsame Regierung einigen; im Westen und Osten entstanden zwei Staaten.",
+      "Deutschland wurde 1949 wieder ein Kaiserreich.",
+      "Die Alliierten bildeten 1949 einen gemeinsamen deutschen Staat.",
+      "Polen und Frankreich teilten Deutschland in zwei Hälften."
+    ],
+    "richtig": 0,
+    "erklaerung": "Aus den westlichen Zonen entstand im Mai 1949 die Bundesrepublik Deutschland. Im Oktober 1949 wurde die Deutsche Demokratische Republik (DDR) in der sowjetischen Zone gegründet. Damit gab es zwei deutsche Staaten."
+  },
+  {
+    "id": "ge10-teilung-03",
+    "klasse": 10,
+    "fach": "Geschichte",
+    "thema": "Besatzung und Teilung Deutschlands",
+    "schwierigkeit": "mittel",
+    "frage": "Was war die Berliner Luftbrücke 1948/49?",
+    "antworten": [
+      "Ein Angriff der NATO auf Ost-Berlin.",
+      "Die Versorgung West-Berlins mit Flugzeugen während der sowjetischen Blockade.",
+      "Ein Abkommen zur Wiedervereinigung.",
+      "Der Bau der Berliner Mauer."
+    ],
+    "richtig": 1,
+    "erklaerung": "1948 blockierte die Sowjetunion die Land- und Wasserwege nach West-Berlin. Die USA, Großbritannien und Frankreich versorgten die Stadt mit Flugzeugen. 1949 wurde die Blockade beendet."
+  },
+  {
+    "id": "ge10-teilung-04",
+    "klasse": 10,
+    "fach": "Geschichte",
+    "thema": "Besatzung und Teilung Deutschlands",
+    "schwierigkeit": "schwer",
+    "frage": "Wann wurde die Berliner Mauer gebaut und wann fiel sie?",
+    "antworten": [
+      "Gebaut 1961, gefallen 1989.",
+      "Gebaut 1989, gefallen 1990.",
+      "Gebaut 1933, gefallen 1945.",
+      "Gebaut 1949, gefallen 1961."
+    ],
+    "richtig": 0,
+    "erklaerung": "Am 13. August 1961 begann die DDR mit dem Bau der Mauer, um die Flucht aus der DDR zu verhindern. Am 9. November 1989 wurden die Grenzübergänge geöffnet. Die Mauer fiel."
+  },
+  {
+    "id": "ge10-kalter-01",
+    "klasse": 10,
+    "fach": "Geschichte",
+    "thema": "Kalter Krieg und Wiedervereinigung",
+    "schwierigkeit": "leicht",
+    "frage": "Was bedeutet Kalter Krieg?",
+    "antworten": [
+      "Der Konflikt zwischen den USA und der Sowjetunion und ihren Bündnissen ohne direkten Krieg der beiden Großmächte.",
+      "Der Krieg zwischen Nord- und Süddeutschland.",
+      "Ein Krieg mit vielen Schlachten in Europa im Winter.",
+      "Die friedliche Vereinigung Europas."
+    ],
+    "richtig": 0,
+    "erklaerung": "Nach 1945 standen sich die USA und die Sowjetunion als Supermächte gegenüber. Sie kämpften mit Bündnissen, Wettrüsten, Spionage und Stellvertreterkriegen, aber nicht direkt gegeneinander."
+  },
+  {
+    "id": "ge10-kalter-02",
+    "klasse": 10,
+    "fach": "Geschichte",
+    "thema": "Kalter Krieg und Wiedervereinigung",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Bündnisse standen sich im Kalten Krieg gegenüber?",
+    "antworten": [
+      "EU und UNO",
+      "Achsenmächte und Alliierte",
+      "Weimarer Republik und Kaiserreich",
+      "NATO und Warschauer Pakt"
+    ],
+    "richtig": 3,
+    "erklaerung": "1949 gründete der Westen die NATO, 1955 der Osten den Warschauer Pakt. Die Bundesrepublik war in der NATO, die DDR im Warschauer Pakt."
+  },
+  {
+    "id": "ge10-kalter-03",
+    "klasse": 10,
+    "fach": "Geschichte",
+    "thema": "Kalter Krieg und Wiedervereinigung",
+    "schwierigkeit": "mittel",
+    "frage": "Was forderten viele Menschen in der DDR 1989 in der Friedlichen Revolution?",
+    "antworten": [
+      "Freie Wahlen, Reisefreiheit und Demokratie – ohne Gewalt.",
+      "Die Abschaffung des Rechts auf Ausreise.",
+      "Eine Verlängerung der Mauer.",
+      "Die Rückkehr zur Monarchie."
+    ],
+    "richtig": 0,
+    "erklaerung": "Im Herbst 1989 protestierten viele Menschen in der DDR friedlich, zum Beispiel bei den Montagsdemonstrationen in Leipzig. Sie forderten Freiheit und Demokratie. Am 9. November 1989 fiel die Mauer."
+  },
+  {
+    "id": "ge10-kalter-04",
+    "klasse": 10,
+    "fach": "Geschichte",
+    "thema": "Kalter Krieg und Wiedervereinigung",
+    "schwierigkeit": "schwer",
+    "frage": "Wann trat die DDR der Bundesrepublik Deutschland bei?",
+    "antworten": [
+      "Am 8. Mai 1945",
+      "Am 3. Oktober 1990",
+      "Am 1. Januar 1990",
+      "Am 9. November 1989"
+    ],
+    "richtig": 1,
+    "erklaerung": "Der 3. Oktober 1990 ist der Tag der Deutschen Einheit. Die DDR wurde in die Bundesrepublik eingegliedert. Vorher hatten sich beide Staaten auf die Wiedervereinigung geeinigt."
+  }
+]

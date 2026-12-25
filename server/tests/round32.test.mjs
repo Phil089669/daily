@@ -607,7 +607,7 @@ test('R32: Kein Plan bei zu wenig Daten oder ungültigem Datum', () => {
   assert.equal(noTasks.days.length, 0);
   assert.ok(noTasks.message.includes('keine Aufgaben'));
 
-  const unknownSubject = build({ ...SETTINGS_MATH_9_10, subjects: ['physik'] });
+  const unknownSubject = build({ ...SETTINGS_MATH_9_10, subjects: ['sport'] });
   assert.equal(unknownSubject.status, 'incomplete');
   assert.equal(unknownSubject.days.length, 0);
 
@@ -644,7 +644,7 @@ test('R32: Speicherhelfer, Prüfungsdatum aus vorhandener Klausur und lokale Abl
       'kein-datum': { total: 1 },
     },
   });
-  assert.deepEqual(normalized.subjects, ['mathematik', 'deutsch']);
+  assert.deepEqual(normalized.subjects, ['mathematik', 'deutsch', 'physik']);
   assert.equal(normalized.klasse, 10);
   assert.ok(normalized.done['2026-12-25']);
   assert.equal(normalized.done['kein-datum'], undefined);
@@ -675,9 +675,10 @@ test('R32: Speicherhelfer, Prüfungsdatum aus vorhandener Klausur und lokale Abl
     ],
   };
   const options = dailyPlanExamOptions(state, TODAY);
-  assert.equal(options.length, 2);
+  assert.equal(options.length, 3);
   assert.deepEqual(options.map((option) => [option.date, option.subjectKey]), [
     ['2027-01-10', 'mathematik'],
+    ['2027-01-11', 'geschichte'],
     ['2027-01-12', 'deutsch'],
   ]);
   assert.ok(options[0].label.includes('Mathematik'));

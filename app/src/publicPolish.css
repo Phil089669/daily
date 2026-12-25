@@ -2371,8 +2371,14 @@ html[data-design='dayclear'] .dc-bank-due__topics {
 
 html[data-design='dayclear'] .dc-bank__filters {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
+}
+
+@media (max-width: 980px) {
+  html[data-design='dayclear'] .dc-bank__filters {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
 }
 
 html[data-design='dayclear'] .dc-bank-filter {
@@ -4650,5 +4656,18 @@ html[data-design='dayclear'] .dc-exam-nav__count {
 @media (display-mode: standalone) and (max-width: 860px) {
   html[data-design='dayclear'] .topbar {
     padding-top: calc(10px + env(safe-area-inset-top, 0px));
+  }
+}
+
+/* Runde 36: Die Aufgabenvorschau darf im Druck nicht im 320-px-Scrollkasten
+   abgeschnitten werden. Alle gefilterten Aufgaben werden vollständig gedruckt. */
+@media print {
+  html[data-design='dayclear'] .dc-bank-preview__list {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  html[data-design='dayclear'] .dc-bank-preview__list li {
+    break-inside: avoid;
   }
 }

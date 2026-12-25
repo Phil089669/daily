@@ -13,10 +13,12 @@ import Modal from '../../src/components/Modal.jsx';
 import { updateTrainerReviews } from '../../src/lib/trainer.js';
 import { recordTrainerInStorage } from './mistakeBook.js';
 import {
+  EXERCISE_CLASSES,
   EXERCISE_DIFFICULTIES,
   EXERCISE_SUBJECTS,
   MAX_ROUND_ITEMS,
   buildExerciseBank,
+  defaultExerciseClass,
   buildExerciseRound,
   createExerciseRunId,
   difficultyLabel,
@@ -33,8 +35,11 @@ import {
 import mathematik from '../../src/data/uebungen/mathematik.json';
 import deutsch from '../../src/data/uebungen/deutsch.json';
 import englisch from '../../src/data/uebungen/englisch.json';
+import physik from '../../src/data/uebungen/physik.json';
+import biologie from '../../src/data/uebungen/biologie.json';
+import geschichte from '../../src/data/uebungen/geschichte.json';
 
-const BANK = buildExerciseBank([mathematik, deutsch, englisch]);
+const BANK = buildExerciseBank([mathematik, deutsch, englisch, physik, biologie, geschichte]);
 const BANK_STATS = exerciseStats(BANK);
 const TOPIC_COUNT = new Set(BANK.map((item) => `${item.subjectId}|${normalizeKey(item.thema)}`)).size;
 
@@ -52,12 +57,14 @@ function plural(count, one, many) {
  * history and review scheduling; wrong answers go into the mistake book.
  */
 export default function PublicExerciseBank({
+  state,
   learning,
   mutate,
   today = '',
   onNavigate,
   requestConfirm,
 }) {
+  const [klasse, setKlasse] = useState(() => String(defaultExerciseClass(state)));
   const [fach, setFach] = useState('');
   const [thema, setThema] = useState('');
   const [schwierigkeit, setSchwierigkeit] = useState('');
@@ -71,26 +78,39 @@ export default function PublicExerciseBank({
 
   const reviews = Array.isArray(learning?.trainerReviews) ? learning.trainerReviews : [];
   const todayKey = /^\d{4}-\d{2}-\d{2}$/.test(today || '') ? today : new Date().toISOString().slice(0, 10);
-  const topics = useMemo(() => exerciseTopics(BANK, fach), [fach]);
+  const topics = useMemo(() => exerciseTopics(BANK, fach, klasse), [fach, klasse]);
   const filtered = useMemo(
-    () => filterExercises(BANK, { fach, thema, schwierigkeit }),
-    [fach, thema, schwierigkeit],
+    () => filterExercises(BANK, { fach, thema, schwierigkeit, klasse }),
+    [fach, klasse, thema, schwierigkeit],
   );
-  const dueItems = useMemo(() => dueExercises(BANK, reviews, todayKey), [reviews, todayKey]);
-  const activeFilter = Boolean(fach || thema || schwierigkeit);
+  const dueItems = useMemo(
+    () => filterExercises(dueExercises(BANK, reviews, todayKey), { fach, thema, schwierigkeit, klasse }),
+    [reviews, todayKey, fach, klasse, thema, schwierigkeit],
+  );
+  const activeFilter = Boolean(klasse || fach || thema || schwierigkeit);
 
   const resetFilters = () => {
+    setKlasse('');
     setFach('');
     setThema('');
     setSchwierigkeit('');
   };
 
-  const changeFach = (value) => {
-    setFach(value);
-    const nextTopics = exerciseTopics(BANK, value);
+  const keepValidThema = (nextFach, nextKlasse) => {
+    const nextTopics = exerciseTopics(BANK, nextFach, nextKlasse);
     if (thema && !nextTopics.some((entry) => normalizeKey(entry) === normalizeKey(thema))) {
       setThema('');
     }
+  };
+
+  const changeFach = (value) => {
+    setFach(value);
+    keepValidThema(value, klasse);
+  };
+
+  const changeKlasse = (value) => {
+    setKlasse(value);
+    keepValidThema(fach, value);
   };
 
   const startRound = (items, mode = 'filter') => {
@@ -99,6 +119,7 @@ export default function PublicExerciseBank({
       mode === 'due'
         ? `Fällige Wiederholung · ${items.length} ${plural(items.length, 'Aufgabe', 'Aufgaben')}`
         : [
+            klasse ? `Klasse ${klasse}` : 'Alle Klassen',
             fach || 'Alle Fächer',
             thema || 'Alle Themen',
             schwierigkeit ? difficultyLabel(schwierigkeit) : 'Alle Schwierigkeiten',
@@ -222,15 +243,16 @@ export default function PublicExerciseBank({
         <div>
           <p className="dc-bank__eyebrow">
             <BookOpenCheck size={16} aria-hidden="true" />
-            Übungsbestand · Klasse 9 und 10
+            Übungsbestand · Klasse 5 bis 13
           </p>
           <h2 id="trainer-bank-title" className="learn-section-title">
             Sofort üben – ohne Konto und KI
           </h2>
           <p className="learn-quiet">
-            {BANK_STATS.total} Aufgaben in Mathe, Deutsch und Englisch. Jede Lösung ist geprüft.
-            Wähle Fach, Thema und Schwierigkeit oder starte direkt eine gemischte Runde. Richtig
-            und falsch wird gespeichert, falsche Antworten landen im Fehlerheft.
+            {BANK_STATS.total} Aufgaben in Mathematik, Deutsch, Englisch, Physik, Biologie und
+            Geschichte. Jede Lösung ist geprüft. Wähle Klasse, Fach, Thema und Schwierigkeit oder
+            starte direkt eine gemischte Runde. Richtig und falsch wird gespeichert, falsche
+            Antworten landen im Fehlerheft.
           </p>
         </div>
         <div className="dc-bank__stats" aria-label="Bestand">
@@ -275,6 +297,10 @@ export default function PublicExerciseBank({
                   reviews,
                   today: todayKey,
                   limit: MAX_ROUND_ITEMS,
+                  klasse,
+                  fach,
+                  thema,
+                  schwierigkeit,
                 }),
                 'due',
               )
@@ -291,6 +317,22 @@ export default function PublicExerciseBank({
       ) : null}
 
       <div className="dc-bank__filters" role="group" aria-label="Aufgaben filtern">
+        <label className="dc-bank-filter" htmlFor="dc-bank-filter-klasse">
+          <span>Klasse</span>
+          <select
+            id="dc-bank-filter-klasse"
+            value={klasse}
+            onChange={(event) => changeKlasse(event.target.value)}
+            data-bank-filter="klasse"
+          >
+            <option value="">Alle Klassen</option>
+            {EXERCISE_CLASSES.map((entry) => (
+              <option key={entry} value={String(entry)}>
+                Klasse {entry}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="dc-bank-filter" htmlFor="dc-bank-filter-fach">
           <span>Fach</span>
           <select
@@ -366,6 +408,7 @@ export default function PublicExerciseBank({
             onClick={() =>
               startRound(
                 buildExerciseRound(BANK, {
+                  klasse,
                   fach,
                   thema,
                   schwierigkeit,
@@ -385,7 +428,10 @@ export default function PublicExerciseBank({
       </div>
 
       {filtered.length === 0 ? (
-        <p className="learn-quiet">Zu diesem Filter gibt es keine Aufgaben. Setze den Filter zurück.</p>
+        <p className="learn-quiet">
+          Zu diesem Filter gibt es keine Aufgaben. Wähle eine andere Klasse oder ein anderes Fach
+          oder setze den Filter zurück.
+        </p>
       ) : (
         <details className="dc-bank-preview" data-bank-preview>
           <summary>
@@ -398,7 +444,7 @@ export default function PublicExerciseBank({
               ›
             </span>
           </summary>
-          <ul className="dc-bank-preview__list">
+          <ul className="dc-bank-preview__list" tabIndex={0} aria-label="Aufgaben in der Vorschau">
             {filtered.map((item) => (
               <li key={item.id} data-bank-preview-item={item.id}>
                 <div className="dc-bank-preview__meta">

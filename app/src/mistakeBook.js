@@ -457,6 +457,9 @@ const BANK_SUBJECT_NAMES = {
   'bank-mathematik': 'Mathematik',
   'bank-deutsch': 'Deutsch',
   'bank-englisch': 'Englisch',
+  'bank-physik': 'Physik',
+  'bank-biologie': 'Biologie',
+  'bank-geschichte': 'Geschichte',
 };
 
 function subjectNameFromLearning(learning, subjectId, fallback = '') {

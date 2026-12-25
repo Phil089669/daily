@@ -8,7 +8,7 @@
  */
 import { addDays, dayDiff } from '../../src/lib/dates.js';
 import { getAllExams } from './app/learningLite.js';
-import { EXERCISE_SUBJECTS, normalizeKey } from './uebungen.js';
+import { EXERCISE_CLASSES, EXERCISE_SUBJECTS, normalizeKey } from './uebungen.js';
 import { EXAM_STRONG_PCT, examGradeForPercent } from './pruefung.js';
 import { normalizeMistakeBook } from './mistakeBook.js';
 import { notifyBeforeDataWrite } from '../../src/lib/dataWriteEvent.js';
@@ -129,7 +129,7 @@ export function emptyDailyPlanSettings() {
 
 export function normalizeDailyPlanSettings(raw) {
   const source = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
-  const klasse = [9, 10].includes(Number(source.klasse)) ? Number(source.klasse) : 10;
+  const klasse = EXERCISE_CLASSES.includes(Number(source.klasse)) ? Number(source.klasse) : 10;
   return {
     version: 1,
     examDate: validDateKey(source.examDate),
@@ -225,7 +225,10 @@ export function dailyPlanExamOptions(state, today = '') {
     let subjectKey = '';
     if (/mathematik|\bmathe\b/.test(haystack)) subjectKey = 'mathematik';
     else if (/deutsch/.test(haystack)) subjectKey = 'deutsch';
-    else if (/englisch/.test(haystack)) subjectKey = 'englisch';
+    else if (/englisch|english/.test(haystack)) subjectKey = 'englisch';
+    else if (/physik|physics/.test(haystack)) subjectKey = 'physik';
+    else if (/biologie|biology/.test(haystack)) subjectKey = 'biologie';
+    else if (/geschichte|history/.test(haystack)) subjectKey = 'geschichte';
     if (!subjectKey) continue;
     const subject = SUBJECT_BY_KEY.get(subjectKey);
     const title = cleanLine(exam.title || 'Klausur', 90);

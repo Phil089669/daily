@@ -603,7 +603,7 @@ const patchPublicLearning = patch([
   ],
   [
     "  const subjectIds = new Set(subjects.map((subject) => subject.id));\n  const subjectId = (value) => (subjectIds.has(value) ? value : '');",
-    "  const subjectIds = new Set(subjects.map((subject) => subject.id));\n  const bankSubjectIds = new Set(['bank-mathematik', 'bank-deutsch', 'bank-englisch']);\n  const subjectId = (value) => (subjectIds.has(value) || bankSubjectIds.has(value) ? value : '');",
+    "  const subjectIds = new Set(subjects.map((subject) => subject.id));\n  const bankSubjectIds = new Set(['bank-mathematik', 'bank-deutsch', 'bank-englisch', 'bank-physik', 'bank-biologie', 'bank-geschichte']);\n  const subjectId = (value) => (subjectIds.has(value) || bankSubjectIds.has(value) ? value : '');",
   ],
   [
     "  if (rating === 'again') return { box: 1, days: 0 };",
@@ -760,7 +760,7 @@ const patchPublicLearnTrainer = patch([
             icon={GraduationCap}
             tone="blue"
             title="Noch kein eigenes Fach"
-            text="Eigene Fächer legst du jederzeit an. Der Übungsbestand unten läuft sofort: Mathe, Deutsch und Englisch, ohne Konto und ohne KI."
+            text="Eigene Fächer legst du jederzeit an. Der Übungsbestand unten läuft sofort: Mathe, Deutsch, Englisch, Physik, Biologie und Geschichte, ohne Konto und ohne KI."
           >
             <button
               type="button"
@@ -779,6 +779,7 @@ const patchPublicLearnTrainer = patch([
           onNavigate={onNavigate}
         />
         <PublicExamSim
+          state={state}
           learning={learning}
           mutate={mutate}
           today={today}
@@ -786,6 +787,7 @@ const patchPublicLearnTrainer = patch([
           requestConfirm={requestConfirm}
         />
         <PublicExerciseBank
+          state={state}
           learning={learning}
           mutate={mutate}
           today={today}
@@ -819,6 +821,7 @@ const patchPublicLearnTrainer = patch([
       />
 
       <PublicExamSim
+        state={state}
         learning={learning}
         mutate={mutate}
         today={today}
@@ -827,6 +830,7 @@ const patchPublicLearnTrainer = patch([
       />
 
       <PublicExerciseBank
+        state={state}
         learning={learning}
         mutate={mutate}
         today={today}

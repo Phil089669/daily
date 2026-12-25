@@ -93,7 +93,7 @@
       "18"
     ],
     "richtig": 1,
-    "erklaerung": "Rechenweg: Die kleinere Zahl heißt x, die größere x + 4. Daraus folgt: x + (x + 4) = 32 → zusammenfassen: 2x + 4 = 32 → auf beiden Seiten 4 abziehen: 2x = 28 → durch 2 teilen: x = 14. Die größere Zahl ist 18, denn 14 + 18 = 32."
+    "erklaerung": "Rechenweg: Die kleinere Zahl heißt x, die größere x + 4. Daraus folgt: x + (x + 4) = 32 → zusammenfassen: 2x + 4 = 32 → auf beiden Seiten 4 abziehen: 2x = 28 → durch 2 teilen: x = 14. Die größere Zahl ist 18, denn 14 + 18 = 32. Probe: 18 − 14 = 4 und 14 + 18 = 32."
   },
   {
     "id": "ma9-quad-01",
@@ -109,7 +109,7 @@
       "3"
     ],
     "richtig": 0,
-    "erklaerung": "Rechenweg: f(2) = 2² − 4 · 2 + 3 → Potenz berechnen: f(2) = 4 − 8 + 3 → von links nach rechts rechnen: f(2) = −1."
+    "erklaerung": "Rechenweg: f(2) = 2² − 4 · 2 + 3 → Potenz berechnen: f(2) = 4 − 8 + 3 → von links nach rechts rechnen: f(2) = −1. Probe: f(2) = 2² − 4 · 2 + 3 = 4 − 8 + 3 = −1."
   },
   {
     "id": "ma9-quad-02",
@@ -157,7 +157,7 @@
       "S(2|−4)"
     ],
     "richtig": 0,
-    "erklaerung": "Rechenweg: Bei f(x) = x² + 4x ist a = 1 und b = 4. Die x-Koordinate des Scheitels ist x = −b / (2a) = −4 / 2 = −2 → in die Funktion einsetzen: f(−2) = (−2)² + 4 · (−2) = 4 − 8 = −4 → Scheitelpunkt S(−2|−4)."
+    "erklaerung": "Rechenweg: Bei f(x) = x² + 4x ist a = 1 und b = 4. Die x-Koordinate des Scheitels ist x = −b / (2a) = −4 / 2 = −2 → in die Funktion einsetzen: f(−2) = (−2)² + 4 · (−2) = 4 − 8 = −4 → Scheitelpunkt S(−2|−4). Probe: f(−2) = 4 − 8 = −4 und x = −b / (2a) = −2."
   },
   {
     "id": "ma10-quad-05",
@@ -189,7 +189,7 @@
       "unendlich viele Lösungen"
     ],
     "richtig": 2,
-    "erklaerung": "Rechenweg: Diskriminante D = b² − 4ac mit a = 1, b = 4, c = 7 → D = 4² − 4 · 1 · 7 = 16 − 28 = −12 → D ist negativ, also gibt es keine reelle Lösung."
+    "erklaerung": "Rechenweg: Diskriminante D = b² − 4ac mit a = 1, b = 4, c = 7 → D = 4² − 4 · 1 · 7 = 16 − 28 = −12 → D ist negativ, also gibt es keine reelle Lösung. Probe: D = 4² − 4 · 1 · 7 = 16 − 28 = −12 < 0, also keine reelle Lösung."
   },
   {
     "id": "ma10-quad-07",
@@ -237,7 +237,7 @@
       "12 cm"
     ],
     "richtig": 0,
-    "erklaerung": "Rechenweg: Satz des Pythagoras: a² + b² = c² → 3² + 4² = c² → 9 + 16 = 25 → Wurzel ziehen: c = 5 cm."
+    "erklaerung": "Rechenweg: Satz des Pythagoras: a² + b² = c² → 3² + 4² = c² → 9 + 16 = 25 → Wurzel ziehen: c = 5 cm. Probe: 3² + 4² = 9 + 16 = 25 = 5²."
   },
   {
     "id": "ma9-pyth-02",
@@ -253,7 +253,7 @@
       "14 cm"
     ],
     "richtig": 2,
-    "erklaerung": "Rechenweg: Satz des Pythagoras: a² + b² = c² → 5² + b² = 13² → 25 + b² = 169 → auf beiden Seiten 25 abziehen: b² = 144 → Wurzel ziehen: b = 12 cm."
+    "erklaerung": "Rechenweg: Satz des Pythagoras: a² + b² = c² → 5² + b² = 13² → 25 + b² = 169 → auf beiden Seiten 25 abziehen: b² = 144 → Wurzel ziehen: b = 12 cm. Probe: 5² + 12² = 25 + 144 = 169 = 13²."
   },
   {
     "id": "ma9-pyth-03",
@@ -285,7 +285,7 @@
       "6 m"
     ],
     "richtig": 1,
-    "erklaerung": "Rechenweg: Die Leiter ist die Hypotenuse c = 5 m, der Abstand zur Wand ist eine Kathete a = 3 m → a² + b² = c² → 3² + b² = 5² → 9 + b² = 25 → auf beiden Seiten 9 abziehen: b² = 16 → Wurzel ziehen: b = 4 m."
+    "erklaerung": "Rechenweg: Die Leiter ist die Hypotenuse c = 5 m, der Abstand zur Wand ist eine Kathete a = 3 m → a² + b² = c² → 3² + b² = 5² → 9 + b² = 25 → auf beiden Seiten 9 abziehen: b² = 16 → Wurzel ziehen: b = 4 m. Probe: 3² + 4² = 9 + 16 = 25 = 5²."
   },
   {
     "id": "ma10-pyth-05",
@@ -301,7 +301,7 @@
       "10,0 cm"
     ],
     "richtig": 1,
-    "erklaerung": "Rechenweg: Die Diagonale teilt das Quadrat in zwei rechtwinklige Dreiecke mit den Katheten a und a → a² + a² = 10² → 2a² = 100 → durch 2 teilen: a² = 50 → Wurzel ziehen: a = Wurzel aus 50 ≈ 7,07 cm. Gerundet sind das 7,1 cm."
+    "erklaerung": "Rechenweg: Die Diagonale teilt das Quadrat in zwei rechtwinklige Dreiecke mit den Katheten a und a → a² + a² = 10² → 2a² = 100 → durch 2 teilen: a² = 50 → Wurzel ziehen: a = Wurzel aus 50 ≈ 7,07 cm. Gerundet sind das 7,1 cm. Probe: 7,07² + 7,07² ≈ 50 + 50 = 100 = 10²."
   },
   {
     "id": "ma10-pyth-06",
@@ -317,7 +317,7 @@
       "136 cm²"
     ],
     "richtig": 0,
-    "erklaerung": "Rechenweg: fehlende Kathete b: 8² + b² = 17² → 64 + b² = 289 → auf beiden Seiten 64 abziehen: b² = 225 → Wurzel ziehen: b = 15 cm. Fläche: A = (8 · 15) / 2 = 120 / 2 = 60 cm²."
+    "erklaerung": "Rechenweg: fehlende Kathete b: 8² + b² = 17² → 64 + b² = 289 → auf beiden Seiten 64 abziehen: b² = 225 → Wurzel ziehen: b = 15 cm. Fläche: A = (8 · 15) / 2 = 120 / 2 = 60 cm². Probe: 8² + 15² = 64 + 225 = 289 = 17² und A = (8 · 15) : 2 = 60 cm²."
   },
   {
     "id": "ma9-proz-01",
@@ -349,7 +349,7 @@
       "65 €"
     ],
     "richtig": 2,
-    "erklaerung": "Rechenweg: Rabatt: 80 € · 0,25 = 20 € → neuer Preis: 80 € − 20 € = 60 €. Oder direkt: 100 % − 25 % = 75 % → 80 € · 0,75 = 60 €."
+    "erklaerung": "Rechenweg: Rabatt: 80 € · 0,25 = 20 € → neuer Preis: 80 € − 20 € = 60 €. Oder direkt: 100 % − 25 % = 75 % → 80 € · 0,75 = 60 €. Probe: 60 € : 0,75 = 80 €."
   },
   {
     "id": "ma9-proz-03",
@@ -381,7 +381,7 @@
       "128,00 €"
     ],
     "richtig": 1,
-    "erklaerung": "Rechenweg: Zinsen = 120 € · 0,04 = 4,80 € → zusammen mit dem Startgeld: 120 € + 4,80 € = 124,80 €. Oder direkt: 120 € · 1,04 = 124,80 €."
+    "erklaerung": "Rechenweg: Zinsen = 120 € · 0,04 = 4,80 € → zusammen mit dem Startgeld: 120 € + 4,80 € = 124,80 €. Oder direkt: 120 € · 1,04 = 124,80 €. Probe: 124,80 € : 1,04 = 120 €."
   },
   {
     "id": "ma10-proz-05",
@@ -477,7 +477,7 @@
       "1/4"
     ],
     "richtig": 2,
-    "erklaerung": "Rechenweg: Es gibt 6 · 6 = 36 gleich wahrscheinliche Paare. Zur Summe 7 passen (1,6), (2,5), (3,4), (4,3), (5,2) und (6,1), also 6 Paare → P = 6/36 → mit 6 kürzen: 1/6."
+    "erklaerung": "Rechenweg: Es gibt 6 · 6 = 36 gleich wahrscheinliche Paare. Zur Summe 7 passen (1,6), (2,5), (3,4), (4,3), (5,2) und (6,1), also 6 Paare → P = 6/36 → mit 6 kürzen: 1/6. Probe: 6 günstige Paare von 36 möglichen: 6/36 = 1/6."
   },
   {
     "id": "ma10-trig-01",
@@ -541,7 +541,7 @@
       "24 m"
     ],
     "richtig": 1,
-    "erklaerung": "Rechenweg: Turm und Schatten bilden ein rechtwinkliges Dreieck. Der Schatten ist die Ankathete, der Turm die Gegenkathete → tan(45°) = Höhe / 12 m → tan(45°) = 1 → Höhe / 12 m = 1 → mit 12 m multiplizieren: Höhe = 12 m."
+    "erklaerung": "Rechenweg: Turm und Schatten bilden ein rechtwinkliges Dreieck. Der Schatten ist die Ankathete, der Turm die Gegenkathete → tan(45°) = Höhe / 12 m → tan(45°) = 1 → Höhe / 12 m = 1 → mit 12 m multiplizieren: Höhe = 12 m. Probe: tan(45°) = 12 m / 12 m = 1."
   },
   {
     "id": "ma9-funk-01",
@@ -557,7 +557,7 @@
       "8"
     ],
     "richtig": 2,
-    "erklaerung": "Rechenweg: f(3) = 2 · 3 + 1 → zuerst multiplizieren: f(3) = 6 + 1 → dann addieren: f(3) = 7."
+    "erklaerung": "Rechenweg: f(3) = 2 · 3 + 1 → zuerst multiplizieren: f(3) = 6 + 1 → dann addieren: f(3) = 7. Probe: f(3) = 2 · 3 + 1 = 7."
   },
   {
     "id": "ma9-funk-02",
@@ -685,7 +685,7 @@
       "25"
     ],
     "richtig": 2,
-    "erklaerung": "Rechenweg: f(3) = 3² + 2 · 3 → Potenz und Produkt berechnen: f(3) = 9 + 6 → addieren: f(3) = 15."
+    "erklaerung": "Rechenweg: f(3) = 3² + 2 · 3 → Potenz und Produkt berechnen: f(3) = 9 + 6 → addieren: f(3) = 15. Probe: f(3) = 3² + 2 · 3 = 9 + 6 = 15."
   },
   {
     "id": "ma9-quad-10",
@@ -701,7 +701,7 @@
       "16"
     ],
     "richtig": 2,
-    "erklaerung": "Rechenweg: f(4) = (4 − 1)² → Klammer zuerst berechnen: f(4) = 3² → quadrieren: f(4) = 9."
+    "erklaerung": "Rechenweg: f(4) = (4 − 1)² → Klammer zuerst berechnen: f(4) = 3² → quadrieren: f(4) = 9. Probe: f(4) = (4 − 1)² = 3² = 9."
   },
   {
     "id": "ma9-quad-11",
@@ -749,7 +749,7 @@
       "S(−3|4)"
     ],
     "richtig": 0,
-    "erklaerung": "Rechenweg: Bei f(x) = x² − 6x + 5 ist a = 1 und b = −6. Die x-Koordinate des Scheitels ist x = −b / (2a) = 6 / 2 = 3 → in die Funktion einsetzen: f(3) = 3² − 6 · 3 + 5 = 9 − 18 + 5 = −4 → Scheitelpunkt S(3|−4)."
+    "erklaerung": "Rechenweg: Bei f(x) = x² − 6x + 5 ist a = 1 und b = −6. Die x-Koordinate des Scheitels ist x = −b / (2a) = 6 / 2 = 3 → in die Funktion einsetzen: f(3) = 3² − 6 · 3 + 5 = 9 − 18 + 5 = −4 → Scheitelpunkt S(3|−4). Probe: f(3) = 9 − 18 + 5 = −4 und x = −b / (2a) = 3."
   },
   {
     "id": "ma10-quad-14",
@@ -781,7 +781,7 @@
       "33"
     ],
     "richtig": 1,
-    "erklaerung": "Rechenweg: 2x² − 5x + 1 = 0 hat a = 2, b = −5 und c = 1 → einsetzen: D = (−5)² − 4 · 2 · 1 = 25 − 8 = 17. Weil D > 0 ist, hat die Gleichung zwei verschiedene reelle Lösungen."
+    "erklaerung": "Rechenweg: 2x² − 5x + 1 = 0 hat a = 2, b = −5 und c = 1 → einsetzen: D = (−5)² − 4 · 2 · 1 = 25 − 8 = 17. Weil D > 0 ist, hat die Gleichung zwei verschiedene reelle Lösungen. Probe: D = 25 − 8 = 17 > 0, also zwei reelle Lösungen."
   },
   {
     "id": "ma10-quad-16",
@@ -877,7 +877,7 @@
       "14"
     ],
     "richtig": 1,
-    "erklaerung": "Rechenweg: Unterschied in x-Richtung: 7 − 1 = 6 → Unterschied in y-Richtung: 10 − 2 = 8 → Satz des Pythagoras: AB = Wurzel aus (6² + 8²) = Wurzel aus (36 + 64) = Wurzel aus 100 = 10."
+    "erklaerung": "Rechenweg: Unterschied in x-Richtung: 7 − 1 = 6 → Unterschied in y-Richtung: 10 − 2 = 8 → Satz des Pythagoras: AB = Wurzel aus (6² + 8²) = Wurzel aus (36 + 64) = Wurzel aus 100 = 10. Probe: 6² + 8² = 36 + 64 = 100 = 10²."
   },
   {
     "id": "ma10-pyth-12",
@@ -1005,7 +1005,7 @@
       "1/3"
     ],
     "richtig": 0,
-    "erklaerung": "Rechenweg: Günstige Ergebnisse: 3 rote Bonbons → mögliche Ergebnisse: 3 + 7 = 10 Bonbons → P(rot) = 3/10 = 0,3 = 30 %."
+    "erklaerung": "Rechenweg: Günstige Ergebnisse: 3 rote Bonbons → mögliche Ergebnisse: 3 + 7 = 10 Bonbons → P(rot) = 3/10 = 0,3 = 30 %. Probe: 3/10 von 10 Bonbons sind 3 rote Bonbons."
   },
   {
     "id": "ma9-wahr-06",
@@ -1037,7 +1037,7 @@
       "1/6"
     ],
     "richtig": 2,
-    "erklaerung": "Rechenweg: P(6) beim ersten Wurf = 1/6 → P(6) beim zweiten Wurf = 1/6 → beide Ereignisse sind unabhängig: P = 1/6 · 1/6 = 1/36."
+    "erklaerung": "Rechenweg: P(6) beim ersten Wurf = 1/6 → P(6) beim zweiten Wurf = 1/6 → beide Ereignisse sind unabhängig: P = 1/6 · 1/6 = 1/36. Probe: 1/6 · 1/6 = 1/36."
   },
   {
     "id": "ma10-wahr-08",
@@ -1069,7 +1069,7 @@
       "2"
     ],
     "richtig": 1,
-    "erklaerung": "Rechenweg: cos(α) = Ankathete / Hypotenuse = 8 / 16 = 0,5 → α = 60°, denn cos(60°) = 0,5."
+    "erklaerung": "Rechenweg: cos(α) = Ankathete / Hypotenuse = 8 / 16 = 0,5 → α = 60°, denn cos(60°) = 0,5. Probe: cos(60°) = 8 cm / 16 cm = 0,5."
   },
   {
     "id": "ma10-trig-06",
@@ -1117,7 +1117,7 @@
       "56,3°"
     ],
     "richtig": 2,
-    "erklaerung": "Rechenweg: tan(α) = Gegenkathete / Ankathete = 20 / 15 = 1,333… → α = tan⁻¹(1,333…) ≈ 53,1°. Probe: tan(53,1°) ≈ 1,33, also passt 20 / 15 = 1,33…"
+    "erklaerung": "Rechenweg: tan(α) = Gegenkathete / Ankathete = 20 / 15 = 1,333… → α = tan⁻¹(1,333…) ≈ 53,1°. Probe: tan(53,1°) ≈ 1,33, also passt 20 / 15 = 1,33…."
   },
   {
     "id": "ma9-funk-03",
@@ -1133,7 +1133,7 @@
       "10"
     ],
     "richtig": 3,
-    "erklaerung": "Rechenweg: f(−2) = −3 · (−2) + 4 → Produkt berechnen: f(−2) = 6 + 4 → addieren: f(−2) = 10."
+    "erklaerung": "Rechenweg: f(−2) = −3 · (−2) + 4 → Produkt berechnen: f(−2) = 6 + 4 → addieren: f(−2) = 10. Probe: f(−2) = −3 · (−2) + 4 = 6 + 4 = 10."
   },
   {
     "id": "ma9-funk-04",
@@ -1150,5 +1150,1285 @@
     ],
     "richtig": 0,
     "erklaerung": "Rechenweg: Geradengleichung: y = m · x + b → Punkt P(0|−1) einsetzen: −1 = 2 · 0 + b → −1 = b. Der y-Achsenabschnitt ist b = −1. Probe: f(0) = 2 · 0 − 1 = −1."
+  },
+  {
+    "id": "ma5-grund-01",
+    "klasse": 5,
+    "fach": "Mathematik",
+    "thema": "Grundrechenarten",
+    "schwierigkeit": "leicht",
+    "frage": "Rechne aus: 347 + 286.",
+    "antworten": [
+      "533",
+      "633",
+      "623",
+      "643"
+    ],
+    "richtig": 1,
+    "erklaerung": "Rechenweg: 347 + 286: 300 + 200 = 500 und 47 + 86 = 133 → 500 + 133 = 633. Probe: 633 − 286 = 347."
+  },
+  {
+    "id": "ma5-grund-02",
+    "klasse": 5,
+    "fach": "Mathematik",
+    "thema": "Grundrechenarten",
+    "schwierigkeit": "mittel",
+    "frage": "Rechne aus: 48 · 7.",
+    "antworten": [
+      "336",
+      "356",
+      "346",
+      "326"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: 48 · 7 = (50 − 2) · 7 → 350 − 14 = 336. Probe: 336 : 7 = 48."
+  },
+  {
+    "id": "ma5-grund-03",
+    "klasse": 5,
+    "fach": "Mathematik",
+    "thema": "Grundrechenarten",
+    "schwierigkeit": "mittel",
+    "frage": "Rechne aus: 936 : 9.",
+    "antworten": [
+      "94",
+      "106",
+      "114",
+      "104"
+    ],
+    "richtig": 3,
+    "erklaerung": "Rechenweg: 936 : 9: 900 : 9 = 100 und 36 : 9 = 4 → 100 + 4 = 104. Probe: 104 · 9 = 936."
+  },
+  {
+    "id": "ma5-grund-04",
+    "klasse": 5,
+    "fach": "Mathematik",
+    "thema": "Grundrechenarten",
+    "schwierigkeit": "schwer",
+    "frage": "Rechne aus: (125 + 75) · 4.",
+    "antworten": [
+      "600",
+      "500",
+      "800",
+      "820"
+    ],
+    "richtig": 2,
+    "erklaerung": "Rechenweg: Zuerst die Klammer: 125 + 75 = 200 → 200 · 4 = 800. Probe: 800 : 4 − 75 = 200 − 75 = 125."
+  },
+  {
+    "id": "ma5-brueche-01",
+    "klasse": 5,
+    "fach": "Mathematik",
+    "thema": "Brüche und Dezimalzahlen",
+    "schwierigkeit": "leicht",
+    "frage": "Addiere: 1/2 + 1/4.",
+    "antworten": [
+      "1/6",
+      "2/6",
+      "2/4",
+      "3/4"
+    ],
+    "richtig": 3,
+    "erklaerung": "Rechenweg: 1/2 = 2/4 → 2/4 + 1/4 = 3/4. Probe: 3/4 − 1/4 = 2/4 = 1/2."
+  },
+  {
+    "id": "ma5-brueche-02",
+    "klasse": 5,
+    "fach": "Mathematik",
+    "thema": "Brüche und Dezimalzahlen",
+    "schwierigkeit": "mittel",
+    "frage": "Schreibe 0,75 als Bruch.",
+    "antworten": [
+      "4/3",
+      "3/5",
+      "3/4",
+      "7/10"
+    ],
+    "richtig": 2,
+    "erklaerung": "Rechenweg: 0,75 = 75/100 → 75 und 100 durch 25 teilen: 3/4. Probe: 3 : 4 = 0,75."
+  },
+  {
+    "id": "ma5-brueche-03",
+    "klasse": 5,
+    "fach": "Mathematik",
+    "thema": "Brüche und Dezimalzahlen",
+    "schwierigkeit": "mittel",
+    "frage": "Wie viel sind 3/5 von 20?",
+    "antworten": [
+      "10",
+      "17",
+      "12",
+      "15"
+    ],
+    "richtig": 2,
+    "erklaerung": "Rechenweg: 20 : 5 = 4 → 4 · 3 = 12. Probe: 12 · 5 = 60 und 3 · 20 = 60."
+  },
+  {
+    "id": "ma5-brueche-04",
+    "klasse": 5,
+    "fach": "Mathematik",
+    "thema": "Brüche und Dezimalzahlen",
+    "schwierigkeit": "schwer",
+    "frage": "Rechne aus: 2,4 + 1,35.",
+    "antworten": [
+      "3,75",
+      "3,39",
+      "3,65",
+      "2,49"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: Schreibe 2,4 als 2,40 → 0,40 + 0,35 = 0,75 → 2 + 1 + 0,75 = 3,75. Probe: 3,75 − 1,35 = 2,4."
+  },
+  {
+    "id": "ma5-groessen-01",
+    "klasse": 5,
+    "fach": "Mathematik",
+    "thema": "Größen und Einheiten",
+    "schwierigkeit": "leicht",
+    "frage": "Wie viele Meter sind 2 km 350 m?",
+    "antworten": [
+      "2035 m",
+      "2350 m",
+      "3500 m",
+      "235 m"
+    ],
+    "richtig": 1,
+    "erklaerung": "Rechenweg: 1 km = 1000 m → 2 · 1000 m = 2000 m → 2000 m + 350 m = 2350 m. Probe: 2350 m : 1000 = 2 Rest 350."
+  },
+  {
+    "id": "ma5-groessen-02",
+    "klasse": 5,
+    "fach": "Mathematik",
+    "thema": "Größen und Einheiten",
+    "schwierigkeit": "mittel",
+    "frage": "Wie viele Gramm sind 3 kg 250 g?",
+    "antworten": [
+      "3250 g",
+      "3500 g",
+      "325 g",
+      "3025 g"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: 1 kg = 1000 g → 3 · 1000 g = 3000 g → 3000 g + 250 g = 3250 g. Probe: 3250 g : 1000 = 3 Rest 250."
+  },
+  {
+    "id": "ma5-groessen-03",
+    "klasse": 5,
+    "fach": "Mathematik",
+    "thema": "Größen und Einheiten",
+    "schwierigkeit": "mittel",
+    "frage": "Wie viele Minuten sind 1 Stunde 45 Minuten?",
+    "antworten": [
+      "85 min",
+      "145 min",
+      "160 min",
+      "105 min"
+    ],
+    "richtig": 3,
+    "erklaerung": "Rechenweg: 1 Stunde = 60 Minuten → 60 min + 45 min = 105 min. Probe: 105 min − 60 min = 45 min."
+  },
+  {
+    "id": "ma5-groessen-04",
+    "klasse": 5,
+    "fach": "Mathematik",
+    "thema": "Größen und Einheiten",
+    "schwierigkeit": "schwer",
+    "frage": "Wie viele Meter sind 450 cm?",
+    "antworten": [
+      "4,5 m",
+      "4,05 m",
+      "0,45 m",
+      "45 m"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: 1 m = 100 cm → 450 : 100 = 4,5. Probe: 4,5 · 100 = 450."
+  },
+  {
+    "id": "ma5-flaechen-01",
+    "klasse": 5,
+    "fach": "Mathematik",
+    "thema": "Rechtecke und Flächen",
+    "schwierigkeit": "leicht",
+    "frage": "Ein Rechteck ist 8 cm lang und 5 cm breit. Wie groß ist seine Fläche?",
+    "antworten": [
+      "13 cm²",
+      "40 cm²",
+      "80 cm²",
+      "26 cm²"
+    ],
+    "richtig": 1,
+    "erklaerung": "Rechenweg: Die Fläche eines Rechtecks heißt Flächeninhalt: Länge · Breite → 8 cm · 5 cm = 40 cm². Probe: 40 cm² : 5 cm = 8 cm."
+  },
+  {
+    "id": "ma5-flaechen-02",
+    "klasse": 5,
+    "fach": "Mathematik",
+    "thema": "Rechtecke und Flächen",
+    "schwierigkeit": "mittel",
+    "frage": "Ein Rechteck ist 8 cm lang und 5 cm breit. Wie groß ist sein Umfang?",
+    "antworten": [
+      "16 cm",
+      "40 cm",
+      "26 cm",
+      "13 cm"
+    ],
+    "richtig": 2,
+    "erklaerung": "Rechenweg: Länge + Breite = 8 cm + 5 cm = 13 cm → Umfang = 2 · 13 cm = 26 cm. Probe: 26 cm : 2 − 5 cm = 8 cm."
+  },
+  {
+    "id": "ma5-flaechen-03",
+    "klasse": 5,
+    "fach": "Mathematik",
+    "thema": "Rechtecke und Flächen",
+    "schwierigkeit": "mittel",
+    "frage": "Ein Quadrat hat vier gleich lange Seiten von 6 cm. Wie groß ist seine Fläche?",
+    "antworten": [
+      "12 cm²",
+      "18 cm²",
+      "24 cm²",
+      "36 cm²"
+    ],
+    "richtig": 3,
+    "erklaerung": "Rechenweg: Fläche = Seite · Seite → 6 cm · 6 cm = 36 cm². Probe: 36 cm² : 6 cm = 6 cm."
+  },
+  {
+    "id": "ma5-flaechen-04",
+    "klasse": 5,
+    "fach": "Mathematik",
+    "thema": "Rechtecke und Flächen",
+    "schwierigkeit": "schwer",
+    "frage": "Ein Rechteck hat eine Fläche von 48 m² und ist 8 m lang. Wie breit ist es?",
+    "antworten": [
+      "6 m",
+      "12 m",
+      "7 m",
+      "40 m"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: Fläche = Länge · Breite → 48 m² = 8 m · Breite → 48 : 8 = 6, also 6 m. Probe: 8 m · 6 m = 48 m²."
+  },
+  {
+    "id": "ma5-text-01",
+    "klasse": 5,
+    "fach": "Mathematik",
+    "thema": "Textaufgaben",
+    "schwierigkeit": "leicht",
+    "frage": "Lena kauft 4 Packungen mit je 6 Stiften. Wie viele Stifte hat sie?",
+    "antworten": [
+      "24 Stifte",
+      "26 Stifte",
+      "18 Stifte",
+      "10 Stifte"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: 4 Packungen mit je 6 Stiften → 4 · 6 = 24. Probe: 24 : 4 = 6."
+  },
+  {
+    "id": "ma5-text-02",
+    "klasse": 5,
+    "fach": "Mathematik",
+    "thema": "Textaufgaben",
+    "schwierigkeit": "mittel",
+    "frage": "Drei Freunde teilen 36 Bonbons gerecht. Wie viele bekommt jedes Kind?",
+    "antworten": [
+      "9 Bonbons",
+      "12 Bonbons",
+      "33 Bonbons",
+      "18 Bonbons"
+    ],
+    "richtig": 1,
+    "erklaerung": "Rechenweg: 36 Bonbons durch 3 Freunde teilen → 36 : 3 = 12. Probe: 12 · 3 = 36."
+  },
+  {
+    "id": "ma5-text-03",
+    "klasse": 5,
+    "fach": "Mathematik",
+    "thema": "Textaufgaben",
+    "schwierigkeit": "mittel",
+    "frage": "Ein Buch hat 128 Seiten. Paul hat 32 Seiten gelesen. Wie viele Seiten fehlen noch?",
+    "antworten": [
+      "96 Seiten",
+      "156 Seiten",
+      "94 Seiten",
+      "160 Seiten"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: 128 − 32 → 128 − 30 = 98 und 98 − 2 = 96. Probe: 96 + 32 = 128."
+  },
+  {
+    "id": "ma5-text-04",
+    "klasse": 5,
+    "fach": "Mathematik",
+    "thema": "Textaufgaben",
+    "schwierigkeit": "schwer",
+    "frage": "Der Zug fährt um 9:40 Uhr ab. Die Fahrt dauert 45 Minuten. Wann kommt er an?",
+    "antworten": [
+      "10:15 Uhr",
+      "10:35 Uhr",
+      "10:45 Uhr",
+      "10:25 Uhr"
+    ],
+    "richtig": 3,
+    "erklaerung": "Rechenweg: 9:40 + 20 Minuten = 10:00 → 10:00 + 25 Minuten = 10:25. Probe: 10:25 − 45 Minuten = 9:40."
+  },
+  {
+    "id": "ma6-brueche-01",
+    "klasse": 6,
+    "fach": "Mathematik",
+    "thema": "Brüche und Dezimalzahlen",
+    "schwierigkeit": "leicht",
+    "frage": "Rechne aus: 3/4 + 1/8.",
+    "antworten": [
+      "7/8",
+      "4/12",
+      "7/16",
+      "1/2"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: 3/4 = 6/8 → 6/8 + 1/8 = 7/8. Probe: 7/8 − 1/8 = 6/8 = 3/4."
+  },
+  {
+    "id": "ma6-brueche-02",
+    "klasse": 6,
+    "fach": "Mathematik",
+    "thema": "Brüche und Dezimalzahlen",
+    "schwierigkeit": "mittel",
+    "frage": "Rechne aus: 5/6 − 1/3.",
+    "antworten": [
+      "1/3",
+      "4/3",
+      "1/2",
+      "2/3"
+    ],
+    "richtig": 2,
+    "erklaerung": "Rechenweg: 1/3 = 2/6 → 5/6 − 2/6 = 3/6 → 3/6 = 1/2. Probe: 1/2 + 1/3 = 3/6 + 2/6 = 5/6."
+  },
+  {
+    "id": "ma6-brueche-03",
+    "klasse": 6,
+    "fach": "Mathematik",
+    "thema": "Brüche und Dezimalzahlen",
+    "schwierigkeit": "mittel",
+    "frage": "Rechne aus: 2,5 · 0,4.",
+    "antworten": [
+      "1",
+      "0,01",
+      "1,25",
+      "10"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: 2,5 = 25/10 und 0,4 = 4/10 → 25 · 4 = 100 und 10 · 10 = 100 → 100/100 = 1. Probe: 1 : 0,4 = 2,5."
+  },
+  {
+    "id": "ma6-brueche-04",
+    "klasse": 6,
+    "fach": "Mathematik",
+    "thema": "Brüche und Dezimalzahlen",
+    "schwierigkeit": "schwer",
+    "frage": "Rechne aus: 1/2 : 1/4.",
+    "antworten": [
+      "1/2",
+      "4",
+      "1/8",
+      "2"
+    ],
+    "richtig": 3,
+    "erklaerung": "Rechenweg: Durch einen Bruch teilt man, indem man mit dem Kehrwert malnimmt. Der Kehrwert von 1/4 ist 4/1 → 1/2 : 1/4 = 1/2 · 4/1 → 4/2 = 2. Probe: 2 · 1/4 = 2/4 = 1/2."
+  },
+  {
+    "id": "ma6-prozent-01",
+    "klasse": 6,
+    "fach": "Mathematik",
+    "thema": "Prozente und Verhältnisse",
+    "schwierigkeit": "leicht",
+    "frage": "Wie viel sind 25 % von 80?",
+    "antworten": [
+      "40",
+      "60",
+      "20",
+      "25"
+    ],
+    "richtig": 2,
+    "erklaerung": "Rechenweg: 25 % = 25/100 = 0,25 → 80 · 0,25 = 20. Probe: 20 : 80 = 0,25 = 25 %."
+  },
+  {
+    "id": "ma6-prozent-02",
+    "klasse": 6,
+    "fach": "Mathematik",
+    "thema": "Prozente und Verhältnisse",
+    "schwierigkeit": "mittel",
+    "frage": "Wie viel sind 50 % von 46?",
+    "antworten": [
+      "13",
+      "23",
+      "92",
+      "46"
+    ],
+    "richtig": 1,
+    "erklaerung": "Rechenweg: 50 % ist die Hälfte → 46 : 2 = 23. Probe: 23 · 2 = 46."
+  },
+  {
+    "id": "ma6-prozent-03",
+    "klasse": 6,
+    "fach": "Mathematik",
+    "thema": "Prozente und Verhältnisse",
+    "schwierigkeit": "mittel",
+    "frage": "Zwei Kinder teilen 30 Plätzchen im Verhältnis 2 : 3. Wie viele bekommt das Kind mit dem kleineren Anteil?",
+    "antworten": [
+      "12 Plätzchen",
+      "15 Plätzchen",
+      "10 Plätzchen",
+      "18 Plätzchen"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: 2 Teile + 3 Teile = 5 Teile → 30 : 5 = 6, also ist ein Teil 6 Plätzchen → 2 · 6 = 12. Probe: 12 : 18 = 2 : 3 und 12 + 18 = 30."
+  },
+  {
+    "id": "ma6-prozent-04",
+    "klasse": 6,
+    "fach": "Mathematik",
+    "thema": "Prozente und Verhältnisse",
+    "schwierigkeit": "schwer",
+    "frage": "Wie viel Prozent sind 1/5?",
+    "antworten": [
+      "15 %",
+      "50 %",
+      "5 %",
+      "20 %"
+    ],
+    "richtig": 3,
+    "erklaerung": "Rechenweg: 1/5 = 1 : 5 = 0,2 → 0,2 · 100 = 20. Probe: 20 % = 20/100 = 1/5."
+  },
+  {
+    "id": "ma6-ganze-01",
+    "klasse": 6,
+    "fach": "Mathematik",
+    "thema": "Ganze Zahlen und Koordinaten",
+    "schwierigkeit": "leicht",
+    "frage": "Rechne aus: −7 + 12.",
+    "antworten": [
+      "19",
+      "5",
+      "−5",
+      "−19"
+    ],
+    "richtig": 1,
+    "erklaerung": "Rechenweg: 12 − 7 = 5 → Das Ergebnis ist positiv, weil 12 größer als 7 ist. Probe: 5 − 12 = −7."
+  },
+  {
+    "id": "ma6-ganze-02",
+    "klasse": 6,
+    "fach": "Mathematik",
+    "thema": "Ganze Zahlen und Koordinaten",
+    "schwierigkeit": "mittel",
+    "frage": "Rechne aus: 5 − 9.",
+    "antworten": [
+      "−4",
+      "4",
+      "14",
+      "−14"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: 9 − 5 = 4 → Weil 9 größer als 5 ist, ist das Ergebnis negativ: −4. Probe: −4 + 9 = 5."
+  },
+  {
+    "id": "ma6-ganze-03",
+    "klasse": 6,
+    "fach": "Mathematik",
+    "thema": "Ganze Zahlen und Koordinaten",
+    "schwierigkeit": "mittel",
+    "frage": "Rechne aus: −3 · (−4).",
+    "antworten": [
+      "−12",
+      "7",
+      "−7",
+      "12"
+    ],
+    "richtig": 3,
+    "erklaerung": "Rechenweg: Minus mal Minus ergibt Plus → 3 · 4 = 12. Probe: 12 : (−4) = −3."
+  },
+  {
+    "id": "ma6-ganze-04",
+    "klasse": 6,
+    "fach": "Mathematik",
+    "thema": "Ganze Zahlen und Koordinaten",
+    "schwierigkeit": "schwer",
+    "frage": "Ein Punkt liegt 2 Schritte rechts und 3 Schritte unter (0|0). Welche Koordinaten hat er?",
+    "antworten": [
+      "(−2|3)",
+      "(−2|−3)",
+      "(2|−3)",
+      "(2|3)"
+    ],
+    "richtig": 2,
+    "erklaerung": "Rechenweg: 2 Schritte nach rechts: x = 0 + 2 = 2 → 3 Schritte nach unten: y = 0 − 3 = −3 → Der Punkt heißt P(2|−3). Probe: Von (2|−3) zwei nach links und drei nach oben landet man wieder bei (0|0)."
+  },
+  {
+    "id": "ma6-winkel-01",
+    "klasse": 6,
+    "fach": "Mathematik",
+    "thema": "Winkel und Flächen",
+    "schwierigkeit": "leicht",
+    "frage": "Zwei Winkel liegen nebeneinander auf einer Geraden. Einer ist 65°. Wie groß ist der andere?",
+    "antworten": [
+      "115°",
+      "25°",
+      "65°",
+      "295°"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: Auf einer Geraden ergeben zwei Winkel zusammen 180° → 180° − 65° = 115°. Probe: 115° + 65° = 180°."
+  },
+  {
+    "id": "ma6-winkel-02",
+    "klasse": 6,
+    "fach": "Mathematik",
+    "thema": "Winkel und Flächen",
+    "schwierigkeit": "mittel",
+    "frage": "Zwei Winkel eines Dreiecks sind 50° und 60°. Wie groß ist der dritte Winkel?",
+    "antworten": [
+      "60°",
+      "120°",
+      "50°",
+      "70°"
+    ],
+    "richtig": 3,
+    "erklaerung": "Rechenweg: 50° + 60° = 110° → Im Dreieck sind alle Winkel zusammen 180° → 180° − 110° = 70°. Probe: 50° + 60° + 70° = 180°."
+  },
+  {
+    "id": "ma6-winkel-03",
+    "klasse": 6,
+    "fach": "Mathematik",
+    "thema": "Winkel und Flächen",
+    "schwierigkeit": "mittel",
+    "frage": "Ein Parallelogramm (Viereck mit zwei Paar parallelen Seiten) hat eine Grundseite von 9 cm und eine Höhe von 4 cm. Wie groß ist seine Fläche?",
+    "antworten": [
+      "18 cm²",
+      "26 cm²",
+      "36 cm²",
+      "13 cm²"
+    ],
+    "richtig": 2,
+    "erklaerung": "Rechenweg: Fläche = Grundseite · Höhe → 9 cm · 4 cm = 36 cm². Probe: 36 cm² : 4 cm = 9 cm."
+  },
+  {
+    "id": "ma6-winkel-04",
+    "klasse": 6,
+    "fach": "Mathematik",
+    "thema": "Winkel und Flächen",
+    "schwierigkeit": "schwer",
+    "frage": "Ein Dreieck hat eine Grundseite von 10 cm und eine Höhe von 6 cm. Wie groß ist seine Fläche?",
+    "antworten": [
+      "16 cm²",
+      "60 cm²",
+      "30 cm²",
+      "32 cm²"
+    ],
+    "richtig": 2,
+    "erklaerung": "Rechenweg: Fläche = (Grundseite · Höhe) : 2 → 10 cm · 6 cm = 60 cm² → 60 cm² : 2 = 30 cm². Probe: 30 cm² · 2 : 10 cm = 6 cm."
+  },
+  {
+    "id": "ma6-text-01",
+    "klasse": 6,
+    "fach": "Mathematik",
+    "thema": "Textaufgaben",
+    "schwierigkeit": "leicht",
+    "frage": "Sechs Flaschen enthalten je 1,5 Liter Saft. Wie viele Liter sind das?",
+    "antworten": [
+      "12 Liter",
+      "9 Liter",
+      "6,5 Liter",
+      "7,5 Liter"
+    ],
+    "richtig": 1,
+    "erklaerung": "Rechenweg: 6 Flaschen mit je 1,5 Litern → 6 · 1,5 = 9. Probe: 9 : 6 = 1,5."
+  },
+  {
+    "id": "ma6-text-02",
+    "klasse": 6,
+    "fach": "Mathematik",
+    "thema": "Textaufgaben",
+    "schwierigkeit": "mittel",
+    "frage": "1,5 kg Äpfel kosten 3,60 €. Wie viel kosten 3 kg Äpfel?",
+    "antworten": [
+      "7,20 €",
+      "6,00 €",
+      "10,80 €",
+      "5,40 €"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: 3,60 € : 1,5 = 2,40 € für 1 kg → 2,40 € · 3 = 7,20 €. Probe: 7,20 € : 3 = 2,40 € und 2,40 € · 1,5 = 3,60 €."
+  },
+  {
+    "id": "ma6-text-03",
+    "klasse": 6,
+    "fach": "Mathematik",
+    "thema": "Textaufgaben",
+    "schwierigkeit": "mittel",
+    "frage": "Ein Fahrrad kostet 240 €. Der Händler gibt 15 % Rabatt. Wie viel kostet das Fahrrad jetzt?",
+    "antworten": [
+      "36 €",
+      "225 €",
+      "200 €",
+      "204 €"
+    ],
+    "richtig": 3,
+    "erklaerung": "Rechenweg: Rabatt: 240 € · 0,15 = 36 € → Neuer Preis: 240 € − 36 € = 204 €. Probe: 204 € : 240 € = 0,85 = 85 %, also 15 % Rabatt."
+  },
+  {
+    "id": "ma6-text-04",
+    "klasse": 6,
+    "fach": "Mathematik",
+    "thema": "Textaufgaben",
+    "schwierigkeit": "schwer",
+    "frage": "Ein Auto fährt in 2 Stunden 150 km. Wie viele Kilometer schafft es in 5 Stunden bei gleicher Geschwindigkeit?",
+    "antworten": [
+      "325 km",
+      "300 km",
+      "375 km",
+      "450 km"
+    ],
+    "richtig": 2,
+    "erklaerung": "Rechenweg: 150 km : 2 = 75 km in einer Stunde → 75 km · 5 = 375 km. Probe: 375 km : 5 = 75 km/h und 75 km/h · 2 h = 150 km."
+  },
+  {
+    "id": "ma7-rational-01",
+    "klasse": 7,
+    "fach": "Mathematik",
+    "thema": "Rationale Zahlen",
+    "schwierigkeit": "leicht",
+    "frage": "Rechne aus: −8 + (−5).",
+    "antworten": [
+      "−3",
+      "13",
+      "−13",
+      "3"
+    ],
+    "richtig": 2,
+    "erklaerung": "Rechenweg: Beide Zahlen sind negativ. Addiere die Zahlen ohne Minus: 8 + 5 = 13 → Das Ergebnis ist negativ: −13. Probe: −13 − (−5) = −13 + 5 = −8."
+  },
+  {
+    "id": "ma7-rational-02",
+    "klasse": 7,
+    "fach": "Mathematik",
+    "thema": "Rationale Zahlen",
+    "schwierigkeit": "mittel",
+    "frage": "Rechne aus: −4 · (−7).",
+    "antworten": [
+      "28",
+      "−28",
+      "11",
+      "−11"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: Minus mal Minus ergibt Plus → 4 · 7 = 28. Probe: 28 : (−7) = −4."
+  },
+  {
+    "id": "ma7-rational-03",
+    "klasse": 7,
+    "fach": "Mathematik",
+    "thema": "Rationale Zahlen",
+    "schwierigkeit": "mittel",
+    "frage": "Rechne aus: 3/4 − (−1/4).",
+    "antworten": [
+      "1/2",
+      "2",
+      "−1/2",
+      "1"
+    ],
+    "richtig": 3,
+    "erklaerung": "Rechenweg: Minus vor einer negativen Zahl wird zu Plus: 3/4 + 1/4 → 3/4 + 1/4 = 4/4 = 1. Probe: 1 − 1/4 = 3/4."
+  },
+  {
+    "id": "ma7-rational-04",
+    "klasse": 7,
+    "fach": "Mathematik",
+    "thema": "Rationale Zahlen",
+    "schwierigkeit": "schwer",
+    "frage": "Rechne aus: (−2,5) + 6,3.",
+    "antworten": [
+      "3,8",
+      "−3,8",
+      "−8,8",
+      "8,8"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: 6,3 − 2,5 → 6,3 − 2,0 = 4,3 und 4,3 − 0,5 = 3,8 → Das Ergebnis ist positiv, weil 6,3 größer als 2,5 ist. Probe: 3,8 − 6,3 = −2,5."
+  },
+  {
+    "id": "ma7-terme-01",
+    "klasse": 7,
+    "fach": "Mathematik",
+    "thema": "Terme und Gleichungen",
+    "schwierigkeit": "leicht",
+    "frage": "Löse die Gleichung: 4x + 7 = 31.",
+    "antworten": [
+      "x = 7",
+      "x = 5",
+      "x = 6",
+      "x = 9"
+    ],
+    "richtig": 2,
+    "erklaerung": "Rechenweg: 4x + 7 = 31 → Auf beiden Seiten 7 abziehen: 4x = 24 → Durch 4 teilen: x = 6. Probe: 4 · 6 + 7 = 24 + 7 = 31."
+  },
+  {
+    "id": "ma7-terme-02",
+    "klasse": 7,
+    "fach": "Mathematik",
+    "thema": "Terme und Gleichungen",
+    "schwierigkeit": "mittel",
+    "frage": "Löse die Gleichung: 3x − 5 = 16.",
+    "antworten": [
+      "x = 5",
+      "x = 11",
+      "x = 6",
+      "x = 7"
+    ],
+    "richtig": 3,
+    "erklaerung": "Rechenweg: 3x − 5 = 16 → Auf beiden Seiten 5 addieren: 3x = 21 → Durch 3 teilen: x = 7. Probe: 3 · 7 − 5 = 21 − 5 = 16."
+  },
+  {
+    "id": "ma7-terme-03",
+    "klasse": 7,
+    "fach": "Mathematik",
+    "thema": "Terme und Gleichungen",
+    "schwierigkeit": "mittel",
+    "frage": "Löse die Gleichung: 2(x + 4) = 18.",
+    "antworten": [
+      "x = 5",
+      "x = 9",
+      "x = 14",
+      "x = 7"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: 2(x + 4) = 18 → Durch 2 teilen: x + 4 = 9 → Auf beiden Seiten 4 abziehen: x = 5. Probe: 2 · (5 + 4) = 2 · 9 = 18."
+  },
+  {
+    "id": "ma7-terme-04",
+    "klasse": 7,
+    "fach": "Mathematik",
+    "thema": "Terme und Gleichungen",
+    "schwierigkeit": "schwer",
+    "frage": "Fasse zusammen: 3a + 5a − 2a.",
+    "antworten": [
+      "10a",
+      "6a",
+      "4a",
+      "6"
+    ],
+    "richtig": 1,
+    "erklaerung": "Rechenweg: Gleiche Anteile mit a kannst du zusammenzählen: 3a + 5a = 8a → 8a − 2a = 6a. Probe: Für a = 2: 3·2 + 5·2 − 2·2 = 6 + 10 − 4 = 12 und 6·2 = 12."
+  },
+  {
+    "id": "ma7-proportional-01",
+    "klasse": 7,
+    "fach": "Mathematik",
+    "thema": "Proportionalität und Prozentrechnung",
+    "schwierigkeit": "leicht",
+    "frage": "5 kg Kartoffeln kosten 12 €. Wie viel kosten 8 kg?",
+    "antworten": [
+      "19,20 €",
+      "18,00 €",
+      "16,00 €",
+      "20,00 €"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: 12 € : 5 = 2,40 € für 1 kg → 2,40 € · 8 = 19,20 €. Probe: 19,20 € : 8 = 2,40 € und 2,40 € · 5 = 12 €."
+  },
+  {
+    "id": "ma7-proportional-02",
+    "klasse": 7,
+    "fach": "Mathematik",
+    "thema": "Proportionalität und Prozentrechnung",
+    "schwierigkeit": "mittel",
+    "frage": "In einer Klasse sind 24 Kinder, 18 davon kommen mit dem Bus. Wie viel Prozent sind das?",
+    "antworten": [
+      "60 %",
+      "70 %",
+      "80 %",
+      "75 %"
+    ],
+    "richtig": 3,
+    "erklaerung": "Rechenweg: 18 : 24 = 0,75 → 0,75 · 100 = 75. Probe: 0,75 · 24 = 18."
+  },
+  {
+    "id": "ma7-proportional-03",
+    "klasse": 7,
+    "fach": "Mathematik",
+    "thema": "Proportionalität und Prozentrechnung",
+    "schwierigkeit": "mittel",
+    "frage": "20 % eines Betrags sind 7 €. Wie groß ist der ganze Betrag?",
+    "antworten": [
+      "28 €",
+      "140 €",
+      "35 €",
+      "14 €"
+    ],
+    "richtig": 2,
+    "erklaerung": "Rechenweg: 20 % = 1/5 → Der ganze Betrag ist 5-mal so groß wie 20 %: 7 € · 5 = 35 €. Probe: 20 % von 35 € = 35 € · 0,2 = 7 €."
+  },
+  {
+    "id": "ma7-proportional-04",
+    "klasse": 7,
+    "fach": "Mathematik",
+    "thema": "Proportionalität und Prozentrechnung",
+    "schwierigkeit": "schwer",
+    "frage": "Du legst 200 € für ein Jahr zu 3 % Zinsen an. Wie viel Zinsen bekommst du?",
+    "antworten": [
+      "3 €",
+      "6 €",
+      "60 €",
+      "23 €"
+    ],
+    "richtig": 1,
+    "erklaerung": "Rechenweg: Zinsen = Startgeld · Zinssatz → 200 € · 0,03 = 6 €. Probe: 6 € : 200 € = 0,03 = 3 %."
+  },
+  {
+    "id": "ma7-dreiecke-01",
+    "klasse": 7,
+    "fach": "Mathematik",
+    "thema": "Dreiecke und Winkel",
+    "schwierigkeit": "leicht",
+    "frage": "Zwei Winkel eines Dreiecks sind 70° und 70°. Wie groß ist der dritte Winkel?",
+    "antworten": [
+      "20°",
+      "70°",
+      "110°",
+      "40°"
+    ],
+    "richtig": 3,
+    "erklaerung": "Rechenweg: 70° + 70° = 140° → 180° − 140° = 40°. Probe: 70° + 70° + 40° = 180°."
+  },
+  {
+    "id": "ma7-dreiecke-02",
+    "klasse": 7,
+    "fach": "Mathematik",
+    "thema": "Dreiecke und Winkel",
+    "schwierigkeit": "mittel",
+    "frage": "Welche drei Längen können ein Dreieck bilden?",
+    "antworten": [
+      "1 cm, 2 cm, 3 cm",
+      "1 cm, 1 cm, 3 cm",
+      "3 cm, 4 cm, 5 cm",
+      "2 cm, 2 cm, 5 cm"
+    ],
+    "richtig": 2,
+    "erklaerung": "Rechenweg: In jedem Dreieck ist die Summe der zwei kürzeren Seiten größer als die längste Seite (Dreiecksungleichung) → 3 cm + 4 cm = 7 cm > 5 cm → Also passt 3 cm, 4 cm, 5 cm. Probe: 3 + 4 = 7 > 5, 3 + 5 = 8 > 4 und 4 + 5 = 9 > 3 – alle drei Bedingungen sind erfüllt."
+  },
+  {
+    "id": "ma7-dreiecke-03",
+    "klasse": 7,
+    "fach": "Mathematik",
+    "thema": "Dreiecke und Winkel",
+    "schwierigkeit": "mittel",
+    "frage": "Ein Dreieck hat die Winkel 35° und 85°. Wie groß ist der Außenwinkel am dritten Eck?",
+    "antworten": [
+      "145°",
+      "120°",
+      "60°",
+      "95°"
+    ],
+    "richtig": 1,
+    "erklaerung": "Rechenweg: 35° + 85° = 120° → Dritter Innenwinkel: 180° − 120° = 60° → Der Außenwinkel ergänzt den Innenwinkel zu 180°: 180° − 60° = 120°. Probe: 35° + 85° + 60° = 180° und 60° + 120° = 180°."
+  },
+  {
+    "id": "ma7-dreiecke-04",
+    "klasse": 7,
+    "fach": "Mathematik",
+    "thema": "Dreiecke und Winkel",
+    "schwierigkeit": "schwer",
+    "frage": "Ein Viereck hat die Winkel 80°, 100° und 95°. Wie groß ist der vierte Winkel?",
+    "antworten": [
+      "85°",
+      "95°",
+      "90°",
+      "75°"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: 80° + 100° + 95° = 275° → Im Viereck ergeben alle Winkel zusammen 360° → 360° − 275° = 85°. Probe: 80° + 100° + 95° + 85° = 360°."
+  },
+  {
+    "id": "ma7-text-01",
+    "klasse": 7,
+    "fach": "Mathematik",
+    "thema": "Textaufgaben",
+    "schwierigkeit": "leicht",
+    "frage": "Ein Zug fährt 180 km in 2 Stunden. Wie lange braucht er für 270 km bei gleicher Geschwindigkeit?",
+    "antworten": [
+      "3,5 Stunden",
+      "2,5 Stunden",
+      "3 Stunden",
+      "4 Stunden"
+    ],
+    "richtig": 2,
+    "erklaerung": "Rechenweg: 180 km : 2 = 90 km in einer Stunde → 270 km : 90 km = 3 Stunden. Probe: 3 h · 90 km/h = 270 km."
+  },
+  {
+    "id": "ma7-text-02",
+    "klasse": 7,
+    "fach": "Mathematik",
+    "thema": "Textaufgaben",
+    "schwierigkeit": "mittel",
+    "frage": "Ein Rechteck hat einen Umfang von 36 cm und ist 12 cm lang. Wie breit ist es?",
+    "antworten": [
+      "3 cm",
+      "24 cm",
+      "12 cm",
+      "6 cm"
+    ],
+    "richtig": 3,
+    "erklaerung": "Rechenweg: 36 cm : 2 = 18 cm (Länge + Breite) → 18 cm − 12 cm = 6 cm. Probe: 2 · (12 cm + 6 cm) = 2 · 18 cm = 36 cm."
+  },
+  {
+    "id": "ma7-text-03",
+    "klasse": 7,
+    "fach": "Mathematik",
+    "thema": "Textaufgaben",
+    "schwierigkeit": "mittel",
+    "frage": "Ein Pullover kostet 45 €. Im Schlussverkauf gibt es 20 % Rabatt. Wie viel kostet er dann?",
+    "antworten": [
+      "36 €",
+      "25 €",
+      "30 €",
+      "9 €"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: Rabatt: 45 € · 0,20 = 9 € → 45 € − 9 € = 36 €. Probe: 36 € : 45 € = 0,8 = 80 %, also 20 % Rabatt."
+  },
+  {
+    "id": "ma7-text-04",
+    "klasse": 7,
+    "fach": "Mathematik",
+    "thema": "Textaufgaben",
+    "schwierigkeit": "schwer",
+    "frage": "Eine Familie braucht in 4 Tagen 12 Flaschen Wasser. Wie viele Flaschen braucht sie in 10 Tagen bei gleichem Verbrauch?",
+    "antworten": [
+      "48 Flaschen",
+      "30 Flaschen",
+      "20 Flaschen",
+      "24 Flaschen"
+    ],
+    "richtig": 1,
+    "erklaerung": "Rechenweg: 12 Flaschen : 4 Tage = 3 Flaschen pro Tag → 3 Flaschen · 10 Tage = 30 Flaschen. Probe: 30 Flaschen : 10 Tage = 3 Flaschen pro Tag und 3 · 4 = 12."
+  },
+  {
+    "id": "ma8-terme-01",
+    "klasse": 8,
+    "fach": "Mathematik",
+    "thema": "Terme und binomische Formeln",
+    "schwierigkeit": "leicht",
+    "frage": "Multipliziere aus: (x + 3)².",
+    "antworten": [
+      "x² + 3x + 9",
+      "x² + 6x + 9",
+      "x² + 9",
+      "x² + 6x + 6"
+    ],
+    "richtig": 1,
+    "erklaerung": "Rechenweg: Erste binomische Formel: (a + b)² = a² + 2ab + b² mit a = x und b = 3 → x² + 2 · x · 3 + 3² → x² + 6x + 9. Probe: Einsetzen von x = 2: (2 + 3)² = 25 und 2² + 6·2 + 9 = 4 + 12 + 9 = 25."
+  },
+  {
+    "id": "ma8-terme-02",
+    "klasse": 8,
+    "fach": "Mathematik",
+    "thema": "Terme und binomische Formeln",
+    "schwierigkeit": "mittel",
+    "frage": "Multipliziere aus: (x − 5)(x + 5).",
+    "antworten": [
+      "x² − 25",
+      "x² − 10x − 25",
+      "x² − 10x + 25",
+      "x² + 25"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: Dritte binomische Formel: (a − b)(a + b) = a² − b² mit a = x und b = 5 → x² − 5² = x² − 25. Probe: x = 3: (3 − 5)(3 + 5) = (−2)·8 = −16 und 3² − 25 = 9 − 25 = −16."
+  },
+  {
+    "id": "ma8-terme-03",
+    "klasse": 8,
+    "fach": "Mathematik",
+    "thema": "Terme und binomische Formeln",
+    "schwierigkeit": "mittel",
+    "frage": "Multipliziere aus: (2x + 1)².",
+    "antworten": [
+      "2x² + 4x + 1",
+      "4x² + 1",
+      "4x² + 2x + 1",
+      "4x² + 4x + 1"
+    ],
+    "richtig": 3,
+    "erklaerung": "Rechenweg: Erste binomische Formel: (a + b)² = a² + 2ab + b² mit a = 2x und b = 1 → (2x)² + 2 · 2x · 1 + 1² = 4x² + 4x + 1. Probe: x = 2: (2·2 + 1)² = 25 und 4·4 + 4·2 + 1 = 16 + 8 + 1 = 25."
+  },
+  {
+    "id": "ma8-terme-04",
+    "klasse": 8,
+    "fach": "Mathematik",
+    "thema": "Terme und binomische Formeln",
+    "schwierigkeit": "schwer",
+    "frage": "Vereinfache: 5x − 3(x − 2).",
+    "antworten": [
+      "2x + 6",
+      "2x + 2",
+      "2x − 6",
+      "8x + 6"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: Klammer ausmultiplizieren: 5x − 3x + 6 → 5x − 3x = 2x → Ergebnis: 2x + 6. Probe: x = 4: 5·4 − 3·(4 − 2) = 20 − 6 = 14 und 2·4 + 6 = 14."
+  },
+  {
+    "id": "ma8-funktionen-01",
+    "klasse": 8,
+    "fach": "Mathematik",
+    "thema": "Lineare Funktionen und Gleichungen",
+    "schwierigkeit": "leicht",
+    "frage": "Gegeben ist f(x) = 3x − 4. Wie groß ist f(5)?",
+    "antworten": [
+      "15",
+      "19",
+      "7",
+      "11"
+    ],
+    "richtig": 3,
+    "erklaerung": "Rechenweg: f(5) = 3 · 5 − 4 → 3 · 5 = 15 → 15 − 4 = 11. Probe: f(5) = 3·5 − 4 = 11; Gegenrichtung: (11 + 4) : 3 = 5."
+  },
+  {
+    "id": "ma8-funktionen-02",
+    "klasse": 8,
+    "fach": "Mathematik",
+    "thema": "Lineare Funktionen und Gleichungen",
+    "schwierigkeit": "mittel",
+    "frage": "Eine Gerade geht durch P(0|2) und Q(4|10). Wie groß ist ihre Steigung?",
+    "antworten": [
+      "2",
+      "0,5",
+      "4",
+      "8"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: Steigung m = (y₂ − y₁) : (x₂ − x₁) → m = (10 − 2) : (4 − 0) = 8 : 4 = 2. Probe: Von P nach Q: 4 Schritte nach rechts und 2 · 4 = 8 Schritte nach oben: 2 + 8 = 10."
+  },
+  {
+    "id": "ma8-funktionen-03",
+    "klasse": 8,
+    "fach": "Mathematik",
+    "thema": "Lineare Funktionen und Gleichungen",
+    "schwierigkeit": "mittel",
+    "frage": "Wo hat die Gerade f(x) = 2x − 8 ihre Nullstelle?",
+    "antworten": [
+      "x = −4",
+      "x = 4",
+      "x = 8",
+      "x = 2"
+    ],
+    "richtig": 1,
+    "erklaerung": "Rechenweg: Nullstelle heißt f(x) = 0: 0 = 2x − 8 → Auf beiden Seiten 8 addieren: 8 = 2x → Durch 2 teilen: x = 4. Probe: f(4) = 2 · 4 − 8 = 8 − 8 = 0."
+  },
+  {
+    "id": "ma8-funktionen-04",
+    "klasse": 8,
+    "fach": "Mathematik",
+    "thema": "Lineare Funktionen und Gleichungen",
+    "schwierigkeit": "schwer",
+    "frage": "Löse die Gleichung: 5(x − 2) = 3x + 8.",
+    "antworten": [
+      "x = 5",
+      "x = 6",
+      "x = 9",
+      "x = 3"
+    ],
+    "richtig": 2,
+    "erklaerung": "Rechenweg: Klammer ausmultiplizieren: 5x − 10 = 3x + 8 → Auf beiden Seiten 3x abziehen: 2x − 10 = 8 → Auf beiden Seiten 10 addieren: 2x = 18 → Durch 2 teilen: x = 9. Probe: 5 · (9 − 2) = 5 · 7 = 35 und 3 · 9 + 8 = 27 + 8 = 35."
+  },
+  {
+    "id": "ma8-wahr-01",
+    "klasse": 8,
+    "fach": "Mathematik",
+    "thema": "Wahrscheinlichkeit",
+    "schwierigkeit": "leicht",
+    "frage": "Ein fairer Würfel wird einmal geworfen. Wie groß ist die Wahrscheinlichkeit, eine 3 oder eine 4 zu würfeln?",
+    "antworten": [
+      "1/3",
+      "1/6",
+      "2/3",
+      "1/2"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: Günstige Zahlen sind 3 und 4 – also 2 von 6 Zahlen → P = 2/6 = 1/3. Probe: 1/3 · 6 = 2 Zahlen."
+  },
+  {
+    "id": "ma8-wahr-02",
+    "klasse": 8,
+    "fach": "Mathematik",
+    "thema": "Wahrscheinlichkeit",
+    "schwierigkeit": "mittel",
+    "frage": "Ein fairer Würfel wird einmal geworfen. Wie groß ist die Wahrscheinlichkeit für eine Zahl größer als 4?",
+    "antworten": [
+      "2/3",
+      "1/3",
+      "1/2",
+      "1/6"
+    ],
+    "richtig": 1,
+    "erklaerung": "Rechenweg: Größer als 4 sind 5 und 6 – also 2 von 6 Zahlen → P = 2/6 = 1/3. Probe: 1/3 · 6 = 2 Zahlen."
+  },
+  {
+    "id": "ma8-wahr-03",
+    "klasse": 8,
+    "fach": "Mathematik",
+    "thema": "Wahrscheinlichkeit",
+    "schwierigkeit": "mittel",
+    "frage": "In einer Schachtel liegen 4 rote und 6 blaue Kugeln. Du ziehst eine Kugel ohne hinzusehen. Wie groß ist die Wahrscheinlichkeit, eine rote Kugel zu ziehen?",
+    "antworten": [
+      "2/3",
+      "1/5",
+      "2/5",
+      "3/5"
+    ],
+    "richtig": 2,
+    "erklaerung": "Rechenweg: Rote Kugeln: 4, alle Kugeln: 4 + 6 = 10 → P = 4/10 → Mit 2 kürzen: 2/5. Probe: 2/5 von 10 = 4 Kugeln."
+  },
+  {
+    "id": "ma8-wahr-04",
+    "klasse": 8,
+    "fach": "Mathematik",
+    "thema": "Wahrscheinlichkeit",
+    "schwierigkeit": "schwer",
+    "frage": "Eine faire Münze wird zweimal geworfen. Wie groß ist die Wahrscheinlichkeit, mindestens einmal Kopf zu bekommen?",
+    "antworten": [
+      "1/2",
+      "2/3",
+      "1/4",
+      "3/4"
+    ],
+    "richtig": 3,
+    "erklaerung": "Rechenweg: Es gibt 4 gleich wahrscheinliche Ergebnisse: KK, KZ, ZK, ZZ (K = Kopf, Z = Zahl) → Nur ZZ hat keinen Kopf. Also haben 3 von 4 Ergebnissen mindestens einmal Kopf → P = 3/4. Probe: Gegenereignis: P(kein Kopf) = 1/4 und 1 − 1/4 = 3/4."
+  },
+  {
+    "id": "ma8-koerper-01",
+    "klasse": 8,
+    "fach": "Mathematik",
+    "thema": "Flächen und Körper",
+    "schwierigkeit": "leicht",
+    "frage": "Ein Würfel hat eine Kantenlänge von 4 cm. Wie groß ist seine Oberfläche?",
+    "antworten": [
+      "96 cm²",
+      "24 cm²",
+      "16 cm²",
+      "64 cm²"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: Ein Würfel hat 6 gleich große quadratische Flächen → Eine Fläche: 4 cm · 4 cm = 16 cm² → Oberfläche: 6 · 16 cm² = 96 cm². Probe: 96 cm² : 6 = 16 cm² und 4 cm · 4 cm = 16 cm²."
+  },
+  {
+    "id": "ma8-koerper-02",
+    "klasse": 8,
+    "fach": "Mathematik",
+    "thema": "Flächen und Körper",
+    "schwierigkeit": "mittel",
+    "frage": "Ein Würfel hat eine Kantenlänge von 4 cm. Wie groß ist sein Volumen?",
+    "antworten": [
+      "12 cm³",
+      "16 cm³",
+      "96 cm³",
+      "64 cm³"
+    ],
+    "richtig": 3,
+    "erklaerung": "Rechenweg: Volumen = Kante · Kante · Kante → 4 cm · 4 cm · 4 cm = 64 cm³. Probe: 64 cm³ : (4 cm · 4 cm) = 4 cm."
+  },
+  {
+    "id": "ma8-koerper-03",
+    "klasse": 8,
+    "fach": "Mathematik",
+    "thema": "Flächen und Körper",
+    "schwierigkeit": "mittel",
+    "frage": "Ein Quader ist 5 cm lang, 3 cm breit und 2 cm hoch. Wie groß ist sein Volumen?",
+    "antworten": [
+      "30 cm³",
+      "60 cm³",
+      "25 cm³",
+      "10 cm³"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: Volumen = Länge · Breite · Höhe → 5 cm · 3 cm · 2 cm = 30 cm³. Probe: 30 cm³ : (5 cm · 3 cm) = 2 cm."
+  },
+  {
+    "id": "ma8-koerper-04",
+    "klasse": 8,
+    "fach": "Mathematik",
+    "thema": "Flächen und Körper",
+    "schwierigkeit": "schwer",
+    "frage": "Ein Kreis hat den Radius r = 5 cm (der Abstand vom Mittelpunkt bis zum Rand). Wie groß ist seine Fläche? Rechne mit π ≈ 3,14.",
+    "antworten": [
+      "157 cm²",
+      "78,5 cm²",
+      "15,7 cm²",
+      "31,4 cm²"
+    ],
+    "richtig": 1,
+    "erklaerung": "Rechenweg: Kreisfläche = π · r² (π, gesprochen Pi, ist eine feste Zahl, hier etwa 3,14) → r² = 5 cm · 5 cm = 25 cm² → 3,14 · 25 cm² = 78,5 cm². Probe: 78,5 cm² : 25 cm² = 3,14."
+  },
+  {
+    "id": "ma8-text-01",
+    "klasse": 8,
+    "fach": "Mathematik",
+    "thema": "Textaufgaben",
+    "schwierigkeit": "leicht",
+    "frage": "Ein Smartphone kostet 320 €. Der Preis wird um 15 % gesenkt. Wie viel kostet es danach?",
+    "antworten": [
+      "48 €",
+      "288 €",
+      "305 €",
+      "272 €"
+    ],
+    "richtig": 3,
+    "erklaerung": "Rechenweg: Rabatt: 320 € · 0,15 = 48 € → 320 € − 48 € = 272 €. Probe: 272 € : 320 € = 0,85 = 85 %, also 15 % Rabatt."
+  },
+  {
+    "id": "ma8-text-02",
+    "klasse": 8,
+    "fach": "Mathematik",
+    "thema": "Textaufgaben",
+    "schwierigkeit": "mittel",
+    "frage": "Du legst 800 € für ein Jahr zu 2,5 % Zinsen an. Wie viel Zinsen bekommst du?",
+    "antworten": [
+      "20 €",
+      "25 €",
+      "16 €",
+      "200 €"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: Zinsen = 800 € · 0,025 → 800 € · 0,025 = 20 €. Probe: 20 € : 800 € = 0,025 = 2,5 %."
+  },
+  {
+    "id": "ma8-text-03",
+    "klasse": 8,
+    "fach": "Mathematik",
+    "thema": "Textaufgaben",
+    "schwierigkeit": "mittel",
+    "frage": "Eine Karte hat den Maßstab 1 : 100. Wie lang sind 4 cm auf der Karte in Wirklichkeit?",
+    "antworten": [
+      "0,4 m",
+      "4 m",
+      "400 m",
+      "40 m"
+    ],
+    "richtig": 1,
+    "erklaerung": "Rechenweg: Maßstab 1 : 100 heißt: 1 cm auf der Karte sind 100 cm in Wirklichkeit → 4 cm · 100 = 400 cm → 400 cm : 100 = 4 m. Probe: 4 m = 400 cm und 400 cm : 100 = 4 cm auf der Karte."
+  },
+  {
+    "id": "ma8-text-04",
+    "klasse": 8,
+    "fach": "Mathematik",
+    "thema": "Textaufgaben",
+    "schwierigkeit": "schwer",
+    "frage": "Ein Radfahrer fährt 2,5 Stunden lang mit 18 km/h. Wie viele Kilometer fährt er?",
+    "antworten": [
+      "45 km",
+      "40 km",
+      "36 km",
+      "20,5 km"
+    ],
+    "richtig": 0,
+    "erklaerung": "Rechenweg: Weg = Geschwindigkeit · Zeit → 18 km/h · 2,5 h = 45 km. Probe: 45 km : 2,5 h = 18 km/h."
   }
 ]

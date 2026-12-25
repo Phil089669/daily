@@ -5,10 +5,25 @@
 
 export const MAX_ROUND_ITEMS = 10;
 
+// All classes the public app is built for. Bank tasks exist for 5 to 10;
+// classes 11 to 13 are selectable and honestly show that no tasks exist yet.
+export const EXERCISE_CLASSES = [5, 6, 7, 8, 9, 10, 11, 12, 13];
+export const BANK_CLASSES = [5, 6, 7, 8, 9, 10];
+
+// Default class from the saved profile grade, so younger pupils do not land
+// in higher-grade tasks by accident. Without a valid grade, fall back to 10.
+export function defaultExerciseClass(state) {
+  const grade = Number(state?.meta?.grade);
+  return EXERCISE_CLASSES.includes(grade) ? grade : 10;
+}
+
 export const EXERCISE_SUBJECTS = [
   { key: 'mathematik', fach: 'Mathematik', subjectId: 'bank-mathematik', tone: 'blue' },
   { key: 'deutsch', fach: 'Deutsch', subjectId: 'bank-deutsch', tone: 'amber' },
   { key: 'englisch', fach: 'Englisch', subjectId: 'bank-englisch', tone: 'teal' },
+  { key: 'physik', fach: 'Physik', subjectId: 'bank-physik', tone: 'violet' },
+  { key: 'biologie', fach: 'Biologie', subjectId: 'bank-biologie', tone: 'sky' },
+  { key: 'geschichte', fach: 'Geschichte', subjectId: 'bank-geschichte', tone: 'indigo' },
 ];
 
 export const BANK_SUBJECT_IDS = EXERCISE_SUBJECTS.map((entry) => entry.subjectId);
@@ -63,11 +78,11 @@ export function validateExerciseItem(item) {
   if (!item || typeof item !== 'object' || Array.isArray(item)) return ['Aufgabe ist kein Objekt'];
   const id = typeof item.id === 'string' ? item.id.trim() : '';
   if (!id) errors.push('id fehlt');
-  if (!Number.isInteger(item.klasse) || ![9, 10].includes(item.klasse)) {
-    errors.push('klasse muss 9 oder 10 sein');
+  if (!Number.isInteger(item.klasse) || !BANK_CLASSES.includes(item.klasse)) {
+    errors.push('klasse muss zwischen 5 und 10 liegen');
   }
   const subject = SUBJECT_BY_KEY.get(normalizeKey(item.fach));
-  if (!subject) errors.push('fach muss Mathematik, Deutsch oder Englisch sein');
+  if (!subject) errors.push('fach muss Mathematik, Deutsch, Englisch, Physik, Biologie oder Geschichte sein');
   if (!cleanText(item.thema, 200)) errors.push('thema fehlt');
   if (!DIFFICULTY_IDS.has(normalizeKey(item.schwierigkeit))) {
     errors.push('schwierigkeit muss leicht, mittel oder schwer sein');
@@ -89,13 +104,20 @@ export function validateExerciseItem(item) {
   }
   const erklaerung = cleanText(item.erklaerung, 4000);
   if (erklaerung.length < 20) errors.push('erklaerung fehlt oder ist zu kurz');
-  if (subject?.key === 'mathematik') {
+  if (subject?.key === 'mathematik' || subject?.key === 'physik') {
+    const label = subject.key === 'mathematik' ? 'Mathe' : 'Physik';
     if (!erklaerung.startsWith('Rechenweg:')) {
-      errors.push('Mathe-Erklärung muss mit "Rechenweg:" beginnen');
+      errors.push(`${label}-Erklärung muss mit "Rechenweg:" beginnen`);
     }
     if (!erklaerung.includes('→')) {
-      errors.push('Mathe-Erklärung braucht Rechenweg-Schritte mit →');
+      errors.push(`${label}-Erklärung braucht Rechenweg-Schritte mit →`);
     }
+    if (!erklaerung.includes('Probe:')) {
+      errors.push(`${label}-Erklärung braucht eine Probe`);
+    }
+  }
+  if (subject?.key === 'physik' && !erklaerung.includes('Einheit:')) {
+    errors.push('Physik-Erklärung braucht einen Einheit-Schritt');
   }
   return errors;
 }
@@ -189,29 +211,31 @@ export function exerciseStats(bank) {
       label: entry.label,
       count: list.filter((item) => item.schwierigkeit === entry.id).length,
     })),
-    byKlasse: [9, 10].map((klasse) => ({
+    byKlasse: EXERCISE_CLASSES.map((klasse) => ({
       klasse,
       count: list.filter((item) => item.klasse === klasse).length,
     })),
   };
 }
 
-export function filterExercises(bank, { fach = '', thema = '', schwierigkeit = '' } = {}) {
+export function filterExercises(bank, { fach = '', thema = '', schwierigkeit = '', klasse = '' } = {}) {
   const list = Array.isArray(bank) ? bank : [];
   const fachKey = normalizeKey(fach);
   const themaKey = normalizeKey(thema);
   const levelKey = normalizeKey(schwierigkeit);
+  const wantedClass = klasse === '' || klasse === null || klasse === undefined ? 0 : Number(klasse);
   return list.filter((item) => {
     if (fachKey && normalizeKey(item.fach) !== fachKey && item.fachKey !== fachKey) return false;
     if (themaKey && normalizeKey(item.thema) !== themaKey) return false;
     if (levelKey && item.schwierigkeit !== levelKey) return false;
+    if (wantedClass && item.klasse !== wantedClass) return false;
     return true;
   });
 }
 
-/** Topics for the filter dropdown. An empty subject lists all topics once. */
-export function exerciseTopics(bank, fach = '') {
-  const list = filterExercises(bank, { fach });
+/** Topics for the filter dropdown. Empty subject/class list all topics once. */
+export function exerciseTopics(bank, fach = '', klasse = '') {
+  const list = filterExercises(bank, { fach, klasse });
   const seen = new Set();
   const topics = [];
   for (const item of list) {
@@ -272,6 +296,7 @@ export function buildExerciseRound(
   bank,
   {
     fach = '',
+    klasse = '',
     thema = '',
     schwierigkeit = '',
     dueOnly = false,
@@ -282,8 +307,8 @@ export function buildExerciseRound(
 ) {
   const max = Math.min(MAX_ROUND_ITEMS, Math.max(1, Math.round(Number(limit) || MAX_ROUND_ITEMS)));
   const pool = dueOnly
-    ? dueExercises(bank, reviews, today)
-    : filterExercises(bank, { fach, thema, schwierigkeit });
+    ? filterExercises(dueExercises(bank, reviews, today), { fach, thema, schwierigkeit, klasse })
+    : filterExercises(bank, { fach, thema, schwierigkeit, klasse });
   const ordered = !normalizeKey(fach) && !normalizeKey(thema) ? interleaveBySubject(pool) : pool;
   return ordered.slice(0, max);
 }

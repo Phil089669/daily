@@ -14,9 +14,11 @@ import { updateTrainerReviews } from '../../src/lib/trainer.js';
 import { addDays, fromDateKey } from '../../src/lib/dates.js';
 import { loadMistakeBook, recordTrainerInStorage } from './mistakeBook.js';
 import {
+  EXERCISE_CLASSES,
   EXERCISE_SUBJECTS,
   buildExerciseBank,
   createExerciseRunId,
+  defaultExerciseClass,
   difficultyLabel,
   exerciseSubjectTone,
   formatExerciseDate,
@@ -37,8 +39,11 @@ import {
 import mathematik from '../../src/data/uebungen/mathematik.json';
 import deutsch from '../../src/data/uebungen/deutsch.json';
 import englisch from '../../src/data/uebungen/englisch.json';
+import physik from '../../src/data/uebungen/physik.json';
+import biologie from '../../src/data/uebungen/biologie.json';
+import geschichte from '../../src/data/uebungen/geschichte.json';
 
-const BANK = buildExerciseBank([mathematik, deutsch, englisch]);
+const BANK = buildExerciseBank([mathematik, deutsch, englisch, physik, biologie, geschichte]);
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const SUBJECT_OPTIONS = EXERCISE_SUBJECTS.map(({ key, fach }) => ({ key, fach }));
 const dayFormatter = new Intl.DateTimeFormat('de-DE', {
@@ -76,10 +81,6 @@ function todayKeyFor(today) {
   return DATE_RE.test(today || '') ? today : new Date().toISOString().slice(0, 10);
 }
 
-function defaultKlasse(state) {
-  return String(state?.meta?.grade || '') === '9' ? 9 : 10;
-}
-
 function initialDraft(settings, examOptions, state) {
   const savedExam = examOptions.find((option) => option.id === settings.examId) || null;
   const firstExam = savedExam || examOptions[0] || null;
@@ -98,7 +99,7 @@ function initialDraft(settings, examOptions, state) {
       examDate: firstExam.date,
       examLabel: firstExam.label,
       subjects: [firstExam.subjectKey],
-      klasse: defaultKlasse(state),
+      klasse: defaultExerciseClass(state),
     };
   }
   return {
@@ -106,7 +107,7 @@ function initialDraft(settings, examOptions, state) {
     examDate: '',
     examLabel: '',
     subjects: [],
-    klasse: defaultKlasse(state),
+    klasse: defaultExerciseClass(state),
   };
 }
 
@@ -429,8 +430,9 @@ export default function PublicDailyPlan({
             Dein Lernplan bis zur Prüfung
           </h2>
           <p className="learn-quiet dc-dplan__lead">
-            Die App verteilt Mathe, Deutsch und Englisch auf die Tage bis zur Prüfung. Schwache
-            Themen kommen zuerst und öfter. Starke Themen kommen später nur zur Wiederholung.
+            Die App verteilt Mathe, Deutsch, Englisch, Physik, Biologie und Geschichte auf die
+            Tage bis zur Prüfung. Schwache Themen kommen zuerst und öfter. Starke Themen kommen
+            später nur zur Wiederholung.
           </p>
         </div>
         {!showForm && plan.examDate ? (
@@ -514,8 +516,11 @@ export default function PublicDailyPlan({
                 }
                 data-dplan-klasse
               >
-                <option value="9">Klasse 9</option>
-                <option value="10">Klasse 10</option>
+                {EXERCISE_CLASSES.map((entry) => (
+                  <option key={entry} value={String(entry)}>
+                    Klasse {entry}
+                  </option>
+                ))}
               </select>
             </label>
           </div>

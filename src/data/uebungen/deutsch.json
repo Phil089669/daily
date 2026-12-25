@@ -1054,5 +1054,1093 @@
     ],
     "richtig": 1,
     "erklaerung": "Emil sagt, dass Erklärvideos nur helfen, wenn man anhält und selbst nachrechnet. Nur zuzuschauen reicht also nicht. Dass Videos wertlos sind oder verboten werden sollten, steht nicht im Text."
+  },
+  {
+    "id": "de5-nomen-01",
+    "klasse": 5,
+    "fach": "Deutsch",
+    "thema": "Nomen und Verben",
+    "schwierigkeit": "leicht",
+    "frage": "Welches Wort ist ein Nomen (ein Namenwort)?",
+    "antworten": [
+      "unter",
+      "Tisch",
+      "laufen",
+      "schnell"
+    ],
+    "richtig": 1,
+    "erklaerung": "Tisch ist ein Namenwort. Man kann „der Tisch“ sagen. Nomen schreibt man groß."
+  },
+  {
+    "id": "de5-nomen-02",
+    "klasse": 5,
+    "fach": "Deutsch",
+    "thema": "Nomen und Verben",
+    "schwierigkeit": "mittel",
+    "frage": "Welches Wort ist ein Verb (ein Tunwort)?",
+    "antworten": [
+      "spielen",
+      "rot",
+      "gern",
+      "Baum"
+    ],
+    "richtig": 0,
+    "erklaerung": "spielen beschreibt, was jemand tut. Solche Wörter heißen Verben oder Tunwörter."
+  },
+  {
+    "id": "de5-nomen-03",
+    "klasse": 5,
+    "fach": "Deutsch",
+    "thema": "Nomen und Verben",
+    "schwierigkeit": "mittel",
+    "frage": "In welchem Satz steht ein Nomen in der Mehrzahl?",
+    "antworten": [
+      "Der Hund bellt.",
+      "Die Katze schläft.",
+      "Das Kind spielt.",
+      "Die Hunde bellen."
+    ],
+    "richtig": 3,
+    "erklaerung": "Hunde ist die Mehrzahl von Hund. In „Die Hunde bellen“ gibt es also mehrere Hunde."
+  },
+  {
+    "id": "de5-nomen-04",
+    "klasse": 5,
+    "fach": "Deutsch",
+    "thema": "Nomen und Verben",
+    "schwierigkeit": "schwer",
+    "frage": "Welche Verbform passt? „Die Kinder ___ im Hof.“",
+    "antworten": [
+      "spielst",
+      "spielt",
+      "spielen",
+      "spiele"
+    ],
+    "richtig": 2,
+    "erklaerung": "Die Kinder sind mehrere Personen. Deshalb steht die Verbform „spielen“."
+  },
+  {
+    "id": "de5-adjektiv-01",
+    "klasse": 5,
+    "fach": "Deutsch",
+    "thema": "Adjektive und Wortfamilien",
+    "schwierigkeit": "leicht",
+    "frage": "Welches Wort ist ein Adjektiv (ein Eigenschaftswort)?",
+    "antworten": [
+      "kalt",
+      "Winter",
+      "frieren",
+      "draußen"
+    ],
+    "richtig": 0,
+    "erklaerung": "kalt beschreibt, wie etwas ist. Adjektive heißen deshalb auch Eigenschaftswörter."
+  },
+  {
+    "id": "de5-adjektiv-02",
+    "klasse": 5,
+    "fach": "Deutsch",
+    "thema": "Adjektive und Wortfamilien",
+    "schwierigkeit": "mittel",
+    "frage": "Welches Adjektiv beschreibt das Gegenteil von „hell“?",
+    "antworten": [
+      "leicht",
+      "schnell",
+      "laut",
+      "dunkel"
+    ],
+    "richtig": 3,
+    "erklaerung": "hell und dunkel sind Gegensätze. Dunkel beschreibt zum Beispiel die Nacht."
+  },
+  {
+    "id": "de5-adjektiv-03",
+    "klasse": 5,
+    "fach": "Deutsch",
+    "thema": "Adjektive und Wortfamilien",
+    "schwierigkeit": "mittel",
+    "frage": "Welche drei Wörter gehören zusammen, weil sie mit „fahren“ zu tun haben?",
+    "antworten": [
+      "Fahrrad, Fahrer, Abfahrt",
+      "fallen, fangen, fegen",
+      "Farbe, Falte, Ferse",
+      "Faden, Feder, Frieden"
+    ],
+    "richtig": 0,
+    "erklaerung": "Alle Wörter haben mit „fahren“ zu tun. Wörter mit demselben Kern heißen Wortfamilie. Hier ist der Kern „fahr-“."
+  },
+  {
+    "id": "de5-adjektiv-04",
+    "klasse": 5,
+    "fach": "Deutsch",
+    "thema": "Adjektive und Wortfamilien",
+    "schwierigkeit": "schwer",
+    "frage": "Welches Adjektiv beschreibt die Form eines Balls?",
+    "antworten": [
+      "laut",
+      "süß",
+      "rund",
+      "schnell"
+    ],
+    "richtig": 2,
+    "erklaerung": "Rund beschreibt die Form. Ein Ball ist rund."
+  },
+  {
+    "id": "de5-gross-01",
+    "klasse": 5,
+    "fach": "Deutsch",
+    "thema": "Rechtschreibung: Groß und klein",
+    "schwierigkeit": "leicht",
+    "frage": "Welches Wort schreibt man groß?",
+    "antworten": [
+      "Freundin",
+      "schnell",
+      "laufen",
+      "und"
+    ],
+    "richtig": 0,
+    "erklaerung": "Nomen sind Namenwörter. „Freundin“ ist ein Nomen, deshalb schreibt man es groß: die Freundin."
+  },
+  {
+    "id": "de5-gross-02",
+    "klasse": 5,
+    "fach": "Deutsch",
+    "thema": "Rechtschreibung: Groß und klein",
+    "schwierigkeit": "mittel",
+    "frage": "Welches Wort schreibt man klein?",
+    "antworten": [
+      "Schule",
+      "Montag",
+      "Berlin",
+      "gehen"
+    ],
+    "richtig": 3,
+    "erklaerung": "Verben sind Tunwörter. „gehen“ ist ein Verb, deshalb schreibt man es klein."
+  },
+  {
+    "id": "de5-gross-03",
+    "klasse": 5,
+    "fach": "Deutsch",
+    "thema": "Rechtschreibung: Groß und klein",
+    "schwierigkeit": "mittel",
+    "frage": "Welcher Satz über den Park ist richtig geschrieben?",
+    "antworten": [
+      "Wir Gehen heute in den park.",
+      "Wir gehen heute in den Park",
+      "Wir gehen heute in den Park.",
+      "wir gehen heute in den Park."
+    ],
+    "richtig": 2,
+    "erklaerung": "Am Satzanfang schreibt man groß: Wir. Nomen schreibt man groß: Park. Am Ende steht ein Punkt."
+  },
+  {
+    "id": "de5-gross-04",
+    "klasse": 5,
+    "fach": "Deutsch",
+    "thema": "Rechtschreibung: Groß und klein",
+    "schwierigkeit": "schwer",
+    "frage": "Warum schreibt man „Montag“ groß?",
+    "antworten": [
+      "Weil Montag am Satzanfang steht.",
+      "Weil Montag ein Nomen ist.",
+      "Weil Montag ein Adjektiv ist.",
+      "Weil Montag ein Verb ist."
+    ],
+    "richtig": 1,
+    "erklaerung": "Montag ist ein Nomen, also ein Namenwort. Nomen schreibt man groß."
+  },
+  {
+    "id": "de5-lesen-01",
+    "klasse": 5,
+    "fach": "Deutsch",
+    "thema": "Satzzeichen und Lesen",
+    "schwierigkeit": "leicht",
+    "frage": "Lies: „Lina steht früh auf. Sie isst ein Brot und fährt mit dem Rad zur Schule.“ Wie fährt Lina zur Schule?",
+    "antworten": [
+      "mit dem Auto",
+      "zu Fuß",
+      "mit dem Bus",
+      "mit dem Rad"
+    ],
+    "richtig": 3,
+    "erklaerung": "Im Text steht: „Sie ... fährt mit dem Rad zur Schule.“"
+  },
+  {
+    "id": "de5-lesen-02",
+    "klasse": 5,
+    "fach": "Deutsch",
+    "thema": "Satzzeichen und Lesen",
+    "schwierigkeit": "mittel",
+    "frage": "Welches Satzzeichen steht am Ende einer Frage?",
+    "antworten": [
+      "?",
+      ".",
+      "!",
+      ","
+    ],
+    "richtig": 0,
+    "erklaerung": "Eine Frage erkennt man am Fragezeichen. Beispiel: „Kommst du mit?“"
+  },
+  {
+    "id": "de5-lesen-03",
+    "klasse": 5,
+    "fach": "Deutsch",
+    "thema": "Satzzeichen und Lesen",
+    "schwierigkeit": "mittel",
+    "frage": "Welches Satzzeichen fehlt? „Kommst du mit ___“",
+    "antworten": [
+      ".",
+      ",",
+      "?",
+      "!"
+    ],
+    "richtig": 2,
+    "erklaerung": "Der Satz ist eine Frage: „Kommst du mit?“ Deshalb steht am Ende ein Fragezeichen."
+  },
+  {
+    "id": "de5-lesen-04",
+    "klasse": 5,
+    "fach": "Deutsch",
+    "thema": "Satzzeichen und Lesen",
+    "schwierigkeit": "schwer",
+    "frage": "Welcher Satz mit Paul und Fußball ist richtig geschrieben?",
+    "antworten": [
+      "Paul spielt heute Fußball.",
+      "Paul spielt heute fußball.",
+      "Paul Spielt heute Fußball.",
+      "paul spielt heute Fußball."
+    ],
+    "richtig": 0,
+    "erklaerung": "Am Satzanfang steht ein großer Buchstabe: Paul. Nomen schreibt man groß: Fußball. Verben schreibt man klein: spielt."
+  },
+  {
+    "id": "de6-zeit-01",
+    "klasse": 6,
+    "fach": "Deutsch",
+    "thema": "Zeitformen",
+    "schwierigkeit": "leicht",
+    "frage": "Welche Zeitform steht in „Ich habe gegessen“?",
+    "antworten": [
+      "Präsens",
+      "Präteritum",
+      "Futur",
+      "Perfekt"
+    ],
+    "richtig": 3,
+    "erklaerung": "„Habe“ ist eine Form von haben. Mit „gegessen“ bildet es das Perfekt. Diese Zeitform heißt auch vollendete Gegenwart. Man nutzt sie für Dinge, die schon vorbei sind."
+  },
+  {
+    "id": "de6-zeit-02",
+    "klasse": 6,
+    "fach": "Deutsch",
+    "thema": "Zeitformen",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Form von „gehen“ passt im Präteritum (in der einfachen Vergangenheit)? „Gestern ___ ich ins Schwimmbad.“",
+    "antworten": [
+      "gegangen",
+      "gehe",
+      "ging",
+      "gehen"
+    ],
+    "richtig": 2,
+    "erklaerung": "Das Präteritum ist die einfache Vergangenheit. Von „gehen“ lautet die Form „ging“."
+  },
+  {
+    "id": "de6-zeit-03",
+    "klasse": 6,
+    "fach": "Deutsch",
+    "thema": "Zeitformen",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Zeitform beschreibt etwas, das erst in der Zukunft passiert?",
+    "antworten": [
+      "Präteritum",
+      "Futur",
+      "Präsens",
+      "Perfekt"
+    ],
+    "richtig": 1,
+    "erklaerung": "Futur ist die Zeitform für die Zukunft. Beispiel: „Morgen werde ich lesen.“"
+  },
+  {
+    "id": "de6-zeit-04",
+    "klasse": 6,
+    "fach": "Deutsch",
+    "thema": "Zeitformen",
+    "schwierigkeit": "schwer",
+    "frage": "Welche Form passt für die Zukunft? „Morgen ___ wir die Aufgaben lösen.“",
+    "antworten": [
+      "werden",
+      "wurden",
+      "waren",
+      "haben"
+    ],
+    "richtig": 0,
+    "erklaerung": "Mit „werden“ und der Grundform des Verbs bildet man das Futur: „Morgen werden wir die Aufgaben lösen.“"
+  },
+  {
+    "id": "de6-wortarten-01",
+    "klasse": 6,
+    "fach": "Deutsch",
+    "thema": "Wortarten und Satzglieder",
+    "schwierigkeit": "leicht",
+    "frage": "Welches Wort ist ein Pronomen (ein Fürwort)?",
+    "antworten": [
+      "Tisch",
+      "laufen",
+      "gelb",
+      "ich"
+    ],
+    "richtig": 3,
+    "erklaerung": "Pronomen heißen Fürwörter. Sie stehen für ein Nomen. „ich“ steht zum Beispiel für den Sprecher."
+  },
+  {
+    "id": "de6-wortarten-02",
+    "klasse": 6,
+    "fach": "Deutsch",
+    "thema": "Wortarten und Satzglieder",
+    "schwierigkeit": "mittel",
+    "frage": "Was ist das Subjekt (der Satzgegenstand) in „Der Hund bellt laut.“?",
+    "antworten": [
+      "Der Hund",
+      "laut",
+      "bellt",
+      "Der"
+    ],
+    "richtig": 0,
+    "erklaerung": "Das Subjekt ist der Satzgegenstand. Man fragt: Wer oder was bellt? Der Hund."
+  },
+  {
+    "id": "de6-wortarten-03",
+    "klasse": 6,
+    "fach": "Deutsch",
+    "thema": "Wortarten und Satzglieder",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Wortgruppe antwortet auf die Frage „Wem?“ (3. Fall)?",
+    "antworten": [
+      "das Kind",
+      "dem Kind",
+      "der Kinder",
+      "die Kinder"
+    ],
+    "richtig": 1,
+    "erklaerung": "Die Frage „Wem?“ fragt nach dem 3. Fall. „Dem Kind“ steht im 3. Fall."
+  },
+  {
+    "id": "de6-wortarten-04",
+    "klasse": 6,
+    "fach": "Deutsch",
+    "thema": "Wortarten und Satzglieder",
+    "schwierigkeit": "schwer",
+    "frage": "In welchem Satz steht ein Adjektiv (ein Eigenschaftswort)?",
+    "antworten": [
+      "Das ist ein schnelles Auto.",
+      "Das Auto steht vor der Tür.",
+      "Wir fahren mit dem Auto.",
+      "Das Auto fährt."
+    ],
+    "richtig": 0,
+    "erklaerung": "„schnelles“ beschreibt das Auto genauer. Wörter, die etwas beschreiben, heißen Adjektive oder Eigenschaftswörter."
+  },
+  {
+    "id": "de6-recht-01",
+    "klasse": 6,
+    "fach": "Deutsch",
+    "thema": "Rechtschreibung: kurz oder lang",
+    "schwierigkeit": "leicht",
+    "frage": "Welche Schreibweise von „kommen“ ist richtig?",
+    "antworten": [
+      "komen",
+      "koommen",
+      "kommmen",
+      "kommen"
+    ],
+    "richtig": 3,
+    "erklaerung": "Nach dem kurzen o schreibt man zwei m: kommen."
+  },
+  {
+    "id": "de6-recht-02",
+    "klasse": 6,
+    "fach": "Deutsch",
+    "thema": "Rechtschreibung: kurz oder lang",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Schreibweise von „Fahrrad“ ist richtig?",
+    "antworten": [
+      "Fahratt",
+      "Fahrad",
+      "Fahrrad",
+      "Farrad"
+    ],
+    "richtig": 2,
+    "erklaerung": "Fahrrad besteht aus den Teilen Fahr und Rad. Man schreibt beide Teile mit ihren Buchstaben: Fahr-rad."
+  },
+  {
+    "id": "de6-recht-03",
+    "klasse": 6,
+    "fach": "Deutsch",
+    "thema": "Rechtschreibung: kurz oder lang",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Schreibweise von „spielen“ ist richtig?",
+    "antworten": [
+      "spillen",
+      "spielen",
+      "spilen",
+      "spiehlen"
+    ],
+    "richtig": 1,
+    "erklaerung": "Das i wird lang gesprochen. Deshalb schreibt man ie: spielen."
+  },
+  {
+    "id": "de6-recht-04",
+    "klasse": 6,
+    "fach": "Deutsch",
+    "thema": "Rechtschreibung: kurz oder lang",
+    "schwierigkeit": "schwer",
+    "frage": "Welche Schreibweise von „fahren“ ist richtig?",
+    "antworten": [
+      "fahren",
+      "fahhren",
+      "fahern",
+      "faren"
+    ],
+    "richtig": 0,
+    "erklaerung": "Das a wird lang gesprochen. Deshalb steht ein h hinter dem a: fahren."
+  },
+  {
+    "id": "de6-zeichen-01",
+    "klasse": 6,
+    "fach": "Deutsch",
+    "thema": "Rechtschreibung und Zeichensetzung",
+    "schwierigkeit": "leicht",
+    "frage": "Welches Satzzeichen fehlt? „Wenn es regnet ___ bleiben wir zu Hause.“",
+    "antworten": [
+      "!",
+      ",",
+      ".",
+      "?"
+    ],
+    "richtig": 1,
+    "erklaerung": "Der Teil „Wenn es regnet“ ist ein Nebensatz, also ein Teilsatz mit eigenem Verb. Vor „bleiben“ beginnt der Hauptsatz. Zwischen beiden steht ein Komma."
+  },
+  {
+    "id": "de6-zeichen-02",
+    "klasse": 6,
+    "fach": "Deutsch",
+    "thema": "Rechtschreibung und Zeichensetzung",
+    "schwierigkeit": "mittel",
+    "frage": "Welcher Satz hat das Komma richtig?",
+    "antworten": [
+      "Ich lerne, weil ich morgen eine Arbeit schreibe.",
+      "Ich lerne, weil ich morgen, eine Arbeit schreibe.",
+      "Ich lerne weil ich morgen, eine Arbeit schreibe.",
+      "Ich lerne weil, ich morgen eine Arbeit schreibe."
+    ],
+    "richtig": 0,
+    "erklaerung": "Vor „weil“ beginnt ein Nebensatz, also ein Teilsatz mit eigenem Verb. Dort steht ein Komma. Vor „morgen“ und „eine“ steht kein Komma."
+  },
+  {
+    "id": "de6-zeichen-03",
+    "klasse": 6,
+    "fach": "Deutsch",
+    "thema": "Rechtschreibung und Zeichensetzung",
+    "schwierigkeit": "mittel",
+    "frage": "Welches Wort ist ein Verb und wird deshalb kleingeschrieben?",
+    "antworten": [
+      "Haus",
+      "Freitag",
+      "München",
+      "schreiben"
+    ],
+    "richtig": 3,
+    "erklaerung": "„schreiben“ ist ein Verb, also ein Tunwort. Verben schreibt man klein. Nomen und Namen schreibt man groß."
+  },
+  {
+    "id": "de6-zeichen-04",
+    "klasse": 6,
+    "fach": "Deutsch",
+    "thema": "Rechtschreibung und Zeichensetzung",
+    "schwierigkeit": "schwer",
+    "frage": "Welcher Satz endet mit einem Fragezeichen?",
+    "antworten": [
+      "Komm bitte pünktlich nach Hause!",
+      "Ich komme um acht nach Hause.",
+      "Wann kommst du nach Hause?",
+      "Ich gehe jetzt nach Hause."
+    ],
+    "richtig": 2,
+    "erklaerung": "Der Satz „Wann kommst du nach Hause?“ ist eine Frage. Deshalb steht am Ende ein Fragezeichen."
+  },
+  {
+    "id": "de6-wortschatz-01",
+    "klasse": 6,
+    "fach": "Deutsch",
+    "thema": "Wortschatz und Lesen",
+    "schwierigkeit": "leicht",
+    "frage": "Lies: „Am Samstag fährt Ben mit seiner Tante zum Markt. Dort kauft er Obst für den Kuchen.“ Was kauft Ben auf dem Markt?",
+    "antworten": [
+      "Obst",
+      "Blumen",
+      "Brot",
+      "Kuchen"
+    ],
+    "richtig": 0,
+    "erklaerung": "Im Text steht: „Dort kauft er Obst für den Kuchen.“ Obst ist die richtige Antwort."
+  },
+  {
+    "id": "de6-wortschatz-02",
+    "klasse": 6,
+    "fach": "Deutsch",
+    "thema": "Wortschatz und Lesen",
+    "schwierigkeit": "mittel",
+    "frage": "Welches Wort bedeutet fast dasselbe wie „beginnen“?",
+    "antworten": [
+      "suchen",
+      "warten",
+      "beenden",
+      "starten"
+    ],
+    "richtig": 3,
+    "erklaerung": "beginnen und starten bedeuten beide anfangen. Sie sind also ähnliche Wörter."
+  },
+  {
+    "id": "de6-wortschatz-03",
+    "klasse": 6,
+    "fach": "Deutsch",
+    "thema": "Wortschatz und Lesen",
+    "schwierigkeit": "mittel",
+    "frage": "Welches Wort passt? „Die Lehrerin ___ die Aufgabe.“",
+    "antworten": [
+      "schläft",
+      "verkauft",
+      "erklärt",
+      "backt"
+    ],
+    "richtig": 2,
+    "erklaerung": "erklärt passt zum Unterricht. Die Lehrerin erklärt die Aufgabe."
+  },
+  {
+    "id": "de6-wortschatz-04",
+    "klasse": 6,
+    "fach": "Deutsch",
+    "thema": "Wortschatz und Lesen",
+    "schwierigkeit": "schwer",
+    "frage": "Was bedeutet „mutig“?",
+    "antworten": [
+      "sehr hungrig zu sein",
+      "ohne Angst etwas zu tun",
+      "sehr müde zu sein",
+      "sehr leise zu sein"
+    ],
+    "richtig": 1,
+    "erklaerung": "Mutig ist, wer sich etwas traut, obwohl es schwer ist. Diese Person handelt ohne Angst."
+  },
+  {
+    "id": "de7-verbinden-01",
+    "klasse": 7,
+    "fach": "Deutsch",
+    "thema": "Sätze verbinden",
+    "schwierigkeit": "leicht",
+    "frage": "Welche Konjunktion (ein Wort, das Sätze verbindet) zeigt einen Gegensatz?",
+    "antworten": [
+      "und",
+      "weil",
+      "dass",
+      "aber"
+    ],
+    "richtig": 3,
+    "erklaerung": "„aber“ verbindet zwei Sätze, die sich widersprechen. Beispiel: „Ich will kommen, aber ich habe keine Zeit.“"
+  },
+  {
+    "id": "de7-verbinden-02",
+    "klasse": 7,
+    "fach": "Deutsch",
+    "thema": "Sätze verbinden",
+    "schwierigkeit": "mittel",
+    "frage": "Welches Wort leitet einen Nebensatz ein und zeigt einen Grund?",
+    "antworten": [
+      "weil",
+      "oder",
+      "denn",
+      "und"
+    ],
+    "richtig": 0,
+    "erklaerung": "„weil“ beginnt einen Nebensatz (einen Teilsatz mit eigenem Verb) und nennt einen Grund. Im Nebensatz steht das Verb am Ende: „..., weil ich müde bin.“ „denn“ verbindet zwei Hauptsätze."
+  },
+  {
+    "id": "de7-verbinden-03",
+    "klasse": 7,
+    "fach": "Deutsch",
+    "thema": "Sätze verbinden",
+    "schwierigkeit": "mittel",
+    "frage": "Wo steht das Komma beim Satz mit „weil“ richtig?",
+    "antworten": [
+      "Ich bleibe zu Hause weil, es stark regnet.",
+      "Ich bleibe zu Hause, weil es stark regnet.",
+      "Ich bleibe zu Hause, weil, es stark regnet.",
+      "Ich bleibe, zu Hause weil es stark regnet."
+    ],
+    "richtig": 1,
+    "erklaerung": "Vor „weil“ beginnt ein Nebensatz (ein Teilsatz mit eigenem Verb). Zwischen Hauptsatz und Nebensatz steht ein Komma."
+  },
+  {
+    "id": "de7-verbinden-04",
+    "klasse": 7,
+    "fach": "Deutsch",
+    "thema": "Sätze verbinden",
+    "schwierigkeit": "schwer",
+    "frage": "Welcher Satz ist richtig?",
+    "antworten": [
+      "Obwohl es regnet, gehen wir spazieren.",
+      "Es regnet, obwohl wir gehen spazieren.",
+      "Obwohl regnet es, gehen wir spazieren.",
+      "Obwohl es regnet, wir gehen spazieren."
+    ],
+    "richtig": 0,
+    "erklaerung": "„obwohl“ leitet einen Nebensatz ein. Im Hauptsatz steht das Verb an zweiter Stelle: „..., gehen wir spazieren.“ „Obwohl“ zeigt einen Gegensatz."
+  },
+  {
+    "id": "de7-passiv-01",
+    "klasse": 7,
+    "fach": "Deutsch",
+    "thema": "Aktiv und Passiv",
+    "schwierigkeit": "leicht",
+    "frage": "In welchem Satz steht das Passiv (die Leideform)?",
+    "antworten": [
+      "Lena schrieb den Brief.",
+      "Lena schreibt den Brief.",
+      "Der Brief wird geschrieben.",
+      "Lena hat den Brief geschrieben."
+    ],
+    "richtig": 2,
+    "erklaerung": "Im Passiv ist wichtig, was passiert. „Wird geschrieben“ beschreibt, was mit dem Brief passiert. Wer schreibt, wird nicht genannt."
+  },
+  {
+    "id": "de7-passiv-02",
+    "klasse": 7,
+    "fach": "Deutsch",
+    "thema": "Aktiv und Passiv",
+    "schwierigkeit": "mittel",
+    "frage": "Welcher Satz ist das Aktiv (die Tatform) zu „Das Fenster wird geöffnet.“?",
+    "antworten": [
+      "Das Fenster ist offen.",
+      "Das Fenster wird geöffnet.",
+      "Das Fenster wurde geöffnet.",
+      "Jemand öffnet das Fenster."
+    ],
+    "richtig": 3,
+    "erklaerung": "Aktiv sagt, wer etwas tut: Jemand öffnet das Fenster. Passiv sagt, was mit dem Fenster passiert."
+  },
+  {
+    "id": "de7-passiv-03",
+    "klasse": 7,
+    "fach": "Deutsch",
+    "thema": "Aktiv und Passiv",
+    "schwierigkeit": "mittel",
+    "frage": "Wie bildet man das Passiv im Präsens?",
+    "antworten": [
+      "werden + Partizip II",
+      "sein + Partizip II",
+      "werden + Infinitiv",
+      "haben + Partizip II"
+    ],
+    "richtig": 0,
+    "erklaerung": "Das Partizip II ist die zweite Verbform, zum Beispiel „geschrieben“. Passiv im Präsens: „wird“ oder „werden“ + Partizip II, also „wird geschrieben“."
+  },
+  {
+    "id": "de7-passiv-04",
+    "klasse": 7,
+    "fach": "Deutsch",
+    "thema": "Aktiv und Passiv",
+    "schwierigkeit": "schwer",
+    "frage": "In welchem Satz fehlt bewusst, wer etwas tut?",
+    "antworten": [
+      "Die Straße ist lang.",
+      "Die Straße wird repariert.",
+      "Die Arbeiter reparieren die Straße.",
+      "Die Arbeiter haben die Straße repariert."
+    ],
+    "richtig": 1,
+    "erklaerung": "Im Passiv „Die Straße wird repariert“ steht nicht, wer repariert. Das ist typisch für das Passiv."
+  },
+  {
+    "id": "de7-dass-01",
+    "klasse": 7,
+    "fach": "Deutsch",
+    "thema": "Rechtschreibung: das oder dass",
+    "schwierigkeit": "leicht",
+    "frage": "Setze richtig ein: „Ich hoffe, ___ du kommst.“",
+    "antworten": [
+      "das",
+      "dem",
+      "des",
+      "dass"
+    ],
+    "richtig": 3,
+    "erklaerung": "„dass“ leitet einen Nebensatz ein, also einen Teilsatz mit eigenem Verb. „das“ ist ein Artikel oder ein Fürwort, zum Beispiel „das Buch“."
+  },
+  {
+    "id": "de7-dass-02",
+    "klasse": 7,
+    "fach": "Deutsch",
+    "thema": "Rechtschreibung: das oder dass",
+    "schwierigkeit": "mittel",
+    "frage": "Setze richtig ein: „___ Buch, das auf dem Tisch liegt, ist meins.“",
+    "antworten": [
+      "Das",
+      "Der",
+      "Dass",
+      "Die"
+    ],
+    "richtig": 0,
+    "erklaerung": "Vor „Buch“ steht ein Artikel. Das Buch ist neutrum, deshalb heißt der Artikel „Das“. „dass“ leitet dagegen einen Nebensatz ein."
+  },
+  {
+    "id": "de7-dass-03",
+    "klasse": 7,
+    "fach": "Deutsch",
+    "thema": "Rechtschreibung: das oder dass",
+    "schwierigkeit": "mittel",
+    "frage": "Wo steht das Komma beim Satz mit „das“ richtig?",
+    "antworten": [
+      "Das Fahrrad, das, ich geschenkt bekommen habe, ist blau.",
+      "Das Fahrrad, das ich geschenkt bekommen habe, ist blau.",
+      "Das Fahrrad das ich geschenkt bekommen habe, ist blau.",
+      "Das Fahrrad, das ich geschenkt bekommen habe ist blau."
+    ],
+    "richtig": 1,
+    "erklaerung": "Der Teil „das ich geschenkt bekommen habe“ beschreibt das Fahrrad näher. Man trennt ihn mit zwei Kommas ab."
+  },
+  {
+    "id": "de7-dass-04",
+    "klasse": 7,
+    "fach": "Deutsch",
+    "thema": "Rechtschreibung: das oder dass",
+    "schwierigkeit": "schwer",
+    "frage": "Wo steht das Komma beim Satz mit „wenn“ richtig?",
+    "antworten": [
+      "Wir gehen ins Kino, wenn der Film beginnt.",
+      "Wir gehen ins Kino, wenn, der Film beginnt.",
+      "Wir gehen, ins Kino wenn der Film beginnt.",
+      "Wir gehen ins Kino wenn, der Film beginnt."
+    ],
+    "richtig": 0,
+    "erklaerung": "„wenn der Film beginnt“ ist ein Nebensatz. Vor „wenn“ steht ein Komma."
+  },
+  {
+    "id": "de7-lesen-01",
+    "klasse": 7,
+    "fach": "Deutsch",
+    "thema": "Wortschatz und Lesen",
+    "schwierigkeit": "leicht",
+    "frage": "Lies: „Mara packt ihren Regenschirm ein, obwohl die Sonne scheint. Der Wetterbericht sagt Regen für den Nachmittag voraus.“ Warum nimmt Mara den Regenschirm mit?",
+    "antworten": [
+      "Weil die Sonne zu hell ist.",
+      "Weil es am Nachmittag regnen soll.",
+      "Weil es jetzt regnet.",
+      "Weil sie keinen Mantel hat."
+    ],
+    "richtig": 1,
+    "erklaerung": "Im Text steht: Der Wetterbericht sagt Regen für den Nachmittag voraus. Deshalb nimmt Mara den Schirm mit."
+  },
+  {
+    "id": "de7-lesen-02",
+    "klasse": 7,
+    "fach": "Deutsch",
+    "thema": "Wortschatz und Lesen",
+    "schwierigkeit": "mittel",
+    "frage": "Was bedeutet „jemandem auf die Sprünge helfen“?",
+    "antworten": [
+      "jemandem helfen, etwas zu verstehen",
+      "mit jemandem streiten",
+      "jemandem etwas wegnehmen",
+      "jemanden beim Springen anfeuern"
+    ],
+    "richtig": 0,
+    "erklaerung": "Die Redewendung bedeutet: jemandem beim Denken oder Verstehen helfen."
+  },
+  {
+    "id": "de7-lesen-03",
+    "klasse": 7,
+    "fach": "Deutsch",
+    "thema": "Wortschatz und Lesen",
+    "schwierigkeit": "mittel",
+    "frage": "Welches Wort passt? „Die Schüler ___ ihre Ergebnisse vor der Klasse.“",
+    "antworten": [
+      "backen",
+      "regnen",
+      "schlafen",
+      "präsentieren"
+    ],
+    "richtig": 3,
+    "erklaerung": "präsentieren heißt vorstellen. Die Schüler zeigen und erklären ihre Ergebnisse."
+  },
+  {
+    "id": "de7-lesen-04",
+    "klasse": 7,
+    "fach": "Deutsch",
+    "thema": "Wortschatz und Lesen",
+    "schwierigkeit": "schwer",
+    "frage": "Lies: „In der Pause bleibt Jonas in der Klasse. Er hat Bauchschmerzen und möchte nicht toben.“ Was kann man daraus schließen?",
+    "antworten": [
+      "Jonas ist heute nicht fit.",
+      "Jonas ist wütend.",
+      "Jonas hat großen Hunger.",
+      "Jonas möchte spielen."
+    ],
+    "richtig": 0,
+    "erklaerung": "Bauchschmerzen und der Wunsch, nicht zu toben, sprechen dafür, dass Jonas sich nicht wohlfühlt. Er ist nicht fit."
+  },
+  {
+    "id": "de8-argument-01",
+    "klasse": 8,
+    "fach": "Deutsch",
+    "thema": "Argumentieren und Stellung nehmen",
+    "schwierigkeit": "leicht",
+    "frage": "Welche Aussage ist ein Argument (ein Grund für eine Meinung)?",
+    "antworten": [
+      "Regeln sind einfach gut.",
+      "Alle haben Regeln.",
+      "Regeln sind sinnvoll, weil sie Streit verhindern.",
+      "Ich finde Regeln gut."
+    ],
+    "richtig": 2,
+    "erklaerung": "Ein Argument nennt einen Grund. „Weil sie Streit verhindern“ begründet die Meinung. Die anderen Sätze nennen keinen Grund."
+  },
+  {
+    "id": "de8-argument-02",
+    "klasse": 8,
+    "fach": "Deutsch",
+    "thema": "Argumentieren und Stellung nehmen",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Formulierung klingt sachlich?",
+    "antworten": [
+      "Die Pause ist mega geil!",
+      "Meiner Meinung nach sollte die Pause länger sein, weil viele Schüler müde sind.",
+      "Längere Pause oder ihr seid dumm.",
+      "Alle Vollidioten wollen längere Pause."
+    ],
+    "richtig": 1,
+    "erklaerung": "Sachlich bleiben heißt: die eigene Meinung sagen, sie begründen und andere nicht beleidigen."
+  },
+  {
+    "id": "de8-argument-03",
+    "klasse": 8,
+    "fach": "Deutsch",
+    "thema": "Argumentieren und Stellung nehmen",
+    "schwierigkeit": "mittel",
+    "frage": "Was gehört nicht in eine sachliche Stellungnahme?",
+    "antworten": [
+      "persönliche Beleidigungen",
+      "ein Grund",
+      "eine klare Meinung",
+      "ein Beispiel"
+    ],
+    "richtig": 0,
+    "erklaerung": "Beleidigungen greifen Personen an. In einer sachlichen Stellungnahme geht es um die Sache und um Gründe."
+  },
+  {
+    "id": "de8-argument-04",
+    "klasse": 8,
+    "fach": "Deutsch",
+    "thema": "Argumentieren und Stellung nehmen",
+    "schwierigkeit": "schwer",
+    "frage": "Welche Reihenfolge passt zu einer Stellungnahme?",
+    "antworten": [
+      "Beispiel geben – Beleidigung – Meinung – Grund",
+      "Fazit ziehen – Beispiel geben – Meinung – Grund",
+      "Gründe nennen – Meinung nennen – Beleidigung – Beispiel",
+      "Meinung nennen – Gründe nennen – Beispiel geben – Fazit ziehen"
+    ],
+    "richtig": 3,
+    "erklaerung": "Am Anfang steht deine Meinung. Danach folgen Gründe und ein Beispiel. Am Ende steht dein Fazit, also dein Schluss."
+  },
+  {
+    "id": "de8-recht-01",
+    "klasse": 8,
+    "fach": "Deutsch",
+    "thema": "Rechtschreibung: Fremdwörter und Zeichensetzung",
+    "schwierigkeit": "leicht",
+    "frage": "Welche Schreibweise von „Adresse“ ist richtig?",
+    "antworten": [
+      "Adresze",
+      "Adresse",
+      "Addresse",
+      "Adrese"
+    ],
+    "richtig": 1,
+    "erklaerung": "Adresse schreibt man mit einem d und zwei s: Adresse."
+  },
+  {
+    "id": "de8-recht-02",
+    "klasse": 8,
+    "fach": "Deutsch",
+    "thema": "Rechtschreibung: Fremdwörter und Zeichensetzung",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Schreibweise von „interessant“ ist richtig?",
+    "antworten": [
+      "interessant",
+      "interressant",
+      "interessand",
+      "interesant"
+    ],
+    "richtig": 0,
+    "erklaerung": "interessant schreibt man mit zwei s und mit t am Ende: interessant."
+  },
+  {
+    "id": "de8-recht-03",
+    "klasse": 8,
+    "fach": "Deutsch",
+    "thema": "Rechtschreibung: Fremdwörter und Zeichensetzung",
+    "schwierigkeit": "mittel",
+    "frage": "Welcher Satz mit wörtlicher Rede ist richtig geschrieben?",
+    "antworten": [
+      "Sie fragte: „Kommst du mit?“.",
+      "Sie fragte „Kommst du mit?“",
+      "Sie fragte: Kommst du mit?“",
+      "Sie fragte: „Kommst du mit?“"
+    ],
+    "richtig": 3,
+    "erklaerung": "Vor der wörtlichen Rede steht ein Doppelpunkt. Die wörtliche Rede beginnt mit „ und endet nach dem Fragezeichen mit “. Danach folgt kein weiteres Satzzeichen."
+  },
+  {
+    "id": "de8-recht-04",
+    "klasse": 8,
+    "fach": "Deutsch",
+    "thema": "Rechtschreibung: Fremdwörter und Zeichensetzung",
+    "schwierigkeit": "schwer",
+    "frage": "Wo steht das Komma beim Satz mit „ein guter Koch“ richtig?",
+    "antworten": [
+      "Mein Bruder, ein guter Koch kocht heute Abend.",
+      "Mein Bruder ein guter Koch, kocht heute Abend.",
+      "Mein Bruder, ein guter Koch, kocht heute Abend.",
+      "Mein Bruder, ein guter, Koch kocht heute Abend."
+    ],
+    "richtig": 2,
+    "erklaerung": "Der Teil „ein guter Koch“ beschreibt den Bruder näher. Man trennt ihn mit zwei Kommas ab."
+  },
+  {
+    "id": "de8-stil-01",
+    "klasse": 8,
+    "fach": "Deutsch",
+    "thema": "Wortschatz und Stil",
+    "schwierigkeit": "leicht",
+    "frage": "Welches Wort passt am besten? „Die Ergebnisse der Umfrage sind ___ .“",
+    "antworten": [
+      "nass",
+      "langweilig",
+      "hungrig",
+      "aussagekräftig"
+    ],
+    "richtig": 3,
+    "erklaerung": "Aussagekräftig heißt: Man kann aus den Ergebnissen etwas klar erkennen."
+  },
+  {
+    "id": "de8-stil-02",
+    "klasse": 8,
+    "fach": "Deutsch",
+    "thema": "Wortschatz und Stil",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Formulierung ist treffender und genauer?",
+    "antworten": [
+      "Die Mannschaft gewann das Spiel mit 2:0.",
+      "Die Mannschaft hat das Spiel irgendwie geschafft.",
+      "Die Mannschaft war voll gut drauf.",
+      "Die Mannschaft machte irgendwas."
+    ],
+    "richtig": 0,
+    "erklaerung": "Konkrete Angaben wie „2:0“ sind genauer als unbestimmte Wörter wie „irgendwie“."
+  },
+  {
+    "id": "de8-stil-03",
+    "klasse": 8,
+    "fach": "Deutsch",
+    "thema": "Wortschatz und Stil",
+    "schwierigkeit": "mittel",
+    "frage": "Was bedeutet „etwas auf den Punkt bringen“?",
+    "antworten": [
+      "etwas sehr lange erklären",
+      "etwas aufschreiben und wegwerfen",
+      "etwas kurz und klar sagen",
+      "etwas absichtlich falsch sagen"
+    ],
+    "richtig": 2,
+    "erklaerung": "Die Redewendung heißt: den wichtigsten Inhalt in wenigen klaren Worten nennen."
+  },
+  {
+    "id": "de8-stil-04",
+    "klasse": 8,
+    "fach": "Deutsch",
+    "thema": "Wortschatz und Stil",
+    "schwierigkeit": "schwer",
+    "frage": "Welches Wort bedeutet das Gegenteil von „kritisieren“?",
+    "antworten": [
+      "streiten",
+      "verbessern",
+      "loben",
+      "prüfen"
+    ],
+    "richtig": 2,
+    "erklaerung": "Kritisieren heißt, Fehler oder Probleme zu benennen. Das Gegenteil ist loben, also etwas Gutes hervorheben."
+  },
+  {
+    "id": "de8-text-01",
+    "klasse": 8,
+    "fach": "Deutsch",
+    "thema": "Leseverstehen: Texte und Nachrichten",
+    "schwierigkeit": "leicht",
+    "frage": "Lies: „Die Stadtwerke teilen mit: Am Dienstag wird die Wasserversorgung in der Schulstraße von 8 bis 12 Uhr unterbrochen. Grund sind Bauarbeiten.“ Was bedeutet das für die Menschen in der Schulstraße?",
+    "antworten": [
+      "Sie haben am Dienstagvormittag kein Wasser.",
+      "Sie bekommen billigeres Wasser.",
+      "Sie dürfen am Dienstag nicht bauen.",
+      "Sie haben die ganze Woche kein Wasser."
+    ],
+    "richtig": 0,
+    "erklaerung": "Im Text steht: Am Dienstag von 8 bis 12 Uhr gibt es kein Wasser. Das ist der Vormittag."
+  },
+  {
+    "id": "de8-text-02",
+    "klasse": 8,
+    "fach": "Deutsch",
+    "thema": "Leseverstehen: Texte und Nachrichten",
+    "schwierigkeit": "mittel",
+    "frage": "Welcher Betreff passt zu einer E-Mail, in der du um einen neuen Termin bittest?",
+    "antworten": [
+      "Beschwerde über das Essen",
+      "Anfrage: Verschiebung unseres Termins",
+      "Kündigung meiner Mitgliedschaft",
+      "Bestellung einer neuen Jacke"
+    ],
+    "richtig": 1,
+    "erklaerung": "Der Betreff sagt kurz, worum es geht. In der E-Mail bittest du um einen neuen Termin, also um eine Verschiebung."
+  },
+  {
+    "id": "de8-text-03",
+    "klasse": 8,
+    "fach": "Deutsch",
+    "thema": "Leseverstehen: Texte und Nachrichten",
+    "schwierigkeit": "mittel",
+    "frage": "Eine Nachricht sagt: „Die Veranstaltung fällt aus.“ Was heißt das?",
+    "antworten": [
+      "Die Veranstaltung ist kostenlos.",
+      "Die Veranstaltung beginnt später.",
+      "Die Veranstaltung findet nicht statt.",
+      "Die Veranstaltung findet draußen statt."
+    ],
+    "richtig": 2,
+    "erklaerung": "„fällt aus“ bedeutet: Sie findet nicht statt."
+  },
+  {
+    "id": "de8-text-04",
+    "klasse": 8,
+    "fach": "Deutsch",
+    "thema": "Leseverstehen: Texte und Nachrichten",
+    "schwierigkeit": "schwer",
+    "frage": "Lies: „Als Lea von der Ausstellung zurückkommt, sagt sie nur: ‚Das war ja interessant.‘ Und sie verdreht die Augen.“ Wie meint Lea den Satz wahrscheinlich?",
+    "antworten": [
+      "Sie fand es sehr spannend.",
+      "Sie hat die Ausstellung nicht besucht.",
+      "Sie möchte noch einmal hingehen.",
+      "Sie meint das Gegenteil: Sie fand es langweilig."
+    ],
+    "richtig": 3,
+    "erklaerung": "Das Augenverdrehen zeigt: Sie meint den Satz nicht ernst. „Interessant“ bedeutet hier das Gegenteil, also langweilig."
   }
 ]

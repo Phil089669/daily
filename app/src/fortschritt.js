@@ -12,8 +12,9 @@
  *   entry exists for the same attempt).
  *
  * Built-in bank results carry ids such as "bank-mathematik". They are matched
- * to the student's own subject by name (Mathematik/Mathe, Deutsch, Englisch),
- * so they appear in that subject's progress without changing stored data.
+ * to the student's own subject by name (Mathematik/Mathe, Deutsch, Englisch,
+ * Physik, Biologie, Geschichte), so they appear in that subject's progress
+ * without changing stored data.
  *
  * Honesty rules:
  * - Only answered tasks count. An empty task is not an attempt.
@@ -71,6 +72,9 @@ const SUBJECT_ALIASES = {
   mathematik: ['mathematik', 'mathe', 'math'],
   deutsch: ['deutsch', 'german'],
   englisch: ['englisch', 'english'],
+  physik: ['physik', 'physics'],
+  biologie: ['biologie', 'biology'],
+  geschichte: ['geschichte', 'history'],
 };
 
 const BANK_BY_ID = new Map();
@@ -588,7 +592,7 @@ export function buildProgressReport({ learning, today, weekCount = PROGRESS_HIST
   // run id (e.g. "bank-abc-mathematik", "bank-abc-deutsch"); all of them are one
   // real round and count once. Measured seconds win; otherwise the stored
   // duration of the run wins. Owner minutes are shares of the same total.
-  const RUN_SUBJECT_SUFFIX = /-(mathematik|deutsch|englisch)$/i;
+  const RUN_SUBJECT_SUFFIX = /-(mathematik|deutsch|englisch|physik|biologie|geschichte)$/i;
   const groups = new Map();
   for (const task of tasks) {
     const runKey = String(task.runId || task.recordId || task.dateKey || '').replace(RUN_SUBJECT_SUFFIX, '');

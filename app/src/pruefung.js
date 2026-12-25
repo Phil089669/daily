@@ -2,7 +2,7 @@
  * R31: pure helpers for the exam simulation inside the Prüfungstrainer.
  * No React, no DOM. Timer, grading, grade key and saved runs are tested in Node.
  */
-import { gradeExerciseRound } from './uebungen.js';
+import { EXERCISE_CLASSES, EXERCISE_SUBJECTS, gradeExerciseRound } from './uebungen.js';
 
 export const EXAM_STORAGE_KEY = 'dayclear.examSim.v1';
 export const EXAM_DURATIONS = [20, 45, 90];
@@ -22,11 +22,11 @@ export const EXAM_GRADE_RULES = [
   { note: 6, minPercent: 0 },
 ];
 
-export const EXAM_SUBJECTS = [
-  { key: 'mathematik', fach: 'Mathematik', subjectId: 'bank-mathematik' },
-  { key: 'deutsch', fach: 'Deutsch', subjectId: 'bank-deutsch' },
-  { key: 'englisch', fach: 'Englisch', subjectId: 'bank-englisch' },
-];
+export const EXAM_SUBJECTS = EXERCISE_SUBJECTS.map(({ key, fach, subjectId }) => ({
+  key,
+  fach,
+  subjectId,
+}));
 
 const DIFFICULTY_ORDER = { leicht: 0, mittel: 1, schwer: 2 };
 
@@ -183,7 +183,7 @@ export function createExamSession({
   const subject = subjectFor(fach);
   const wantedClass = Number(klasse);
   const wantedMinutes = Number(minutes);
-  if (!subject || ![9, 10].includes(wantedClass) || !EXAM_DURATIONS.includes(wantedMinutes)) {
+  if (!subject || !EXERCISE_CLASSES.includes(wantedClass) || !EXAM_DURATIONS.includes(wantedMinutes)) {
     return null;
   }
   const items = buildExamTasks(bank, { fach: subject.fach, klasse: wantedClass, minutes: wantedMinutes });
@@ -391,7 +391,7 @@ export function normalizeExamSession(raw, bank) {
   const subject = subjectFor(raw.fach);
   const klasse = Number(raw.klasse);
   const minutes = Number(raw.minutes);
-  if (!subject || ![9, 10].includes(klasse) || !EXAM_DURATIONS.includes(minutes)) return null;
+  if (!subject || !EXERCISE_CLASSES.includes(klasse) || !EXAM_DURATIONS.includes(minutes)) return null;
   const startedMs = toMs(raw.startedAt);
   const deadlineMs = toMs(raw.deadlineAt);
   if (!Number.isFinite(startedMs) || !Number.isFinite(deadlineMs)) return null;

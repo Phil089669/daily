@@ -37,7 +37,8 @@ const files = ['mathematik.json', 'deutsch.json', 'englisch.json'];
 const rawByFile = Object.fromEntries(
   files.map((file) => [file, readJson(`src/data/uebungen/${file}`)]),
 );
-const rawBank = files.flatMap((file) => rawByFile[file]);
+// R30-Regression: die alten 204 Aufgaben aus Klasse 9/10 bleiben unverändert.
+const rawBank = files.flatMap((file) => rawByFile[file]).filter((item) => [9, 10].includes(item.klasse));
 const bank = buildExerciseBank(rawBank);
 
 function memoryStorage() {
@@ -400,7 +401,10 @@ test('Runde 30: Bank ist im Prüfungstrainer eingebunden, ohne neuen Reiter', ()
   assert.ok(patch.includes("import PublicExerciseBank from '../../../app/src/PublicExerciseBank.jsx';"));
   assert.ok(patch.includes('Noch kein eigenes Fach'));
   assert.ok(patch.includes('<PublicExerciseBank'));
-  assert.match(patch, /bankSubjectIds = new Set\(\['bank-mathematik', 'bank-deutsch', 'bank-englisch'\]\)/);
+  assert.match(
+    patch,
+    /bankSubjectIds = new Set\(\['bank-mathematik', 'bank-deutsch', 'bank-englisch', 'bank-physik', 'bank-biologie', 'bank-geschichte'\]\)/,
+  );
   assert.match(patch, /type: 'mc'/);
   const component = readSource('app/src/PublicExerciseBank.jsx');
   assert.ok(component.includes('data-exercise-bank'));

@@ -1,0 +1,514 @@
+[
+  {
+    "id": "bi9-zelle-01",
+    "klasse": 9,
+    "fach": "Biologie",
+    "thema": "Zellen und Zellteilung",
+    "schwierigkeit": "leicht",
+    "frage": "Welche Bestandteile haben tierische und pflanzliche Zellen gemeinsam?",
+    "antworten": [
+      "Chloroplasten und Vakuole",
+      "Zellwand und Zellkern",
+      "Zellkern, Zellmembran und Zellplasma",
+      "Zellwand und Chloroplasten"
+    ],
+    "richtig": 2,
+    "erklaerung": "Tierische und pflanzliche Zellen haben beide einen Zellkern, eine Zellmembran und Zellplasma. Zellwand und Chloroplasten besitzen nur Pflanzenzellen."
+  },
+  {
+    "id": "bi9-zelle-02",
+    "klasse": 9,
+    "fach": "Biologie",
+    "thema": "Zellen und Zellteilung",
+    "schwierigkeit": "mittel",
+    "frage": "Was ist die Aufgabe des Zellkerns?",
+    "antworten": [
+      "Er bildet die Zellwand.",
+      "Er steuert die Vorgänge in der Zelle und enthält die Erbinformation.",
+      "Er transportiert Sauerstoff im Blut.",
+      "Er speichert nur Nährstoffe."
+    ],
+    "richtig": 1,
+    "erklaerung": "Der Zellkern steuert die Zellvorgänge. In ihm liegt die Erbinformation in Form der DNA."
+  },
+  {
+    "id": "bi9-zelle-03",
+    "klasse": 9,
+    "fach": "Biologie",
+    "thema": "Zellen und Zellteilung",
+    "schwierigkeit": "mittel",
+    "frage": "Was passiert bei der Mitose (Kern- und Zellteilung)?",
+    "antworten": [
+      "Eine Zelle teilt sich in zwei Zellen mit gleicher Erbinformation.",
+      "Eine Zelle bildet Geschlechtszellen mit halber Erbinformation.",
+      "Eine Zelle verschmilzt mit einer anderen Zelle.",
+      "Eine Zelle stirbt ab und wird nicht ersetzt."
+    ],
+    "richtig": 0,
+    "erklaerung": "Die Mitose ist die normale Zellteilung. Aus einer Mutterzelle entstehen zwei Tochterzellen mit derselben Erbinformation. Geschlechtszellen entstehen durch Meiose."
+  },
+  {
+    "id": "bi9-zelle-04",
+    "klasse": 9,
+    "fach": "Biologie",
+    "thema": "Zellen und Zellteilung",
+    "schwierigkeit": "schwer",
+    "frage": "Was haben Pflanzenzellen zusätzlich, das Tierzellen nicht haben?",
+    "antworten": [
+      "Mitochondrien und Zellplasma",
+      "Zellmembran und Ribosomen",
+      "Zellkern und Zellmembran",
+      "Zellwand und Chloroplasten"
+    ],
+    "richtig": 3,
+    "erklaerung": "Zellwand und Chloroplasten sind typisch für Pflanzenzellen. Chloroplasten nutzen Licht für die Fotosynthese."
+  },
+  {
+    "id": "bi9-verdauung-01",
+    "klasse": 9,
+    "fach": "Biologie",
+    "thema": "Verdauung und Ernährung",
+    "schwierigkeit": "leicht",
+    "frage": "Wo beginnt die Verdauung von Kohlenhydraten wie Stärke?",
+    "antworten": [
+      "in der Speiseröhre durch Galle",
+      "im Mund durch Speichel",
+      "im Magen durch Magensäure",
+      "im Dickdarm durch Bakterien"
+    ],
+    "richtig": 1,
+    "erklaerung": "Im Speichel steckt das Enzym Amylase. Enzyme sind Stoffe, die Nährstoffe zerlegen. Amylase spaltet Stärke in Zuckerbausteine. Das geschieht schon im Mund."
+  },
+  {
+    "id": "bi9-verdauung-02",
+    "klasse": 9,
+    "fach": "Biologie",
+    "thema": "Verdauung und Ernährung",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Aufgabe hat der Magen?",
+    "antworten": [
+      "Er zerkleinert die Nahrung und tötet mit Magensäure viele Keime ab.",
+      "Er bildet Galle für die Fettverdauung.",
+      "Er gibt Sauerstoff ins Blut ab.",
+      "Er nimmt vor allem Wasser aus dem Speisebrei auf."
+    ],
+    "richtig": 0,
+    "erklaerung": "Der Magen mischt und zerkleinert die Nahrung. Die Magensäure tötet viele Keime ab. Wasser wird vor allem im Dickdarm aufgenommen. Galle bildet die Leber."
+  },
+  {
+    "id": "bi9-verdauung-03",
+    "klasse": 9,
+    "fach": "Biologie",
+    "thema": "Verdauung und Ernährung",
+    "schwierigkeit": "mittel",
+    "frage": "Wo werden die meisten Nährstoffe ins Blut aufgenommen?",
+    "antworten": [
+      "im Magen",
+      "im Dickdarm",
+      "in der Speiseröhre",
+      "im Dünndarm"
+    ],
+    "richtig": 3,
+    "erklaerung": "Im Dünndarm sind die Nährstoffe weitgehend zerlegt. Die Darmwand gibt sie ins Blut ab. Der Dickdarm nimmt vor allem Wasser auf."
+  },
+  {
+    "id": "bi9-verdauung-04",
+    "klasse": 9,
+    "fach": "Biologie",
+    "thema": "Verdauung und Ernährung",
+    "schwierigkeit": "schwer",
+    "frage": "Welche Nährstoffgruppe liefert dem Körper vor allem schnell Energie?",
+    "antworten": [
+      "Vitamine",
+      "Proteine",
+      "Kohlenhydrate",
+      "Mineralstoffe"
+    ],
+    "richtig": 2,
+    "erklaerung": "Kohlenhydrate wie Stärke und Zucker liefern schnell Energie. Proteine sind vor allem Baustoffe. Vitamine und Mineralstoffe liefern keine Energie."
+  },
+  {
+    "id": "bi9-atmung-01",
+    "klasse": 9,
+    "fach": "Biologie",
+    "thema": "Atmung und Blutkreislauf",
+    "schwierigkeit": "leicht",
+    "frage": "Welches Gas braucht der Körper für die Energiegewinnung aus Nährstoffen?",
+    "antworten": [
+      "Sauerstoff",
+      "Stickstoff",
+      "Wasserdampf",
+      "Kohlenstoffdioxid"
+    ],
+    "richtig": 0,
+    "erklaerung": "Bei der Zellatmung reagieren Nährstoffe mit Sauerstoff. Dabei entstehen Energie, Kohlenstoffdioxid und Wasser."
+  },
+  {
+    "id": "bi9-atmung-02",
+    "klasse": 9,
+    "fach": "Biologie",
+    "thema": "Atmung und Blutkreislauf",
+    "schwierigkeit": "mittel",
+    "frage": "Was passiert in den Lungenbläschen?",
+    "antworten": [
+      "Kohlenstoffdioxid geht ins Blut und Sauerstoff in die Luft.",
+      "Dort wird Blut mit Magensäure gereinigt.",
+      "Sauerstoff geht ins Blut über, Kohlenstoffdioxid wird an die Luft abgegeben.",
+      "Dort werden Nährstoffe ins Blut aufgenommen."
+    ],
+    "richtig": 2,
+    "erklaerung": "In den dünnen Wänden der Lungenbläschen tauscht das Blut Gase aus. Sauerstoff gelangt ins Blut, Kohlenstoffdioxid geht in die Atemluft."
+  },
+  {
+    "id": "bi9-atmung-03",
+    "klasse": 9,
+    "fach": "Biologie",
+    "thema": "Atmung und Blutkreislauf",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Blutgefäße transportieren Blut vom Herzen weg?",
+    "antworten": [
+      "Arterien",
+      "Venen",
+      "Kapillaren",
+      "Lymphgefäße"
+    ],
+    "richtig": 0,
+    "erklaerung": "Arterien führen Blut vom Herzen weg. Venen führen es zum Herzen zurück. Kapillaren sind die feinen Haargefäße für den Stoffaustausch."
+  },
+  {
+    "id": "bi9-atmung-04",
+    "klasse": 9,
+    "fach": "Biologie",
+    "thema": "Atmung und Blutkreislauf",
+    "schwierigkeit": "schwer",
+    "frage": "Welche Aussage über das Herz ist richtig?",
+    "antworten": [
+      "Es bildet Galle im Bauchraum.",
+      "Es hat drei Hohlräume und pumpt nur in die Lungen.",
+      "Es hat zwei Hohlräume und pumpt nur Luft.",
+      "Es hat vier Hohlräume und pumpt Blut durch den Körper."
+    ],
+    "richtig": 3,
+    "erklaerung": "Das Herz hat zwei Vorhöfe und zwei Kammern, also vier Hohlräume. Es pumpt Blut in den Lungenkreislauf und in den Körperkreislauf."
+  },
+  {
+    "id": "bi9-immun-01",
+    "klasse": 9,
+    "fach": "Biologie",
+    "thema": "Immunsystem und Gesundheit",
+    "schwierigkeit": "leicht",
+    "frage": "Was ist die Aufgabe weißer Blutkörperchen?",
+    "antworten": [
+      "Sie bilden Blutgerinnsel.",
+      "Sie transportieren Sauerstoff.",
+      "Sie erkennen und bekämpfen Krankheitserreger.",
+      "Sie verdauen Nahrung im Darm."
+    ],
+    "richtig": 2,
+    "erklaerung": "Weiße Blutkörperchen gehören zum Immunsystem. Sie erkennen Erreger wie Bakterien oder Viren und machen sie unschädlich. Rote Blutkörperchen transportieren Sauerstoff. Blutplättchen helfen bei der Gerinnung."
+  },
+  {
+    "id": "bi9-immun-02",
+    "klasse": 9,
+    "fach": "Biologie",
+    "thema": "Immunsystem und Gesundheit",
+    "schwierigkeit": "mittel",
+    "frage": "Wie schützt eine Impfung?",
+    "antworten": [
+      "Sie tötet alle Bakterien im Körper dauerhaft ab.",
+      "Sie verhindert jede Reaktion des Immunsystems.",
+      "Sie ersetzt rote Blutkörperchen.",
+      "Der Körper bildet Antikörper und kann den Erreger später schneller bekämpfen."
+    ],
+    "richtig": 3,
+    "erklaerung": "Bei einer Impfung lernt das Immunsystem den Erreger kennen. Es bildet Antikörper (Abwehrstoffe) und Gedächtniszellen. Bei einer späteren Infektion reagiert es schneller."
+  },
+  {
+    "id": "bi9-immun-03",
+    "klasse": 9,
+    "fach": "Biologie",
+    "thema": "Immunsystem und Gesundheit",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Maßnahme senkt das Risiko, Krankheitserreger zu verbreiten?",
+    "antworten": [
+      "Hände mit Seife waschen und in die Armbeuge niesen",
+      "Offene Wunden nicht abdecken",
+      "Benutzte Taschentücher offen liegen lassen",
+      "Mit ungewaschenen Händen Lebensmittel anfassen"
+    ],
+    "richtig": 0,
+    "erklaerung": "Seife entfernt Fett und Schmutz mit vielen Erregern. In die Armbeuge zu niesen verhindert, dass Tröpfchen weit fliegen."
+  },
+  {
+    "id": "bi9-immun-04",
+    "klasse": 9,
+    "fach": "Biologie",
+    "thema": "Immunsystem und Gesundheit",
+    "schwierigkeit": "schwer",
+    "frage": "Was bedeutet Fieber?",
+    "antworten": [
+      "Die Körpertemperatur ist niedriger als 35 °C.",
+      "Der Körper hat zu wenig rote Blutkörperchen.",
+      "Die Körpertemperatur ist höher als normal, oft über 38 °C.",
+      "Der Blutdruck ist doppelt so hoch wie normal."
+    ],
+    "richtig": 2,
+    "erklaerung": "Normal ist eine Körpertemperatur von etwa 36 bis 37 °C. Fieber ab etwa 38 °C ist eine Reaktion des Immunsystems auf Infektionen."
+  },
+  {
+    "id": "bi10-genetik-01",
+    "klasse": 10,
+    "fach": "Biologie",
+    "thema": "Genetik und DNA",
+    "schwierigkeit": "leicht",
+    "frage": "Aus welchen Bausteinen besteht die DNA?",
+    "antworten": [
+      "Aminosäuren und Fettsäuren",
+      "Traubenzucker und Sauerstoff",
+      "Wasser und Mineralstoffe",
+      "Nucleotide aus Zucker, Phosphat und einer Base"
+    ],
+    "richtig": 3,
+    "erklaerung": "Die DNA besteht aus vielen Nucleotiden. Jedes Nucleotid hat einen Zucker (Desoxyribose), ein Phosphat und eine Base. Die Basen A, T, G und C bilden die Sprossen der Doppelhelix."
+  },
+  {
+    "id": "bi10-genetik-02",
+    "klasse": 10,
+    "fach": "Biologie",
+    "thema": "Genetik und DNA",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Basen passen in der DNA immer zusammen?",
+    "antworten": [
+      "A mit G und T mit C",
+      "A mit C und T mit G",
+      "A mit T und G mit C",
+      "A mit A und T mit T"
+    ],
+    "richtig": 2,
+    "erklaerung": "Zwischen A und T liegen zwei Wasserstoffbrücken, zwischen G und C drei. Deshalb paaren sich immer A–T und G–C."
+  },
+  {
+    "id": "bi10-genetik-03",
+    "klasse": 10,
+    "fach": "Biologie",
+    "thema": "Genetik und DNA",
+    "schwierigkeit": "mittel",
+    "frage": "Was ist ein Gen?",
+    "antworten": [
+      "Ein Chromosom, das nur in Bakterien vorkommt",
+      "Ein Abschnitt der DNA mit der Bauanleitung für ein Merkmal oder ein Protein",
+      "Eine ganze Zelle mit Zellkern",
+      "Ein Fett, das nur aus Zucker besteht"
+    ],
+    "richtig": 1,
+    "erklaerung": "Ein Gen ist ein Abschnitt der DNA. Es enthält die Bauanleitung für ein Protein oder ein Merkmal. Viele Gene liegen auf einem Chromosom."
+  },
+  {
+    "id": "bi10-genetik-04",
+    "klasse": 10,
+    "fach": "Biologie",
+    "thema": "Genetik und DNA",
+    "schwierigkeit": "schwer",
+    "frage": "Ein Elternteil ist homozygot rezessiv (aa), der andere homozygot dominant (AA). Wie sehen die Kinder der F1-Generation aus?",
+    "antworten": [
+      "Alle Kinder sind heterozygot (Aa) und zeigen das dominante Merkmal.",
+      "Alle Kinder zeigen das rezessive Merkmal.",
+      "Die Hälfte der Kinder ist aa, die Hälfte AA.",
+      "Alle Kinder sind homozygot rezessiv (aa)."
+    ],
+    "richtig": 0,
+    "erklaerung": "Ein Allel ist eine Variante eines Gens. Jedes Elternteil gibt ein Allel weiter: A vom einen, a vom anderen. Alle Kinder haben Aa. Weil A dominant ist, zeigen alle das dominante Merkmal."
+  },
+  {
+    "id": "bi10-evolution-01",
+    "klasse": 10,
+    "fach": "Biologie",
+    "thema": "Evolution",
+    "schwierigkeit": "leicht",
+    "frage": "Was besagt die Evolutionstheorie von Charles Darwin?",
+    "antworten": [
+      "Alle Arten sind gleichzeitig und unverändert entstanden.",
+      "Arten verändern sich über viele Generationen durch natürliche Auslese.",
+      "Jedes Lebewesen entsteht direkt aus Gestein.",
+      "Arten verändern sich nur durch Zufall ohne Auslese."
+    ],
+    "richtig": 1,
+    "erklaerung": "Darwin erklärte: Lebewesen einer Art sind unterschiedlich. Wer mit seiner Umgebung besser zurechtkommt, überlebt und gibt Merkmale häufiger weiter. Das heißt natürliche Auslese oder Selektion."
+  },
+  {
+    "id": "bi10-evolution-02",
+    "klasse": 10,
+    "fach": "Biologie",
+    "thema": "Evolution",
+    "schwierigkeit": "mittel",
+    "frage": "Was bedeutet Anpassung (Adaptation) im Sinn der Evolution?",
+    "antworten": [
+      "Alle Tiere einer Art sehen immer gleich aus.",
+      "Merkmale werden nur durch Lernen weitergegeben.",
+      "Erbliche Merkmale, die das Überleben und die Fortpflanzung begünstigen, werden häufiger.",
+      "Ein einzelnes Tier ändert in seinem Leben absichtlich sein Erbgut."
+    ],
+    "richtig": 2,
+    "erklaerung": "Anpassung geschieht über Generationen. Erbliche Merkmale, die Vorteile bringen, werden häufiger. Ein einzelnes Lebewesen kann sein Erbgut nicht absichtlich ändern."
+  },
+  {
+    "id": "bi10-evolution-03",
+    "klasse": 10,
+    "fach": "Biologie",
+    "thema": "Evolution",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Beobachtung stützt die Evolution durch natürliche Auslese?",
+    "antworten": [
+      "Bakterien lernen absichtlich, gegen Antibiotika zu wirken.",
+      "Antibiotika verändern das Erbgut von Bakterien gezielt.",
+      "Alle Bakterien sterben bei jedem Antibiotikum sofort.",
+      "Bakterien mit einer zufälligen Resistenz überleben Antibiotika und vermehren sich."
+    ],
+    "richtig": 3,
+    "erklaerung": "Mutationen sind zufällige Änderungen der Erbinformation. Manche machen Bakterien resistent. Überleben diese Bakterien, geben sie die Resistenz weiter. So nimmt ihr Anteil zu."
+  },
+  {
+    "id": "bi10-evolution-04",
+    "klasse": 10,
+    "fach": "Biologie",
+    "thema": "Evolution",
+    "schwierigkeit": "schwer",
+    "frage": "Welche Beobachtung zeigt die Verwandtschaft von Wirbeltieren?",
+    "antworten": [
+      "Arm, Flügel und Flosse haben innen einen ähnlichen Grundbauplan aus Knochen.",
+      "Alle Wirbeltiere sind gleich groß.",
+      "Alle Wirbeltiere haben dieselbe Fellfarbe.",
+      "Alle Wirbeltiere fressen dieselbe Nahrung."
+    ],
+    "richtig": 0,
+    "erklaerung": "Arm des Menschen, Flügel des Vogels und Flosse des Wals haben innen ähnliche Knochen. Solche Organe heißen homolog. Sie weisen auf einen gemeinsamen Vorfahren hin."
+  },
+  {
+    "id": "bi10-nerv-01",
+    "klasse": 10,
+    "fach": "Biologie",
+    "thema": "Nervensystem und Hormone",
+    "schwierigkeit": "leicht",
+    "frage": "Welche Aufgabe haben Nervenzellen?",
+    "antworten": [
+      "Sie transportieren Sauerstoff im Blut.",
+      "Sie verdauen Nahrung im Magen.",
+      "Sie leiten elektrische Signale und verarbeiten Informationen.",
+      "Sie bauen Knochen auf."
+    ],
+    "richtig": 2,
+    "erklaerung": "Nervenzellen leiten Signale als elektrische Impulse. An Kontaktstellen (Synapsen) geben sie chemische Botenstoffe an andere Zellen weiter."
+  },
+  {
+    "id": "bi10-nerv-02",
+    "klasse": 10,
+    "fach": "Biologie",
+    "thema": "Nervensystem und Hormone",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Organe bilden das Zentralnervensystem?",
+    "antworten": [
+      "Magen und Darm",
+      "Leber und Nieren",
+      "Gehirn und Rückenmark",
+      "Herz und Lunge"
+    ],
+    "richtig": 2,
+    "erklaerung": "Zum Zentralnervensystem (ZNS) gehören Gehirn und Rückenmark. Sie steuern und verarbeiten Reize und Signale."
+  },
+  {
+    "id": "bi10-nerv-03",
+    "klasse": 10,
+    "fach": "Biologie",
+    "thema": "Nervensystem und Hormone",
+    "schwierigkeit": "mittel",
+    "frage": "Wie wirken Hormone im Körper?",
+    "antworten": [
+      "Sie werden nur im Magen gebildet und verdauen Nahrung.",
+      "Sie wirken nur an der Haut und nie innerlich.",
+      "Sie leiten elektrische Impulse über Nervenbahnen.",
+      "Sie werden als Botenstoffe ins Blut abgegeben und wirken auf bestimmte Organe oder Zellen."
+    ],
+    "richtig": 3,
+    "erklaerung": "Hormone sind chemische Botenstoffe. Drüsen bilden sie und geben sie ins Blut ab. Sie wirken an Zielzellen mit passenden Rezeptoren, also Andockstellen. Das dauert oft länger als bei Nervensignalen."
+  },
+  {
+    "id": "bi10-nerv-04",
+    "klasse": 10,
+    "fach": "Biologie",
+    "thema": "Nervensystem und Hormone",
+    "schwierigkeit": "schwer",
+    "frage": "Welches Beispiel zeigt die Zusammenarbeit von Nervensystem und Hormonsystem?",
+    "antworten": [
+      "Bei Gefahr schaltet das Nervensystem schnell das Hormonsystem an, das Adrenalin freisetzt und Herzschlag und Atmung beschleunigt.",
+      "Bei Gefahr sinkt der Herzschlag sofort auf null.",
+      "Bei Gefahr werden keine Botenstoffe ausgeschüttet.",
+      "Bei Gefahr verändert sich nur die Hautfarbe."
+    ],
+    "richtig": 0,
+    "erklaerung": "Das Nervensystem meldet Gefahr. Das Hormonsystem setzt Adrenalin frei. Adrenalin macht den Körper leistungsfähiger: Herz und Atmung werden schneller, die Bronchien weiter."
+  },
+  {
+    "id": "bi10-oeko-01",
+    "klasse": 10,
+    "fach": "Biologie",
+    "thema": "Ökosysteme und Stoffkreisläufe",
+    "schwierigkeit": "leicht",
+    "frage": "Welche Rolle haben Produzenten in einem Ökosystem?",
+    "antworten": [
+      "Sie bilden mit Lichtenergie organische Stoffe, zum Beispiel Pflanzen bei der Fotosynthese.",
+      "Sie zersetzen nur abgestorbene Blätter.",
+      "Sie bilden nur Sauerstoff ohne energiereiche Stoffe.",
+      "Sie fressen nur andere Tiere."
+    ],
+    "richtig": 0,
+    "erklaerung": "Produzenten wie grüne Pflanzen nutzen Licht, Wasser und Kohlenstoffdioxid. Sie bilden Zucker, also organische Stoffe. Konsumenten fressen diese Stoffe. Destruenten zerlegen die Reste."
+  },
+  {
+    "id": "bi10-oeko-02",
+    "klasse": 10,
+    "fach": "Biologie",
+    "thema": "Ökosysteme und Stoffkreisläufe",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Aufgabe haben Destruenten (Zersetzer) im Stoffkreislauf?",
+    "antworten": [
+      "Sie fressen nur lebende Pflanzen.",
+      "Sie wandeln Sauerstoff in Zucker um.",
+      "Sie bauen organische Reste ab und setzen Mineralstoffe frei, die Pflanzen wieder aufnehmen können.",
+      "Sie produzieren Zucker mithilfe von Licht."
+    ],
+    "richtig": 2,
+    "erklaerung": "Bakterien und Pilze sind wichtige Destruenten. Sie zerlegen tote Pflanzen und Tiere zu Mineralstoffen. So werden Nährstoffe im Kreislauf wiederverwendet."
+  },
+  {
+    "id": "bi10-oeko-03",
+    "klasse": 10,
+    "fach": "Biologie",
+    "thema": "Ökosysteme und Stoffkreisläufe",
+    "schwierigkeit": "mittel",
+    "frage": "Warum ist die Fotosynthese für Tiere wichtig?",
+    "antworten": [
+      "Sie liefert Sauerstoff und organische Stoffe, die Tiere als Nahrung nutzen.",
+      "Sie verbraucht den gesamten Sauerstoff der Luft.",
+      "Sie produziert nur Kohlenstoffdioxid für Tiere.",
+      "Sie findet nur in Tieren statt."
+    ],
+    "richtig": 0,
+    "erklaerung": "Pflanzen nehmen Kohlenstoffdioxid und Wasser auf. Mit Licht bauen sie Zucker auf und geben Sauerstoff ab. Tiere atmen den Sauerstoff und fressen die organischen Stoffe."
+  },
+  {
+    "id": "bi10-oeko-04",
+    "klasse": 10,
+    "fach": "Biologie",
+    "thema": "Ökosysteme und Stoffkreisläufe",
+    "schwierigkeit": "schwer",
+    "frage": "Was beschreibt die Nahrungskette „Gras → Hase → Fuchs“?",
+    "antworten": [
+      "Der Fuchs frisst nur Gras.",
+      "Der Hase produziert Gras.",
+      "Die Größe der Tiere nimmt immer ab.",
+      "Die Richtung, in der Energie und Stoffe von einem Lebewesen zum nächsten weitergegeben werden."
+    ],
+    "richtig": 3,
+    "erklaerung": "Gras ist Produzent, der Hase Konsument erster Ordnung, der Fuchs Konsument zweiter Ordnung. Bei jedem Schritt geht Energie verloren. Deshalb sind Nahrungsketten meist kurz."
+  }
+]

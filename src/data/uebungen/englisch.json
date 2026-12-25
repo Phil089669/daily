@@ -1054,5 +1054,1029 @@
     ],
     "richtig": 0,
     "erklaerung": "Der Schlüssel zum Raum fehlte: the key to the room was missing. Deshalb musste die Gruppe warten, bis der Hausmeister kam, und der Workshop begann 40 Minuten später."
+  },
+  {
+    "id": "en5-present-01",
+    "klasse": 5,
+    "fach": "Englisch",
+    "thema": "Present Simple",
+    "schwierigkeit": "leicht",
+    "frage": "Choose the correct form: She ___ football every Monday.",
+    "antworten": [
+      "playing",
+      "is play",
+      "play",
+      "plays"
+    ],
+    "richtig": 3,
+    "erklaerung": "Bei „she“ steht im Simple Present ein -s am Verb: she plays."
+  },
+  {
+    "id": "en5-present-02",
+    "klasse": 5,
+    "fach": "Englisch",
+    "thema": "Present Simple",
+    "schwierigkeit": "mittel",
+    "frage": "Choose the correct negative: I ___ like fish.",
+    "antworten": [
+      "don’t",
+      "isn’t",
+      "doesn’t",
+      "not"
+    ],
+    "richtig": 0,
+    "erklaerung": "Bei „I“ bildet man die Verneinung mit „don’t“: I don’t like fish."
+  },
+  {
+    "id": "en5-present-03",
+    "klasse": 5,
+    "fach": "Englisch",
+    "thema": "Present Simple",
+    "schwierigkeit": "mittel",
+    "frage": "Choose the correct question: ___ you live in Berlin?",
+    "antworten": [
+      "Does",
+      "Do",
+      "Are",
+      "Is"
+    ],
+    "richtig": 1,
+    "erklaerung": "Im Simple Present beginnt eine Frage mit „Do“ bei I, you, we und they: Do you live in Berlin?"
+  },
+  {
+    "id": "en5-present-04",
+    "klasse": 5,
+    "fach": "Englisch",
+    "thema": "Present Simple",
+    "schwierigkeit": "schwer",
+    "frage": "Choose the correct form: They ___ to school by bus.",
+    "antworten": [
+      "going",
+      "is go",
+      "go",
+      "goes"
+    ],
+    "richtig": 2,
+    "erklaerung": "Bei „they“ steht das Verb ohne -s: they go to school by bus."
+  },
+  {
+    "id": "en5-questions-01",
+    "klasse": 5,
+    "fach": "Englisch",
+    "thema": "Questions and Short Answers",
+    "schwierigkeit": "leicht",
+    "frage": "Choose the right short answer: Is Tom at home? – Yes, ___.",
+    "antworten": [
+      "he does",
+      "he is not",
+      "he is",
+      "he has"
+    ],
+    "richtig": 2,
+    "erklaerung": "Die Frage beginnt mit „Is“. Die kurze Antwort wiederholt „is“: Yes, he is."
+  },
+  {
+    "id": "en5-questions-02",
+    "klasse": 5,
+    "fach": "Englisch",
+    "thema": "Questions and Short Answers",
+    "schwierigkeit": "mittel",
+    "frage": "Choose the right question for the answer: „I am ten.“",
+    "antworten": [
+      "How old are you?",
+      "What is your name?",
+      "Where are you from?",
+      "How are you?"
+    ],
+    "richtig": 0,
+    "erklaerung": "„I am ten“ ist eine Altersangabe. Danach fragt man mit „How old are you?“"
+  },
+  {
+    "id": "en5-questions-03",
+    "klasse": 5,
+    "fach": "Englisch",
+    "thema": "Questions and Short Answers",
+    "schwierigkeit": "mittel",
+    "frage": "Complete: ___ is your name? – My name is Lisa.",
+    "antworten": [
+      "Who",
+      "When",
+      "Where",
+      "What"
+    ],
+    "richtig": 3,
+    "erklaerung": "Nach dem Namen fragt man mit „What is your name?“"
+  },
+  {
+    "id": "en5-questions-04",
+    "klasse": 5,
+    "fach": "Englisch",
+    "thema": "Questions and Short Answers",
+    "schwierigkeit": "schwer",
+    "frage": "Choose the right short answer: Do you like apples? – No, ___.",
+    "antworten": [
+      "I am not",
+      "I doesn’t",
+      "I don’t",
+      "I not"
+    ],
+    "richtig": 2,
+    "erklaerung": "Die Frage beginnt mit „Do“. Die Verneinung ist „I don’t“."
+  },
+  {
+    "id": "en5-vocab-01",
+    "klasse": 5,
+    "fach": "Englisch",
+    "thema": "Vocabulary: School and Family",
+    "schwierigkeit": "leicht",
+    "frage": "Which word means „Schwester“?",
+    "antworten": [
+      "brother",
+      "daughter",
+      "mother",
+      "sister"
+    ],
+    "richtig": 3,
+    "erklaerung": "sister heißt Schwester."
+  },
+  {
+    "id": "en5-vocab-02",
+    "klasse": 5,
+    "fach": "Englisch",
+    "thema": "Vocabulary: School and Family",
+    "schwierigkeit": "mittel",
+    "frage": "Which word means „Tafel“?",
+    "antworten": [
+      "chair",
+      "desk",
+      "blackboard",
+      "pencil case"
+    ],
+    "richtig": 2,
+    "erklaerung": "blackboard heißt Tafel. Es ist wörtlich ein „schwarzes Brett“ an der Wand."
+  },
+  {
+    "id": "en5-vocab-03",
+    "klasse": 5,
+    "fach": "Englisch",
+    "thema": "Vocabulary: School and Family",
+    "schwierigkeit": "mittel",
+    "frage": "Which word fits? We write in our ___ .",
+    "antworten": [
+      "teacher",
+      "notebook",
+      "table",
+      "window"
+    ],
+    "richtig": 1,
+    "erklaerung": "In ein notebook schreibt man im Unterricht. notebook heißt Heft."
+  },
+  {
+    "id": "en5-vocab-04",
+    "klasse": 5,
+    "fach": "Englisch",
+    "thema": "Vocabulary: School and Family",
+    "schwierigkeit": "schwer",
+    "frage": "Which word means „Eltern“?",
+    "antworten": [
+      "parents",
+      "pupils",
+      "presents",
+      "partners"
+    ],
+    "richtig": 0,
+    "erklaerung": "parents heißt Eltern."
+  },
+  {
+    "id": "en5-reading-01",
+    "klasse": 5,
+    "fach": "Englisch",
+    "thema": "Reading: Short Texts",
+    "schwierigkeit": "leicht",
+    "frage": "Read: „Hi, I am Ben. I am eleven. I live in Leeds with my mum and my dog.“ How old is Ben?",
+    "antworten": [
+      "11",
+      "9",
+      "10",
+      "12"
+    ],
+    "richtig": 0,
+    "erklaerung": "Im Text steht: „I am eleven.“ Das heißt: Ben ist elf Jahre alt."
+  },
+  {
+    "id": "en5-reading-02",
+    "klasse": 5,
+    "fach": "Englisch",
+    "thema": "Reading: Short Texts",
+    "schwierigkeit": "mittel",
+    "frage": "Read: „Anna gets up at seven. She has breakfast and goes to school at eight.“ When does Anna go to school?",
+    "antworten": [
+      "At six",
+      "At nine",
+      "At seven",
+      "At eight"
+    ],
+    "richtig": 3,
+    "erklaerung": "Im Text steht: „she ... goes to school at eight“. Also geht Anna um acht zur Schule."
+  },
+  {
+    "id": "en5-reading-03",
+    "klasse": 5,
+    "fach": "Englisch",
+    "thema": "Reading: Short Texts",
+    "schwierigkeit": "mittel",
+    "frage": "Read: „My favourite subject is English. I like reading stories.“ What is the favourite subject?",
+    "antworten": [
+      "English",
+      "Maths",
+      "Music",
+      "History"
+    ],
+    "richtig": 0,
+    "erklaerung": "Im Text steht: „My favourite subject is English.“ Das Lieblingsfach ist also Englisch."
+  },
+  {
+    "id": "en5-reading-04",
+    "klasse": 5,
+    "fach": "Englisch",
+    "thema": "Reading: Short Texts",
+    "schwierigkeit": "schwer",
+    "frage": "Read: „The cat is under the table and the dog is on the sofa.“ Where is the dog?",
+    "antworten": [
+      "In the garden",
+      "Under the table",
+      "On the sofa",
+      "On the table"
+    ],
+    "richtig": 2,
+    "erklaerung": "Im Text steht: „the dog is on the sofa“. Der Hund ist also auf dem Sofa."
+  },
+  {
+    "id": "en6-continuous-01",
+    "klasse": 6,
+    "fach": "Englisch",
+    "thema": "Present Continuous",
+    "schwierigkeit": "leicht",
+    "frage": "Choose the correct form: Look! Tom ___ his bike.",
+    "antworten": [
+      "ride",
+      "rides",
+      "is riding",
+      "are riding"
+    ],
+    "richtig": 2,
+    "erklaerung": "„Look!“ zeigt: Es passiert jetzt. Das Present Continuous bildet man mit am/is/are und dem Verb mit -ing. Tom → is riding."
+  },
+  {
+    "id": "en6-continuous-02",
+    "klasse": 6,
+    "fach": "Englisch",
+    "thema": "Present Continuous",
+    "schwierigkeit": "mittel",
+    "frage": "Choose the correct form: We ___ TV now.",
+    "antworten": [
+      "watch",
+      "watches",
+      "is watching",
+      "are watching"
+    ],
+    "richtig": 3,
+    "erklaerung": "„now“ bedeutet jetzt. Bei „we“ steht „are“ und das Verb mit -ing: We are watching TV."
+  },
+  {
+    "id": "en6-continuous-03",
+    "klasse": 6,
+    "fach": "Englisch",
+    "thema": "Present Continuous",
+    "schwierigkeit": "mittel",
+    "frage": "Choose the correct negative: Sarah ___ sleeping.",
+    "antworten": [
+      "is not",
+      "do not",
+      "does not",
+      "are not"
+    ],
+    "richtig": 0,
+    "erklaerung": "Sarah ist „she“. Im Present Continuous heißt die Verneinung „is not“ + Verb mit -ing: Sarah is not sleeping."
+  },
+  {
+    "id": "en6-continuous-04",
+    "klasse": 6,
+    "fach": "Englisch",
+    "thema": "Present Continuous",
+    "schwierigkeit": "schwer",
+    "frage": "Choose the correct question: ___ they playing football?",
+    "antworten": [
+      "Is",
+      "Does",
+      "Are",
+      "Do"
+    ],
+    "richtig": 2,
+    "erklaerung": "Bei „they“ steht im Present Continuous „are“. In der Frage steht „Are“ vorne: Are they playing football?"
+  },
+  {
+    "id": "en6-past-01",
+    "klasse": 6,
+    "fach": "Englisch",
+    "thema": "Past Simple",
+    "schwierigkeit": "leicht",
+    "frage": "Choose the correct form: Yesterday I ___ to the park.",
+    "antworten": [
+      "go",
+      "going",
+      "goed",
+      "went"
+    ],
+    "richtig": 3,
+    "erklaerung": "„Yesterday“ zeigt die Vergangenheit. „go“ hat die unregelmäßige Vergangenheitsform „went“."
+  },
+  {
+    "id": "en6-past-02",
+    "klasse": 6,
+    "fach": "Englisch",
+    "thema": "Past Simple",
+    "schwierigkeit": "mittel",
+    "frage": "Choose the correct form: She ___ TV last night.",
+    "antworten": [
+      "watched",
+      "watch",
+      "watches",
+      "watching"
+    ],
+    "richtig": 0,
+    "erklaerung": "„last night“ zeigt die Vergangenheit. Bei regelmäßigen Verben hängt man -ed an: watch → watched."
+  },
+  {
+    "id": "en6-past-03",
+    "klasse": 6,
+    "fach": "Englisch",
+    "thema": "Past Simple",
+    "schwierigkeit": "mittel",
+    "frage": "Choose the correct negative: Tom ___ come to school yesterday.",
+    "antworten": [
+      "don’t",
+      "wasn’t",
+      "didn’t",
+      "doesn’t"
+    ],
+    "richtig": 2,
+    "erklaerung": "In der Vergangenheit verneint man mit „didn’t“ und der Grundform: Tom didn’t come to school."
+  },
+  {
+    "id": "en6-past-04",
+    "klasse": 6,
+    "fach": "Englisch",
+    "thema": "Past Simple",
+    "schwierigkeit": "schwer",
+    "frage": "Choose the correct question: ___ you see the film?",
+    "antworten": [
+      "Did",
+      "Was",
+      "Were",
+      "Do"
+    ],
+    "richtig": 0,
+    "erklaerung": "Eine Frage in der Vergangenheit beginnt mit „Did“ und der Grundform: Did you see the film?"
+  },
+  {
+    "id": "en6-vocab-01",
+    "klasse": 6,
+    "fach": "Englisch",
+    "thema": "Vocabulary: Free Time and Food",
+    "schwierigkeit": "leicht",
+    "frage": "Which word means „Frühstück“?",
+    "antworten": [
+      "breakfast",
+      "supper",
+      "lunch",
+      "dinner"
+    ],
+    "richtig": 0,
+    "erklaerung": "breakfast heißt Frühstück."
+  },
+  {
+    "id": "en6-vocab-02",
+    "klasse": 6,
+    "fach": "Englisch",
+    "thema": "Vocabulary: Free Time and Food",
+    "schwierigkeit": "mittel",
+    "frage": "Which word means „Schwimmbad“?",
+    "antworten": [
+      "playground",
+      "swimming pool",
+      "cinema",
+      "library"
+    ],
+    "richtig": 1,
+    "erklaerung": "swimming pool heißt Schwimmbad."
+  },
+  {
+    "id": "en6-vocab-03",
+    "klasse": 6,
+    "fach": "Englisch",
+    "thema": "Vocabulary: Free Time and Food",
+    "schwierigkeit": "mittel",
+    "frage": "Which word fits? I am hungry. I want to eat an ___ .",
+    "antworten": [
+      "apple",
+      "chair",
+      "book",
+      "shoe"
+    ],
+    "richtig": 0,
+    "erklaerung": "apple heißt Apfel. Einen Apfel kann man essen."
+  },
+  {
+    "id": "en6-vocab-04",
+    "klasse": 6,
+    "fach": "Englisch",
+    "thema": "Vocabulary: Free Time and Food",
+    "schwierigkeit": "schwer",
+    "frage": "Which word means „Fahrrad“?",
+    "antworten": [
+      "bus",
+      "car",
+      "train",
+      "bicycle"
+    ],
+    "richtig": 3,
+    "erklaerung": "bicycle heißt Fahrrad. Umgangssprachlich sagt man auch bike."
+  },
+  {
+    "id": "en6-reading-01",
+    "klasse": 6,
+    "fach": "Englisch",
+    "thema": "Reading: Everyday Texts",
+    "schwierigkeit": "leicht",
+    "frage": "Read: „On Saturday, Mia and her brother go to the cinema. The film starts at 4 pm.“ When does the film start?",
+    "antworten": [
+      "At 4 am",
+      "On Sunday",
+      "At 4 pm",
+      "At 6 pm"
+    ],
+    "richtig": 2,
+    "erklaerung": "Im Text steht: „The film starts at 4 pm.“ Der Film beginnt um 16 Uhr."
+  },
+  {
+    "id": "en6-reading-02",
+    "klasse": 6,
+    "fach": "Englisch",
+    "thema": "Reading: Everyday Texts",
+    "schwierigkeit": "mittel",
+    "frage": "Read: „The shop is closed on Sundays.“ Can you buy things in the shop on Sunday?",
+    "antworten": [
+      "No, it is closed.",
+      "Yes, but only in the morning.",
+      "Yes, it opens at noon.",
+      "Yes, all day."
+    ],
+    "richtig": 0,
+    "erklaerung": "Im Text steht: „The shop is closed on Sundays.“ Der Laden ist sonntags geschlossen."
+  },
+  {
+    "id": "en6-reading-03",
+    "klasse": 6,
+    "fach": "Englisch",
+    "thema": "Reading: Everyday Texts",
+    "schwierigkeit": "mittel",
+    "frage": "Read: „Tom’s favourite food is pizza. He doesn’t like fish.“ What does Tom not like?",
+    "antworten": [
+      "Pizza",
+      "Salad",
+      "Pasta",
+      "Fish"
+    ],
+    "richtig": 3,
+    "erklaerung": "Im Text steht: „He doesn’t like fish.“ Tom mag also keinen Fisch."
+  },
+  {
+    "id": "en6-reading-04",
+    "klasse": 6,
+    "fach": "Englisch",
+    "thema": "Reading: Everyday Texts",
+    "schwierigkeit": "schwer",
+    "frage": "Read: „Please bring your sports shoes for PE on Tuesday.“ What do you need on Tuesday?",
+    "antworten": [
+      "Sports shoes",
+      "A cooking pot",
+      "A guitar",
+      "A maths book"
+    ],
+    "richtig": 0,
+    "erklaerung": "Im Text steht: „Please bring your sports shoes for PE on Tuesday.“ Du brauchst am Dienstag Sportschuhe."
+  },
+  {
+    "id": "en7-perfect-01",
+    "klasse": 7,
+    "fach": "Englisch",
+    "thema": "Present Perfect",
+    "schwierigkeit": "leicht",
+    "frage": "Choose the correct form: I ___ my homework already.",
+    "antworten": [
+      "has finished",
+      "finish",
+      "am finishing",
+      "have finished"
+    ],
+    "richtig": 3,
+    "erklaerung": "„already“ passt zum Present Perfect. Es heißt: haben/hat + Partizip. Bei „I“ steht „have“: I have finished."
+  },
+  {
+    "id": "en7-perfect-02",
+    "klasse": 7,
+    "fach": "Englisch",
+    "thema": "Present Perfect",
+    "schwierigkeit": "mittel",
+    "frage": "Choose the Present Perfect: She ___ her keys.",
+    "antworten": [
+      "has lost",
+      "lost",
+      "have lost",
+      "loses"
+    ],
+    "richtig": 0,
+    "erklaerung": "Das Present Perfect bildet man mit have/has und dem Partizip. Bei „she“ steht „has“: She has lost her keys."
+  },
+  {
+    "id": "en7-perfect-03",
+    "klasse": 7,
+    "fach": "Englisch",
+    "thema": "Present Perfect",
+    "schwierigkeit": "mittel",
+    "frage": "Choose the correct negative: They ___ seen this film yet.",
+    "antworten": [
+      "don’t",
+      "haven’t",
+      "hasn’t",
+      "didn’t"
+    ],
+    "richtig": 1,
+    "erklaerung": "„yet“ steht oft im Present Perfect. Bei „they“ heißt die Verneinung „haven’t“ + Partizip: They haven’t seen this film yet."
+  },
+  {
+    "id": "en7-perfect-04",
+    "klasse": 7,
+    "fach": "Englisch",
+    "thema": "Present Perfect",
+    "schwierigkeit": "schwer",
+    "frage": "Choose the correct question: ___ you ever eaten sushi?",
+    "antworten": [
+      "Have",
+      "Do",
+      "Did",
+      "Has"
+    ],
+    "richtig": 0,
+    "erklaerung": "„ever“ steht oft im Present Perfect. Die Frage beginnt bei „you“ mit „Have“: Have you ever eaten sushi?"
+  },
+  {
+    "id": "en7-compare-01",
+    "klasse": 7,
+    "fach": "Englisch",
+    "thema": "Comparatives and Superlatives",
+    "schwierigkeit": "leicht",
+    "frage": "Choose the correct form: This bag is ___ than that one.",
+    "antworten": [
+      "more heavy",
+      "heavier",
+      "heaviest",
+      "heavy"
+    ],
+    "richtig": 1,
+    "erklaerung": "„than“ zeigt einen Vergleich. Man braucht die Vergleichsform (Komparativ). Aus heavy wird heavier."
+  },
+  {
+    "id": "en7-compare-02",
+    "klasse": 7,
+    "fach": "Englisch",
+    "thema": "Comparatives and Superlatives",
+    "schwierigkeit": "mittel",
+    "frage": "Choose the correct form: Mount Everest is the ___ mountain in the world.",
+    "antworten": [
+      "highest",
+      "most high",
+      "higher",
+      "high"
+    ],
+    "richtig": 0,
+    "erklaerung": "„the“ und „in the world“ zeigen die höchste Stufe (Superlativ). Aus high wird highest: the highest mountain."
+  },
+  {
+    "id": "en7-compare-03",
+    "klasse": 7,
+    "fach": "Englisch",
+    "thema": "Comparatives and Superlatives",
+    "schwierigkeit": "mittel",
+    "frage": "Choose the correct form: Today is ___ than yesterday.",
+    "antworten": [
+      "cold",
+      "coldest",
+      "more cold",
+      "colder"
+    ],
+    "richtig": 3,
+    "erklaerung": "„than“ zeigt einen Vergleich. Aus cold wird colder: Today is colder than yesterday."
+  },
+  {
+    "id": "en7-compare-04",
+    "klasse": 7,
+    "fach": "Englisch",
+    "thema": "Comparatives and Superlatives",
+    "schwierigkeit": "schwer",
+    "frage": "Choose the correct form: This is the ___ film I have ever seen.",
+    "antworten": [
+      "best",
+      "good",
+      "better",
+      "goodest"
+    ],
+    "richtig": 0,
+    "erklaerung": "good – better – best ist unregelmäßig. Mit „the“ steht die höchste Stufe: the best film."
+  },
+  {
+    "id": "en7-vocab-01",
+    "klasse": 7,
+    "fach": "Englisch",
+    "thema": "Vocabulary: Travel and Health",
+    "schwierigkeit": "leicht",
+    "frage": "Which word means „Fahrkarte“?",
+    "antworten": [
+      "station",
+      "ticket",
+      "luggage",
+      "map"
+    ],
+    "richtig": 1,
+    "erklaerung": "ticket heißt Fahrkarte oder Eintrittskarte."
+  },
+  {
+    "id": "en7-vocab-02",
+    "klasse": 7,
+    "fach": "Englisch",
+    "thema": "Vocabulary: Travel and Health",
+    "schwierigkeit": "mittel",
+    "frage": "Which word means „Krankenhaus“?",
+    "antworten": [
+      "hospital",
+      "pharmacy",
+      "library",
+      "hotel"
+    ],
+    "richtig": 0,
+    "erklaerung": "hospital heißt Krankenhaus. pharmacy heißt Apotheke."
+  },
+  {
+    "id": "en7-vocab-03",
+    "klasse": 7,
+    "fach": "Englisch",
+    "thema": "Vocabulary: Travel and Health",
+    "schwierigkeit": "mittel",
+    "frage": "Which word fits? I have a bad ___ . I need to see a doctor.",
+    "antworten": [
+      "journey",
+      "postcard",
+      "ticket",
+      "headache"
+    ],
+    "richtig": 3,
+    "erklaerung": "headache heißt Kopfschmerzen. Wenn man Kopfschmerzen hat, geht man zum Arzt."
+  },
+  {
+    "id": "en7-vocab-04",
+    "klasse": 7,
+    "fach": "Englisch",
+    "thema": "Vocabulary: Travel and Health",
+    "schwierigkeit": "schwer",
+    "frage": "Which word means „Flughafen“?",
+    "antworten": [
+      "harbour",
+      "airplane",
+      "airport",
+      "station"
+    ],
+    "richtig": 2,
+    "erklaerung": "airport heißt Flughafen. airplane heißt Flugzeug."
+  },
+  {
+    "id": "en7-reading-01",
+    "klasse": 7,
+    "fach": "Englisch",
+    "thema": "Reading: Short Texts and Notices",
+    "schwierigkeit": "leicht",
+    "frage": "Read the notice: „Library: Open Monday to Friday, 9 am – 5 pm. Closed at weekends.“ Can you borrow a book on Sunday?",
+    "antworten": [
+      "No, the library is closed at weekends.",
+      "Yes, but only in the morning.",
+      "Yes, from 9 am to 5 pm.",
+      "No, it is only open at night."
+    ],
+    "richtig": 0,
+    "erklaerung": "Im Hinweis steht: „Closed at weekends.“ Am Wochenende ist die Bibliothek geschlossen, also auch am Sonntag."
+  },
+  {
+    "id": "en7-reading-02",
+    "klasse": 7,
+    "fach": "Englisch",
+    "thema": "Reading: Short Texts and Notices",
+    "schwierigkeit": "mittel",
+    "frage": "Read: „Ben missed the bus, so he had to walk to school. He arrived ten minutes late.“ Why was Ben late?",
+    "antworten": [
+      "He walked slowly on purpose.",
+      "He missed the bus and had to walk.",
+      "He forgot his bag.",
+      "The film started late."
+    ],
+    "richtig": 1,
+    "erklaerung": "Im Text steht: Ben hat den Bus verpasst und musste zu Fuß gehen. Deshalb kam er zehn Minuten zu spät."
+  },
+  {
+    "id": "en7-reading-03",
+    "klasse": 7,
+    "fach": "Englisch",
+    "thema": "Reading: Short Texts and Notices",
+    "schwierigkeit": "mittel",
+    "frage": "Read: „Lara is planning a trip to Spain. She wants to visit Madrid and learn a few Spanish words.“ What does Lara want to learn?",
+    "antworten": [
+      "How to cook French food",
+      "How to drive a bus",
+      "A few Spanish words",
+      "All about Spanish cars"
+    ],
+    "richtig": 2,
+    "erklaerung": "Im Text steht: „She wants to ... learn a few Spanish words.“ Lara möchte ein paar spanische Wörter lernen."
+  },
+  {
+    "id": "en7-reading-04",
+    "klasse": 7,
+    "fach": "Englisch",
+    "thema": "Reading: Short Texts and Notices",
+    "schwierigkeit": "schwer",
+    "frage": "Read: „Special offer: Buy one ice cream, get the second one free. Offer ends Friday.“ What do you get for free?",
+    "antworten": [
+      "A drink",
+      "The first ice cream",
+      "A ticket",
+      "The second ice cream"
+    ],
+    "richtig": 3,
+    "erklaerung": "Im Text steht: „get the second one free“. Das zweite Eis ist also gratis."
+  },
+  {
+    "id": "en8-future-01",
+    "klasse": 8,
+    "fach": "Englisch",
+    "thema": "Future: will and going to",
+    "schwierigkeit": "leicht",
+    "frage": "Which sentence uses „will“ correctly for a prediction?",
+    "antworten": [
+      "I think schools will changed in the future.",
+      "I think schools will to change in the future.",
+      "I think schools will change in the future.",
+      "I think schools will changing in the future."
+    ],
+    "richtig": 2,
+    "erklaerung": "Nach „will“ steht die Grundform des Verbs: will change. „I think ...“ leitet eine Vermutung über die Zukunft ein."
+  },
+  {
+    "id": "en8-future-02",
+    "klasse": 8,
+    "fach": "Englisch",
+    "thema": "Future: will and going to",
+    "schwierigkeit": "mittel",
+    "frage": "Choose the correct sentence for a plan: We have already bought the tickets.",
+    "antworten": [
+      "We will visiting our grandparents on Sunday.",
+      "We are going to visit our grandparents on Sunday.",
+      "We going to visit our grandparents on Sunday.",
+      "We are going visit our grandparents on Sunday."
+    ],
+    "richtig": 1,
+    "erklaerung": "Für einen festen Plan mit Absicht nimmt man „going to“ + Grundform: We are going to visit ... Die Tickets sind schon gekauft."
+  },
+  {
+    "id": "en8-future-03",
+    "klasse": 8,
+    "fach": "Englisch",
+    "thema": "Future: will and going to",
+    "schwierigkeit": "mittel",
+    "frage": "Choose the correct negative: She ___ come to the party tomorrow. She is ill.",
+    "antworten": [
+      "won’t",
+      "doesn’t",
+      "don’t",
+      "didn’t"
+    ],
+    "richtig": 0,
+    "erklaerung": "„will“ + „not“ wird zu „won’t“. Danach steht die Grundform: She won’t come to the party tomorrow."
+  },
+  {
+    "id": "en8-future-04",
+    "klasse": 8,
+    "fach": "Englisch",
+    "thema": "Future: will and going to",
+    "schwierigkeit": "schwer",
+    "frage": "Choose the correct sentence: Look at those black clouds!",
+    "antworten": [
+      "It will to rain.",
+      "It is going rain.",
+      "It going to rain.",
+      "It is going to rain."
+    ],
+    "richtig": 3,
+    "erklaerung": "Man sieht die dunklen Wolken als Beweis. Für eine Vorhersage mit Beweis nimmt man „is going to“ + Grundform: It is going to rain."
+  },
+  {
+    "id": "en8-modal-01",
+    "klasse": 8,
+    "fach": "Englisch",
+    "thema": "Modal Verbs",
+    "schwierigkeit": "leicht",
+    "frage": "Choose the correct form: You ___ wear a helmet when you ride a bike. It is the law.",
+    "antworten": [
+      "can’t",
+      "needn’t",
+      "must",
+      "mustn’t"
+    ],
+    "richtig": 2,
+    "erklaerung": "„must“ heißt müssen. Ein Helm ist für viele Radfahrer Pflicht. „mustn’t“ heißt dagegen „darf nicht“."
+  },
+  {
+    "id": "en8-modal-02",
+    "klasse": 8,
+    "fach": "Englisch",
+    "thema": "Modal Verbs",
+    "schwierigkeit": "mittel",
+    "frage": "Choose the correct form: You ___ smoke here. It is not allowed.",
+    "antworten": [
+      "must",
+      "mustn’t",
+      "should",
+      "can"
+    ],
+    "richtig": 1,
+    "erklaerung": "„mustn’t“ heißt „darf nicht“. Rauchen ist hier nicht erlaubt."
+  },
+  {
+    "id": "en8-modal-03",
+    "klasse": 8,
+    "fach": "Englisch",
+    "thema": "Modal Verbs",
+    "schwierigkeit": "mittel",
+    "frage": "Choose the correct form: ___ you swim? – Yes, I can.",
+    "antworten": [
+      "Can",
+      "Do",
+      "Are",
+      "Have"
+    ],
+    "richtig": 0,
+    "erklaerung": "Mit „can“ fragt man nach einer Fähigkeit. Die Antwort „Yes, I can“ passt dazu."
+  },
+  {
+    "id": "en8-modal-04",
+    "klasse": 8,
+    "fach": "Englisch",
+    "thema": "Modal Verbs",
+    "schwierigkeit": "schwer",
+    "frage": "Which modal verb gives advice (a recommendation)?",
+    "antworten": [
+      "can’t",
+      "won’t",
+      "mustn’t",
+      "should"
+    ],
+    "richtig": 3,
+    "erklaerung": "„should“ gibt einen Rat: Du solltest etwas tun. „mustn’t“ und „can’t“ sind Verbote."
+  },
+  {
+    "id": "en8-vocab-01",
+    "klasse": 8,
+    "fach": "Englisch",
+    "thema": "Vocabulary: Media and Technology",
+    "schwierigkeit": "leicht",
+    "frage": "Which word means „Bildschirm“?",
+    "antworten": [
+      "screen",
+      "keyboard",
+      "printer",
+      "speaker"
+    ],
+    "richtig": 0,
+    "erklaerung": "screen heißt Bildschirm."
+  },
+  {
+    "id": "en8-vocab-02",
+    "klasse": 8,
+    "fach": "Englisch",
+    "thema": "Vocabulary: Media and Technology",
+    "schwierigkeit": "mittel",
+    "frage": "Which word means „Nachricht“?",
+    "antworten": [
+      "magazine",
+      "password",
+      "headline",
+      "message"
+    ],
+    "richtig": 3,
+    "erklaerung": "message heißt Nachricht."
+  },
+  {
+    "id": "en8-vocab-03",
+    "klasse": 8,
+    "fach": "Englisch",
+    "thema": "Vocabulary: Media and Technology",
+    "schwierigkeit": "mittel",
+    "frage": "Which word fits? You need a ___ to log in to your account.",
+    "antworten": [
+      "camera",
+      "newspaper",
+      "password",
+      "battery"
+    ],
+    "richtig": 2,
+    "erklaerung": "password heißt Passwort. Mit dem Passwort meldet man sich an."
+  },
+  {
+    "id": "en8-vocab-04",
+    "klasse": 8,
+    "fach": "Englisch",
+    "thema": "Vocabulary: Media and Technology",
+    "schwierigkeit": "schwer",
+    "frage": "Which word means „Werbung“?",
+    "antworten": [
+      "entertainment",
+      "advertisement",
+      "equipment",
+      "environment"
+    ],
+    "richtig": 1,
+    "erklaerung": "advertisement heißt Werbung. Auf Englisch sagt man auch kurz ad."
+  },
+  {
+    "id": "en8-reading-01",
+    "klasse": 8,
+    "fach": "Englisch",
+    "thema": "Reading: Texts and Messages",
+    "schwierigkeit": "leicht",
+    "frage": "Read the message: „Hi Sam, I can’t come to training today. My bike is broken. See you on Thursday. Alex.“ Why can’t Alex come to training?",
+    "antworten": [
+      "He is ill.",
+      "He forgot the training.",
+      "He has no time on Thursday.",
+      "His bike is broken."
+    ],
+    "richtig": 3,
+    "erklaerung": "Im Text steht: „My bike is broken.“ Alex’ Fahrrad ist kaputt, deshalb kann er nicht zum Training kommen."
+  },
+  {
+    "id": "en8-reading-02",
+    "klasse": 8,
+    "fach": "Englisch",
+    "thema": "Reading: Texts and Messages",
+    "schwierigkeit": "mittel",
+    "frage": "Read: „Screen time: Doctors say children should not spend more than two hours a day in front of a screen.“ What do doctors recommend?",
+    "antworten": [
+      "No screen at all, ever.",
+      "At least four hours of screen time a day.",
+      "At most two hours of screen time a day.",
+      "Only screens in the morning."
+    ],
+    "richtig": 2,
+    "erklaerung": "Im Text steht: „should not spend more than two hours a day“. Das heißt: höchstens zwei Stunden am Tag."
+  },
+  {
+    "id": "en8-reading-03",
+    "klasse": 8,
+    "fach": "Englisch",
+    "thema": "Reading: Texts and Messages",
+    "schwierigkeit": "mittel",
+    "frage": "Read: „The new app helps you save water. It shows how much water you use at home.“ What does the app show?",
+    "antworten": [
+      "How to ride a bike.",
+      "How much water you use at home.",
+      "How many apps are on your phone.",
+      "How to cook dinner."
+    ],
+    "richtig": 1,
+    "erklaerung": "Im Text steht: „It shows how much water you use at home.“ Die App zeigt, wie viel Wasser du zu Hause verbrauchst."
+  },
+  {
+    "id": "en8-reading-04",
+    "klasse": 8,
+    "fach": "Englisch",
+    "thema": "Reading: Texts and Messages",
+    "schwierigkeit": "schwer",
+    "frage": "Read: „Lena shared an article about recycling on social media. She wrote: ‚Please read this – it is important for our school.‘“ What did Lena do?",
+    "antworten": [
+      "She shared an article and asked people to read it.",
+      "She wrote a novel.",
+      "She deleted her account.",
+      "She bought a new phone."
+    ],
+    "richtig": 0,
+    "erklaerung": "Im Text steht: Lena hat einen Artikel über Recycling geteilt und geschrieben: „Please read this“. Sie hat den Artikel geteilt und ums Lesen gebeten."
   }
 ]

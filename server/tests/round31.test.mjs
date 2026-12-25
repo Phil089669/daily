@@ -46,7 +46,8 @@ const files = ['mathematik.json', 'deutsch.json', 'englisch.json'];
 const rawByFile = Object.fromEntries(
   files.map((file) => [file, readJson(`src/data/uebungen/${file}`)]),
 );
-const rawBank = files.flatMap((file) => rawByFile[file]);
+// R31-Regression: die alten 204 Aufgaben aus Klasse 9/10 bleiben unverändert.
+const rawBank = files.flatMap((file) => rawByFile[file]).filter((item) => [9, 10].includes(item.klasse));
 const bank = buildExerciseBank(rawBank);
 
 function memoryStorage() {
@@ -223,8 +224,8 @@ test('R31: Keine doppelten Aufgaben, gleiche Struktur und keine Floskeln', () =>
   }
 
   assert.equal(rawBank.filter((item) => item.id in NEW_MATH_ANSWERS).length, 36);
-  assert.equal(rawByFile['deutsch.json'].length, 66);
-  assert.equal(rawByFile['englisch.json'].length, 66);
+  assert.equal(rawBank.filter((item) => item.fach === 'Deutsch').length, 66);
+  assert.equal(rawBank.filter((item) => item.fach === 'Englisch').length, 66);
 
   const banned = [/revolutionär/i, /ganz einfach/i, /mühelos/i, /blitzschnell/i, /Traumnote/i, /garantiert/i];
   for (const item of rawBank) {
@@ -260,7 +261,7 @@ test('R31: Aufgabenauswahl ist fest, fach- und klassengebunden und ohne Wiederho
   assert.equal(examTaskLimit(30), 0);
   assert.deepEqual(
     EXAM_SUBJECTS.map((entry) => entry.fach),
-    ['Mathematik', 'Deutsch', 'Englisch'],
+    ['Mathematik', 'Deutsch', 'Englisch', 'Physik', 'Biologie', 'Geschichte'],
   );
 
   for (const subject of ['Mathematik', 'Deutsch', 'Englisch']) {

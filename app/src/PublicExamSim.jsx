@@ -17,7 +17,9 @@ import ConfirmDialog from '../../src/components/ConfirmDialog.jsx';
 import { updateTrainerReviews } from '../../src/lib/trainer.js';
 import { recordTrainerInStorage } from './mistakeBook.js';
 import {
+  EXERCISE_CLASSES,
   buildExerciseBank,
+  defaultExerciseClass,
   difficultyLabel,
   formatExerciseDate,
   nextExerciseReviewDate,
@@ -45,8 +47,11 @@ import {
 import mathematik from '../../src/data/uebungen/mathematik.json';
 import deutsch from '../../src/data/uebungen/deutsch.json';
 import englisch from '../../src/data/uebungen/englisch.json';
+import physik from '../../src/data/uebungen/physik.json';
+import biologie from '../../src/data/uebungen/biologie.json';
+import geschichte from '../../src/data/uebungen/geschichte.json';
 
-const BANK = buildExerciseBank([mathematik, deutsch, englisch]);
+const BANK = buildExerciseBank([mathematik, deutsch, englisch, physik, biologie, geschichte]);
 
 function letterFor(index) {
   return String.fromCharCode(65 + index);
@@ -89,13 +94,17 @@ function readInitialExam() {
  * R31: exam simulation inside the Prüfungstrainer. No new tab, no AI.
  * A running simulation lives in localStorage and continues after a reload.
  */
-export default function PublicExamSim({ learning, mutate, today = '', onNavigate }) {
+export default function PublicExamSim({ state, learning, mutate, today = '', onNavigate }) {
   const initialRef = useRef(null);
   if (initialRef.current === null) initialRef.current = readInitialExam();
   const [exam, setExam] = useState(initialRef.current);
   const [restored, setRestored] = useState(Boolean(initialRef.current.restored));
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const [form, setForm] = useState({ fach: 'Mathematik', klasse: '10', minutes: '45' });
+  const [form, setForm] = useState(() => ({
+    fach: 'Mathematik',
+    klasse: String(defaultExerciseClass(state)),
+    minutes: '45',
+  }));
   const [startError, setStartError] = useState('');
   const [confirmState, setConfirmState] = useState(null);
   const finishingRef = useRef(Boolean(initialRef.current.session?.finished));
@@ -399,7 +408,7 @@ export default function PublicExamSim({ learning, mutate, today = '', onNavigate
         <div>
           <p className="dc-bank__eyebrow">
             <BookOpenCheck size={16} aria-hidden="true" />
-            Prüfungs-Simulation · Klasse 9 und 10
+            Prüfungs-Simulation · Klasse 5 bis 13
           </p>
           <h2 id="exam-sim-title" className="learn-section-title">
             Prüfung simulieren – wie im Ernstfall
@@ -461,8 +470,11 @@ export default function PublicExamSim({ learning, mutate, today = '', onNavigate
                 }}
                 data-exam-klasse
               >
-                <option value="9">Klasse 9</option>
-                <option value="10">Klasse 10</option>
+                {EXERCISE_CLASSES.map((entry) => (
+                  <option key={entry} value={String(entry)}>
+                    Klasse {entry}
+                  </option>
+                ))}
               </select>
             </label>
             <label className="dc-exam-field" htmlFor="dc-exam-zeit">
