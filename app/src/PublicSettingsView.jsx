@@ -20,6 +20,7 @@ import {
 import ViewLoading from '../../src/components/ViewLoading.jsx';
 import { PlanStatusCard } from '../../src/components/AiPlanUi.jsx';
 import CardHead from '../../src/components/CardHead.jsx';
+import { AI_CALL_LIMITS_SENTENCE } from '../../src/lib/aiPlans.js';
 import SampleTrialCard from './SampleTrialCard.jsx';
 import {
   hasLearningModules,
@@ -75,18 +76,18 @@ export default function PublicSettingsView({
 
   const settingsTiles = [
     { id: 'profile', title: 'Profil', description: 'Name, Klasse, Fächer und Prüfungen', icon: User, tone: 'blue' },
-    { id: 'areas', title: 'Bereiche', description: 'Rolle wählen und Modul-Vorschlag übernehmen', icon: LayoutGrid, tone: 'violet' },
-    { id: 'modules', title: 'Module', description: 'Module für deine untere Leiste an- und abschalten', icon: Layers, tone: 'violet' },
-    { id: 'order', title: 'Reihenfolge', description: 'Reihenfolge der Bereiche in der unteren Leiste', icon: ListTodo, tone: 'indigo' },
+    { id: 'areas', title: 'Bereiche', description: 'Rolle und Modul-Vorschlag wählen', icon: LayoutGrid, tone: 'violet' },
+    { id: 'modules', title: 'Module', description: 'Module für die untere Leiste an- und abschalten', icon: Layers, tone: 'violet' },
+    { id: 'order', title: 'Reihenfolge', description: 'Reihenfolge in der unteren Leiste ändern', icon: ListTodo, tone: 'indigo' },
     { id: 'reminders', title: 'Erinnerungen', description: 'Termine, Aufgaben, Lernen und ruhige Zeiten', icon: BellRing, tone: 'amber' },
-    { id: 'ai', title: 'KI', description: 'Plan, Schlüssel, Selbsttest, Kostenbremse und Aufgaben aus Text', icon: Sparkles, tone: 'blue' },
+    { id: 'ai', title: 'KI', description: 'KI einrichten und Grenzen im Blick behalten', icon: Sparkles, tone: 'blue' },
     { id: 'wishes', title: 'Wunschkasten', description: 'Wünsche notieren und an Phil weitergeben', icon: Lightbulb, tone: 'amber' },
     { id: 'backup', title: 'Sicherung', description: 'Sicherungsdatei und automatische Sicherung', icon: ShieldCheck, tone: 'teal' },
     { id: 'sync', title: 'Geräte-Sync', description: 'Aufgaben und Lernstand per Code übertragen', icon: QrCode, tone: 'blue' },
     { id: 'appearance', title: 'Darstellung', description: 'Hell oder dunkel, Bewegung, Kontrast und Tastaturkürzel', icon: Palette, tone: 'violet' },
-    { id: 'install', title: 'Installation', description: 'Dayclear aufs Handy', icon: Smartphone, tone: 'teal' },
+    { id: 'install', title: 'Installation', description: 'Dayclear als App installieren', icon: Smartphone, tone: 'teal' },
     { id: 'legal', title: 'Rechtliches', description: 'Über Dayclear, Sicherheit und Rechtstexte', icon: Info, tone: 'teal' },
-    { id: 'plans', title: 'Pläne', description: 'Die fünf Pläne und die Warteliste – noch nicht buchbar', icon: CreditCard, tone: 'blue' },
+    { id: 'plans', title: 'Pläne', description: 'Preise, Grenzen und Warteliste', icon: CreditCard, tone: 'blue' },
   ];
   const aiTabs = [
     { id: 'plan', label: 'Plan' },
@@ -247,7 +248,7 @@ export default function PublicSettingsView({
                 tone="blue"
                 titleId="plan-settings-title"
                 title="Dein Plan"
-                subtitle="KI-Aktionen pro Monat – auf diesem Gerät gezählt. Bei Unlimited ohne Monatsgrenze."
+                subtitle={`KI-Aktionen pro Monat – auf diesem Gerät gezählt. Bei Unlimited ohne Monatsgrenze. ${AI_CALL_LIMITS_SENTENCE}`}
               />
               {quota ? (
                 <PlanStatusCard quota={quota} />

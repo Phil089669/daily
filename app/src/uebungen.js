@@ -27,6 +27,12 @@ export const EXERCISE_SUBJECTS = [
 ];
 
 export const BANK_SUBJECT_IDS = EXERCISE_SUBJECTS.map((entry) => entry.subjectId);
+export const EXERCISE_SUBJECTS_TEXT = (() => {
+  const names = EXERCISE_SUBJECTS.map((entry) => entry.fach);
+  if (names.length < 2) return names.join('');
+  return `${names.slice(0, -1).join(', ')} und ${names[names.length - 1]}`;
+})();
+export const EXERCISE_CLASS_RANGE_TEXT = `Klasse ${EXERCISE_CLASSES[0]} bis ${EXERCISE_CLASSES[EXERCISE_CLASSES.length - 1]}`;
 
 export const EXERCISE_DIFFICULTIES = [
   { id: 'leicht', label: 'Leicht' },

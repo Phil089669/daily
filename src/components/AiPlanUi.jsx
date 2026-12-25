@@ -21,7 +21,7 @@ export function AiCost({ quota, cost = 1, free = false, className = '' }) {
   if (!quota) return null;
   let text;
   if (quota.unlimited) {
-    text = `kostet ${formatActionsCount(cost)} ${cost === 1 ? 'KI-Aufruf' : 'KI-Aufrufe'} · keine Monatsgrenze`;
+    text = `kostet ${formatActionsCount(cost)} ${cost === 1 ? 'KI-Aktion' : 'KI-Aktionen'} · keine Monatsgrenze`;
   } else if (quota.remaining <= 0) {
     text = 'keine Aktion mehr übrig';
   } else {
@@ -68,7 +68,7 @@ export function PlanStatusCard({ quota, onOpenPro, compact = false }) {
             <>
               <strong>Keine Monatsgrenze in der App</strong>
               <span>
-                {formatActionsCount(quota.used)} KI-Aufrufe genutzt · {quota.monthLabel}
+                {formatActionsCount(quota.used)} KI-Aktionen genutzt · {quota.monthLabel}
               </span>
             </>
           ) : (
@@ -78,7 +78,7 @@ export function PlanStatusCard({ quota, onOpenPro, compact = false }) {
                 {quota.limit === 1 ? 'Aktion' : 'Aktionen'} übrig
               </strong>
               <span>
-                {formatActionsCount(quota.used)} verbraucht · {quota.monthLabel}
+                {formatActionsCount(quota.used)} KI-Aktionen verbraucht · {quota.monthLabel}
               </span>
             </>
           )}

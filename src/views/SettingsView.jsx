@@ -729,7 +729,7 @@ export default function SettingsView({
             <p>
               Deine Einträge bleiben in diesem Browser auf diesem Gerät. Mit einer Sicherung
               bringst du sie auf ein anderes Gerät. Aufgaben und Lerninhalte gehen auch per
-              Abgleich-Code. Nur KI-Anfragen gehen an deinen KI-Anbieter.
+              Abgleich-Code. Nur KI-Aufrufe gehen an deinen KI-Anbieter.
             </p>
           </div>
         </div>

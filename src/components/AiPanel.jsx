@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import CardHead from './CardHead.jsx';
 import { AiCost } from './AiPlanUi.jsx';
+import { AI_FAIR_DAILY_CALLS, AI_FAIR_MONTHLY_MAX_CALLS } from '../lib/aiPlans.js';
 import { aiApi } from '../lib/aiApi.js';
 import '../ai.css';
 import { pickText, STATIC_HOSTED } from '../lib/runtime.js';
@@ -355,8 +356,8 @@ export default function AiPanel({
       setFeedbackFor('config', {
         type: 'ok',
         text: pickText(
-          'Schlüssel gelöscht. Er wurde aus diesem Browser auf diesem Gerät entfernt. Ohne Schlüssel werden keine KI-Anfragen geschickt.',
-          'Schlüssel gelöscht. Er wurde von diesem PC entfernt. Ohne Schlüssel werden keine KI-Anfragen geschickt.',
+          'Schlüssel gelöscht. Er wurde aus diesem Browser auf diesem Gerät entfernt. Ohne Schlüssel werden keine KI-Aufrufe geschickt.',
+          'Schlüssel gelöscht. Er wurde von diesem PC entfernt. Ohne Schlüssel werden keine KI-Aufrufe geschickt.',
         ),
       });
     } catch (error) {
@@ -450,7 +451,7 @@ export default function AiPanel({
       if (apiError?.code === 'offline') setLoadState('offline');
       setFeedbackFor('tool', {
         type: 'error',
-        text: apiError?.message || 'Die KI-Anfrage ist fehlgeschlagen. Bitte versuche es noch einmal.',
+        text: apiError?.message || 'Der KI-Aufruf ist fehlgeschlagen. Bitte versuche es noch einmal.',
       });
     } finally {
       setBusyFor('generate', false);
@@ -624,12 +625,12 @@ export default function AiPanel({
           <p className="ai-lead">
             {showLearning
               ? pickText(
-                  'Mit einem eigenen Schlüssel macht die KI aus einer Liste oder einem Text Aufgaben und Projektvorschläge. Im Bereich Lernen liest sie Materialien und Fotos aus und erstellt daraus Lernzettel, Karteikarten, Quizze und Probeklausuren. Du prüfst und bearbeitest jeden Vorschlag, bevor du ihn übernimmst. Der Schlüssel bleibt in diesem Browser auf diesem Gerät.',
-                  'Mit einem eigenen Schlüssel macht die KI aus einer Liste oder einem Text Aufgaben und Projektvorschläge. Im Bereich Lernen liest sie Materialien aus und erstellt daraus Lernzettel und Karteikarten. Du prüfst und bearbeitest jeden Vorschlag, bevor du ihn übernimmst. Der Schlüssel bleibt auf diesem PC.',
+                  'Mit einem eigenen Schlüssel macht die KI aus einer Liste oder einem Text Aufgaben und Projektvorschläge. Im Bereich Lernen liest sie Materialien und Fotos aus und erstellt daraus Lernzettel, Karteikarten, Quizze und Probeklausuren. Du prüfst und bearbeitest jeden Vorschlag, bevor du ihn übernimmst.',
+                  'Mit einem eigenen Schlüssel macht die KI aus einer Liste oder einem Text Aufgaben und Projektvorschläge. Im Bereich Lernen liest sie Materialien aus und erstellt daraus Lernzettel und Karteikarten. Du prüfst und bearbeitest jeden Vorschlag, bevor du ihn übernimmst.',
                 )
               : pickText(
-                  'Mit einem eigenen Schlüssel macht die KI aus einer Liste oder einem Text Aufgaben und Projektvorschläge. Du prüfst und bearbeitest jeden Vorschlag, bevor du ihn übernimmst. Der Schlüssel bleibt in diesem Browser auf diesem Gerät.',
-                  'Mit einem eigenen Schlüssel macht die KI aus einer Liste oder einem Text Aufgaben und Projektvorschläge. Du prüfst und bearbeitest jeden Vorschlag, bevor du ihn übernimmst. Der Schlüssel bleibt auf diesem PC.',
+                  'Mit einem eigenen Schlüssel macht die KI aus einer Liste oder einem Text Aufgaben und Projektvorschläge. Du prüfst und bearbeitest jeden Vorschlag, bevor du ihn übernimmst.',
+                  'Mit einem eigenen Schlüssel macht die KI aus einer Liste oder einem Text Aufgaben und Projektvorschläge. Du prüfst und bearbeitest jeden Vorschlag, bevor du ihn übernimmst.',
                 )}
           </p>
 
@@ -649,7 +650,7 @@ export default function AiPanel({
               <ShieldCheck size={18} aria-hidden="true" />
               <span>
                 <strong>Dein Schlüssel bleibt nur in diesem Browser auf diesem Gerät.</strong> Die
-                App schickt ihn nur bei einer KI-Anfrage direkt an deinen KI-Anbieter. Wer Zugriff
+                App schickt ihn nur bei einem KI-Aufruf direkt an deinen KI-Anbieter. Wer Zugriff
                 auf dieses Gerät und diesen Browser hat, kann ihn sehen und nutzen. Dayclear zeigt
                 den Schlüssel nie wieder an und schreibt ihn nicht in Sicherungen. Das Monatslimit
                 zählt Dayclear hier auf diesem Gerät.
@@ -909,7 +910,7 @@ export default function AiPanel({
                 <TriangleAlert size={14} aria-hidden="true" />
                 <span>
                   Monatslimit erreicht: Der geschätzte Verbrauch liegt bei {formatUsd(spent)} und
-                  damit beim Limit von {formatUsd(limitUsd)}. Es werden keine KI-Anfragen mehr
+                  damit beim Limit von {formatUsd(limitUsd)}. Es werden keine KI-Aufrufe mehr
                   geschickt. Erhöhe das Limit oder warte bis zum nächsten Monat.
                 </span>
               </div>
@@ -921,7 +922,7 @@ export default function AiPanel({
                 <strong>{formatUsd(spent)}</strong>
                 <small>
                   {activeMonth || 'Dieser Monat'} · {usage?.requests || 0}{' '}
-                  {usage?.requests === 1 ? 'Anfrage' : 'Anfragen'}
+                  {usage?.requests === 1 ? 'KI-Aufruf' : 'KI-Aufrufe'}
                 </small>
               </div>
               <div className="ai-stat">
@@ -931,10 +932,10 @@ export default function AiPanel({
               </div>
               <div className="ai-stat">
                 <span>Letzter Schätzwert</span>
-                <strong>{usage?.last ? formatUsd(usage.last.costUsd) : 'Noch keine Anfrage'}</strong>
+                <strong>{usage?.last ? formatUsd(usage.last.costUsd) : 'Noch kein KI-Aufruf'}</strong>
                 <small>
                   {usage?.last
-                    ? `${KIND_LABELS[usage.last.kind] || 'Anfrage'} · ${formatTokens(
+                    ? `${KIND_LABELS[usage.last.kind] || 'KI-Aufruf'} · ${formatTokens(
                         usage.last.inputTokens + usage.last.outputTokens,
                       )} Tokens${usage.last.tokensEstimated ? ' (grob geschätzt)' : ''}${
                         usage.last.at ? ` · ${formatStamp(usage.last.at)}` : ''
@@ -967,7 +968,7 @@ export default function AiPanel({
                   onChange={(event) => setLimitInput(event.target.value)}
                 />
                 <p className="field__hint">
-                  Standard: 8,00 $. Ist das Limit erreicht, werden keine KI-Anfragen mehr
+                  Standard: 8,00 $. Ist das Limit erreicht, werden keine KI-Aufrufe mehr
                   geschickt.
                 </p>
               </div>
@@ -1065,8 +1066,8 @@ export default function AiPanel({
                 <Info size={15} aria-hidden="true" />
                 <span>
                   {form.provider !== settings.provider
-                    ? `Für ${savedProviderName} ist noch kein Schlüssel gespeichert. Trage oben den Schlüssel für ${formProviderName} ein und klicke auf „Verbindung testen“ oder „Speichern“. Ohne Schlüssel werden keine KI-Anfragen geschickt – alles andere in Tagesklar bleibt normal bedienbar.`
-                    : 'Noch kein Schlüssel gespeichert. Trage oben deinen KI-Schlüssel ein und klicke auf „Verbindung testen“ oder „Speichern“. Ohne Schlüssel werden keine KI-Anfragen geschickt – alles andere in Tagesklar bleibt normal bedienbar.'}
+                    ? `Für ${savedProviderName} ist noch kein Schlüssel gespeichert. Trage oben den Schlüssel für ${formProviderName} ein und klicke auf „Verbindung testen“ oder „Speichern“. Ohne Schlüssel werden keine KI-Aufrufe geschickt – alles andere in Tagesklar bleibt normal bedienbar.`
+                    : 'Noch kein Schlüssel gespeichert. Trage oben deinen KI-Schlüssel ein und klicke auf „Verbindung testen“ oder „Speichern“. Ohne Schlüssel werden keine KI-Aufrufe geschickt – alles andere in Tagesklar bleibt normal bedienbar.'}
                 </span>
               </p>
             ) : null}
@@ -1074,7 +1075,7 @@ export default function AiPanel({
               <p className="ai-info" role="status">
                 <Info size={15} aria-hidden="true" />
                 <span>
-                  Das Monatslimit ist erreicht. Es werden keine KI-Anfragen mehr geschickt. Erhöhe
+                  Das Monatslimit ist erreicht. Es werden keine KI-Aufrufe mehr geschickt. Erhöhe
                   oben das Limit, um wieder Vorschläge zu erstellen.
                 </span>
               </p>
@@ -1325,7 +1326,7 @@ export default function AiPanel({
                   KI-Anbieter geschickt. Zusätzliche Einträge wie{' '}
                   {showLearning ? 'Klasse oder Projekte' : 'Projekte oder Aufgaben'} werden nicht
                   mitgeschickt. Der KI-Schlüssel bleibt in diesem Browser auf diesem Gerät
-                  gespeichert. Dein KI-Anbieter verarbeitet die Anfrage nach seinen eigenen Regeln.
+                  gespeichert. Dein KI-Anbieter verarbeitet den KI-Aufruf nach seinen eigenen Regeln.
                 </>
               ) : STATIC_HOSTED ? (
                 <>

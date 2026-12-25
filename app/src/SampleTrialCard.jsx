@@ -1,9 +1,10 @@
 import { useId, useState } from 'react';
 import { buildSampleTrial, SAMPLE_TRIAL_LABEL, SAMPLE_TRIAL_NOTE } from './sampleTrial.js';
+import { AI_CALL_LIMITS_TEXT } from '../../src/lib/aiPlans.js';
 
 /**
  * Gratis-Testlauf: zeigt eine fest mitgelieferte Beispiel-Generation.
- * Kein Schlüssel, keine KI-Anfrage, kein Kontingentverbrauch.
+ * Kein Schlüssel, kein KI-Aufruf, kein Kontingentverbrauch.
  */
 export default function SampleTrialCard({ compact = false, onOpenKey }) {
   const [open, setOpen] = useState(false);
@@ -69,8 +70,9 @@ export default function SampleTrialCard({ compact = false, onOpenKey }) {
               <li>Eigenes Material auswählen und eine Aktion starten.</li>
             </ol>
             <p>
-              KI-Anfragen laufen dann direkt über deinen Schlüssel; die Nutzung rechnet dein Anbieter
-              mit dir ab. Dayclear speichert den Schlüssel nur verschlüsselt auf diesem Gerät.
+              KI-Aufrufe laufen dann direkt über deinen Schlüssel; höchstens {AI_CALL_LIMITS_TEXT}.
+              Die Nutzung rechnet dein Anbieter mit dir ab. Dayclear speichert den Schlüssel nur
+              verschlüsselt auf diesem Gerät.
             </p>
             {onOpenKey ? (
               <button type="button" className="btn btn--primary btn--sm" onClick={onOpenKey}>

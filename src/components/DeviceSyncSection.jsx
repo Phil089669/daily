@@ -491,7 +491,7 @@ export default function DeviceSyncSection({ state, onMergeSync }) {
             : 'Nur Wichtiges: Aufgaben, Fächer, Prüfungen, Karten und Trainingsdaten – ohne Lernzettel, Textmaterialien, Quizverlauf, Probeklausuren, Lernpläne, Lerntimer-Sitzungen und Kartenverlauf.'}
         </p>
         <p className="sync-exclude">
-          <strong>Fotos und PDFs bleiben außen vor.</strong> Termine, Projekte, Trading,
+          <strong>Fotos und PDFs bleiben außen vor.</strong> Termine, Projekte,
           Tagesabschlüsse, Einstellungen und Zugänge sind ebenfalls nicht im Code.
         </p>
 

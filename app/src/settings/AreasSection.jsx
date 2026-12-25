@@ -41,7 +41,7 @@ export default function AreasSection({
           title={section === 'order' ? 'Reihenfolge' : section === 'modules' ? 'Module' : 'Meine Bereiche'}
           subtitle={
             section === 'order'
-              ? 'So erscheinen deine Module in der unteren Leiste. „Heute“ bleibt immer an erster Stelle.'
+              ? 'So erscheinen deine Module in der unteren Leiste. „Heute“ bleibt immer an erster Stelle; mit einer Wischgeste wechselst du zwischen Bereichen.'
               : section === 'modules'
                 ? 'Tippe Module an oder ab. „Heute“ bleibt immer da; das letzte Modul lässt sich nicht abschalten.'
                 : 'Rolle wählen und passenden Modul-Vorschlag übernehmen.'
@@ -113,15 +113,6 @@ export default function AreasSection({
 
         {section === 'modules' ? (
         <div className="settings-areas__block">
-          <div className="settings-areas__head">
-            <div>
-              <strong>Module</strong>
-              <p>
-                Tippe Module an oder ab. „Heute“ bleibt immer da; das letzte Modul lässt sich
-                nicht abschalten.
-              </p>
-            </div>
-          </div>
           {['general', 'school'].map((group) => (
             <div key={group} className="settings-module-group">
               <h4>{MODULE_GROUPS[group]}</h4>
@@ -161,15 +152,6 @@ export default function AreasSection({
 
         {section === 'order' ? (
         <div className="settings-areas__block">
-          <div className="settings-areas__head">
-            <div>
-              <strong>Reihenfolge</strong>
-              <p>
-                So erscheinen deine Module in der unteren Leiste. „Heute“ bleibt immer an erster
-                Stelle. Mit einer Wischgeste wechselst du zwischen deinen Bereichen.
-              </p>
-            </div>
-          </div>
           <ol className="settings-order-list">
             {selectedModules.map((id, index) => {
               const entry = moduleById(id);

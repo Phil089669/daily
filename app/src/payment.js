@@ -367,11 +367,11 @@ export function recordContractAction(storage, kind, { planId = '', now = new Dat
 }
 
 export const PAYMENT_WAITLIST_MAX = 200;
-export const PAYMENT_WAITLIST_SUBJECT = 'Dayclear: Bescheid geben, wenn die Bezahlung startet';
+export const PAYMENT_WAITLIST_SUBJECT = 'Dayclear: Bei Interesse an der Bezahlung';
 export const PAYMENT_WAITLIST_RECIPIENT_NOTE =
   'Dayclear hat keine hinterlegte Empfängeradresse und keinen Server. Der Knopf öffnet nur einen Mail-Entwurf. Trag die Empfängeradresse im Mailprogramm ein; absenden musst du die Mail selbst.';
 export const PAYMENT_FREE_NOTE =
-  'Dayclear ist gerade kostenlos nutzbar. Eine Bezahlung ist noch nicht möglich; es entstehen keine Kosten.';
+  'Dayclear ist kostenlos nutzbar. Eine Bezahlung ist nicht angeschlossen; es entstehen keine Kosten.';
 
 /** Trims optional waitlist contact text and strips control characters. */
 export function cleanWaitlistContact(value = '') {
@@ -390,7 +390,7 @@ export function formatPaymentWaitlistCopy({ contact = '', now = new Date() } = {
   return [
     'Hallo Phil,',
     '',
-    'bitte gib mir Bescheid, wenn die Bezahlung in Dayclear startet.',
+    'bitte melde dich bei mir, wenn die Bezahlung in Dayclear startet.',
     '',
     clean ? `Kontakt: ${clean}` : 'Kontakt: (bitte selbst eintragen)',
     `Erstellt am ${day} mit Dayclear.`,

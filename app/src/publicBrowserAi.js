@@ -353,7 +353,7 @@ export function createPublicBrowserAiService({
   function missingKeyError(state) {
     return new BrowserAiError(
       400,
-      'Bitte trage zuerst einen KI-Schlüssel ein. Ohne Schlüssel werden keine KI-Anfragen geschickt.',
+      'Bitte trage zuerst einen KI-Schlüssel ein. Ohne Schlüssel werden keine KI-Aufrufe geschickt.',
       'missing_key',
       state ? { state } : {},
     );
@@ -409,7 +409,7 @@ export function createPublicBrowserAiService({
             limitText +
             ' US-Dollar ist erreicht (bisher geschätzt: ' +
             spentText +
-            ' US-Dollar). Es werden keine KI-Anfragen mehr geschickt. Erhöhe das Limit in den Einstellungen oder warte bis zum nächsten Monat.',
+            ' US-Dollar). Es werden keine KI-Aufrufe mehr geschickt. Erhöhe das Limit in den Einstellungen oder warte bis zum nächsten Monat.',
           'limit_reached',
           { state },
         );
@@ -423,7 +423,7 @@ export function createPublicBrowserAiService({
         const state = decorateState(await inner.getState(), currentKeys, currentKeyError, date);
         throw new BrowserAiError(
           500,
-          'Der Verbrauch kann auf diesem Gerät nicht gelesen werden. Aus Sicherheitsgründen wird keine KI-Anfrage geschickt. Bitte prüfe die Browser-Einstellungen (z. B. Speicher voll oder privater Modus) und versuche es noch einmal.',
+          'Der Verbrauch kann auf diesem Gerät nicht gelesen werden. Aus Sicherheitsgründen wird kein KI-Aufruf geschickt. Bitte prüfe die Browser-Einstellungen (z. B. Speicher voll oder privater Modus) und versuche es noch einmal.',
           'storage_error',
           { state },
         );
@@ -447,7 +447,7 @@ export function createPublicBrowserAiService({
         const state = decorateState(await inner.getState(), currentKeys, currentKeyError, date);
         throw new BrowserAiError(
           500,
-          'Der Verbrauch kann auf diesem Gerät nicht gespeichert werden. Aus Sicherheitsgründen wird keine KI-Anfrage geschickt. Bitte prüfe die Browser-Einstellungen (z. B. Speicher voll oder privater Modus) und versuche es noch einmal.',
+          'Der Verbrauch kann auf diesem Gerät nicht gespeichert werden. Aus Sicherheitsgründen wird kein KI-Aufruf geschickt. Bitte prüfe die Browser-Einstellungen (z. B. Speicher voll oder privater Modus) und versuche es noch einmal.',
           'storage_error',
           { state },
         );
@@ -473,7 +473,7 @@ export function createPublicBrowserAiService({
           error.extra = { ...(error.extra && typeof error.extra === 'object' ? error.extra : {}), state };
           throw error;
         }
-        throw new BrowserAiError(500, 'Die KI-Anfrage ist fehlgeschlagen. Bitte versuche es noch einmal.', 'error', {
+        throw new BrowserAiError(500, 'Der KI-Aufruf ist fehlgeschlagen. Bitte versuche es noch einmal.', 'error', {
           state,
         });
       }

@@ -2,6 +2,8 @@ import './css/lazy.css';
 import { useState } from 'react';
 import { ArrowLeft, Check, ChevronDown, Info, Sparkles } from 'lucide-react';
 import {
+  AI_CALL_LIMITS_SENTENCE,
+  AI_CALL_LIMITS_TEXT,
   AI_PLANS,
   AI_PLAN_BY_ID,
   formatActionsCount,
@@ -40,15 +42,13 @@ export default function ProView({ quota, onNavigate, hasLearning = false, paymen
       <section className="pro-hero glass" aria-labelledby="pro-title">
         <span className="pill pill--accent">
           <Sparkles size={13} aria-hidden="true" />
-          Dayclear Pro
+          Deine Pläne
         </span>
         <h2 id="pro-title">Dayclear Pro</h2>
         <p className="pro-hero__lead">
-          Dayclear ist gerade kostenlos nutzbar. Fünf Pläne mit klaren Preisen zeigen, was später
-          geplant ist; bezahlen, abonnieren oder wechseln kann man noch nichts. Bei Frei bis Alles
-          zählt die Zahl der KI-Aktionen pro Monat. Unlimited hat keine Monatsgrenze in der App; KI-Aufrufe
-          laufen über deinen eigenen Schlüssel und eine faire Tagesgrenze. Alle Funktionen ohne
-          KI sind in jedem Plan frei.
+          Die fünf Pläne zeigen Preise und Grenzen. Bei Frei bis Alles zählt die Zahl der
+          KI-Aktionen pro Monat, Unlimited hat keine Monatsgrenze in der App.
+          {AI_CALL_LIMITS_SENTENCE} Alle Funktionen ohne KI sind in jedem Plan frei.
         </p>
 
         <div className="pro-current" role="status">
@@ -61,8 +61,8 @@ export default function ProView({ quota, onNavigate, hasLearning = false, paymen
               <span>Diesen Monat</span>
               <strong>
                 {quota.unlimited
-                  ? `${formatActionsCount(quota.used)} KI-Aufrufe genutzt · keine Monatsgrenze`
-                  : `${formatActionsCount(quota.used)} verbraucht · ${formatActionsCount(quota.remaining)} übrig`}
+                  ? `${formatActionsCount(quota.used)} KI-Aktionen genutzt · keine Monatsgrenze`
+                  : `${formatActionsCount(quota.used)} KI-Aktionen verbraucht · ${formatActionsCount(quota.remaining)} übrig`}
               </strong>
               <small>Zeitraum bis {quota.validUntilLabel}</small>
             </div>
@@ -72,12 +72,12 @@ export default function ProView({ quota, onNavigate, hasLearning = false, paymen
         <div className="pro-payment-note" role="note">
           <Info size={18} aria-hidden="true" />
           <div>
-            <strong>Die Bezahlung ist noch nicht möglich.</strong>
+            <strong>{PAYMENT_FREE_NOTE}</strong>
             <p>
-              {PAYMENT_FREE_NOTE} Du kannst hier nichts kaufen, abonnieren oder wechseln. Die Pläne
-              zeigen nur die geplanten Preise und KI-Aktionen. Dayclear hat keine Konten und keinen
-              Server; der Plan gilt auf diesem Gerät und wird nicht serverseitig geprüft.
-              {paymentPreview ? ' Du siehst gerade die interne Vorschau; es wird keine Zahlung ausgelöst.' : ''}
+              Du kannst hier nichts kaufen, abonnieren oder wechseln. Die Pläne zeigen Preise und
+              KI-Aktionen. Dayclear hat keine Konten und keinen Server; der Plan gilt auf diesem
+              Gerät und wird nicht serverseitig geprüft.
+              {paymentPreview ? ' Du siehst die interne Vorschau; es wird keine Zahlung ausgelöst.' : ''}
             </p>
           </div>
         </div>
@@ -104,9 +104,7 @@ export default function ProView({ quota, onNavigate, hasLearning = false, paymen
         <div className="pro-section-head">
           <h3 id="pro-plans-title">Die fünf Pläne</h3>
           <p>
-            Der Unterschied liegt bei der Zahl der KI-Aktionen pro Monat. Unlimited hat keine
-            Monatsgrenze in der App; KI-Aufrufe laufen über deinen eigenen Schlüssel und eine
-            faire Tagesgrenze.
+            Der Unterschied liegt bei der Zahl der KI-Aktionen pro Monat. {AI_CALL_LIMITS_SENTENCE}
           </p>
         </div>
 
@@ -160,7 +158,7 @@ export default function ProView({ quota, onNavigate, hasLearning = false, paymen
                       </button>
                     ) : (
                       <span className="pro-plan__state">
-                        {paid ? 'Noch nicht buchbar – Bezahlung in Vorbereitung' : 'Planwechsel noch nicht möglich'}
+                        {paid ? 'Bezahlung nicht angeschlossen' : 'Planwechsel nicht möglich'}
                       </span>
                     )}
                   </div>
@@ -183,7 +181,7 @@ export default function ProView({ quota, onNavigate, hasLearning = false, paymen
         <div className="dc-pro-explain__body">
         <ul>
           <li>
-            <strong>Eine Aktion</strong> ist ein KI-Aufruf: Lernzettel, Karteikarten, Quiz,
+            <strong>Eine KI-Aktion</strong> ist ein Vorgang mit KI: Lernzettel, Karteikarten, Quiz,
             Probeklausur oder Prüfungstrainer erzeugen, Materialtext aus einem Foto auslesen,
             eine Antwort bewerten lassen oder Aufgaben und Projekte aus Text erstellen.
           </li>
@@ -208,15 +206,14 @@ export default function ProView({ quota, onNavigate, hasLearning = false, paymen
             die Kosten deines Anbieters.
           </li>
           <li>
-            <strong>Prüfung auf diesem Gerät:</strong> Plan, Monatszähler und Tagesgrenze liegen
-            im Browser. Es gibt noch keine serverseitige Prüfung; mit Zugriff auf das Gerät lassen
-            sich diese Grenzen ändern. Die Bezahlung ist noch nicht angeschlossen.
+            <strong>Prüfung auf diesem Gerät:</strong> Plan, Monatszähler und {AI_CALL_LIMITS_TEXT}
+            liegen im Browser. Es gibt keine serverseitige Prüfung; mit Zugriff auf das Gerät
+            lassen sich diese Grenzen ändern. Die Bezahlung ist nicht angeschlossen.
           </li>
           <li>
-            <strong>Unlimited ehrlich erklärt:</strong> Keine Monatsgrenze in der App für
-            Aktionen. KI-Aufrufe laufen über deinen eigenen Schlüssel (du zahlst direkt beim
-            Anbieter) und höchstens 8 Aufrufe pro Tag. Dayclear bezahlt keine KI und verspricht
-            keine unbegrenzten Gratis-Aufrufe.
+            <strong>Unlimited:</strong> Keine Monatsgrenze in der App für KI-Aktionen. KI-Aufrufe
+            laufen über deinen eigenen Schlüssel (du zahlst direkt beim Anbieter), {AI_CALL_LIMITS_TEXT}.
+            Dayclear bezahlt keine KI.
           </li>
         </ul>
         </div>

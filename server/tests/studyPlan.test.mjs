@@ -853,7 +853,6 @@ test('Lernplan: Oberfläche, Datenschutz, 3 Schritte und ruhige Sprache', () => 
   assert.match(source('app/src/ExamMode.jsx'), /completeStudyPlanTasksForExam/);
 
   assert.match(settings, /Dein Lernplan mit Prüfungsdaten/);
-  assert.match(settings, /Dein Lernplan\s*\(Prüfungsdaten/);
   assert.match(legal, /Für den Lernplan speichert Dayclear Prüfungsdaten/);
   assert.match(legal, /Diese Angaben sind in der Sicherungsdatei enthalten/);
   assert.doesNotMatch(legal, /—/);

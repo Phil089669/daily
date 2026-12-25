@@ -72,13 +72,12 @@ export const AI_PLANS = Object.freeze([
     priceYearlyCents: 14999,
     actionsPerMonth: null,
     fairUse: true,
-    summary:
-      'Alles frei, ohne Monatsgrenze in der App. KI läuft über deinen eigenen Schlüssel oder eine faire Tagesgrenze – damit niemand draufzahlt.',
+    summary: 'Für alle, die täglich mit KI lernen.',
     includes: Object.freeze([
       'Alle Funktionen aus dem Plan Alles',
-      'Keine Monatsgrenze für Aktionen in der App',
-      'KI-Anfragen über deinen eigenen Schlüssel – du zahlst nur beim Anbieter',
-      'Faire Tagesgrenze: 8 KI-Aufrufe pro Tag schützen vor Kosten',
+      'KI-Aufrufe über deinen eigenen Schlüssel – du zahlst nur beim Anbieter',
+      'Feste Grenze: 8 KI-Aufrufe pro Tag und 248 im Monat',
+      'Fair Use für sehr intensives Lernen',
       'Monatlich oder jährlich geplant',
     ]),
   }),
@@ -106,6 +105,9 @@ export const MAX_LOCAL_ACTIONS_USED = 1000000;
 export const AI_WORST_CASE_ACTION_CENTS = 5;
 export const AI_FAIR_DAILY_CALLS = 8;
 export const AI_FAIR_MONTHLY_MAX_CALLS = AI_FAIR_DAILY_CALLS * 31;
+export const AI_CALL_LIMITS_TEXT = `${AI_FAIR_DAILY_CALLS} KI-Aufrufe pro Tag und ${AI_FAIR_MONTHLY_MAX_CALLS} im Monat`;
+export const AI_CALL_LIMITS_SENTENCE = `Für alle Pläne gilt: höchstens ${AI_CALL_LIMITS_TEXT}.`;
+export const AI_CALL_LIMITS_UPPER = `Höchstens ${AI_CALL_LIMITS_TEXT}`;
 /**
  * Numeric floor for unlimited plans so every existing `remaining <= 0` check,
  * shortage calculation and exam quota check stays correct without a special
@@ -188,11 +190,11 @@ export function formatPlanPriceLine(plan) {
 export function formatPlanActionLine(plan) {
   if (!plan) return '';
   if (plan.actionsPerMonth == null) {
-    return 'Keine Monatsgrenze in der App · eigener KI-Schlüssel oder faire Tagesgrenze';
+    return `Keine Monatsgrenze in der App · eigener KI-Schlüssel · ${AI_CALL_LIMITS_UPPER}`;
   }
   const count = formatActionsCount(plan.actionsPerMonth);
   const noun = plan.actionsPerMonth === 1 ? 'Aktion' : 'Aktionen';
-  return `${count} KI-${noun} pro Monat${plan.fairUse ? ' (Fair Use)' : ''}`;
+  return `${count} KI-${noun} pro Monat${plan.fairUse ? ' (Fair Use)' : ''} · ${AI_CALL_LIMITS_UPPER}`;
 }
 
 export function planName(planId) {

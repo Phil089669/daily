@@ -83,16 +83,17 @@ test('KI-Pläne: fünf Pläne mit den vereinbarten Zahlen, Preisen und Leistunge
     formatPlanPriceLine(AI_PLAN_BY_ID.unlimited),
     '19,99 € im Monat oder 149,99 € im Jahr',
   );
-  assert.equal(formatPlanActionLine(AI_PLAN_BY_ID.free), '3 KI-Aktionen pro Monat');
-  assert.equal(formatPlanActionLine(AI_PLAN_BY_ID.limited), '25 KI-Aktionen pro Monat');
-  assert.equal(formatPlanActionLine(AI_PLAN_BY_ID.pro), '60 KI-Aktionen pro Monat');
+  const limits = ' · Höchstens 8 KI-Aufrufe pro Tag und 248 im Monat';
+  assert.equal(formatPlanActionLine(AI_PLAN_BY_ID.free), `3 KI-Aktionen pro Monat${limits}`);
+  assert.equal(formatPlanActionLine(AI_PLAN_BY_ID.limited), `25 KI-Aktionen pro Monat${limits}`);
+  assert.equal(formatPlanActionLine(AI_PLAN_BY_ID.pro), `60 KI-Aktionen pro Monat${limits}`);
   assert.equal(
     formatPlanActionLine(AI_PLAN_BY_ID.all),
-    '180 KI-Aktionen pro Monat (Fair Use)',
+    `180 KI-Aktionen pro Monat (Fair Use)${limits}`,
   );
   assert.equal(
     formatPlanActionLine(AI_PLAN_BY_ID.unlimited),
-    'Keine Monatsgrenze in der App · eigener KI-Schlüssel oder faire Tagesgrenze',
+    'Keine Monatsgrenze in der App · eigener KI-Schlüssel · Höchstens 8 KI-Aufrufe pro Tag und 248 im Monat',
   );
   assert.equal(planName('unbekannt'), 'Frei');
   assert.ok(AI_PLANS.every((plan) => plan.includes.length >= 3));
@@ -496,8 +497,10 @@ test('Zählung im Code: jede KI-Aktion läuft durch zentrale Zählstelle und zei
   // Dayclear Pro page: five cards from AI_PLANS, no buy buttons while payment is off.
   const pro = read('app/src/ProView.jsx');
   assert.match(pro, /AI_PLANS\.map/);
-  assert.match(pro, /Noch nicht buchbar – Bezahlung in Vorbereitung/);
-  assert.match(pro, /Dayclear ist gerade kostenlos nutzbar/);
+  assert.match(pro, /Bezahlung nicht angeschlossen/);
+  assert.match(pro, /\{PAYMENT_FREE_NOTE\}/);
+  assert.equal(pro.includes('in Vorbereitung'), false);
+  assert.equal(pro.includes('noch nicht buchbar'), false);
   assert.equal(pro.includes('Kaufen'), false);
   assert.match(pro, /Eigener KI-Schlüssel/);
 

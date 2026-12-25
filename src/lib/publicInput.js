@@ -146,5 +146,5 @@ export function publicErrorMessage(error, fallback = 'Das hat nicht geklappt. Bi
   return clean.slice(0, 320);
 }
 
-export const PUBLIC_BACKUP_MAX_CHARS = 5000000;
+export const PUBLIC_BACKUP_MAX_CHARS = 5 * 1024 * 1024;
 export const PUBLIC_JSON_MAX_DEPTH = 24;

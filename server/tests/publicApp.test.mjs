@@ -507,7 +507,7 @@ test('Dayclear: Public-Build filtert Secrets, fremde Strukturen, Sync-Bomben und
     }
     let largeRejected = false;
     try {
-      b.validateBackup('{"app":"dayclear-public"}' + ' '.repeat(5000100));
+      b.validateBackup('{"app":"dayclear-public"}' + ' '.repeat(5 * 1024 * 1024 + 100));
     } catch (error) {
       largeRejected = /zu groß/.test(error.message);
     }
@@ -1747,13 +1747,13 @@ test('Dritter Durchgang: ICS-Import bleibt auf dem Gerät und zeigt die Herkunft
     'ICS-Datei oder ICS-Link importieren',
     'Vorschau vor dem Übernehmen',
     'alles auf dem Gerät',
-    'direkte WebUntis-Anmeldung mit Zugangsdaten',
-    'nur in',
-    'PC-App',
-    'nicht in Dayclear',
+    'Dayclear meldet sich nicht bei WebUntis an',
+    'fragt keine',
+    'Zugangsdaten ab',
   ]) {
     assert.ok(settings.includes(phrase), `Rechtliches muss ehrlich erklären: ${phrase}`);
   }
+  assert.equal(settings.includes('PC-App'), false, 'Rechtliches nennt keine PC-App für WebUntis.');
 
   const { PUBLIC_VIEW_PATCHES } = await import('../../app/publicViewPatch.js');
   const patched = (name) => {

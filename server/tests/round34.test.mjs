@@ -315,7 +315,7 @@ test('Runde 34: Ungültige Sicherungsdatei meldet ruhig und zerstört nichts', (
     'Lernplan',
     'Cloud, die du selbst wählst',
     'kein Konto',
-    'keine Übertragung an uns',
+    'nichts wird an uns',
     'data-backup-preview',
     'data-backup-restore-confirm',
   ]) {
@@ -586,7 +586,7 @@ test('Runde 34: Startbildschirm, Manifest, Icons und ruhiger Hinweis je Gerät',
   const install = read('src/components/InstallCard.jsx');
   for (const marker of [
     "IS_PUBLIC_APP ? 'Dayclear' : 'Tagesklar'",
-    '{appName} als App auf dem Handy',
+    '{appName} als App installieren',
     'aufs iPhone',
     'auf das Android-Handy'.replace('auf das ', 'aufs '),
     'Safari öffnen',
@@ -615,7 +615,7 @@ test('Runde 34: Startbildschirm, Manifest, Icons und ruhiger Hinweis je Gerät',
     'autoBackupKindLabel',
     'AUTO_BACKUP_LIMIT',
     'kein Konto',
-    'keine Übertragung an uns',
+    'nichts wird an uns',
   ]) {
     assert.ok(autoSection.includes(marker), `${marker} fehlt in AutoBackupSection.jsx`);
   }

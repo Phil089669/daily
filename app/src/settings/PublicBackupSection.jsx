@@ -429,7 +429,7 @@ export default function PublicBackupSection({
         Darstellung hell/dunkel). Fotos und dein KI-Schlüssel werden nie gespeichert. Ältere
         Sicherungen ohne Fehlerheft oder Lernplan lassen sich weiter einlesen und starten dort leer.
         Die Sicherung ist eine Datei auf deinem Gerät oder in einer Cloud, die du selbst wählst.
-        Es gibt kein Konto und keine Übertragung an uns.
+        Es gibt kein Konto, und nichts wird an uns übertragen.
       </p>
 
       <div className="field backup-password-field">
@@ -615,8 +615,7 @@ export default function PublicBackupSection({
 
           <p className="backup-preview__note">
             <Info size={14} aria-hidden="true" />
-            Die Datei bleibt auf deinem Gerät oder in einer Cloud, die du selbst wählst. Kein Konto,
-            keine Übertragung an uns.
+            Die Datei bleibt auf deinem Gerät oder in einer Cloud, die du selbst wählst.
           </p>
 
           {restoreError ? (
@@ -656,7 +655,7 @@ export default function PublicBackupSection({
         Bewahre die Sicherungsdatei an einem sicheren Ort auf. Ohne Passwort liegt sie im Klartext
         vor; mit Passwort schützt AES-GCM sie vor Mitlesen. Sie enthält deine Inhalte und
         Einstellungen, aber keine Fotos und keinen KI-Schlüssel. Die Datei liegt auf deinem Gerät
-        oder in einer Cloud, die du selbst wählst. Es gibt kein Konto und keine Übertragung an uns.
+        oder in einer Cloud, die du selbst wählst.
       </p>
     </section>
   );

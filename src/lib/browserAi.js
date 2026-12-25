@@ -477,15 +477,15 @@ export function parseJsonLoose(text) {
 const INVALID_KEY_MESSAGE =
   'Der Schlüssel wurde vom Anbieter nicht angenommen. Prüfe, ob der Schlüssel richtig kopiert ist und zum gewählten Anbieter passt.';
 const OFFLINE_MESSAGE =
-  'Du bist offline. Sobald du wieder Internet hast, versuche es noch einmal. Es wurde keine KI-Anfrage verschickt.';
+  'Du bist offline. Sobald du wieder Internet hast, versuche es noch einmal. Es wurde kein KI-Aufruf geschickt.';
 const NETWORK_MESSAGE =
-  'Der Anbieter ist nicht erreichbar. Prüfe die Internetverbindung und versuche es noch einmal. Es wurde keine KI-Anfrage verschickt.';
+  'Der Anbieter ist nicht erreichbar. Prüfe die Internetverbindung und versuche es noch einmal. Es wurde kein KI-Aufruf geschickt.';
 const BROWSER_BLOCKED_MESSAGE = IS_PUBLIC_APP
   ? 'Der Anbieter ist nicht erreichbar oder erlaubt keine Aufrufe aus dem Browser. Prüfe die Internetverbindung. Alternativ: Google Gemini oder einen anderen Anbieter wählen.'
   : 'Der Anbieter ist nicht erreichbar oder erlaubt keine Aufrufe aus dem Browser. Prüfe die Internetverbindung. Alternativ: Google Gemini wählen oder die PC-App nutzen.';
 const OPENAI_REJECTED_MESSAGE = IS_PUBLIC_APP
-  ? 'Der Anbieter hat die Anfrage nicht angenommen. Prüfe die Internetverbindung und den Schlüssel. Wenn dein Anbieter Aufrufe aus dem Browser blockiert, nutze Google Gemini oder einen anderen Anbieter.'
-  : 'Der Anbieter hat die Anfrage nicht angenommen. Prüfe die Internetverbindung und den Schlüssel. Wenn dein Anbieter Aufrufe aus dem Browser blockiert, nutze Google Gemini oder die PC-App.';
+  ? 'Der Anbieter hat den KI-Aufruf nicht angenommen. Prüfe die Internetverbindung und den Schlüssel. Wenn dein Anbieter Aufrufe aus dem Browser blockiert, nutze Google Gemini oder einen anderen Anbieter.'
+  : 'Der Anbieter hat den KI-Aufruf nicht angenommen. Prüfe die Internetverbindung und den Schlüssel. Wenn dein Anbieter Aufrufe aus dem Browser blockiert, nutze Google Gemini oder die PC-App.';
 
 async function readFailure(response) {
   let data = null;
@@ -545,7 +545,7 @@ function providerHttpError(failure, { isList = false } = {}) {
   if (status === 400 || status === 422) {
     return new BrowserAiError(
       400,
-      'Der Anbieter hat die Anfrage abgelehnt. Prüfe den Modellnamen und deine Einstellungen.',
+      'Der Anbieter hat den KI-Aufruf abgelehnt. Prüfe den Modellnamen und deine Einstellungen.',
       'bad_request',
     );
   }
@@ -1793,7 +1793,7 @@ export function createBrowserAiService({
     if (requireKey && !key) {
       throw new BrowserAiError(
         400,
-        'Bitte trage zuerst einen KI-Schlüssel ein. Ohne Schlüssel werden keine KI-Anfragen geschickt.',
+        'Bitte trage zuerst einen KI-Schlüssel ein. Ohne Schlüssel werden keine KI-Aufrufe geschickt.',
         'missing_key',
       );
     }
@@ -1805,7 +1805,7 @@ export function createBrowserAiService({
     if (current.costUsd + 1e-9 >= data.limitUsd) {
       throw new BrowserAiError(
         402,
-        `Das Monatslimit von ${formatUsd(data.limitUsd)} ist erreicht (bisher geschätzt: ${formatUsd(current.costUsd)}). Es werden keine KI-Anfragen mehr geschickt. Erhöhe das Limit in den Einstellungen oder warte bis zum nächsten Monat.`,
+        `Das Monatslimit von ${formatUsd(data.limitUsd)} ist erreicht (bisher geschätzt: ${formatUsd(current.costUsd)}). Es werden keine KI-Aufrufe mehr geschickt. Erhöhe das Limit in den Einstellungen oder warte bis zum nächsten Monat.`,
         'limit_reached',
       );
     }
@@ -1870,7 +1870,7 @@ export function createBrowserAiService({
       if (value > 0 && value < 0.01) {
         throw new BrowserAiError(
           400,
-          'Das Monatslimit muss mindestens 0,01 US-Dollar betragen (0 sperrt alle KI-Anfragen).',
+          'Das Monatslimit muss mindestens 0,01 US-Dollar betragen (0 sperrt alle KI-Aufrufe).',
           'validation',
         );
       }

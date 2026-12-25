@@ -117,7 +117,7 @@ export function validateAiKeyInput(value) {
   if (!key) {
     throw new AiKeyVaultError(
       'key_required',
-      'Bitte trage zuerst einen KI-Schlüssel ein. Ohne Schlüssel werden keine KI-Anfragen geschickt.',
+      'Bitte trage zuerst einen KI-Schlüssel ein. Ohne Schlüssel werden keine KI-Aufrufe geschickt.',
     );
   }
   if (key.length < AI_KEY_MIN_LENGTH) {

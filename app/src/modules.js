@@ -152,7 +152,7 @@ export const MODULE_CATALOG = [
     id: 'topics',
     label: 'Themenpakete',
     group: 'school',
-    sentence: 'Fertige Themenlisten für Fächer wie Mathe und Deutsch.',
+    sentence: 'Fertige Themenlisten für Fächer wie Mathematik und Deutsch.',
     preview: 'topics',
   },
   {

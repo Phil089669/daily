@@ -14,8 +14,10 @@ import { updateTrainerReviews } from '../../src/lib/trainer.js';
 import { recordTrainerInStorage } from './mistakeBook.js';
 import {
   EXERCISE_CLASSES,
+  EXERCISE_CLASS_RANGE_TEXT,
   EXERCISE_DIFFICULTIES,
   EXERCISE_SUBJECTS,
+  EXERCISE_SUBJECTS_TEXT,
   MAX_ROUND_ITEMS,
   buildExerciseBank,
   defaultExerciseClass,
@@ -243,16 +245,15 @@ export default function PublicExerciseBank({
         <div>
           <p className="dc-bank__eyebrow">
             <BookOpenCheck size={16} aria-hidden="true" />
-            Übungsbestand · Klasse 5 bis 13
+            Übungsbestand · {EXERCISE_CLASS_RANGE_TEXT}
           </p>
           <h2 id="trainer-bank-title" className="learn-section-title">
             Sofort üben – ohne Konto und KI
           </h2>
           <p className="learn-quiet">
-            {BANK_STATS.total} Aufgaben in Mathematik, Deutsch, Englisch, Physik, Biologie und
-            Geschichte. Jede Lösung ist geprüft. Wähle Klasse, Fach, Thema und Schwierigkeit oder
-            starte direkt eine gemischte Runde. Richtig und falsch wird gespeichert, falsche
-            Antworten landen im Fehlerheft.
+            {BANK_STATS.total} Aufgaben in {EXERCISE_SUBJECTS_TEXT}. Jede Lösung ist geprüft.
+            Wähle Klasse, Fach, Thema und Schwierigkeit oder starte direkt eine gemischte Runde.
+            Richtig und falsch wird gespeichert, falsche Antworten landen im Fehlerheft.
           </p>
         </div>
         <div className="dc-bank__stats" aria-label="Bestand">

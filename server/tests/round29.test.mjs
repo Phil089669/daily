@@ -8,7 +8,7 @@ const readSource = (file) => readFileSync(path.join(root, file), 'utf8');
 
 test('Runde 29: Pläne sind aus den Einstellungen erreichbar', () => {
   const settings = readSource('app/src/PublicSettingsView.jsx');
-  assert.match(settings, /\{ id: 'plans', title: 'Pläne', description: 'Die fünf Pläne und die Warteliste – noch nicht buchbar'/);
+  assert.match(settings, /\{ id: 'plans', title: 'Pläne', description: 'Preise, Grenzen und Warteliste'/);
   assert.match(settings, /data-settings-tile=\{tile\.id\}/);
   assert.match(settings, /if \(id === 'plans'\) \{\s*if \(onNavigate\) onNavigate\('plans'\);\s*return;\s*\}/);
   const appViews = readSource('app/src/app/AppViews.jsx');
@@ -63,10 +63,11 @@ test('Runde 29: Zwei Klausuren am selben Tag behalten ihre eigenen Titel', () =>
 
 test('Runde 29: KI-Kostenbremse nennt die echten Aufrufgrenzen', () => {
   const patch = readSource('app/publicViewPatch.js');
-  assert.ok(patch.includes('(8 am Tag, 248 im Monat)'));
+  assert.ok(patch.includes('({dailyLimit} am Tag, {monthlyLimit} im Monat)'));
+  assert.equal(patch.includes('(8 am Tag, 248 im Monat)'), false);
   assert.equal(patch.includes('(20 am Tag, 100 im Monat)'), false);
-  assert.ok(patch.includes('budgetInfo?.dailyLimit || 8'));
-  assert.ok(patch.includes('budgetInfo?.monthlyLimit || 248'));
+  assert.ok(patch.includes('budgetInfo?.dailyLimit || AI_FAIR_DAILY_CALLS'));
+  assert.ok(patch.includes('budgetInfo?.monthlyLimit || AI_FAIR_MONTHLY_MAX_CALLS'));
 });
 
 test('Runde 29: Klare, knappe Sprache ohne Überclaims', () => {
@@ -104,10 +105,11 @@ test('Runde 29: Lernweg-Pausen nennen Daten in Alltagssprache', async () => {
   assert.match(source, /Keine Einheit mehr vor der Klausur am \$\{formatShortDate\(activePath\.examDate\)\}/);
 });
 
-test('Runde 29: Pläne-Kopf nennt KI-Aufrufe mit „und“', () => {
+test('Runde 29: Pläne-Kopf nennt die festen Grenzen aus aiPlans.js', () => {
   const pro = readSource('app/src/ProView.jsx');
-  assert.match(pro, /KI-Aufrufe\s+laufen über deinen eigenen Schlüssel und eine faire Tagesgrenze\./);
-  assert.equal(/KI-Anfragen\s+laufen/.test(pro), false);
+  assert.match(pro, /AI_CALL_LIMITS_SENTENCE/);
+  assert.match(pro, /\{AI_CALL_LIMITS_SENTENCE\}/);
+  assert.equal(/faire Tagesgrenze|KI-Anfragen/.test(pro), false);
 });
 
 test('Runde 29: Vergangene Klausur im Lernweg heißt im Singular richtig', async () => {

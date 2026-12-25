@@ -9,7 +9,7 @@ import { STORAGE_KEYS } from '../../../src/lib/appVariant.js';
 import { notifyBeforeDataWrite } from '../../../src/lib/dataWriteEvent.js';
 import { normalizeAiQuota } from '../../../src/lib/aiPlans.js';
 import { cleanDeepStrings } from '../../../src/lib/cleanInput.js';
-import { parsePublicJson } from '../../../src/lib/publicInput.js';
+import { PUBLIC_BACKUP_MAX_CHARS, parsePublicJson } from '../../../src/lib/publicInput.js';
 import { normalizePublicProfileFields } from '../publicSetup.js';
 import { resolvePublicAccess } from '../modules.js';
 
@@ -287,9 +287,9 @@ export function loadState() {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return createFirstRunState();
     const parsedPublic = parsePublicJson(raw, {
-      maxChars: 3000000,
+      maxChars: PUBLIC_BACKUP_MAX_CHARS,
       maxDepth: 24,
-      maxNodes: 150000,
+      maxNodes: 200000,
     });
     if (!parsedPublic.ok) return createFirstRunState();
     return isUsableState(parsedPublic.value)

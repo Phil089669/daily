@@ -2,6 +2,7 @@ import { Camera, Info, ShieldCheck } from 'lucide-react';
 import CardHead from '../../../src/components/CardHead.jsx';
 import { legalHref } from '../legal.js';
 import { formatModuleList, moduleLabels } from '../modules.js';
+import { AI_CALL_LIMITS_TEXT } from '../../../src/lib/aiPlans.js';
 
 export default function LegalSection({
   selectedModules,
@@ -27,8 +28,8 @@ export default function LegalSection({
               Profil, Erinnerungen, Sicherung und optionale KI. Du kannst Rolle und Module unter
               „Bereiche“ jederzeit ändern. Termine, Klausuren und Stundenplan kannst du in Dayclear
               unter Kalender als ICS-Datei oder ICS-Link importieren (Vorschau vor dem Übernehmen,
-              alles auf dem Gerät). Eine direkte WebUntis-Anmeldung mit Zugangsdaten gibt es nur in
-              der PC-App, nicht in Dayclear.
+              alles auf dem Gerät). Dayclear meldet sich nicht bei WebUntis an und fragt keine
+              Zugangsdaten ab.
             </p>
           </div>
         </div>
@@ -50,7 +51,7 @@ export default function LegalSection({
               KI-Anbieter. Zusätzliche Einträge wie{' '}
               {schoolSelected ? 'Klasse oder Projekte' : 'Projekte oder Aufgaben'} werden nicht
               mitgeschickt. Dein KI-Schlüssel wird auf diesem Gerät verschlüsselt abgelegt und
-              verlässt es nur als Anfrage an deinen Anbieter; das schützt nicht vor Zugriff auf
+              verlässt es nur bei einem KI-Aufruf an deinen Anbieter; das schützt nicht vor Zugriff auf
               dein Gerät. Dayclear hat keine Werbung, kein Tracking und verkauft keine Daten.
             </p>
           </div>
@@ -77,13 +78,9 @@ export default function LegalSection({
           <div className="settings-row__text">
             <strong>Wo deine Daten liegen</strong>
             <p>
-              Deine Einträge bleiben in diesem Browser auf diesem Gerät. Es gibt kein Konto und
-              keine Anmeldung. Für ein anderes Gerät lädst du in den Einstellungen eine
-              Sicherungsdatei herunter und liest sie dort wieder ein. Fotos und PDFs werden nicht
-              in der Sicherung gespeichert. Prüfungsinhalte aus dem Prüfungsmodus werden auch
-              nicht gesichert; in der Sicherung stehen nur die Ergebnisse. Dein Lernplan
-              (Prüfungsdaten, Themen, Tageseinteilung und erledigte Einheiten) ist in der Sicherung
-              enthalten.
+              Alles liegt ohne Konto und Anmeldung in diesem Browser auf diesem Gerät. Für ein
+              anderes Gerät lädst du in den Einstellungen eine Sicherungsdatei herunter und liest
+              sie dort wieder ein.
             </p>
           </div>
         </div>
@@ -93,8 +90,8 @@ export default function LegalSection({
             <strong>KI nur mit eigenem Schlüssel</strong>
             <p>
               {learningSelected
-                ? 'Die KI ist freiwillig. Mit deinem eigenen Schlüssel gehen Anfragen direkt von diesem Browser an deinen KI-Anbieter; der Schlüssel bleibt in diesem Browser. Ohne Schlüssel funktionieren Aufgaben, Stundenplan (auch von Hand), eigene Karteikarten und alle Bereiche ohne KI. Foto-Erkennung, Aufgaben erzeugen, Quiz- und Probeklausur-Auswertung sowie KI-Lernzettel brauchen einen Schlüssel.'
-                : 'Die KI ist freiwillig. Mit deinem eigenen Schlüssel gehen Anfragen direkt von diesem Browser an deinen KI-Anbieter; der Schlüssel bleibt in diesem Browser. Ohne Schlüssel funktionieren Aufgaben, Projekte, Termine und alle Bereiche ohne KI. Foto-Erkennung, Aufgaben und Projektvorschläge erzeugen braucht einen Schlüssel.'}
+                ? 'Die KI ist freiwillig. Mit deinem eigenen Schlüssel gehen KI-Aufrufe direkt von diesem Browser an deinen KI-Anbieter; der Schlüssel bleibt in diesem Browser. Ohne Schlüssel funktionieren Aufgaben, Stundenplan (auch von Hand), eigene Karteikarten und alle Bereiche ohne KI. Foto-Erkennung, Aufgaben erzeugen, Quiz- und Probeklausur-Auswertung sowie KI-Lernzettel brauchen einen Schlüssel.'
+                : 'Die KI ist freiwillig. Mit deinem eigenen Schlüssel gehen KI-Aufrufe direkt von diesem Browser an deinen KI-Anbieter; der Schlüssel bleibt in diesem Browser. Ohne Schlüssel funktionieren Aufgaben, Projekte, Termine und alle Bereiche ohne KI. Foto-Erkennung, Aufgaben und Projektvorschläge erzeugen braucht einen Schlüssel.'}
             </p>
           </div>
         </div>
@@ -103,10 +100,10 @@ export default function LegalSection({
           <div className="settings-row__text">
             <strong>Keine Werbung, kein Verkauf</strong>
             <p>
-              Dayclear ist gerade kostenlos nutzbar und braucht kein Konto. Eine Bezahlung ist
-              noch nicht angeschlossen; die angezeigten Pläne sind noch nicht buchbar. Es gibt
-              keine Werbung und kein Tracking. Ohne KI und ohne dass du selbst etwas an Warteliste
-              oder Wunschkasten sendest, bekommen wir keine Daten von dir.
+              Dayclear ist kostenlos nutzbar und braucht kein Konto. Die Bezahlung ist nicht
+              angeschlossen; die Pläne zeigen Preise und Grenzen. Es gibt keine Werbung und kein
+              Tracking. Ohne KI und ohne dass du selbst etwas an Warteliste oder Wunschkasten
+              sendest, bekommen wir keine Daten von dir.
             </p>
           </div>
         </div>
@@ -115,11 +112,11 @@ export default function LegalSection({
           <div className="settings-row__text">
             <strong>Plan und KI-Grenzen auf diesem Gerät</strong>
             <p>
-              Der aktuelle Plan, der Monatszähler und die Tagesgrenze werden im Browser auf diesem
-              Gerät gespeichert und geprüft. Es gibt noch keine Anmeldung und keine serverseitige
+              Der aktuelle Plan, der Monatszähler und {AI_CALL_LIMITS_TEXT} werden im Browser auf
+              diesem Gerät gespeichert und geprüft. Es gibt keine Anmeldung und keine serverseitige
               Planprüfung. Mit Zugriff auf das Gerät oder die Browserdaten lassen sich diese
               Grenzen ändern. Die KI läuft mit deinem eigenen Schlüssel direkt beim Anbieter; die
-              Pläne sind deshalb keine Abrechnung durch Dayclear.
+              Pläne sind keine Abrechnung durch Dayclear.
             </p>
           </div>
         </div>

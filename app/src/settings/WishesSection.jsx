@@ -187,7 +187,7 @@ export default function WishesSection() {
     } catch {
       setSendError({
         id: wish.id,
-        message: 'Die Anfrage konnte nicht ausgeführt werden. Es wurde nichts gesendet. Versuche es noch einmal oder nutze Kopieren, Export oder Mail-Entwurf.',
+        message: 'Das Senden hat nicht geklappt. Es wurde nichts gesendet. Versuche es noch einmal oder nutze Kopieren, Export oder Mail-Entwurf.',
       });
     } finally {
       setSendingId('');

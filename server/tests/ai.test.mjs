@@ -833,7 +833,7 @@ test('AI: monthly limit blocks all AI requests before anything is sent', async (
   assert.equal(blocked.status, 402);
   assert.equal(blocked.data.code, 'limit_reached');
   assert.match(blocked.data.error, /Monatslimit von 0,01\s+\$\s+ist erreicht/);
-  assert.match(blocked.data.error, /keine KI-Anfragen mehr/);
+  assert.match(blocked.data.error, /keine KI-Aufrufe mehr/);
   assert.equal(blocked.text.includes(GOOD_GEMINI_KEY), false);
 
   const testBlocked = await api('/api/ai/test', { method: 'POST', body: {} });

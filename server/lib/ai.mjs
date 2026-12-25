@@ -1617,7 +1617,7 @@ export function createAiService({ dataDir, fetchImpl = globalThis.fetch, now = (
     if (requireKey && !key) {
       throw new AiError(
         400,
-        'Bitte trage zuerst einen API-Schlüssel ein. Ohne Schlüssel werden keine KI-Anfragen geschickt.',
+        'Bitte trage zuerst einen API-Schlüssel ein. Ohne Schlüssel werden keine KI-Aufrufe geschickt.',
         'missing_key',
       );
     }
@@ -1629,7 +1629,7 @@ export function createAiService({ dataDir, fetchImpl = globalThis.fetch, now = (
     if (current.costUsd + 1e-9 >= data.limitUsd) {
       throw new AiError(
         402,
-        `Das Monatslimit von ${formatUsd(data.limitUsd)} ist erreicht (bisher geschätzt: ${formatUsd(current.costUsd)}). Es werden keine KI-Anfragen mehr geschickt. Erhöhe das Limit in den Einstellungen oder warte bis zum nächsten Monat.`,
+        `Das Monatslimit von ${formatUsd(data.limitUsd)} ist erreicht (bisher geschätzt: ${formatUsd(current.costUsd)}). Es werden keine KI-Aufrufe mehr geschickt. Erhöhe das Limit in den Einstellungen oder warte bis zum nächsten Monat.`,
         'limit_reached',
       );
     }
@@ -1686,7 +1686,7 @@ export function createAiService({ dataDir, fetchImpl = globalThis.fetch, now = (
         if (value > 0 && value < 0.01) {
           throw new AiError(
             400,
-            'Das Monatslimit muss mindestens 0,01 US-Dollar betragen (0 sperrt alle KI-Anfragen).',
+            'Das Monatslimit muss mindestens 0,01 US-Dollar betragen (0 sperrt alle KI-Aufrufe).',
             'validation',
           );
         }

@@ -906,7 +906,7 @@ test('Runde 21: Patches leiten KI über den sicheren Wrapper und erweitern Sync 
     'data-ai-call-limit',
     'keyMaskedForm',
     'Verschlüsselt auf diesem Gerät gespeichert',
-    'Tagesgrenze',
+    'feste Grenze pro Tag',
     'Monatsgrenze',
     'Standard 8,00 $',
   ]) {

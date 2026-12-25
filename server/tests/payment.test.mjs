@@ -261,8 +261,8 @@ test('Bezahlbereich: Vorschau ist nur im Entwicklungsmodus mit Schalter erreichb
 
   const pro = source('app/src/ProView.jsx');
   assert.match(pro, /PAYMENT_CONNECTED === true \|\| paymentPreview === true/);
-  assert.match(pro, /Noch nicht buchbar – Bezahlung in Vorbereitung/);
-  assert.match(pro, /Dayclear ist gerade kostenlos nutzbar/);
+  assert.match(pro, /Bezahlung nicht angeschlossen/);
+  assert.match(pro, /\{PAYMENT_FREE_NOTE\}/);
   assert.equal(pro.includes('Kaufen'), false, 'keine Kauf-Schaltfläche in den Plänen');
   assert.match(pro, /<SubscriptionArea currentPlanId=\{currentPlanId\} \/>/);
 });
@@ -297,7 +297,7 @@ test('Bezahlbereich: Oberfläche erfüllt Kästchen, Links, Barrierefreiheit und
   assert.match(ui, /Abo-Bereich/);
   assert.match(ui, /Konto löschen/);
   assert.match(ui, /Konto wirklich löschen/);
-  assert.match(ui, /Zahlung abbrechen/);
+  assert.match(ui, /Vorschau abbrechen/);
   assert.match(ui, /onChange=\{\(event\) => setEmail\(normalizeEmail\(event\.target\.value\)\)\}/);
   assert.match(ui, /onChange=\{\(event\) => setEmailDraft\(normalizeEmail\(event\.target\.value\)\)\}/);
 

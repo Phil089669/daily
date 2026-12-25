@@ -68,16 +68,15 @@ test('Runde 23: Preise, Unlimited und die Limit-Datei decken den schlimmsten Fal
   assert.equal(AI_PLAN_BY_ID.unlimited.fairUse, true);
   assert.equal(AI_PLAN_BY_ID.unlimited.priceMonthlyCents > AI_PLAN_BY_ID.all.priceMonthlyCents, true);
   assert.equal(AI_PLAN_BY_ID.unlimited.priceYearlyCents > AI_PLAN_BY_ID.pro.priceYearlyCents, true);
-  assert.match(AI_PLAN_BY_ID.unlimited.summary, /ohne Monatsgrenze in der App/);
-  assert.match(AI_PLAN_BY_ID.unlimited.summary, /eigenen Schlüssel/);
-  assert.match(AI_PLAN_BY_ID.unlimited.summary, /faire Tagesgrenze/);
-  assert.match(AI_PLAN_BY_ID.unlimited.summary, /damit niemand draufzahlt/);
+  assert.match(AI_PLAN_BY_ID.unlimited.summary, /täglich mit KI/);
+  assert.equal(/Tagesgrenze|KI-Anfragen/.test(AI_PLAN_BY_ID.unlimited.summary), false);
   assert.equal(
     formatPlanActionLine(AI_PLAN_BY_ID.unlimited),
-    'Keine Monatsgrenze in der App · eigener KI-Schlüssel oder faire Tagesgrenze',
+    'Keine Monatsgrenze in der App · eigener KI-Schlüssel · Höchstens 8 KI-Aufrufe pro Tag und 248 im Monat',
   );
   assert.ok(AI_PLAN_BY_ID.unlimited.includes.some((line) => /eigenen Schlüssel/.test(line)));
-  assert.ok(AI_PLAN_BY_ID.unlimited.includes.some((line) => /Tagesgrenze/.test(line)));
+  assert.ok(AI_PLAN_BY_ID.unlimited.includes.some((line) => /8 KI-Aufrufe pro Tag und 248 im Monat/.test(line)));
+  assert.equal(AI_PLAN_BY_ID.unlimited.includes.some((line) => /Tagesgrenze|KI-Anfragen/.test(line)), false);
 
   // Tages- und Monatsgrenze der App entsprechen der Kostenrechnung.
   assert.equal(AI_DAILY_CALL_LIMIT, AI_FAIR_DAILY_CALLS);
@@ -140,9 +139,8 @@ test('Runde 23: Preise, Unlimited und die Limit-Datei decken den schlimmsten Fal
   assert.match(planUi, /quota\.unlimited/);
   assert.match(planUi, /keine Monatsgrenze/);
   const pro = read('app/src/ProView.jsx');
-  assert.match(pro, /Fünf Pläne/);
   assert.match(pro, /Die fünf Pläne/);
-  assert.match(pro, /Unlimited ehrlich erklärt/);
+  assert.match(pro, /<strong>Unlimited:<\/strong>/);
   assert.match(pro, /Dayclear bezahlt keine KI/);
 });
 

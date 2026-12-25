@@ -18,6 +18,7 @@ import { updateTrainerReviews } from '../../src/lib/trainer.js';
 import { recordTrainerInStorage } from './mistakeBook.js';
 import {
   EXERCISE_CLASSES,
+  EXERCISE_CLASS_RANGE_TEXT,
   buildExerciseBank,
   defaultExerciseClass,
   difficultyLabel,
@@ -408,7 +409,7 @@ export default function PublicExamSim({ state, learning, mutate, today = '', onN
         <div>
           <p className="dc-bank__eyebrow">
             <BookOpenCheck size={16} aria-hidden="true" />
-            Prüfungs-Simulation · Klasse 5 bis 13
+            Prüfungs-Simulation · {EXERCISE_CLASS_RANGE_TEXT}
           </p>
           <h2 id="exam-sim-title" className="learn-section-title">
             Prüfung simulieren – wie im Ernstfall

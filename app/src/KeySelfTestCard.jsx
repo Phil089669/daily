@@ -14,7 +14,7 @@ import { maskAiKey } from './aiKeyVault.js';
 
 /**
  * Runde 25: Sichtbarer Selbsttest für den eigenen KI-Schlüssel.
- * Genau eine winzige Anfrage; klare Antwort (funktioniert / abgelehnt / Netz
+ * Genau ein winziger KI-Aufruf; klare Antwort (funktioniert / abgelehnt / Netz
  * nicht erreichbar); Speichern nur verschlüsselt über die bestehende Ablage.
  */
 export default function KeySelfTestCard() {
@@ -79,7 +79,7 @@ export default function KeySelfTestCard() {
         tone="blue"
         titleId="key-self-test-title"
         title="Schlüssel-Selbsttest"
-        subtitle="Prüft deinen eigenen Gemini-Schlüssel mit genau einer winzigen Anfrage."
+        subtitle="Prüft deinen eigenen Gemini-Schlüssel mit genau einem winzigen KI-Aufruf."
       />
 
       <p className="settings-note dc-keytest__cost" data-key-self-test-cost>
@@ -144,7 +144,7 @@ export default function KeySelfTestCard() {
             ) : (
               <KeyRound size={15} aria-hidden="true" />
             )}
-            {busy ? 'Wird geprüft…' : 'Schlüssel testen (1 kleiner Aufruf)'}
+            {busy ? 'Wird geprüft…' : 'Schlüssel testen (1 KI-Aufruf)'}
           </button>
           <span className="dc-keytest__note">{KEY_SELF_TEST_SAVE_NOTE}</span>
         </div>

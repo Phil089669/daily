@@ -782,8 +782,8 @@ export default function App() {
             {!storageOk ? (
               <div className="alert-banner" role="alert">
                 <TriangleAlert size={17} aria-hidden="true" />
-                Speichern im Browser ist gerade nicht möglich. Deine Änderungen gehen beim
-                Neuladen verloren.
+                Speichern im Browser ist nicht möglich – der Speicher ist voll oder gesperrt. Deine
+                Änderungen gehen beim Neuladen verloren; lade vorher eine Sicherung herunter.
               </div>
             ) : null}
 

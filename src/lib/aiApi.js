@@ -72,7 +72,7 @@ async function browserCall(task) {
     return { ok: true, ...(result || {}) };
   } catch (error) {
     if (error instanceof SourceApiError) throw error;
-    const fallback = 'Die KI-Anfrage ist fehlgeschlagen. Bitte versuche es noch einmal.';
+    const fallback = 'Der KI-Aufruf ist fehlgeschlagen. Bitte versuche es noch einmal.';
     const data = {
       ok: false,
       error: IS_PUBLIC_APP

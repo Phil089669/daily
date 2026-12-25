@@ -16,6 +16,7 @@ import { loadMistakeBook, recordTrainerInStorage } from './mistakeBook.js';
 import {
   EXERCISE_CLASSES,
   EXERCISE_SUBJECTS,
+  EXERCISE_SUBJECTS_TEXT,
   buildExerciseBank,
   createExerciseRunId,
   defaultExerciseClass,
@@ -430,9 +431,8 @@ export default function PublicDailyPlan({
             Dein Lernplan bis zur Prüfung
           </h2>
           <p className="learn-quiet dc-dplan__lead">
-            Die App verteilt Mathe, Deutsch, Englisch, Physik, Biologie und Geschichte auf die
-            Tage bis zur Prüfung. Schwache Themen kommen zuerst und öfter. Starke Themen kommen
-            später nur zur Wiederholung.
+            Die App verteilt {EXERCISE_SUBJECTS_TEXT} auf die Tage bis zur Prüfung. Schwache
+            Themen kommen zuerst und öfter. Starke Themen kommen später nur zur Wiederholung.
           </p>
         </div>
         {!showForm && plan.examDate ? (

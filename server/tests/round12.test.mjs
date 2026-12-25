@@ -100,7 +100,7 @@ test('Runde 12: Startseite ist statisch, lesbar und ohne erfundene Angaben', () 
   assert.equal(clean(h1), 'Dein Schulalltag an einem Ort.');
   assert.match(
     landingText,
-    /Dayclear ist die App für Schüler: Stundenplan, Aufgaben, Karteikarten und Prüfungsmodus an einem Ort\./,
+    /Dayclear ist die App für Schülerinnen und Schüler: Stundenplan, Aufgaben, Karteikarten und Prüfungsmodus an einem Ort\./,
     'ein Satz mit Angebot und Zielgruppe',
   );
   assert.match(landingText, /Für Schülerinnen und Schüler/);
@@ -287,13 +287,13 @@ test('Runde 12: Pläne und Preise kommen aus aiPlans.js, Bezahlung bleibt ehrlic
       `${plan.name}: Monatspreis ${monthly} fehlt`,
     );
     if (plan.actionsPerMonth != null) {
-      const actionLine = `${formatActionsCount(plan.actionsPerMonth)} KI-Aktionen im Monat`;
+      const actionLine = `${formatActionsCount(plan.actionsPerMonth)} KI-Aktionen pro Monat`;
       assert.ok(landingText.includes(actionLine), `${plan.name}: ${actionLine} fehlt`);
       if (plan.fairUse) assert.ok(landingText.includes(`${actionLine} (Fair Use)`));
     } else {
       assert.ok(landingText.includes('Keine Monatsgrenze in der App'), 'Unlimited: keine Monatsgrenze fehlt');
-      assert.match(formatPlanActionLine(plan), /Keine Monatsgrenze in der App · eigener KI-Schlüssel oder faire Tagesgrenze/);
-      assert.ok(landingText.includes('KI über deinen eigenen Schlüssel oder eine faire Tagesgrenze'), 'Unlimited: ehrliche Erklaerung fehlt');
+      assert.match(formatPlanActionLine(plan), /Keine Monatsgrenze in der App · eigener KI-Schlüssel · Höchstens 8 KI-Aufrufe pro Tag und 248 im Monat/);
+      assert.ok(landingText.includes('Für alle, die täglich mit KI lernen.'), 'Unlimited: Beschreibung fehlt');
     }
     if (plan.priceYearlyCents != null) {
       assert.ok(
@@ -310,8 +310,9 @@ test('Runde 12: Pläne und Preise kommen aus aiPlans.js, Bezahlung bleibt ehrlic
   assert.ok(landingText.includes('oder 149,99 € im Jahr'));
   assert.ok(landingText.includes('Frei 0 €'));
   assert.ok(landingText.includes('eigenen Schlüssel'));
-  assert.ok(landingText.includes('faire Tagesgrenze'));
-  assert.ok(landingText.includes('damit niemand draufzahlt'));
+  assert.ok(landingText.includes('Höchstens 8 KI-Aufrufe pro Tag und 248 im Monat'));
+  assert.equal(landingText.includes('faire Tagesgrenze'), false, 'keine veraltete Tagesgrenze');
+  assert.equal(landingText.includes('noch nicht buchbar'), false, 'keine veraltete Buchbarkeit');
 
   // Keine weiteren Eurobeträge, die nicht aus den echten Plänen stammen.
   const amounts = [...new Set([...landingText.matchAll(/(\d+(?:[.,]\d+)?)\s*€/g)].map((match) => `${match[1]} €`))].sort();
@@ -326,11 +327,11 @@ test('Runde 12: Pläne und Preise kommen aus aiPlans.js, Bezahlung bleibt ehrlic
   ].sort();
   assert.deepEqual(amounts, planAmounts, `Eurobeträge weichen von aiPlans.js ab: ${amounts.join(', ')}`);
 
-  assert.match(landingText, /Die Bezahlung ist noch nicht angeschlossen\./);
-  assert.match(landingText, /kaufen oder abonnieren kannst du derzeit aber nichts\./);
+  assert.match(landingText, /Die Bezahlung ist nicht\s+angeschlossen\./);
+  assert.match(landingText, /kaufen, abonnieren oder wechseln kannst\s+du nichts\./);
   assert.match(landingText, /Es entstehen keine Kosten\./);
   assert.match(landingText, /Was ist eine KI-Aktion\?/);
-  assert.match(landingText, /Bei Alles gilt Fair Use/);
+  assert.match(landingText, /Bei Alles und Unlimited gilt Fair Use/);
 });
 
 test('Runde 12: Häufige Fragen, Datenschutz in einem Satz und Rechtslinks', () => {

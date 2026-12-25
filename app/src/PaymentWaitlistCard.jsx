@@ -61,7 +61,7 @@ export default function PaymentWaitlistCard() {
         setError(result.error);
       }
     } catch {
-      setError('Die Anfrage konnte nicht ausgeführt werden. Es wurde nichts gesendet. Nutze den Mail-Entwurf oder kopiere den Text.');
+      setError('Das Senden hat nicht geklappt. Es wurde nichts gesendet. Nutze den Mail-Entwurf oder kopiere den Text.');
     } finally {
       setBusy(false);
     }
@@ -85,12 +85,11 @@ export default function PaymentWaitlistCard() {
           <BellRing size={18} />
         </span>
         <div>
-          <h3 id="waitlist-title">Bescheid geben, wenn es losgeht</h3>
+          <h3 id="waitlist-title">Bei Interesse melden</h3>
           <p>
-            Die Bezahlung ist noch nicht angeschlossen. Dayclear bleibt bis dahin kostenlos
-            nutzbar. {online
+            Die Bezahlung ist nicht angeschlossen. Dayclear ist kostenlos nutzbar. {online
               ? 'Der Knopf trägt deine E-Mail in die Warteliste ein.'
-              : 'Wenn du eine Nachricht bekommen möchtest, sobald es losgeht, öffne den Mail-Entwurf oder kopiere den Text.'}
+              : 'Wenn du eine Nachricht bekommen möchtest, sobald die Bezahlung startet, öffne den Mail-Entwurf oder kopiere den Text.'}
           </p>
         </div>
       </div>
@@ -158,7 +157,7 @@ export default function PaymentWaitlistCard() {
           data-waitlist-mailto
         >
           <Mail size={15} aria-hidden="true" />
-          {online ? 'Mail-Entwurf statt Warteliste' : 'Bescheid geben, wenn es losgeht'}
+          {online ? 'Mail-Entwurf statt Warteliste' : 'Mail-Entwurf öffnen'}
         </a>
         <button
           type="button"

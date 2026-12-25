@@ -30,7 +30,7 @@ export default function InstallCard({ canInstall = false, onInstall, installed =
       </span>
       <div className="install-card__text">
         <div className="install-card__head">
-          <h3 id={titleId}>{appName} als App auf dem Handy</h3>
+          <h3 id={titleId}>{appName} als App installieren</h3>
           {installed ? (
             <span className="pill pill--accent install-card__badge">
               <CircleCheckBig size={13} aria-hidden="true" />

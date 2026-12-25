@@ -1,11 +1,11 @@
 /**
  * Runde 23: Gratis-Testlauf ohne KI-Schlüssel.
  *
- * Alles hier ist mitgeliefertes Beispielmaterial. Es wird keine KI-Anfrage
+ * Alles hier ist mitgeliefertes Beispielmaterial. Es wird kein KI-Aufruf
  * gestellt, kein Schlüssel gelesen und keine Aktion vom Kontingent abgezogen.
  */
 export const SAMPLE_TRIAL_LABEL = 'Beispiel-Generation aus mitgeliefertem Beispielmaterial';
-export const SAMPLE_TRIAL_NOTE = 'Keine KI-Anfrage · kein Schlüssel · 0 Aktionen';
+export const SAMPLE_TRIAL_NOTE = 'Kein KI-Aufruf · kein Schlüssel · 0 Aktionen';
 
 export const SAMPLE_MATERIAL = Object.freeze({
   id: 'beispiel-photosynthese',

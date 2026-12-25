@@ -238,7 +238,7 @@ export default function AutoBackupSection({
         Beim ersten Öffnen am Tag und vor wichtigen Änderungen sichert Dayclear einen Stand auf
         diesem Gerät – höchstens alle {seconds} Sekunden und nicht bei jedem Tastendruck. Die
         letzten {AUTO_BACKUP_LIMIT} Stände bleiben erhalten; ältere werden automatisch entfernt.
-        Alles bleibt lokal: kein Konto, keine Übertragung an uns.
+        Alles bleibt lokal: kein Konto, und nichts wird an uns übertragen.
       </p>
     </section>
   );

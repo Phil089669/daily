@@ -31,8 +31,8 @@ const NOW = new Date(2026, 11, 24, 12, 0, 0);
 
 test('Runde 24: Bezahlung bleibt ehrlich, Pläne sind nicht kaufbar und die Warteliste erfindet keine Adresse', () => {
   assert.equal(PAYMENT_CONNECTED, false, 'ohne echten Anbieter bleibt die Zahlung unverbunden');
-  assert.match(PAYMENT_FREE_NOTE, /Dayclear ist gerade kostenlos nutzbar/);
-  assert.match(PAYMENT_FREE_NOTE, /Bezahlung ist noch nicht möglich/);
+  assert.match(PAYMENT_FREE_NOTE, /Dayclear ist kostenlos nutzbar/);
+  assert.match(PAYMENT_FREE_NOTE, /Bezahlung ist nicht angeschlossen/);
   assert.match(PAYMENT_FREE_NOTE, /keine Kosten/);
 
   // Waitlist mail draft: no recipient, nothing sent or stored, honest note.
@@ -42,14 +42,14 @@ test('Runde 24: Bezahlung bleibt ehrlich, Pläne sind nicht kaufbar und die Wart
   const mail = buildPaymentWaitlistMailto({ contact: 'name@beispiel.de', now: NOW });
   assert.match(mail.href, /^mailto:\?subject=/);
   assert.equal(/^mailto:[^?]+@/.test(mail.href), false, 'keine erfundene Empfängeradresse');
-  assert.match(decodeURIComponent(mail.href), /Dayclear: Bescheid geben, wenn die Bezahlung startet/);
-  assert.match(mail.body, /bitte gib mir Bescheid, wenn die Bezahlung in Dayclear startet/);
+  assert.match(decodeURIComponent(mail.href), /Dayclear: Bei Interesse an der Bezahlung/);
+  assert.match(mail.body, /bitte melde dich bei mir, wenn die Bezahlung in Dayclear startet/);
   assert.match(mail.body, /Kontakt: name@beispiel\.de/);
   assert.match(mail.body, /Erstellt am 24\.12\.2026 mit Dayclear\./);
   assert.equal(/Notiert|gespeichert|angemeldet/i.test(mail.body), false, 'Mail-Entwurf behauptet keine Speicherung');
   const withoutContact = buildPaymentWaitlistMailto({ now: NOW });
   assert.match(withoutContact.body, /Kontakt: \(bitte selbst eintragen\)/);
-  assert.match(PAYMENT_WAITLIST_SUBJECT, /Bescheid geben/);
+  assert.match(PAYMENT_WAITLIST_SUBJECT, /Bei Interesse/);
   assert.match(PAYMENT_WAITLIST_RECIPIENT_NOTE, /keine hinterlegte Empfängeradresse/);
   assert.match(PAYMENT_WAITLIST_RECIPIENT_NOTE, /absenden musst du die Mail selbst/);
   assert.equal(formatPaymentWaitlistCopy({ contact: 'x', now: NOW }), withoutContact.body.replace('(bitte selbst eintragen)', 'x'));
@@ -62,11 +62,13 @@ test('Runde 24: Bezahlung bleibt ehrlich, Pläne sind nicht kaufbar und die Wart
   assert.ok(AI_PLAN_BY_ID.unlimited.includes.some((line) => /Monatlich oder jährlich geplant/.test(line)));
 
   const pro = read('app/src/ProView.jsx');
-  assert.match(pro, /Dayclear ist gerade kostenlos nutzbar/);
+  assert.match(pro, /\{PAYMENT_FREE_NOTE\}/);
+  assert.equal(pro.includes('kostenlos nutzbar.'), false, 'Free-Hinweis steht nur einmal über PAYMENT_FREE_NOTE');
   assert.equal(pro.includes("'Leistungen ansehen'"), false, 'keine wörtlichen Hochkommas um Leistungen ansehen');
   assert.match(pro, /^\s*Leistungen ansehen$/m);
-  assert.equal(pro.includes('Dayclear ist gerade kostenlos nutzbar. Die Bezahlung ist noch nicht möglich.</strong>'), false, 'Free-Hinweis nicht doppelt direkt hintereinander');
-  assert.match(pro, /Noch nicht buchbar – Bezahlung in Vorbereitung/);
+  assert.match(pro, /Bezahlung nicht angeschlossen/);
+  assert.equal(pro.includes('in Vorbereitung'), false);
+  assert.equal(pro.includes('noch nicht buchbar'), false);
   assert.equal(pro.includes('Kaufen'), false, 'keine Kauf-Schaltfläche oder Kauf-Aufforderung in den Plänen');
   assert.match(pro, /canOpenCheckout \? <CheckoutLegalNotice/);
   assert.match(pro, /<PaymentWaitlistCard \/>/);
@@ -74,19 +76,19 @@ test('Runde 24: Bezahlung bleibt ehrlich, Pläne sind nicht kaufbar und die Wart
   assert.match(pro, /keine serverseitige Prüfung/);
 
   const waitlist = read('app/src/PaymentWaitlistCard.jsx');
-  assert.match(waitlist, /Bescheid geben, wenn es losgeht/);
+  assert.match(waitlist, /Bei Interesse melden/);
   assert.match(waitlist, /data-waitlist-mailto/);
   assert.match(waitlist, /data-waitlist-copy/);
   assert.match(waitlist, /PAYMENT_WAITLIST_RECIPIENT_NOTE/);
   assert.equal(/localStorage|sessionStorage|fetch\(|XMLHttpRequest|sendBeacon/.test(waitlist), false, 'Warteliste speichert und sendet nichts');
 
   const landing = read('public/start/index.html');
-  assert.match(landing, /Dayclear ist gerade kostenlos nutzbar/);
-  assert.match(landing, /noch nicht buchbar/);
-  assert.match(landing, /Wie bekomme ich Bescheid, wenn die Bezahlung startet\?/);
+  assert.match(landing, /Dayclear ist kostenlos nutzbar/);
+  assert.equal(landing.includes('noch nicht buchbar'), false);
+  assert.match(landing, /Kann ich mich für die Bezahlung vormerken lassen\?/);
   // Runde 25: Die Landing nennt die angeschlossene Warteliste und sagt ehrlich,
   // dass es keine automatische Benachrichtigung gibt.
-  assert.match(landing, /automatische\s+Benachrichtigung gibt es nicht/);
+  assert.match(landing, /automatische\s+Benachrichtigung\s+gibt es nicht/);
   assert.match(landing, /Mail-Entwurf/);
   assert.match(landing, /mailto|Mail-Entwurf/);
 });
@@ -160,8 +162,9 @@ test('Runde 24: Sicherheit und Planprüfung werden ohne falsche Versprechen doku
   assert.match(legal, /nicht verschlüsselt/);
   assert.match(legal, /wer Zugriff auf\s+dein Gerät oder dein Browserprofil hat/);
   assert.match(legal, /keine serverseitige\s+Planprüfung/);
-  assert.match(legal, /Dayclear ist gerade kostenlos nutzbar/);
-  assert.match(legal, /Pläne sind noch nicht buchbar/);
+  assert.match(legal, /Dayclear ist kostenlos nutzbar/);
+  assert.match(legal, /Bezahlung ist nicht\s+angeschlossen/);
+  assert.match(legal, /Pläne zeigen Preise und Grenzen/);
 
   const payDoc = 'docs/ZAHLUNG-VORBEREITUNG.md';
   const secDoc = 'docs/SICHERHEIT-PLANPRUEFUNG.md';

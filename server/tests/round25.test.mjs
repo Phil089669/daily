@@ -881,7 +881,7 @@ test('Runde 25 Selbsttest: genau ein Aufruf und klare Aussagen, kein Schlüssel 
   const limited = await runKeySelfTest({ key: GOOD_KEY, fetchImpl: makeFetch(429) });
   assert.equal(calls.length, 1);
   assert.equal(limited.outcome, 'rate_limit');
-  assert.match(limited.message, /zu viele Anfragen/);
+  assert.match(limited.message, /zu viele Aufrufe/);
   assert.equal(JSON.stringify(limited).includes(GOOD_KEY), false);
 
   calls = [];
@@ -922,7 +922,7 @@ test('Runde 25 Selbsttest: genau ein Aufruf und klare Aussagen, kein Schlüssel 
   const invalidShort = await runKeySelfTest({ key: 'kurz', fetchImpl: makeFetch(200) });
   assert.equal(calls.length, 0, 'kein Aufruf bei ungültigem Schlüssel');
   assert.equal(invalidShort.outcome, 'invalid');
-  assert.match(invalidShort.message, /keine Anfrage geschickt/);
+  assert.match(invalidShort.message, /kein KI-Aufruf geschickt/);
   const invalidEmpty = await runKeySelfTest({ key: '   ', fetchImpl: makeFetch(200) });
   assert.equal(invalidEmpty.outcome, 'invalid');
   assert.equal(calls.length, 0);
@@ -1117,13 +1117,13 @@ test('Runde 25 Selbsttest: Oberfläche, Datenschutz und ehrliche Texte', () => {
   assert.equal(legal.includes('keinen\n              eigenen Server') || legal.includes('keinen eigenen Server'), false, 'alter Satz ohne Worker ist weg');
   assert.match(legal, /Cloudflare-Worker/);
   assert.match(legal, /Warteliste\s+und Wunschkasten sind standardmäßig nicht angeschlossen/);
-  assert.match(legal, /ohne dass du selbst etwas an Warteliste\s+oder Wunschkasten sendest/);
+  assert.match(legal, /ohne dass du selbst etwas an Warteliste\s+oder Wunschkasten\s+sendest/);
 
   const landing = read('public/start/index.html');
   assert.equal(/keine automatische Warteliste/.test(landing), false);
-  assert.match(landing, /Ist die Warteliste angeschlossen, sendet er deine E-Mail direkt an die Warteliste/);
+  assert.match(landing, /Ist die\s+Warteliste angeschlossen, sendet er deine E-Mail direkt an die Warteliste/);
   assert.match(landing, /Mail-Entwurf ohne Empfängeradresse/);
-  assert.match(landing, /automatische\s+Benachrichtigung gibt es nicht/);
+  assert.match(landing, /automatische\s+Benachrichtigung\s+gibt es nicht/);
   assert.match(landing, /Cloudflare-Worker/);
 });
 

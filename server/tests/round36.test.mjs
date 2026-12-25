@@ -444,8 +444,8 @@ test('Runde 36: Oberfläche zeigt Klasse 5 bis 13 und alle sechs Fächer, ohne N
   for (const marker of [
     'data-bank-filter="klasse"',
     'EXERCISE_CLASSES.map',
-    'Übungsbestand · Klasse 5 bis 13',
-    'Mathematik, Deutsch, Englisch, Physik, Biologie und',
+    'Übungsbestand · {EXERCISE_CLASS_RANGE_TEXT}',
+    '{BANK_STATS.total} Aufgaben in {EXERCISE_SUBJECTS_TEXT}',
     "uebungen/physik.json",
     "uebungen/biologie.json",
     "uebungen/geschichte.json",
@@ -459,7 +459,7 @@ test('Runde 36: Oberfläche zeigt Klasse 5 bis 13 und alle sechs Fächer, ohne N
   const examView = readSource('app/src/PublicExamSim.jsx');
   for (const marker of [
     'EXERCISE_CLASSES.map',
-    'Prüfungs-Simulation · Klasse 5 bis 13',
+    'Prüfungs-Simulation · {EXERCISE_CLASS_RANGE_TEXT}',
     "uebungen/physik.json",
     "uebungen/biologie.json",
     "uebungen/geschichte.json",
@@ -471,14 +471,14 @@ test('Runde 36: Oberfläche zeigt Klasse 5 bis 13 und alle sechs Fächer, ohne N
   const planView = readSource('app/src/PublicDailyPlan.jsx');
   assert.ok(planView.includes('EXERCISE_CLASSES.map'));
   assert.ok(planView.includes("uebungen/physik.json"));
-  assert.ok(planView.includes('Mathe, Deutsch, Englisch, Physik, Biologie und Geschichte'));
+  assert.ok(planView.includes('Die App verteilt {EXERCISE_SUBJECTS_TEXT} auf die'));
   assert.ok(bankView.includes('useState(() => String(defaultExerciseClass(state)))'), 'Übungsbestand startet in der Profilklasse.');
   assert.ok(examView.includes('klasse: String(defaultExerciseClass(state))'), 'Simulation startet in der Profilklasse.');
 
   const patch = readSource('app/publicViewPatch.js');
   const patchLf = patch.replace(/\r\n/g, '\n');
   assert.ok(patch.includes("'bank-physik', 'bank-biologie', 'bank-geschichte'"));
-  assert.ok(patch.includes('Mathe, Deutsch, Englisch, Physik, Biologie und Geschichte'));
+  assert.ok(patch.includes('Mathematik, Deutsch, Englisch, Physik, Biologie und Geschichte'));
   assert.ok(patchLf.includes('<PublicExamSim\n          state={state}'), 'Simulation bekommt den Profilstand.');
   assert.ok(patchLf.includes('<PublicExerciseBank\n          state={state}'), 'Übungsbestand bekommt den Profilstand.');
   assert.ok(patchLf.includes('<PublicExamSim\n        state={state}'));

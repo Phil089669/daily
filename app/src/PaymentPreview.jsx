@@ -200,7 +200,7 @@ export function SubscriptionArea({ currentPlanId = 'free' }) {
         'email-saved': 'E-Mail gespeichert',
         withdraw: 'Widerruf',
         cancel: 'Kündigung',
-        'payment-aborted': 'Zahlung abgebrochen',
+        'payment-aborted': 'Vorschau abgebrochen',
       }[lastEvent.type] || ''
     : '';
 
@@ -208,7 +208,7 @@ export function SubscriptionArea({ currentPlanId = 'free' }) {
     <section className="pro-explain glass pay-subscription" aria-labelledby="abo-title">
       <div className="pro-section-head">
         <h3 id="abo-title">Abo-Bereich</h3>
-        <p>Verträge selbst verwalten, ohne Support. In der Vorschau wird keine Zahlung ausgelöst.</p>
+        <p>Verträge selbst verwalten, ohne Support. Die Bezahlung ist nicht angeschlossen.</p>
       </div>
 
       <p className="pay-current">
@@ -383,8 +383,8 @@ export default function CheckoutPreview({ planId, currentPlanId = 'free', onBack
           </span>
           <h2 id="pay-preview-title">Bestätigung vor dem Kauf</h2>
           <p className="pro-hero__lead">
-            Prüfe deinen Plan und deine Häkchen. Es wird noch keine Zahlung ausgelöst; hier greift
-            später der Zahlungsanbieter.
+            Prüfe deinen Plan und deine Häkchen. Die Bezahlung ist nicht angeschlossen; es wird keine
+            Zahlung ausgelöst.
           </p>
 
           <dl className="pay-summary">
@@ -440,15 +440,12 @@ export default function CheckoutPreview({ planId, currentPlanId = 'free', onBack
 
           <div className="pay-payment-placeholder">
             <div className="pro-section-head">
-              <h3>Zahlung</h3>
-              <p>Der Zahlungsanbieter ist noch nicht angeschlossen.</p>
+              <h3>Vorschau</h3>
+              <p>Die Bezahlung ist nicht angeschlossen. Es entstehen keine Kosten.</p>
             </div>
             <div className="pay-actions">
-              <button type="button" className="btn btn--soft" disabled aria-disabled="true">
-                Zahlung starten – in Vorbereitung
-              </button>
               <button type="button" className="btn btn--ghost btn--sm" onClick={handleAbort}>
-                Zahlung abbrechen
+                Vorschau abbrechen
               </button>
             </div>
           </div>
@@ -500,12 +497,11 @@ export default function CheckoutPreview({ planId, currentPlanId = 'free', onBack
       <section className="pro-hero glass pay-card" aria-labelledby="pay-checkout-title">
         <span className="pill pill--accent">
           <CreditCard size={13} aria-hidden="true" />
-          Zahlung · Vorschau
+          Kauf · Vorschau
         </span>
-        <h2 id="pay-checkout-title">Kauf vorbereiten</h2>
+        <h2 id="pay-checkout-title">Kauf-Vorschau</h2>
         <p className="pro-hero__lead">
-          Keine echte Zahlung: Der Kaufknopf zeigt nur die Bestätigungs-Vorschau. Bezahlt wird erst,
-          wenn der Zahlungsanbieter angeschlossen ist.
+          Die Bezahlung ist nicht angeschlossen. Diese Vorschau löst keine Zahlung aus.
         </p>
 
         <dl className="pay-summary">

@@ -595,7 +595,6 @@ test('Prüfungsmodus: Oberfläche, Datenschutz-Hinweis und Einstieg im Lernberei
 
   assert.match(settings, /Prüfungsinhalte aus dem Prüfungsmodus/);
   assert.match(settings, /Sicherungsdatei; darin stehen nur die Ergebnisse/);
-  assert.match(settings, /in der Sicherung stehen nur die Ergebnisse/);
   assert.match(legal, /Prüfungsinhalte aus dem Prüfungsmodus/);
   assert.match(legal, /darin stehen nur die Ergebnisse/);
   assert.doesNotMatch(legal, /—/);
