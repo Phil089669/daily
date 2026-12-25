@@ -63,7 +63,7 @@ test('Runde 30: Übungsbestand hat mindestens 90 gültige Aufgaben in drei JSON-
   }
   assert.ok(bank.length >= 90, `Nur ${bank.length} Aufgaben im Bestand.`);
   assert.equal(bank.length, rawBank.length, 'Der Bestand enthält ungültige Aufgaben.');
-  assert.equal(rawBank.length, 96);
+  assert.equal(rawBank.length, 204);
   const result = validateExerciseBank(rawBank);
   assert.deepEqual(result.errors, []);
   assert.equal(result.ok, true);
@@ -121,48 +121,48 @@ test('Runde 30: Jede Datei gehört zu ihrem Fach und die Verteilung stimmt', () 
     assert.ok(rawByFile[file].every((item) => item.fach === fach), `${file} enthält ein anderes Fach.`);
   }
   const stats = exerciseStats(bank);
-  assert.equal(stats.total, 96);
+  assert.equal(stats.total, 204);
   assert.deepEqual(
     stats.bySubject.map((entry) => [entry.fach, entry.count]),
     [
-      ['Mathematik', 36],
-      ['Deutsch', 30],
-      ['Englisch', 30],
+      ['Mathematik', 72],
+      ['Deutsch', 66],
+      ['Englisch', 66],
     ],
   );
   assert.deepEqual(
     stats.bySubject.flatMap((entry) => entry.topics.map((topic) => [entry.fach, topic.thema, topic.count])),
     [
-      ['Mathematik', 'Lineare Gleichungen', 6],
-      ['Mathematik', 'Quadratische Funktionen', 8],
-      ['Mathematik', 'Satz des Pythagoras', 6],
-      ['Mathematik', 'Prozent- und Zinsrechnung', 6],
-      ['Mathematik', 'Wahrscheinlichkeit', 4],
-      ['Mathematik', 'Trigonometrie', 4],
-      ['Mathematik', 'Lineare Funktionen', 2],
-      ['Deutsch', 'Rechtschreibung & Zeichensetzung', 8],
-      ['Deutsch', 'Grammatik & Satzglieder', 8],
-      ['Deutsch', 'Wortschatz & Stil', 7],
-      ['Deutsch', 'Leseverstehen & Texte', 7],
-      ['Englisch', 'Tenses', 8],
-      ['Englisch', 'Questions & Conditionals', 3],
-      ['Englisch', 'Passive & Reported Speech', 3],
-      ['Englisch', 'Vocabulary', 8],
-      ['Englisch', 'Reading & Everyday English', 8],
+      ['Mathematik', 'Lineare Gleichungen', 12],
+      ['Mathematik', 'Quadratische Funktionen', 16],
+      ['Mathematik', 'Satz des Pythagoras', 12],
+      ['Mathematik', 'Prozent- und Zinsrechnung', 12],
+      ['Mathematik', 'Wahrscheinlichkeit', 8],
+      ['Mathematik', 'Trigonometrie', 8],
+      ['Mathematik', 'Lineare Funktionen', 4],
+      ['Deutsch', 'Rechtschreibung & Zeichensetzung', 18],
+      ['Deutsch', 'Grammatik & Satzglieder', 18],
+      ['Deutsch', 'Wortschatz & Stil', 15],
+      ['Deutsch', 'Leseverstehen & Texte', 15],
+      ['Englisch', 'Tenses', 18],
+      ['Englisch', 'Questions & Conditionals', 8],
+      ['Englisch', 'Passive & Reported Speech', 8],
+      ['Englisch', 'Vocabulary', 16],
+      ['Englisch', 'Reading & Everyday English', 16],
     ],
   );
-  assert.equal(stats.byKlasse.find((entry) => entry.klasse === 9).count, 42);
-  assert.equal(stats.byKlasse.find((entry) => entry.klasse === 10).count, 54);
-  assert.equal(stats.byDifficulty.find((entry) => entry.id === 'leicht').count, 29);
-  assert.equal(stats.byDifficulty.find((entry) => entry.id === 'mittel').count, 47);
-  assert.equal(stats.byDifficulty.find((entry) => entry.id === 'schwer').count, 20);
+  assert.equal(stats.byKlasse.find((entry) => entry.klasse === 9).count, 96);
+  assert.equal(stats.byKlasse.find((entry) => entry.klasse === 10).count, 108);
+  assert.equal(stats.byDifficulty.find((entry) => entry.id === 'leicht').count, 58);
+  assert.equal(stats.byDifficulty.find((entry) => entry.id === 'mittel').count, 97);
+  assert.equal(stats.byDifficulty.find((entry) => entry.id === 'schwer').count, 49);
 });
 
 test('Runde 30: Filter nach Fach, Thema und Schwierigkeit greift zusammen', () => {
-  assert.equal(filterExercises(bank, { fach: 'Mathematik' }).length, 36);
-  assert.equal(filterExercises(bank, { fach: 'Deutsch' }).length, 30);
-  assert.equal(filterExercises(bank, { fach: 'Englisch' }).length, 30);
-  assert.equal(filterExercises(bank, { schwierigkeit: 'leicht' }).length, 29);
+  assert.equal(filterExercises(bank, { fach: 'Mathematik' }).length, 72);
+  assert.equal(filterExercises(bank, { fach: 'Deutsch' }).length, 66);
+  assert.equal(filterExercises(bank, { fach: 'Englisch' }).length, 66);
+  assert.equal(filterExercises(bank, { schwierigkeit: 'leicht' }).length, 58);
   const englishTenses = filterExercises(bank, {
     fach: 'Englisch',
     thema: 'Tenses',
@@ -211,7 +211,7 @@ test('Runde 30: Nur wirklich fällige Wiederholungen erscheinen als fällig', ()
     { subjectId: 'subject-user-1', topic: 'Lineare Gleichungen', nextDueDate: '2026-12-20' },
   ];
   const due = dueExercises(bank, reviews, today);
-  assert.equal(due.length, 6 + 8);
+  assert.equal(due.length, 12 + 18);
   assert.ok(due.every((item) => item.subjectId === 'bank-mathematik' || (item.subjectId === 'bank-englisch' && item.thema === 'Tenses')));
   assert.equal(dueExercises(bank, [], today).length, 0);
   assert.equal(dueExercises(bank, reviews, '').length, 0);
@@ -301,9 +301,9 @@ test('Runde 30: Ergebnisse laufen über die vorhandene Wiederholung (1/3/7 Tage)
   assert.ok(firstReviews.every((review) => review.nextDueDate === '2026-12-26'));
   assert.ok(firstReviews.every((review) => review.step === 1));
   assert.equal(dueExercises(bank, firstReviews, '2026-12-25').length, 0);
-  // All tasks of a due topic become due: 6 math + 8 German + 8 English.
+  // All tasks of the three due topics become due: 12 math + 18 German + 18 English.
   const dueAll = dueExercises(bank, firstReviews, '2026-12-26');
-  assert.equal(dueAll.length, 22);
+  assert.equal(dueAll.length, 48);
   assert.equal(nextExerciseReviewDate(firstReviews, outcome.reviewEntries), '2026-12-26');
   assert.equal(formatExerciseDate('2026-12-26'), '26.12.2026');
 
@@ -325,7 +325,7 @@ test('Runde 30: Ergebnisse laufen über die vorhandene Wiederholung (1/3/7 Tage)
   assert.ok(secondReviews.every((review) => review.step === 2));
   assert.ok(secondReviews.every((review) => review.nextDueDate === '2026-12-29'));
   assert.equal(dueExercises(bank, secondReviews, '2026-12-28').length, 0);
-  assert.equal(dueExercises(bank, secondReviews, '2026-12-29').length, 22);
+  assert.equal(dueExercises(bank, secondReviews, '2026-12-29').length, 48);
 
   // A weak repeat drops back to the first step (tomorrow).
   const weakOutcome = gradeExerciseRound({

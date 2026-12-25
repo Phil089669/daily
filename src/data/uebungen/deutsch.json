@@ -6,7 +6,12 @@
     "thema": "Rechtschreibung & Zeichensetzung",
     "schwierigkeit": "leicht",
     "frage": "Welche Schreibung ist im Satz „Er geht nach Hause“ richtig?",
-    "antworten": ["Er geht nach Hause.", "Er geht nach hause.", "Er geht nach Hause,", "Er geht nachHause."],
+    "antworten": [
+      "Er geht nach Hause.",
+      "Er geht nach hause.",
+      "Er geht nach Hause,",
+      "Er geht nachHause."
+    ],
     "richtig": 0,
     "erklaerung": "Nach Hause schreibt man getrennt, und Hause wird großgeschrieben. Der Punkt steht am Satzende."
   },
@@ -17,7 +22,12 @@
     "thema": "Rechtschreibung & Zeichensetzung",
     "schwierigkeit": "leicht",
     "frage": "Welches Wort passt in die Lücke? „Ich glaube, ___ er heute kommt.“",
-    "antworten": ["das", "dass", "daß", "dass es"],
+    "antworten": [
+      "das",
+      "dass",
+      "daß",
+      "dass es"
+    ],
     "richtig": 1,
     "erklaerung": "Die Lücke leitet einen Nebensatz ein. Deshalb schreibt man dass mit doppel-s. Man kann es hier nicht durch dieses oder das ersetzen."
   },
@@ -28,7 +38,12 @@
     "thema": "Rechtschreibung & Zeichensetzung",
     "schwierigkeit": "mittel",
     "frage": "Welcher Satz über den Kinobesuch ist richtig?",
-    "antworten": ["Wir gehen ins Kino, weil der Film neu ist.", "Wir gehen ins Kino weil der Film neu ist.", "Wir gehen, ins Kino weil der Film neu ist.", "Wir gehen ins Kino weil, der Film neu ist."],
+    "antworten": [
+      "Wir gehen ins Kino, weil der Film neu ist.",
+      "Wir gehen ins Kino weil der Film neu ist.",
+      "Wir gehen, ins Kino weil der Film neu ist.",
+      "Wir gehen ins Kino weil, der Film neu ist."
+    ],
     "richtig": 0,
     "erklaerung": "Vor weil beginnt ein Nebensatz. Davor steht ein Komma. Das Komma nach Kino ist also richtig."
   },
@@ -39,7 +54,12 @@
     "thema": "Rechtschreibung & Zeichensetzung",
     "schwierigkeit": "mittel",
     "frage": "Welche Schreibung ist im Satz „Sie konnte das nicht lesen“ richtig?",
-    "antworten": ["Sie konnte das nicht lesen.", "Sie konnte das nicht Lesen.", "Sie konnte Das nicht lesen.", "Sie konnte das nicht lesen,"],
+    "antworten": [
+      "Sie konnte das nicht lesen.",
+      "Sie konnte das nicht Lesen.",
+      "Sie konnte Das nicht lesen.",
+      "Sie konnte das nicht lesen,"
+    ],
     "richtig": 0,
     "erklaerung": "lesen ist ein Verb und wird kleingeschrieben. Das Wort das bleibt hier klein, weil es kein Nomen ist. Am Ende steht ein Punkt."
   },
@@ -50,7 +70,12 @@
     "thema": "Rechtschreibung & Zeichensetzung",
     "schwierigkeit": "mittel",
     "frage": "Welches Wort passt in die Lücke? „___ ihr schon fertig?“",
-    "antworten": ["Seid", "Seit", "Seitdem", "Seid,"],
+    "antworten": [
+      "Seid",
+      "Seit",
+      "Seitdem",
+      "Seid,"
+    ],
     "richtig": 0,
     "erklaerung": "Seid kommt von sein und wird mit d geschrieben. Seit mit t gehört zu Zeit, zum Beispiel: seit gestern."
   },
@@ -61,7 +86,12 @@
     "thema": "Rechtschreibung & Zeichensetzung",
     "schwierigkeit": "mittel",
     "frage": "Welcher Satz über den Einkauf von Obst ist richtig?",
-    "antworten": ["Sie kaufte Äpfel, Birnen und Kirschen.", "Sie kaufte Äpfel Birnen und Kirschen.", "Sie kaufte Äpfel, Birnen, und Kirschen.", "Sie kaufte, Äpfel, Birnen und Kirschen."],
+    "antworten": [
+      "Sie kaufte Äpfel, Birnen und Kirschen.",
+      "Sie kaufte Äpfel Birnen und Kirschen.",
+      "Sie kaufte Äpfel, Birnen, und Kirschen.",
+      "Sie kaufte, Äpfel, Birnen und Kirschen."
+    ],
     "richtig": 0,
     "erklaerung": "Bei einer Aufzählung trennt das Komma die Teile. Vor und steht kein Komma. Deshalb steht nur zwischen Äpfel und Birnen ein Komma."
   },
@@ -72,7 +102,12 @@
     "thema": "Rechtschreibung & Zeichensetzung",
     "schwierigkeit": "schwer",
     "frage": "In welchem Satz ist das Semikolon richtig gesetzt?",
-    "antworten": ["Der Regen hörte auf; wir gingen nach draußen.", "Der Regen hörte auf,; wir gingen nach draußen.", "Der Regen hörte auf; weil wir gingen nach draußen.", "Der Regen hörte auf wir; gingen nach draußen."],
+    "antworten": [
+      "Der Regen hörte auf; wir gingen nach draußen.",
+      "Der Regen hörte auf,; wir gingen nach draußen.",
+      "Der Regen hörte auf; weil wir gingen nach draußen.",
+      "Der Regen hörte auf wir; gingen nach draußen."
+    ],
     "richtig": 0,
     "erklaerung": "Das Semikolon trennt zwei vollständige Hauptsätze, die eng zusammengehören. In allen anderen Sätzen stimmt die Satzstruktur oder die Zeichensetzung nicht."
   },
@@ -83,7 +118,12 @@
     "thema": "Rechtschreibung & Zeichensetzung",
     "schwierigkeit": "schwer",
     "frage": "Welche Schreibung ist im Satz über das Lernen richtig?",
-    "antworten": ["Wir lernen zum Beispiel Vokabeln.", "Wir lernen zumBeispiel Vokabeln.", "Wir lernen zum beispiel Vokabeln.", "Wir lernen zum Beispiel, Vokabeln."],
+    "antworten": [
+      "Wir lernen zum Beispiel Vokabeln.",
+      "Wir lernen zumBeispiel Vokabeln.",
+      "Wir lernen zum beispiel Vokabeln.",
+      "Wir lernen zum Beispiel, Vokabeln."
+    ],
     "richtig": 0,
     "erklaerung": "Die Wendung zum Beispiel schreibt man getrennt. Beispiel ist ein Nomen und wird großgeschrieben. Ein Komma nach Beispiel ist hier falsch."
   },
@@ -94,7 +134,12 @@
     "thema": "Grammatik & Satzglieder",
     "schwierigkeit": "leicht",
     "frage": "Was ist in dem Satz „Der Hund bellt laut.“ das Subjekt?",
-    "antworten": ["bellt", "laut", "Der Hund", "Hund laut"],
+    "antworten": [
+      "bellt",
+      "laut",
+      "Der Hund",
+      "Hund laut"
+    ],
     "richtig": 2,
     "erklaerung": "Das Subjekt antwortet auf die Frage „Wer bellt?“ Antwort: Der Hund. bellt ist das Prädikat, laut ist eine Umstandsangabe."
   },
@@ -105,7 +150,12 @@
     "thema": "Grammatik & Satzglieder",
     "schwierigkeit": "leicht",
     "frage": "Wie lautet die richtige Präteritumform? „Er ___ nach Hause.“",
-    "antworten": ["laufte", "lief", "läufte", "gelaufen"],
+    "antworten": [
+      "laufte",
+      "lief",
+      "läufte",
+      "gelaufen"
+    ],
     "richtig": 1,
     "erklaerung": "laufen ist ein starkes Verb. Im Präteritum heißt es lief, nicht laufte. gelaufen ist das Partizip II."
   },
@@ -116,7 +166,12 @@
     "thema": "Grammatik & Satzglieder",
     "schwierigkeit": "mittel",
     "frage": "Welcher Artikel passt? „Ich helfe ___ Mann.“",
-    "antworten": ["dem", "den", "der", "das"],
+    "antworten": [
+      "dem",
+      "den",
+      "der",
+      "das"
+    ],
     "richtig": 0,
     "erklaerung": "Das Verb helfen verlangt den Dativ. Mann ist maskulin, deshalb heißt der Dativ Singular dem Mann."
   },
@@ -127,7 +182,12 @@
     "thema": "Grammatik & Satzglieder",
     "schwierigkeit": "mittel",
     "frage": "Welcher Satz steht im Passiv?",
-    "antworten": ["Der Ball wird von Lea geworfen.", "Lea wirft den Ball.", "Lea hat den Ball geworfen.", "Lea wirft den Ball nicht."],
+    "antworten": [
+      "Der Ball wird von Lea geworfen.",
+      "Lea wirft den Ball.",
+      "Lea hat den Ball geworfen.",
+      "Lea wirft den Ball nicht."
+    ],
     "richtig": 0,
     "erklaerung": "Im Passiv steht die Handlung im Mittelpunkt: Der Ball wird geworfen. Wer wirft, steht mit von. Die anderen Sätze sind aktiv."
   },
@@ -138,7 +198,12 @@
     "thema": "Grammatik & Satzglieder",
     "schwierigkeit": "mittel",
     "frage": "Welche Form passt? „Wenn ich Zeit ___, käme ich mit.“",
-    "antworten": ["hätte", "habe", "hatte", "werde haben"],
+    "antworten": [
+      "hätte",
+      "habe",
+      "hatte",
+      "werde haben"
+    ],
     "richtig": 0,
     "erklaerung": "Der Satz beschreibt eine Möglichkeit, die gerade nicht gilt. Dafür nutzt man den Konjunktiv II: hätte. käme ist ebenfalls Konjunktiv II."
   },
@@ -149,7 +214,12 @@
     "thema": "Grammatik & Satzglieder",
     "schwierigkeit": "mittel",
     "frage": "Welches Wort ist im Satz „Das kleine Kind lacht laut.“ ein Adjektivattribut?",
-    "antworten": ["kleine", "Kind", "lacht", "laut"],
+    "antworten": [
+      "kleine",
+      "Kind",
+      "lacht",
+      "laut"
+    ],
     "richtig": 0,
     "erklaerung": "kleine beschreibt das Nomen Kind näher und steht direkt davor. Deshalb ist es ein Adjektivattribut. lacht ist das Prädikat, laut ist eine Umstandsangabe."
   },
@@ -160,7 +230,12 @@
     "thema": "Grammatik & Satzglieder",
     "schwierigkeit": "schwer",
     "frage": "Welcher Satz enthält einen Relativsatz?",
-    "antworten": ["Das Buch, das ich lese, ist spannend.", "Ich lese ein spannendes Buch.", "Das Buch ist spannend und dick.", "Ich lese, weil das Buch spannend ist."],
+    "antworten": [
+      "Das Buch, das ich lese, ist spannend.",
+      "Ich lese ein spannendes Buch.",
+      "Das Buch ist spannend und dick.",
+      "Ich lese, weil das Buch spannend ist."
+    ],
     "richtig": 0,
     "erklaerung": "Ein Relativsatz beschreibt ein Nomen genauer und beginnt mit einem Relativpronomen. Hier bezieht sich das auf Buch. Der letzte Satz ist ein Kausalsatz mit weil."
   },
@@ -171,7 +246,12 @@
     "thema": "Grammatik & Satzglieder",
     "schwierigkeit": "schwer",
     "frage": "Welche Form passt? „Nachdem er gegessen ___, räumte er auf.“",
-    "antworten": ["hatte", "hat", "haben", "wurde"],
+    "antworten": [
+      "hatte",
+      "hat",
+      "haben",
+      "wurde"
+    ],
     "richtig": 0,
     "erklaerung": "Das Plusquamperfekt beschreibt, was vorher passiert ist. Es wird aus hatte oder hatten und dem Partizip II gebildet: hatte gegessen."
   },
@@ -182,7 +262,12 @@
     "thema": "Wortschatz & Stil",
     "schwierigkeit": "leicht",
     "frage": "Welches Wort ist das Gegenteil von mutig?",
-    "antworten": ["feige", "klug", "schnell", "freundlich"],
+    "antworten": [
+      "feige",
+      "klug",
+      "schnell",
+      "freundlich"
+    ],
     "richtig": 0,
     "erklaerung": "mutig bedeutet, keine Angst vor einer Gefahr zu haben. Das Gegenteil ist feige: Jemand traut sich aus Angst nicht."
   },
@@ -193,7 +278,12 @@
     "thema": "Wortschatz & Stil",
     "schwierigkeit": "leicht",
     "frage": "Was bedeutet die Redewendung „jemandem die Daumen drücken“?",
-    "antworten": ["jemandem Glück wünschen", "jemanden bestrafen", "jemandem etwas verbieten", "jemanden auslachen"],
+    "antworten": [
+      "jemandem Glück wünschen",
+      "jemanden bestrafen",
+      "jemandem etwas verbieten",
+      "jemanden auslachen"
+    ],
     "richtig": 0,
     "erklaerung": "Die Redewendung bedeutet: Ich hoffe, dass du Erfolg hast. Zum Beispiel vor einer Prüfung oder einem Wettkampf."
   },
@@ -204,7 +294,12 @@
     "thema": "Wortschatz & Stil",
     "schwierigkeit": "mittel",
     "frage": "Welche Redewendung passt? „Vor der schweren Prüfung muss sie noch mal ___ und lernen.“",
-    "antworten": ["die Zähne zusammenbeißen", "die Ohren spitzen", "die Nase rümpfen", "die Augen zumachen"],
+    "antworten": [
+      "die Zähne zusammenbeißen",
+      "die Ohren spitzen",
+      "die Nase rümpfen",
+      "die Augen zumachen"
+    ],
     "richtig": 0,
     "erklaerung": "die Zähne zusammenbeißen bedeutet: durchhalten, auch wenn es anstrengend ist. Das passt zum Lernen vor einer schweren Prüfung."
   },
@@ -215,7 +310,12 @@
     "thema": "Wortschatz & Stil",
     "schwierigkeit": "mittel",
     "frage": "Welches Stilmittel steckt in „Das Wasser ist ein silbernes Band.“?",
-    "antworten": ["Metapher", "Vergleich", "Ironie", "Lautmalerei"],
+    "antworten": [
+      "Metapher",
+      "Vergleich",
+      "Ironie",
+      "Lautmalerei"
+    ],
     "richtig": 0,
     "erklaerung": "Eine Metapher ist ein bildlicher Ausdruck ohne wie oder als. Das Wasser wird direkt als silbernes Band bezeichnet."
   },
@@ -226,7 +326,12 @@
     "thema": "Wortschatz & Stil",
     "schwierigkeit": "mittel",
     "frage": "„Das hast du ja toll gemacht“, sagt sie, nachdem der Teller heruntergefallen ist. Was meint sie?",
-    "antworten": ["Sie meint es ironisch: Es war nicht gut.", "Sie lobt ihn ernsthaft.", "Sie beschreibt den Teller.", "Sie stellt eine Frage."],
+    "antworten": [
+      "Sie meint es ironisch: Es war nicht gut.",
+      "Sie lobt ihn ernsthaft.",
+      "Sie beschreibt den Teller.",
+      "Sie stellt eine Frage."
+    ],
     "richtig": 0,
     "erklaerung": "Ironie bedeutet, das Gegenteil des wörtlich Gesagten zu meinen. Weil der Teller zerbrochen ist, ist das Lob nicht ernst gemeint."
   },
@@ -237,7 +342,12 @@
     "thema": "Wortschatz & Stil",
     "schwierigkeit": "schwer",
     "frage": "Welche Fassung ist am besten verständlich?",
-    "antworten": ["Wir prüfen die Ergebnisse morgen.", "Die Prüfung der Ergebnisse erfolgt morgen.", "Die erfolgte Prüfung der Ergebnisse ist morgen.", "Morgen wird die Prüfung der Ergebnisse erfolgen."],
+    "antworten": [
+      "Wir prüfen die Ergebnisse morgen.",
+      "Die Prüfung der Ergebnisse erfolgt morgen.",
+      "Die erfolgte Prüfung der Ergebnisse ist morgen.",
+      "Morgen wird die Prüfung der Ergebnisse erfolgen."
+    ],
     "richtig": 0,
     "erklaerung": "Der erste Satz ist kurz und direkt. Die anderen Sätze sind umständlich, weil sie viele Nomen statt Verben verwenden."
   },
@@ -248,7 +358,12 @@
     "thema": "Wortschatz & Stil",
     "schwierigkeit": "mittel",
     "frage": "Was bedeutet das Wort „Argument“ in einer Diskussion?",
-    "antworten": ["Begründung für eine Meinung", "eine Beleidigung", "eine Frage", "ein Beispiel ohne Meinung"],
+    "antworten": [
+      "Begründung für eine Meinung",
+      "eine Beleidigung",
+      "eine Frage",
+      "ein Beispiel ohne Meinung"
+    ],
     "richtig": 0,
     "erklaerung": "Ein Argument begründet eine Aussage. Es sagt, warum man etwas so sieht, oft mit einem Beispiel oder Grund."
   },
@@ -259,7 +374,12 @@
     "thema": "Leseverstehen & Texte",
     "schwierigkeit": "leicht",
     "frage": "Lies: „Mara wollte früh losfahren. Doch ihr Fahrrad hatte einen platten Reifen, deshalb nahm sie den Bus.“ Warum nahm Mara den Bus?",
-    "antworten": ["Ihr Fahrrad war kaputt.", "Sie hatte verschlafen.", "Der Bus war schneller.", "Sie wollte sparen."],
+    "antworten": [
+      "Ihr Fahrrad war kaputt.",
+      "Sie hatte verschlafen.",
+      "Der Bus war schneller.",
+      "Sie wollte sparen."
+    ],
     "richtig": 0,
     "erklaerung": "Der Text nennt den Grund direkt: Das Fahrrad hatte einen platten Reifen. Deshalb konnte Mara nicht damit fahren."
   },
@@ -270,7 +390,12 @@
     "thema": "Leseverstehen & Texte",
     "schwierigkeit": "leicht",
     "frage": "Lies: „Ben liest jeden Abend zehn Seiten seiner Geschichte. So schafft er in einer Woche ein ganzes Buch.“ Welche Aussage stimmt?",
-    "antworten": ["Ben liest regelmäßig am Abend.", "Ben liest nur am Wochenende.", "Ben liest ein Buch pro Tag.", "Ben liest nie zu Ende."],
+    "antworten": [
+      "Ben liest regelmäßig am Abend.",
+      "Ben liest nur am Wochenende.",
+      "Ben liest ein Buch pro Tag.",
+      "Ben liest nie zu Ende."
+    ],
     "richtig": 0,
     "erklaerung": "jeden Abend bedeutet: regelmäßig am Abend. Der Text sagt nicht, dass Ben nur am Wochenende liest oder ein Buch pro Tag schafft."
   },
@@ -281,7 +406,12 @@
     "thema": "Leseverstehen & Texte",
     "schwierigkeit": "mittel",
     "frage": "Lies: „Obwohl es regnete, machten die Kinder die Fahrradtour. Sie kamen nass, aber gut gelaunt zu Hause an.“ Welche Aussage stimmt?",
-    "antworten": ["Die Kinder fuhren trotz Regen mit dem Fahrrad.", "Die Kinder blieben wegen des Regens zu Hause.", "Die Kinder waren wütend.", "Das Wetter war sonnig."],
+    "antworten": [
+      "Die Kinder fuhren trotz Regen mit dem Fahrrad.",
+      "Die Kinder blieben wegen des Regens zu Hause.",
+      "Die Kinder waren wütend.",
+      "Das Wetter war sonnig."
+    ],
     "richtig": 0,
     "erklaerung": "Obwohl heißt, dass etwas trotz eines Hindernisses passiert. Das Hindernis war der Regen, die Tour fand trotzdem statt."
   },
@@ -292,7 +422,12 @@
     "thema": "Leseverstehen & Texte",
     "schwierigkeit": "mittel",
     "frage": "Lies: „Viele Jugendliche denken, dass ein Tagebuch nur etwas für Kinder ist. Dabei hilft es nachweislich, Gedanken zu sortieren und später eigene Entscheidungen besser zu verstehen.“ Was ist die Hauptaussage?",
-    "antworten": ["Ein Tagebuch kann Jugendlichen beim Ordnen ihrer Gedanken helfen.", "Tagebücher sind nur für kleine Kinder.", "Jugendliche schreiben nie über ihre Entscheidungen.", "Tagebücher ersetzen jede Beratung."],
+    "antworten": [
+      "Ein Tagebuch kann Jugendlichen beim Ordnen ihrer Gedanken helfen.",
+      "Tagebücher sind nur für kleine Kinder.",
+      "Jugendliche schreiben nie über ihre Entscheidungen.",
+      "Tagebücher ersetzen jede Beratung."
+    ],
     "richtig": 0,
     "erklaerung": "Der Text stellt zuerst eine Meinung vor und widerspricht ihr dann mit Dabei. Die Hauptaussage ist: Ein Tagebuch kann helfen, Gedanken zu ordnen."
   },
@@ -303,7 +438,12 @@
     "thema": "Leseverstehen & Texte",
     "schwierigkeit": "mittel",
     "frage": "Lies: „Lena plante ein Referat über Bienen. Statt alle Informationen aus dem Internet zu übernehmen, las sie zuerst ein Buch und prüfte die Zahlen dann auf einer Universitätsseite.“ Warum nutzte Lena zwei Quellen?",
-    "antworten": ["Sie wollte ihre Informationen prüfen.", "Sie hatte kein Internet.", "Sie wollte die Seite löschen.", "Sie musste ein Buch abgeben."],
+    "antworten": [
+      "Sie wollte ihre Informationen prüfen.",
+      "Sie hatte kein Internet.",
+      "Sie wollte die Seite löschen.",
+      "Sie musste ein Buch abgeben."
+    ],
     "richtig": 0,
     "erklaerung": "Der Text sagt ausdrücklich, dass Lena die Zahlen geprüft hat. Dafür verglich sie das Buch mit der Universitätsseite."
   },
@@ -314,7 +454,12 @@
     "thema": "Leseverstehen & Texte",
     "schwierigkeit": "schwer",
     "frage": "Lies: „Der Satz ‚Das war knapp‘ kann freundlich gemeint sein oder Vorwurf sein. Entscheidend ist, wie die Person spricht und was vorher passiert ist.“ Was folgt aus dem Text?",
-    "antworten": ["Der Zusammenhang bestimmt die Bedeutung des Satzes.", "Der Satz hat immer dieselbe Wirkung.", "Man sollte den Satz nie sagen.", "Die Stimme spielt keine Rolle."],
+    "antworten": [
+      "Der Zusammenhang bestimmt die Bedeutung des Satzes.",
+      "Der Satz hat immer dieselbe Wirkung.",
+      "Man sollte den Satz nie sagen.",
+      "Die Stimme spielt keine Rolle."
+    ],
     "richtig": 0,
     "erklaerung": "Laut Text kommt es auf die Stimme und die vorherige Situation an. Also bestimmt der Zusammenhang, wie der Satz gemeint ist."
   },
@@ -325,8 +470,589 @@
     "thema": "Leseverstehen & Texte",
     "schwierigkeit": "schwer",
     "frage": "Welche Aussage ist eine Behauptung ohne Begründung?",
-    "antworten": ["Handys sollten in der Schule verboten werden.", "Handys stören den Unterricht, weil sie klingeln.", "Weil Handys ablenken, sollten sie im Unterricht leise sein.", "Ein Handyverbot kann helfen, denn Pausen werden ruhiger."],
+    "antworten": [
+      "Handys sollten in der Schule verboten werden.",
+      "Handys stören den Unterricht, weil sie klingeln.",
+      "Weil Handys ablenken, sollten sie im Unterricht leise sein.",
+      "Ein Handyverbot kann helfen, denn Pausen werden ruhiger."
+    ],
     "richtig": 0,
     "erklaerung": "Nur der erste Satz nennt eine Forderung ohne Grund. Die anderen Sätze enthalten weil oder denn und begründen ihre Aussage."
+  },
+  {
+    "id": "de9-recht-09",
+    "klasse": 9,
+    "fach": "Deutsch",
+    "thema": "Rechtschreibung & Zeichensetzung",
+    "schwierigkeit": "leicht",
+    "frage": "Welche Schreibung ist im Satz über das Wetter richtig?",
+    "antworten": [
+      "Der Regen hörte endlich auf.",
+      "Der Regen hörte endlich auf",
+      "Der regen hörte endlich auf.",
+      "Der Regen hörte endlich Auf."
+    ],
+    "richtig": 0,
+    "erklaerung": "Regen ist ein Nomen und wird großgeschrieben. Das Verb aufhören wird getrennt: hörte … auf. Der Satz endet mit einem Punkt."
+  },
+  {
+    "id": "de9-recht-10",
+    "klasse": 9,
+    "fach": "Deutsch",
+    "thema": "Rechtschreibung & Zeichensetzung",
+    "schwierigkeit": "leicht",
+    "frage": "Welches Wort passt in die Lücke? „Ich bin ___ gestern in der Schule.“",
+    "antworten": [
+      "seid",
+      "seit",
+      "seidd",
+      "seidt"
+    ],
+    "richtig": 1,
+    "erklaerung": "seit mit t bedeutet Zeit: seit gestern. seid mit d kommt von sein und steht zum Beispiel in „Ihr seid müde“."
+  },
+  {
+    "id": "de9-recht-11",
+    "klasse": 9,
+    "fach": "Deutsch",
+    "thema": "Rechtschreibung & Zeichensetzung",
+    "schwierigkeit": "mittel",
+    "frage": "Welcher Satz über das Wiedersehen ist richtig?",
+    "antworten": [
+      "Wir sehen uns morgen wieder in der Schule.",
+      "Wir sehen uns morgen wider in der Schule.",
+      "Wir sehen uns Morgen wieder in der Schule.",
+      "Wir sehen uns morgen wieder, in der Schule."
+    ],
+    "richtig": 0,
+    "erklaerung": "wieder bedeutet noch einmal; wider bedeutet gegen. morgen wird als Adverb kleingeschrieben. Vor der Ortsangabe in der Schule steht kein Komma."
+  },
+  {
+    "id": "de9-recht-12",
+    "klasse": 9,
+    "fach": "Deutsch",
+    "thema": "Rechtschreibung & Zeichensetzung",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Schreibung ist im Satz über den Spaziergang richtig?",
+    "antworten": [
+      "Nach dem Essen gingen wir spazieren.",
+      "Nach dem Essen, gingen wir spazieren.",
+      "Nach dem essen gingen wir spazieren.",
+      "Nach dem Essen gingen wir Spazieren."
+    ],
+    "richtig": 0,
+    "erklaerung": "Nach dem Essen ist eine Zeitangabe und kein Nebensatz, deshalb steht kein Komma. Essen ist hier ein Nomen und wird großgeschrieben. spazieren ist ein Verb und bleibt klein."
+  },
+  {
+    "id": "de9-recht-13",
+    "klasse": 9,
+    "fach": "Deutsch",
+    "thema": "Rechtschreibung & Zeichensetzung",
+    "schwierigkeit": "schwer",
+    "frage": "In welchem Satz ist die wörtliche Rede richtig geschrieben?",
+    "antworten": [
+      "„Ich komme gleich“, sagte Lea.",
+      "„Ich komme gleich,“ sagte Lea.",
+      "„Ich komme gleich“ sagte Lea.",
+      "„ich komme gleich“, sagte Lea."
+    ],
+    "richtig": 0,
+    "erklaerung": "Nach der wörtlichen Rede folgt vor dem Begleitsatz ein Komma: „Ich komme gleich“, sagte Lea. sagte wird kleingeschrieben, Lea als Name groß."
+  },
+  {
+    "id": "de10-recht-14",
+    "klasse": 10,
+    "fach": "Deutsch",
+    "thema": "Rechtschreibung & Zeichensetzung",
+    "schwierigkeit": "mittel",
+    "frage": "Welches Wort passt in die Lücke? „___ du das Buch schon gelesen?“",
+    "antworten": [
+      "Hast",
+      "Hasst",
+      "Hastt",
+      "Haast"
+    ],
+    "richtig": 0,
+    "erklaerung": "hast kommt von haben und wird mit einem s geschrieben. hasst mit doppeltem s kommt von hassen und bedeutet starke Abneigung."
+  },
+  {
+    "id": "de10-recht-15",
+    "klasse": 10,
+    "fach": "Deutsch",
+    "thema": "Rechtschreibung & Zeichensetzung",
+    "schwierigkeit": "mittel",
+    "frage": "In welchem Satz sind die Kommas richtig gesetzt?",
+    "antworten": [
+      "Ich glaube, dass wir morgen gewinnen, wenn wir ruhig bleiben.",
+      "Ich glaube dass wir morgen gewinnen, wenn wir ruhig bleiben.",
+      "Ich glaube, dass wir morgen gewinnen wenn wir ruhig bleiben.",
+      "Ich glaube dass, wir morgen gewinnen, wenn wir ruhig bleiben."
+    ],
+    "richtig": 0,
+    "erklaerung": "Vor dass beginnt ein Nebensatz, deshalb steht dort ein Komma. Auch vor wenn beginnt ein Nebensatz, also steht dort ein weiteres Komma. Direkt nach dass steht kein Komma."
+  },
+  {
+    "id": "de10-recht-16",
+    "klasse": 10,
+    "fach": "Deutsch",
+    "thema": "Rechtschreibung & Zeichensetzung",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Schreibung ist richtig? „___ fällt ihm leicht.“",
+    "antworten": [
+      "Das Lernen",
+      "Das lernen",
+      "das Lernen",
+      "Das Lernen,"
+    ],
+    "richtig": 0,
+    "erklaerung": "Lernen wird hier wie ein Nomen gebraucht: das Lernen. Deshalb schreibt man es groß. Am Satzanfang steht Das ebenfalls groß, und ein Komma ist nicht nötig."
+  },
+  {
+    "id": "de10-recht-17",
+    "klasse": 10,
+    "fach": "Deutsch",
+    "thema": "Rechtschreibung & Zeichensetzung",
+    "schwierigkeit": "schwer",
+    "frage": "Welche Schreibung ist im Satz über den Termin richtig?",
+    "antworten": [
+      "Sie bat uns, pünktlich zu erscheinen.",
+      "Sie bat uns pünktlich zu erscheinen.",
+      "Sie bat uns, pünktlich, zu erscheinen.",
+      "Sie bat uns pünktlich, zu erscheinen."
+    ],
+    "richtig": 0,
+    "erklaerung": "Die Infinitivgruppe pünktlich zu erscheinen hängt von bat ab. Deshalb trennt ein Komma sie vom Hauptsatz. Zwischen pünktlich und zu erscheinen steht kein Komma."
+  },
+  {
+    "id": "de10-recht-18",
+    "klasse": 10,
+    "fach": "Deutsch",
+    "thema": "Rechtschreibung & Zeichensetzung",
+    "schwierigkeit": "schwer",
+    "frage": "Welches Wort passt in die Lücke? „Er handelte ___ besseres Wissen.“",
+    "antworten": [
+      "wieder",
+      "wider",
+      "wieder,",
+      "widder"
+    ],
+    "richtig": 1,
+    "erklaerung": "wider bedeutet gegen und passt zur festen Wendung wider besseres Wissen. wieder bedeutet noch einmal und gehört zum Beispiel zu wiedersehen."
+  },
+  {
+    "id": "de9-gram-09",
+    "klasse": 9,
+    "fach": "Deutsch",
+    "thema": "Grammatik & Satzglieder",
+    "schwierigkeit": "leicht",
+    "frage": "Was ist in dem Satz „Meine Schwester kauft morgen ein neues Fahrrad.“ das Prädikat?",
+    "antworten": [
+      "Meine Schwester",
+      "kauft",
+      "morgen",
+      "ein neues Fahrrad"
+    ],
+    "richtig": 1,
+    "erklaerung": "Das Prädikat ist das Verb, das sagt, was passiert: kauft. Meine Schwester ist das Subjekt, morgen eine Zeitangabe und ein neues Fahrrad das Akkusativobjekt."
+  },
+  {
+    "id": "de9-gram-10",
+    "klasse": 9,
+    "fach": "Deutsch",
+    "thema": "Grammatik & Satzglieder",
+    "schwierigkeit": "leicht",
+    "frage": "Welche Wortart hat das Wort „schnelle“ im Satz „Der schnelle Zug fährt nach Berlin.“?",
+    "antworten": [
+      "Nomen",
+      "Verb",
+      "Adjektiv",
+      "Artikel"
+    ],
+    "richtig": 2,
+    "erklaerung": "schnelle beschreibt das Nomen Zug näher und ist deshalb ein Adjektiv. Der ist ein Artikel, Zug ein Nomen und fährt ein Verb."
+  },
+  {
+    "id": "de9-gram-11",
+    "klasse": 9,
+    "fach": "Deutsch",
+    "thema": "Grammatik & Satzglieder",
+    "schwierigkeit": "mittel",
+    "frage": "Welcher Satz enthält ein Akkusativobjekt?",
+    "antworten": [
+      "Er liest einen spannenden Krimi.",
+      "Er liest gern.",
+      "Er liest am Abend.",
+      "Er liest im Zimmer."
+    ],
+    "richtig": 0,
+    "erklaerung": "Frage: Wen oder was liest er? Antwort: einen spannenden Krimi. Das ist das Akkusativobjekt. gern, am Abend und im Zimmer sind Umstandsangaben."
+  },
+  {
+    "id": "de9-gram-12",
+    "klasse": 9,
+    "fach": "Deutsch",
+    "thema": "Grammatik & Satzglieder",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Form passt? „Das Buch gehört ___ Lehrer.“",
+    "antworten": [
+      "der Lehrer",
+      "dem Lehrer",
+      "den Lehrer",
+      "des Lehrers"
+    ],
+    "richtig": 1,
+    "erklaerung": "Das Verb gehören verlangt den Dativ. Lehrer ist maskulin, deshalb heißt der Dativ Singular dem Lehrer."
+  },
+  {
+    "id": "de9-gram-13",
+    "klasse": 9,
+    "fach": "Deutsch",
+    "thema": "Grammatik & Satzglieder",
+    "schwierigkeit": "schwer",
+    "frage": "Wie lautet der Satz „Die Kinder backen einen Kuchen.“ im Passiv?",
+    "antworten": [
+      "Ein Kuchen wird von den Kindern gebacken.",
+      "Ein Kuchen backt die Kinder.",
+      "Die Kinder werden einen Kuchen gebacken.",
+      "Ein Kuchen wurde von den Kindern backen."
+    ],
+    "richtig": 0,
+    "erklaerung": "Im Passiv Präsens wird das Akkusativobjekt einen Kuchen zum Subjekt: Ein Kuchen. Das Verb lautet wird gebacken, und der Urheber steht mit von: von den Kindern (Dativ Plural)."
+  },
+  {
+    "id": "de10-gram-14",
+    "klasse": 10,
+    "fach": "Deutsch",
+    "thema": "Grammatik & Satzglieder",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Form passt? „Ich wünschte, ich ___ mehr Zeit.“",
+    "antworten": [
+      "habe",
+      "hatte",
+      "hätte",
+      "haben"
+    ],
+    "richtig": 2,
+    "erklaerung": "Der Satz beschreibt einen Wunsch, der gerade nicht erfüllt ist. Dafür nutzt man den Konjunktiv II von haben: hätte."
+  },
+  {
+    "id": "de10-gram-15",
+    "klasse": 10,
+    "fach": "Deutsch",
+    "thema": "Grammatik & Satzglieder",
+    "schwierigkeit": "mittel",
+    "frage": "Welches Satzglied ist „wegen des Regens“ im Satz „Wegen des Regens fiel das Spiel aus.“?",
+    "antworten": [
+      "Subjekt",
+      "Kausalangabe (Grund)",
+      "Ortsangabe",
+      "Akkusativobjekt"
+    ],
+    "richtig": 1,
+    "erklaerung": "Die Frage Warum? fragt nach dem Grund. wegen des Regens nennt diesen Grund. Deshalb ist es eine Kausalangabe. Das Subjekt ist das Spiel."
+  },
+  {
+    "id": "de10-gram-16",
+    "klasse": 10,
+    "fach": "Deutsch",
+    "thema": "Grammatik & Satzglieder",
+    "schwierigkeit": "mittel",
+    "frage": "Welche Zeitform hat der Satz „Er hatte das Buch gelesen.“?",
+    "antworten": [
+      "Präteritum",
+      "Perfekt",
+      "Plusquamperfekt",
+      "Futur I"
+    ],
+    "richtig": 2,
+    "erklaerung": "hatte + Partizip II (gelesen) bildet das Plusquamperfekt. Es beschreibt die Vorvergangenheit, also etwas, das vor einem anderen Ereignis in der Vergangenheit passiert ist."
+  },
+  {
+    "id": "de10-gram-17",
+    "klasse": 10,
+    "fach": "Deutsch",
+    "thema": "Grammatik & Satzglieder",
+    "schwierigkeit": "schwer",
+    "frage": "Welcher Satz enthält einen Konjunktiv II?",
+    "antworten": [
+      "Wenn ich mehr Zeit hätte, würde ich mehr lesen.",
+      "Wenn ich mehr Zeit habe, lese ich mehr.",
+      "Ich habe mehr Zeit und lese mehr.",
+      "Ich hatte mehr Zeit und las mehr."
+    ],
+    "richtig": 0,
+    "erklaerung": "hätte und würde sind Formen des Konjunktiv II. Sie beschreiben eine Bedingung, die gerade nicht gilt. Die anderen Sätze stehen im Indikativ."
+  },
+  {
+    "id": "de10-gram-18",
+    "klasse": 10,
+    "fach": "Deutsch",
+    "thema": "Grammatik & Satzglieder",
+    "schwierigkeit": "schwer",
+    "frage": "Welche Ergänzung passt? „Der Lehrer lässt die Schüler einen Text ___.“",
+    "antworten": [
+      "lesen",
+      "zu lesen",
+      "lesend",
+      "gelesen"
+    ],
+    "richtig": 0,
+    "erklaerung": "Das Verb lassen steht mit dem bloßen Infinitiv ohne zu: jemanden etwas lesen lassen. Deshalb heißt es lässt die Schüler einen Text lesen."
+  },
+  {
+    "id": "de9-stil-08",
+    "klasse": 9,
+    "fach": "Deutsch",
+    "thema": "Wortschatz & Stil",
+    "schwierigkeit": "leicht",
+    "frage": "Was bedeutet die Redewendung „jemandem auf die Sprünge helfen“?",
+    "antworten": [
+      "jemandem helfen, weiterzukommen",
+      "jemandem etwas verbieten",
+      "jemandem die Schuld geben",
+      "jemandem etwas wegnehmen"
+    ],
+    "richtig": 0,
+    "erklaerung": "Die Redewendung bedeutet: jemandem einen Hinweis geben, damit er weiterkommt. Zum Beispiel hilft ein Tipp bei einer schwierigen Aufgabe."
+  },
+  {
+    "id": "de9-stil-09",
+    "klasse": 9,
+    "fach": "Deutsch",
+    "thema": "Wortschatz & Stil",
+    "schwierigkeit": "leicht",
+    "frage": "Welches Wort ist ein Synonym für „beginnen“?",
+    "antworten": [
+      "anfangen",
+      "beenden",
+      "vergessen",
+      "suchen"
+    ],
+    "richtig": 0,
+    "erklaerung": "Synonyme sind Wörter mit gleicher oder ähnlicher Bedeutung. anfangen bedeutet dasselbe wie beginnen. beenden ist das Gegenteil."
+  },
+  {
+    "id": "de9-stil-10",
+    "klasse": 9,
+    "fach": "Deutsch",
+    "thema": "Wortschatz & Stil",
+    "schwierigkeit": "mittel",
+    "frage": "Welches Wort passt? „Sie antwortete sehr ___, ohne lange nachzudenken.“",
+    "antworten": [
+      "zögerlich",
+      "spontan",
+      "ängstlich",
+      "unhöflich"
+    ],
+    "richtig": 1,
+    "erklaerung": "spontan bedeutet: direkt und ohne lange zu planen. Das passt zu ohne lange nachzudenken. zögerlich wäre das Gegenteil, weil man dann erst überlegt."
+  },
+  {
+    "id": "de9-stil-11",
+    "klasse": 9,
+    "fach": "Deutsch",
+    "thema": "Wortschatz & Stil",
+    "schwierigkeit": "mittel",
+    "frage": "Was bedeutet die Redewendung „etwas unter die Lupe nehmen“?",
+    "antworten": [
+      "etwas genau prüfen",
+      "etwas schnell wegwerfen",
+      "etwas heimlich verstecken",
+      "etwas laut vorlesen"
+    ],
+    "richtig": 0,
+    "erklaerung": "Unter einer Lupe sieht man kleine Dinge groß. Wer etwas unter die Lupe nimmt, schaut es sich deshalb sehr genau an und prüft es."
+  },
+  {
+    "id": "de10-stil-12",
+    "klasse": 10,
+    "fach": "Deutsch",
+    "thema": "Wortschatz & Stil",
+    "schwierigkeit": "mittel",
+    "frage": "Welches Stilmittel steckt in „Der Wind flüstert durch die Bäume.“?",
+    "antworten": [
+      "Vergleich",
+      "Personifikation",
+      "Alliteration",
+      "Ironie"
+    ],
+    "richtig": 1,
+    "erklaerung": "Der Wind bekommt eine menschliche Fähigkeit: Er flüstert. Das ist eine Personifikation. Ein Vergleich würde wie oder als enthalten."
+  },
+  {
+    "id": "de10-stil-13",
+    "klasse": 10,
+    "fach": "Deutsch",
+    "thema": "Wortschatz & Stil",
+    "schwierigkeit": "mittel",
+    "frage": "Welches Wort ist der Oberbegriff für „Apfel, Birne und Kirsche“?",
+    "antworten": [
+      "Gemüse",
+      "Obst",
+      "Blumen",
+      "Getreide"
+    ],
+    "richtig": 1,
+    "erklaerung": "Ein Oberbegriff fasst mehrere Wörter zu einer Gruppe zusammen. Apfel, Birne und Kirsche gehören alle zum Obst."
+  },
+  {
+    "id": "de10-stil-14",
+    "klasse": 10,
+    "fach": "Deutsch",
+    "thema": "Wortschatz & Stil",
+    "schwierigkeit": "schwer",
+    "frage": "Welche Fassung ist sachlich und ohne Übertreibung?",
+    "antworten": [
+      "Das Ergebnis war gut, aber nicht fehlerfrei.",
+      "Das Ergebnis war die absolute Sensation.",
+      "Das Ergebnis war total katastrophal.",
+      "Das Ergebnis war unglaublich genial."
+    ],
+    "richtig": 0,
+    "erklaerung": "Sachlich heißt: genau beschreiben, ohne zu übertreiben. gut, aber nicht fehlerfrei nennt Stärke und Schwäche. Wörter wie absolut, total oder unglaublich übertreiben."
+  },
+  {
+    "id": "de10-stil-15",
+    "klasse": 10,
+    "fach": "Deutsch",
+    "thema": "Wortschatz & Stil",
+    "schwierigkeit": "schwer",
+    "frage": "Was bedeutet die Redewendung „etwas auf die lange Bank schieben“?",
+    "antworten": [
+      "etwas aufschieben",
+      "etwas sofort erledigen",
+      "etwas verlieren",
+      "etwas gemeinsam bezahlen"
+    ],
+    "richtig": 0,
+    "erklaerung": "Die Redewendung bedeutet: eine Aufgabe immer weiter nach hinten verschieben, statt sie zu erledigen. Das Gegenteil wäre, etwas sofort zu tun."
+  },
+  {
+    "id": "de9-lesen-08",
+    "klasse": 9,
+    "fach": "Deutsch",
+    "thema": "Leseverstehen & Texte",
+    "schwierigkeit": "leicht",
+    "frage": "Lies: „Jonas wollte am Samstag Fußball spielen. Am Morgen regnete es in Strömen. Deshalb verabredeten sich die Freunde für die Turnhalle.“ Wo spielten Jonas und seine Freunde?",
+    "antworten": [
+      "auf dem Sportplatz",
+      "in der Turnhalle",
+      "bei Jonas zu Hause",
+      "im Schwimmbad"
+    ],
+    "richtig": 1,
+    "erklaerung": "Der Text sagt: Deshalb verabredeten sich die Freunde für die Turnhalle. Wegen des Regens wurde also in der Halle gespielt."
+  },
+  {
+    "id": "de9-lesen-09",
+    "klasse": 9,
+    "fach": "Deutsch",
+    "thema": "Leseverstehen & Texte",
+    "schwierigkeit": "leicht",
+    "frage": "Lies: „Frau Özkan arbeitet in einer Bäckerei. Sie steht jeden Tag um vier Uhr auf, damit das Brot frisch auf dem Tisch liegt.“ Warum steht Frau Özkan so früh auf?",
+    "antworten": [
+      "weil sie einen langen Weg zur Arbeit hat",
+      "damit das Brot frisch ist",
+      "weil sie vor der Arbeit Sport macht",
+      "weil die Bäckerei schon um drei schließt"
+    ],
+    "richtig": 1,
+    "erklaerung": "Der Text nennt den Grund mit damit: damit das Brot frisch auf dem Tisch liegt. Für die anderen Gründe steht nichts im Text."
+  },
+  {
+    "id": "de9-lesen-10",
+    "klasse": 9,
+    "fach": "Deutsch",
+    "thema": "Leseverstehen & Texte",
+    "schwierigkeit": "mittel",
+    "frage": "Lies: „Tim hat sein Handy im Bus liegen lassen. Zuerst war er wütend, doch dann fiel ihm ein, dass er in der Schule ein neues Schutzglas bekommen hatte. Er beschloss, im Fundbüro anzurufen.“ Was macht Tim als Nächstes?",
+    "antworten": [
+      "Er ruft im Fundbüro an.",
+      "Er kauft sofort ein neues Handy.",
+      "Er steigt in den nächsten Bus.",
+      "Er beschwert sich in der Schule."
+    ],
+    "richtig": 0,
+    "erklaerung": "Der letzte Satz sagt: Er beschloss, im Fundbüro anzurufen. Das ist seine nächste Handlung. Das Schutzglas ändert nichts daran, dass das Handy weg ist."
+  },
+  {
+    "id": "de9-lesen-11",
+    "klasse": 9,
+    "fach": "Deutsch",
+    "thema": "Leseverstehen & Texte",
+    "schwierigkeit": "mittel",
+    "frage": "Lies: „In der Schülerzeitung steht: Die Bibliothek ist ab Montag eine Woche lang geschlossen, weil neue Regale eingebaut werden. Bücher können in dieser Zeit kostenlos verlängert werden.“ Welche Aussage stimmt?",
+    "antworten": [
+      "Bücher müssen während der Schließung zurückgegeben werden.",
+      "Die Bibliothek ist eine Woche lang geschlossen.",
+      "Die neuen Regale werden in den Ferien geliefert.",
+      "Die Bibliothek schließt für immer."
+    ],
+    "richtig": 1,
+    "erklaerung": "Der Text sagt: ab Montag eine Woche lang geschlossen. Die Bücher können verlängert werden, müssen also nicht zurückgegeben werden. Von Ferien oder einer dauerhaften Schließung ist nicht die Rede."
+  },
+  {
+    "id": "de10-lesen-12",
+    "klasse": 10,
+    "fach": "Deutsch",
+    "thema": "Leseverstehen & Texte",
+    "schwierigkeit": "mittel",
+    "frage": "Lies: „Mia trainiert für den Stadtlauf. Sie läuft dreimal pro Woche, aber nicht länger als 30 Minuten, weil ihr Knie nach längeren Strecken schmerzt.“ Warum läuft Mia nicht länger als 30 Minuten?",
+    "antworten": [
+      "Ihr Knie schmerzt bei längeren Strecken.",
+      "Sie hat nur dreimal pro Woche Zeit.",
+      "Der Stadtlauf dauert nur 30 Minuten.",
+      "Sie möchte lieber schwimmen."
+    ],
+    "richtig": 0,
+    "erklaerung": "Der Grund steht nach weil: ihr Knie schmerzt nach längeren Strecken. Deshalb begrenzt Mia ihre Laufzeit auf 30 Minuten."
+  },
+  {
+    "id": "de10-lesen-13",
+    "klasse": 10,
+    "fach": "Deutsch",
+    "thema": "Leseverstehen & Texte",
+    "schwierigkeit": "mittel",
+    "frage": "Lies: „Der neue Schulhof soll grüner werden. Die Schülervertretung schlägt vor, drei Bäume zu pflanzen und zwei Bänke aufzustellen. Die Schulleitung will die Kosten prüfen, bevor sie zustimmt.“ Wie reagiert die Schulleitung?",
+    "antworten": [
+      "Sie lehnt den Vorschlag sofort ab.",
+      "Sie prüft zuerst die Kosten.",
+      "Sie pflanzt die Bäume selbst.",
+      "Sie fragt die Schülervertretung nach dem Wetter."
+    ],
+    "richtig": 1,
+    "erklaerung": "Die Schulleitung will die Kosten prüfen, bevor sie zustimmt. Sie lehnt also nicht sofort ab, sondern schaut zuerst auf das Geld."
+  },
+  {
+    "id": "de10-lesen-14",
+    "klasse": 10,
+    "fach": "Deutsch",
+    "thema": "Leseverstehen & Texte",
+    "schwierigkeit": "schwer",
+    "frage": "Lies: „Wer eine Nachricht teilt, trägt Verantwortung. Das heißt nicht, dass jede geteilte Information falsch ist. Aber je öfter ein Text weitergegeben wird, desto schwerer lässt sich eine unwahre Behauptung später richtigstellen.“ Welche Aussage gibt den Text am besten wieder?",
+    "antworten": [
+      "Man sollte gar keine Nachrichten mehr teilen.",
+      "Beim Weitergeben steigt das Risiko, dass eine falsche Behauptung stehen bleibt.",
+      "Geteilte Nachrichten sind immer falsch.",
+      "Nur Erwachsene dürfen Nachrichten teilen."
+    ],
+    "richtig": 1,
+    "erklaerung": "Der Text sagt ausdrücklich, dass nicht jede geteilte Information falsch ist. Er warnt aber: Je öfter ein Text weitergegeben wird, desto schwerer wird es, eine falsche Behauptung richtigzustellen. Das entspricht der zweiten Antwort."
+  },
+  {
+    "id": "de10-lesen-15",
+    "klasse": 10,
+    "fach": "Deutsch",
+    "thema": "Leseverstehen & Texte",
+    "schwierigkeit": "schwer",
+    "frage": "Lies: „Emil findet, dass Erklärvideos im Unterricht nur helfen, wenn man sie anhält und selbst nachrechnet. Wer nur zuschaut, hat das Gefühl, alles verstanden zu haben, kann es aber oft nicht anwenden.“ Welche Schlussfolgerung passt zum Text?",
+    "antworten": [
+      "Erklärvideos sind für den Unterricht wertlos.",
+      "Zuschauen allein reicht nicht, man muss aktiv mitdenken.",
+      "Wer Erklärvideos schaut, versteht alles sofort.",
+      "Man sollte Erklärvideos im Unterricht verbieten."
+    ],
+    "richtig": 1,
+    "erklaerung": "Emil sagt, dass Erklärvideos nur helfen, wenn man anhält und selbst nachrechnet. Nur zuzuschauen reicht also nicht. Dass Videos wertlos sind oder verboten werden sollten, steht nicht im Text."
   }
 ]

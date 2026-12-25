@@ -6,7 +6,12 @@
     "thema": "Tenses",
     "schwierigkeit": "leicht",
     "frage": "Choose the correct form: Yesterday I ___ to school by bus.",
-    "antworten": ["go", "went", "gone", "going"],
+    "antworten": [
+      "go",
+      "went",
+      "gone",
+      "going"
+    ],
     "richtig": 1,
     "erklaerung": "Yesterday zeigt auf die Vergangenheit. Deshalb brauchst du das Simple Past. Von go lautet die Vergangenheitsform went."
   },
@@ -17,7 +22,12 @@
     "thema": "Tenses",
     "schwierigkeit": "leicht",
     "frage": "Choose the correct form: She ___ her homework every evening.",
-    "antworten": ["do", "does", "did", "doing"],
+    "antworten": [
+      "do",
+      "does",
+      "did",
+      "doing"
+    ],
     "richtig": 1,
     "erklaerung": "every evening beschreibt eine Gewohnheit. Dafür nutzt du das Simple Present. Bei she bekommt das Verb ein -s: does."
   },
@@ -28,7 +38,12 @@
     "thema": "Tenses",
     "schwierigkeit": "leicht",
     "frage": "Choose the correct form: Look! The children ___ in the garden.",
-    "antworten": ["play", "played", "are playing", "have played"],
+    "antworten": [
+      "play",
+      "played",
+      "are playing",
+      "have played"
+    ],
     "richtig": 2,
     "erklaerung": "Look! bedeutet, dass etwas genau jetzt passiert. Dafür nutzt du das Present Progressive: are playing."
   },
@@ -39,7 +54,12 @@
     "thema": "Tenses",
     "schwierigkeit": "mittel",
     "frage": "Choose the correct form: We ___ in London last summer.",
-    "antworten": ["are", "were", "was", "be"],
+    "antworten": [
+      "are",
+      "were",
+      "was",
+      "be"
+    ],
     "richtig": 1,
     "erklaerung": "last summer liegt in der Vergangenheit. Von be lautet die Vergangenheitsform bei we: were."
   },
@@ -50,7 +70,12 @@
     "thema": "Tenses",
     "schwierigkeit": "mittel",
     "frage": "Choose the correct form: I ___ my keys. I can't find them.",
-    "antworten": ["lost", "lose", "have lost", "was losing"],
+    "antworten": [
+      "lost",
+      "lose",
+      "have lost",
+      "was losing"
+    ],
     "richtig": 2,
     "erklaerung": "Das Ergebnis zählt jetzt: Die Schlüssel sind weg. Dafür nutzt du das Present Perfect: have lost."
   },
@@ -61,7 +86,12 @@
     "thema": "Tenses",
     "schwierigkeit": "mittel",
     "frage": "Choose the correct form: While I ___ dinner, the phone rang.",
-    "antworten": ["cooked", "was cooking", "cook", "have cooked"],
+    "antworten": [
+      "cooked",
+      "was cooking",
+      "cook",
+      "have cooked"
+    ],
     "richtig": 1,
     "erklaerung": "Die Handlung lief gerade, als etwas anderes passierte. Für die laufende Handlung nutzt du das Past Progressive: was cooking."
   },
@@ -72,7 +102,12 @@
     "thema": "Tenses",
     "schwierigkeit": "mittel",
     "frage": "Choose the correct form: If it ___ tomorrow, we will stay inside.",
-    "antworten": ["rains", "rained", "will rain", "raining"],
+    "antworten": [
+      "rains",
+      "rained",
+      "will rain",
+      "raining"
+    ],
     "richtig": 0,
     "erklaerung": "Das ist ein If-Satz Typ 1. Im if-Teil steht das Simple Present: if it rains. Im Hauptsatz steht will."
   },
@@ -83,7 +118,12 @@
     "thema": "Tenses",
     "schwierigkeit": "schwer",
     "frage": "Choose the correct form: The letter ___ yesterday.",
-    "antworten": ["sent", "has sent", "was sent", "is sending"],
+    "antworten": [
+      "sent",
+      "has sent",
+      "was sent",
+      "is sending"
+    ],
     "richtig": 2,
     "erklaerung": "Der Brief wird gesendet, er sendet nicht selbst. Deshalb brauchst du das Passiv. Im Simple Past heißt das was sent."
   },
@@ -94,7 +134,12 @@
     "thema": "Questions & Conditionals",
     "schwierigkeit": "leicht",
     "frage": "Choose the correct question: ___ you like pizza?",
-    "antworten": ["Do", "Does", "Are", "Is"],
+    "antworten": [
+      "Do",
+      "Does",
+      "Are",
+      "Is"
+    ],
     "richtig": 0,
     "erklaerung": "Bei you nutzt du do für die Frage. Das Verb like bleibt in der Grundform: Do you like pizza?"
   },
@@ -105,7 +150,12 @@
     "thema": "Questions & Conditionals",
     "schwierigkeit": "mittel",
     "frage": "Complete the conditional (type 2): If I ___ a car, I would drive to the beach.",
-    "antworten": ["have", "had", "will have", "having"],
+    "antworten": [
+      "have",
+      "had",
+      "will have",
+      "having"
+    ],
     "richtig": 1,
     "erklaerung": "Im If-Satz Typ 2 steht das Simple Past. Für alle Personen nutzt du hier had. Im Hauptsatz steht would + Grundform."
   },
@@ -116,7 +166,12 @@
     "thema": "Passive & Reported Speech",
     "schwierigkeit": "mittel",
     "frage": "Choose the correct passive: The room ___ every day.",
-    "antworten": ["cleans", "is cleaned", "cleaned", "cleaning"],
+    "antworten": [
+      "cleans",
+      "is cleaned",
+      "cleaned",
+      "cleaning"
+    ],
     "richtig": 1,
     "erklaerung": "Das Zimmer wird gereinigt, es reinigt nicht selbst. Im Simple Present Passive heißt es is cleaned."
   },
@@ -127,7 +182,12 @@
     "thema": "Passive & Reported Speech",
     "schwierigkeit": "mittel",
     "frage": "Turn into reported speech (backshift): Tom said, „I am tired.“ → Tom said that he ___ tired.",
-    "antworten": ["is", "was", "were", "be"],
+    "antworten": [
+      "is",
+      "was",
+      "were",
+      "be"
+    ],
     "richtig": 1,
     "erklaerung": "In der indirekten Rede rückt die Zeit eine Stufe zurück. Aus am wird bei he also was."
   },
@@ -138,7 +198,12 @@
     "thema": "Passive & Reported Speech",
     "schwierigkeit": "schwer",
     "frage": "Choose the correct form in reported speech (backshift): She asked me where I ___.",
-    "antworten": ["live", "lived", "living", "to live"],
+    "antworten": [
+      "live",
+      "lived",
+      "living",
+      "to live"
+    ],
     "richtig": 1,
     "erklaerung": "In einer indirekten Frage wird die Zeit zurückgesetzt. Aus live wird lived. Die Wortstellung bleibt wie im Aussagesatz: where I lived."
   },
@@ -149,7 +214,12 @@
     "thema": "Questions & Conditionals",
     "schwierigkeit": "mittel",
     "frage": "Choose the correct relative pronoun: The girl ___ is standing there is my sister.",
-    "antworten": ["which", "who", "whom", "whose"],
+    "antworten": [
+      "which",
+      "who",
+      "whom",
+      "whose"
+    ],
     "richtig": 1,
     "erklaerung": "Für Personen, die im Relativsatz das Subjekt bilden, nutzt du who. which nimmt man für Dinge, whose für Besitz."
   },
@@ -160,7 +230,12 @@
     "thema": "Vocabulary",
     "schwierigkeit": "leicht",
     "frage": "What is the English word for „Schulhof“?",
-    "antworten": ["classroom", "playground", "library", "office"],
+    "antworten": [
+      "classroom",
+      "playground",
+      "library",
+      "office"
+    ],
     "richtig": 1,
     "erklaerung": "playground bedeutet Schulhof. classroom ist das Klassenzimmer, library die Bibliothek und office das Büro."
   },
@@ -171,7 +246,12 @@
     "thema": "Vocabulary",
     "schwierigkeit": "leicht",
     "frage": "What is the opposite of „expensive“?",
-    "antworten": ["cheap", "fast", "heavy", "quiet"],
+    "antworten": [
+      "cheap",
+      "fast",
+      "heavy",
+      "quiet"
+    ],
     "richtig": 0,
     "erklaerung": "expensive heißt teuer. Das Gegenteil ist cheap, also billig. Die anderen Wörter beschreiben Geschwindigkeit, Gewicht oder Lautstärke."
   },
@@ -182,7 +262,12 @@
     "thema": "Vocabulary",
     "schwierigkeit": "leicht",
     "frage": "Choose the correct word: I am ___ in football.",
-    "antworten": ["interested", "interesting", "interest", "interests"],
+    "antworten": [
+      "interested",
+      "interesting",
+      "interest",
+      "interests"
+    ],
     "richtig": 0,
     "erklaerung": "interested beschreibt das Gefühl einer Person: I am interested in. interesting beschreibt eine Sache, die spannend ist."
   },
@@ -193,7 +278,12 @@
     "thema": "Vocabulary",
     "schwierigkeit": "mittel",
     "frage": "Choose the correct word: Could you ___ me a favour?",
-    "antworten": ["make", "take", "give", "do"],
+    "antworten": [
+      "make",
+      "take",
+      "give",
+      "do"
+    ],
     "richtig": 3,
     "erklaerung": "Die feste Wendung heißt do someone a favour. Merke sie dir als ganze Wendung: Could you do me a favour?"
   },
@@ -204,7 +294,12 @@
     "thema": "Vocabulary",
     "schwierigkeit": "mittel",
     "frage": "What does „actually“ mean in German?",
-    "antworten": ["tatsächlich", "aktuell", "geschwind", "endgültig"],
+    "antworten": [
+      "tatsächlich",
+      "aktuell",
+      "geschwind",
+      "endgültig"
+    ],
     "richtig": 0,
     "erklaerung": "actually bedeutet tatsächlich. Das ähnlich klingende aktuell heißt auf Englisch currently."
   },
@@ -215,7 +310,12 @@
     "thema": "Vocabulary",
     "schwierigkeit": "mittel",
     "frage": "Which word fits? The soup tastes ___. Please add some salt.",
-    "antworten": ["bland", "spicy", "sweet", "fresh"],
+    "antworten": [
+      "bland",
+      "spicy",
+      "sweet",
+      "fresh"
+    ],
     "richtig": 0,
     "erklaerung": "bland bedeutet fad oder geschmacklos. Salz passt zu einer faden Suppe. spicy wäre scharf, sweet süß."
   },
@@ -226,7 +326,12 @@
     "thema": "Vocabulary",
     "schwierigkeit": "schwer",
     "frage": "Which word means „zuverlässig“?",
-    "antworten": ["reliable", "relative", "relevant", "reluctant"],
+    "antworten": [
+      "reliable",
+      "relative",
+      "relevant",
+      "reluctant"
+    ],
     "richtig": 0,
     "erklaerung": "reliable bedeutet zuverlässig. Die anderen Wörter heißen relativ, relevant und widerwillig."
   },
@@ -237,7 +342,12 @@
     "thema": "Vocabulary",
     "schwierigkeit": "schwer",
     "frage": "Choose the correct collocation: to ___ an effort.",
-    "antworten": ["make", "do", "take", "give"],
+    "antworten": [
+      "make",
+      "do",
+      "take",
+      "give"
+    ],
     "richtig": 0,
     "erklaerung": "Die feste Wendung heißt to make an effort. Sie bedeutet: sich Mühe geben."
   },
@@ -248,7 +358,12 @@
     "thema": "Reading & Everyday English",
     "schwierigkeit": "leicht",
     "frage": "Read Lily's message: „Hi Sam, I can't come to the cinema tonight because I have to look after my little brother. Can we go on Saturday instead? Lily“ Why can't Lily come tonight?",
-    "antworten": ["She has to look after her brother.", "She doesn't like films.", "She is going on holiday.", "She has too much homework."],
+    "antworten": [
+      "She has to look after her brother.",
+      "She doesn't like films.",
+      "She is going on holiday.",
+      "She has too much homework."
+    ],
     "richtig": 0,
     "erklaerung": "Lily nennt den Grund direkt: because I have to look after my little brother. Sie muss also auf ihren kleinen Bruder aufpassen."
   },
@@ -259,7 +374,12 @@
     "thema": "Reading & Everyday English",
     "schwierigkeit": "leicht",
     "frage": "Which answer is polite? „Would you like some tea?“",
-    "antworten": ["Yes, please.", "Yes, I must.", "No, I don't want.", "Give me tea."],
+    "antworten": [
+      "Yes, please.",
+      "Yes, I must.",
+      "No, I don't want.",
+      "Give me tea."
+    ],
     "richtig": 0,
     "erklaerung": "Yes, please ist eine höfliche Antwort auf ein Angebot. No, I don't want und Give me tea klingen unfreundlich, Yes, I must passt nicht."
   },
@@ -270,7 +390,12 @@
     "thema": "Reading & Everyday English",
     "schwierigkeit": "mittel",
     "frage": "Read the notice: „The museum is open from Tuesday to Sunday. It is closed on Mondays. Entry is free for students.“ When can a student visit the museum for free?",
-    "antworten": ["On Monday", "On Tuesday", "At night", "Only on Sunday afternoon"],
+    "antworten": [
+      "On Monday",
+      "On Tuesday",
+      "At night",
+      "Only on Sunday afternoon"
+    ],
     "richtig": 1,
     "erklaerung": "Das Museum ist von Dienstag bis Sonntag geöffnet und montags geschlossen. Der Eintritt ist für Schüler frei. Also passt Tuesday."
   },
@@ -281,7 +406,12 @@
     "thema": "Reading & Everyday English",
     "schwierigkeit": "mittel",
     "frage": "Read: „Although it was raining, the football match took place. Many fans left early, but the players stayed until the end.“ Which statement is true?",
-    "antworten": ["The match happened in the rain.", "The match was cancelled.", "All fans stayed until the end.", "The players left early."],
+    "antworten": [
+      "The match happened in the rain.",
+      "The match was cancelled.",
+      "All fans stayed until the end.",
+      "The players left early."
+    ],
     "richtig": 0,
     "erklaerung": "Although it was raining, the football match took place bedeutet: Trotz Regen fand das Spiel statt. Viele Fans gingen früh, die Spieler blieben bis zum Ende."
   },
@@ -292,7 +422,12 @@
     "thema": "Reading & Everyday English",
     "schwierigkeit": "mittel",
     "frage": "Read: „Don't forget to bring your ID card to the exam. You will not be allowed to enter the room without it.“ What happens if you forget your ID?",
-    "antworten": ["You cannot enter the exam room.", "You get extra time.", "You must write the exam outside.", "Nothing happens."],
+    "antworten": [
+      "You cannot enter the exam room.",
+      "You get extra time.",
+      "You must write the exam outside.",
+      "Nothing happens."
+    ],
     "richtig": 0,
     "erklaerung": "You will not be allowed to enter the room without it heißt: Ohne Ausweis darfst du den Raum nicht betreten. Deshalb ist Antwort A richtig."
   },
@@ -303,7 +438,12 @@
     "thema": "Reading & Everyday English",
     "schwierigkeit": "schwer",
     "frage": "Read: „Although the app is free, it does not sell your data. A few features need a key, but the basic exercises work offline.“ Which sentence is correct?",
-    "antworten": ["You can use the basic exercises without the internet.", "The app sells your data.", "All features need a key.", "The app costs money."],
+    "antworten": [
+      "You can use the basic exercises without the internet.",
+      "The app sells your data.",
+      "All features need a key.",
+      "The app costs money."
+    ],
     "richtig": 0,
     "erklaerung": "Der Text sagt: the basic exercises work offline. Die Grundübungen funktionieren also ohne Internet. Die App ist kostenlos und verkauft keine Daten."
   },
@@ -314,7 +454,12 @@
     "thema": "Reading & Everyday English",
     "schwierigkeit": "mittel",
     "frage": "Choose the correct reply: A: „Thanks for helping me.“ B: „___“",
-    "antworten": ["You're welcome.", "Thank you too.", "Please not.", "No, thanks."],
+    "antworten": [
+      "You're welcome.",
+      "Thank you too.",
+      "Please not.",
+      "No, thanks."
+    ],
     "richtig": 0,
     "erklaerung": "Auf ein Dankeschön antwortet man höflich mit You're welcome. Das bedeutet: Gern geschehen."
   },
@@ -325,8 +470,589 @@
     "thema": "Reading & Everyday English",
     "schwierigkeit": "schwer",
     "frage": "Read: „Lea: I'm thinking of joining the chess club. Ben: That sounds fun, but remember practice is on Tuesdays and Thursdays.“ What does Ben remind Lea of?",
-    "antworten": ["The practice days.", "The price of the club.", "The name of the teacher.", "The location of the club."],
+    "antworten": [
+      "The practice days.",
+      "The price of the club.",
+      "The name of the teacher.",
+      "The location of the club."
+    ],
     "richtig": 0,
     "erklaerung": "Ben sagt: remember practice is on Tuesdays and Thursdays. Er erinnert Lea also an die Übungstage."
+  },
+  {
+    "id": "en9-tense-09",
+    "klasse": 9,
+    "fach": "Englisch",
+    "thema": "Tenses",
+    "schwierigkeit": "leicht",
+    "frage": "Choose the correct form: My brother ___ football every Saturday.",
+    "antworten": [
+      "play",
+      "plays",
+      "played",
+      "is playing"
+    ],
+    "richtig": 1,
+    "erklaerung": "every Saturday beschreibt eine Gewohnheit. Dafür nutzt du das Simple Present. Bei my brother (he) bekommt das Verb ein -s: plays."
+  },
+  {
+    "id": "en9-tense-10",
+    "klasse": 9,
+    "fach": "Englisch",
+    "thema": "Tenses",
+    "schwierigkeit": "leicht",
+    "frage": "Choose the correct form: We ___ to the cinema last weekend.",
+    "antworten": [
+      "go",
+      "went",
+      "have gone",
+      "gone"
+    ],
+    "richtig": 1,
+    "erklaerung": "last weekend liegt in der Vergangenheit. Deshalb brauchst du das Simple Past. Von go lautet die Vergangenheitsform went."
+  },
+  {
+    "id": "en9-tense-11",
+    "klasse": 9,
+    "fach": "Englisch",
+    "thema": "Tenses",
+    "schwierigkeit": "leicht",
+    "frage": "Choose the correct form: Be quiet! The baby ___.",
+    "antworten": [
+      "sleeps",
+      "slept",
+      "is sleeping",
+      "has slept"
+    ],
+    "richtig": 2,
+    "erklaerung": "Be quiet! zeigt, dass etwas genau jetzt passiert. Dafür nutzt du das Present Progressive: is sleeping."
+  },
+  {
+    "id": "en9-tense-12",
+    "klasse": 9,
+    "fach": "Englisch",
+    "thema": "Tenses",
+    "schwierigkeit": "mittel",
+    "frage": "Choose the correct form: ___ you ever ___ to London?",
+    "antworten": [
+      "Did / be",
+      "Have / been",
+      "Has / been",
+      "Were / been"
+    ],
+    "richtig": 1,
+    "erklaerung": "ever fragt nach einer Erfahrung bis heute. Dafür nutzt du das Present Perfect: Have you ever been to London? Bei you steht have."
+  },
+  {
+    "id": "en9-tense-13",
+    "klasse": 9,
+    "fach": "Englisch",
+    "thema": "Tenses",
+    "schwierigkeit": "mittel",
+    "frage": "Choose the correct form: They ___ their homework when the lights went out.",
+    "antworten": [
+      "did",
+      "were doing",
+      "have done",
+      "do"
+    ],
+    "richtig": 1,
+    "erklaerung": "Die Handlung lief gerade, als die Lichter ausgingen. Für die laufende Handlung in der Vergangenheit nutzt du das Past Progressive: were doing."
+  },
+  {
+    "id": "en10-tense-14",
+    "klasse": 10,
+    "fach": "Englisch",
+    "thema": "Tenses",
+    "schwierigkeit": "mittel",
+    "frage": "Choose the correct form: I ___ in this city since 2020.",
+    "antworten": [
+      "live",
+      "lived",
+      "have lived",
+      "am living"
+    ],
+    "richtig": 2,
+    "erklaerung": "since 2020 verbindet die Vergangenheit mit der Gegenwart. Dafür nutzt du das Present Perfect: have lived."
+  },
+  {
+    "id": "en10-tense-15",
+    "klasse": 10,
+    "fach": "Englisch",
+    "thema": "Tenses",
+    "schwierigkeit": "mittel",
+    "frage": "Choose the correct form: By the time we arrived, the film ___.",
+    "antworten": [
+      "already started",
+      "had already started",
+      "has already started",
+      "was already starting"
+    ],
+    "richtig": 1,
+    "erklaerung": "Der Film begann vor unserer Ankunft. Für eine Handlung, die vor einer anderen Handlung in der Vergangenheit liegt, nutzt du das Past Perfect: had already started."
+  },
+  {
+    "id": "en10-tense-16",
+    "klasse": 10,
+    "fach": "Englisch",
+    "thema": "Tenses",
+    "schwierigkeit": "mittel",
+    "frage": "Choose the correct form: Look at those clouds! It ___ rain.",
+    "antworten": [
+      "is going to",
+      "goes to",
+      "will be",
+      "would"
+    ],
+    "richtig": 0,
+    "erklaerung": "Die Wolken sind ein sichtbares Zeichen. Für eine Vorhersage, die auf einem Zeichen beruht, nutzt du be going to: It is going to rain."
+  },
+  {
+    "id": "en10-tense-17",
+    "klasse": 10,
+    "fach": "Englisch",
+    "thema": "Tenses",
+    "schwierigkeit": "schwer",
+    "frage": "Choose the correct form: She said she ___ him the day before.",
+    "antworten": [
+      "sees",
+      "saw",
+      "had seen",
+      "has seen"
+    ],
+    "richtig": 2,
+    "erklaerung": "In der indirekten Rede bezieht sich the day before auf ein Ereignis, das noch weiter zurückliegt. Deshalb steht dort das Past Perfect: had seen."
+  },
+  {
+    "id": "en10-tense-18",
+    "klasse": 10,
+    "fach": "Englisch",
+    "thema": "Tenses",
+    "schwierigkeit": "schwer",
+    "frage": "Choose the correct form: If I ___ harder, I would have passed the test.",
+    "antworten": [
+      "studied",
+      "had studied",
+      "study",
+      "would study"
+    ],
+    "richtig": 1,
+    "erklaerung": "Das ist ein If-Satz Typ 3: Im if-Teil steht das Past Perfect (had studied), im Hauptsatz would have + Partizip (would have passed)."
+  },
+  {
+    "id": "en9-gram-07",
+    "klasse": 9,
+    "fach": "Englisch",
+    "thema": "Questions & Conditionals",
+    "schwierigkeit": "leicht",
+    "frage": "Choose the correct question: Where ___ your parents live?",
+    "antworten": [
+      "do",
+      "does",
+      "are",
+      "is"
+    ],
+    "richtig": 0,
+    "erklaerung": "your parents ist Plural. In einer Frage im Simple Present nutzt du deshalb do, und das Verb live bleibt in der Grundform: Where do your parents live?"
+  },
+  {
+    "id": "en9-gram-08",
+    "klasse": 9,
+    "fach": "Englisch",
+    "thema": "Questions & Conditionals",
+    "schwierigkeit": "leicht",
+    "frage": "Choose the correct question word: ___ is your birthday? – On 5 May.",
+    "antworten": [
+      "What",
+      "When",
+      "Where",
+      "Who"
+    ],
+    "richtig": 1,
+    "erklaerung": "Die Antwort On 5 May nennt einen Zeitpunkt. Danach fragt man mit When: When is your birthday?"
+  },
+  {
+    "id": "en9-gram-09",
+    "klasse": 9,
+    "fach": "Englisch",
+    "thema": "Questions & Conditionals",
+    "schwierigkeit": "mittel",
+    "frage": "Complete the sentence (general truth): If you heat water to 100 °C, it ___.",
+    "antworten": [
+      "boils",
+      "boiled",
+      "would boil",
+      "boiling"
+    ],
+    "richtig": 0,
+    "erklaerung": "Für eine allgemeine Wahrheit steht in beiden Teilen das Simple Present: If you heat water to 100 °C, it boils."
+  },
+  {
+    "id": "en10-gram-10",
+    "klasse": 10,
+    "fach": "Englisch",
+    "thema": "Questions & Conditionals",
+    "schwierigkeit": "mittel",
+    "frage": "Complete the conditional (type 3): If she ___ earlier, she would have caught the train.",
+    "antworten": [
+      "left",
+      "had left",
+      "leaves",
+      "would leave"
+    ],
+    "richtig": 1,
+    "erklaerung": "If-Satz Typ 3: Im if-Teil steht das Past Perfect. Von leave lautet es had left. Im Hauptsatz steht would have + Partizip."
+  },
+  {
+    "id": "en10-gram-11",
+    "klasse": 10,
+    "fach": "Englisch",
+    "thema": "Questions & Conditionals",
+    "schwierigkeit": "schwer",
+    "frage": "Choose the correct relative pronoun: The book, ___ I borrowed from the library, was fascinating.",
+    "antworten": [
+      "who",
+      "whose",
+      "which",
+      "where"
+    ],
+    "richtig": 2,
+    "erklaerung": "The book ist eine Sache. Für Sachen, die im Relativsatz das Objekt bilden, nutzt du which. who steht für Personen, whose für Besitz, where für Orte."
+  },
+  {
+    "id": "en10-gram-12",
+    "klasse": 10,
+    "fach": "Englisch",
+    "thema": "Passive & Reported Speech",
+    "schwierigkeit": "leicht",
+    "frage": "Choose the correct passive: The letters ___ yesterday.",
+    "antworten": [
+      "delivered",
+      "were delivered",
+      "are delivered",
+      "have delivered"
+    ],
+    "richtig": 1,
+    "erklaerung": "Die Briefe werden geliefert, sie liefern nicht selbst. Im Simple Past Passive heißt es bei Plural were + Partizip: were delivered."
+  },
+  {
+    "id": "en10-gram-13",
+    "klasse": 10,
+    "fach": "Englisch",
+    "thema": "Passive & Reported Speech",
+    "schwierigkeit": "mittel",
+    "frage": "Choose the correct passive: The window ___ by the storm last night.",
+    "antworten": [
+      "broke",
+      "was broken",
+      "is broken",
+      "has broken"
+    ],
+    "richtig": 1,
+    "erklaerung": "last night liegt in der Vergangenheit, und das Fenster wird zerbrochen. Im Simple Past Passive heißt es deshalb was broken."
+  },
+  {
+    "id": "en10-gram-14",
+    "klasse": 10,
+    "fach": "Englisch",
+    "thema": "Passive & Reported Speech",
+    "schwierigkeit": "mittel",
+    "frage": "Turn into reported speech (backshift): Anna said, „I will call you tomorrow.“ → Anna said that she ___ me the next day.",
+    "antworten": [
+      "will call",
+      "would call",
+      "called",
+      "had called"
+    ],
+    "richtig": 1,
+    "erklaerung": "In der indirekten Rede wird will zu would. Auch tomorrow wird zu the next day. Deshalb heißt es: she would call me the next day."
+  },
+  {
+    "id": "en10-gram-15",
+    "klasse": 10,
+    "fach": "Englisch",
+    "thema": "Passive & Reported Speech",
+    "schwierigkeit": "schwer",
+    "frage": "Turn into reported speech (backshift): He said, „I have finished my homework.“ → He said that he ___ his homework.",
+    "antworten": [
+      "has finished",
+      "finished",
+      "had finished",
+      "was finishing"
+    ],
+    "richtig": 2,
+    "erklaerung": "Aus dem Present Perfect (have finished) wird in der indirekten Rede das Past Perfect: had finished."
+  },
+  {
+    "id": "en10-gram-16",
+    "klasse": 10,
+    "fach": "Englisch",
+    "thema": "Passive & Reported Speech",
+    "schwierigkeit": "schwer",
+    "frage": "Choose the correct passive: New houses ___ in our town at the moment.",
+    "antworten": [
+      "are built",
+      "are being built",
+      "were built",
+      "have built"
+    ],
+    "richtig": 1,
+    "erklaerung": "at the moment bedeutet: genau jetzt. Für das Passiv im Present Progressive nutzt du are being + Partizip: are being built."
+  },
+  {
+    "id": "en9-vocab-09",
+    "klasse": 9,
+    "fach": "Englisch",
+    "thema": "Vocabulary",
+    "schwierigkeit": "leicht",
+    "frage": "What is the English word for „Bibliothek“?",
+    "antworten": [
+      "library",
+      "bookshop",
+      "office",
+      "laboratory"
+    ],
+    "richtig": 0,
+    "erklaerung": "library heißt Bibliothek. bookshop ist eine Buchhandlung, office ein Büro und laboratory ein Labor."
+  },
+  {
+    "id": "en9-vocab-10",
+    "klasse": 9,
+    "fach": "Englisch",
+    "thema": "Vocabulary",
+    "schwierigkeit": "leicht",
+    "frage": "What is the opposite of „always“?",
+    "antworten": [
+      "often",
+      "sometimes",
+      "never",
+      "usually"
+    ],
+    "richtig": 2,
+    "erklaerung": "always heißt immer. Das Gegenteil ist never, also nie. often, sometimes und usually liegen dazwischen."
+  },
+  {
+    "id": "en9-vocab-11",
+    "klasse": 9,
+    "fach": "Englisch",
+    "thema": "Vocabulary",
+    "schwierigkeit": "leicht",
+    "frage": "Choose the correct word: My sister is very good ___ maths.",
+    "antworten": [
+      "in",
+      "at",
+      "on",
+      "for"
+    ],
+    "richtig": 1,
+    "erklaerung": "Die feste Wendung heißt be good at something. Deshalb heißt es: My sister is very good at maths."
+  },
+  {
+    "id": "en9-vocab-12",
+    "klasse": 9,
+    "fach": "Englisch",
+    "thema": "Vocabulary",
+    "schwierigkeit": "mittel",
+    "frage": "What is the English word for „Umwelt“?",
+    "antworten": [
+      "environment",
+      "equipment",
+      "experiment",
+      "entertainment"
+    ],
+    "richtig": 0,
+    "erklaerung": "environment heißt Umwelt. equipment bedeutet Ausrüstung, experiment Experiment und entertainment Unterhaltung."
+  },
+  {
+    "id": "en9-vocab-13",
+    "klasse": 9,
+    "fach": "Englisch",
+    "thema": "Vocabulary",
+    "schwierigkeit": "mittel",
+    "frage": "Which word fits? It was cold, so I put on a warm ___.",
+    "antworten": [
+      "jacket",
+      "sandwich",
+      "poster",
+      "bicycle"
+    ],
+    "richtig": 0,
+    "erklaerung": "Bei Kälte zieht man eine warme Jacke an. jacket bedeutet Jacke. sandwich, poster und bicycle passen nicht zu put on."
+  },
+  {
+    "id": "en10-vocab-14",
+    "klasse": 10,
+    "fach": "Englisch",
+    "thema": "Vocabulary",
+    "schwierigkeit": "mittel",
+    "frage": "Choose the correct word: I do not want to ___ a mistake in the test.",
+    "antworten": [
+      "do",
+      "make",
+      "take",
+      "give"
+    ],
+    "richtig": 1,
+    "erklaerung": "Die feste Wendung heißt make a mistake, also einen Fehler machen. do, take und give passen hier nicht."
+  },
+  {
+    "id": "en10-vocab-15",
+    "klasse": 10,
+    "fach": "Englisch",
+    "thema": "Vocabulary",
+    "schwierigkeit": "schwer",
+    "frage": "What does „to give up“ mean in German?",
+    "antworten": [
+      "aufgeben",
+      "zugeben",
+      "ausgeben",
+      "eingeben"
+    ],
+    "richtig": 0,
+    "erklaerung": "to give up bedeutet aufgeben. zugeben heißt to admit, ausgeben to spend und eingeben to enter."
+  },
+  {
+    "id": "en10-vocab-16",
+    "klasse": 10,
+    "fach": "Englisch",
+    "thema": "Vocabulary",
+    "schwierigkeit": "schwer",
+    "frage": "Which word means „Vorschlag“?",
+    "antworten": [
+      "suggestion",
+      "decision",
+      "solution",
+      "description"
+    ],
+    "richtig": 0,
+    "erklaerung": "suggestion bedeutet Vorschlag. decision heißt Entscheidung, solution Lösung und description Beschreibung."
+  },
+  {
+    "id": "en9-read-09",
+    "klasse": 9,
+    "fach": "Englisch",
+    "thema": "Reading & Everyday English",
+    "schwierigkeit": "leicht",
+    "frage": "Read: „Tom: Can you help me with my maths homework? Nina: Sure, but not before six. I have basketball practice until then.“ When can Nina help Tom?",
+    "antworten": [
+      "after six o'clock",
+      "before basketball practice",
+      "at six o'clock in the morning",
+      "during basketball practice"
+    ],
+    "richtig": 0,
+    "erklaerung": "Nina sagt: not before six. Sie hat bis sechs Training. Danach, also nach sechs Uhr, kann sie Tom helfen."
+  },
+  {
+    "id": "en9-read-10",
+    "klasse": 9,
+    "fach": "Englisch",
+    "thema": "Reading & Everyday English",
+    "schwierigkeit": "leicht",
+    "frage": "Read the sign: „Library: Please return books to the desk. Do not bring food or drinks inside.“ What must visitors not bring into the library?",
+    "antworten": [
+      "books",
+      "food or drinks",
+      "desks",
+      "bags"
+    ],
+    "richtig": 1,
+    "erklaerung": "Das Schild sagt ausdrücklich: Do not bring food or drinks inside. Bücher bringt man zurück, Speisen und Getränke sind verboten."
+  },
+  {
+    "id": "en9-read-11",
+    "klasse": 9,
+    "fach": "Englisch",
+    "thema": "Reading & Everyday English",
+    "schwierigkeit": "mittel",
+    "frage": "Read the message: „Hi Ben, the football training starts at 4 p.m. on Wednesday, not at 5 p.m. as usual. Please tell the others. Sam“ What is different this Wednesday?",
+    "antworten": [
+      "the place",
+      "the time",
+      "the coach",
+      "the sport"
+    ],
+    "richtig": 1,
+    "erklaerung": "Sam schreibt: starts at 4 p.m. on Wednesday, not at 5 p.m. as usual. Nur die Uhrzeit ist an diesem Mittwoch anders, nicht der Ort oder die Sportart."
+  },
+  {
+    "id": "en9-read-12",
+    "klasse": 9,
+    "fach": "Englisch",
+    "thema": "Reading & Everyday English",
+    "schwierigkeit": "mittel",
+    "frage": "Read: „Emma wanted to buy a birthday present for her brother. She had only ten euros. In the shop she saw a book for twelve euros and a football for nine euros. She bought the football.“ Why did she choose the football?",
+    "antworten": [
+      "It was cheaper than the book.",
+      "It was her own birthday.",
+      "The book was sold out.",
+      "Her brother does not like books."
+    ],
+    "richtig": 0,
+    "erklaerung": "Emma hatte nur zehn Euro. Das Buch kostete zwölf Euro, der Ball neun Euro. Sie kaufte den Ball, weil er billiger war und sie ihn bezahlen konnte."
+  },
+  {
+    "id": "en9-read-13",
+    "klasse": 9,
+    "fach": "Englisch",
+    "thema": "Reading & Everyday English",
+    "schwierigkeit": "schwer",
+    "frage": "Read: „Mr Patel: Please remember that the trip costs 15 euros. Pay by Wednesday so we can book the tickets. If you pay later, I cannot promise you a seat.“ What does Mr Patel mean?",
+    "antworten": [
+      "You should pay by Wednesday to be sure of a seat.",
+      "Everyone can pay after Wednesday without a problem.",
+      "The trip is free for all students.",
+      "You have to pay 15 euros every week."
+    ],
+    "richtig": 0,
+    "erklaerung": "Mr Patel sagt: Pay by Wednesday so we can book the tickets. Wer später zahlt, hat keinen sicheren Platz. Deshalb sollte man bis Mittwoch zahlen, um einen Platz zu bekommen."
+  },
+  {
+    "id": "en10-read-14",
+    "klasse": 10,
+    "fach": "Englisch",
+    "thema": "Reading & Everyday English",
+    "schwierigkeit": "mittel",
+    "frage": "Read: „The new bike lane is not open yet. Workers still need to paint the markings, so cyclists must use the old path until Friday.“ What should cyclists do until Friday?",
+    "antworten": [
+      "use the old path",
+      "paint the markings",
+      "ride on the new lane",
+      "wait at the station"
+    ],
+    "richtig": 0,
+    "erklaerung": "Der Text sagt: cyclists must use the old path until Friday. Der neue Radweg ist noch nicht fertig, also müssen Radfahrer bis Freitag den alten Weg nutzen."
+  },
+  {
+    "id": "en10-read-15",
+    "klasse": 10,
+    "fach": "Englisch",
+    "thema": "Reading & Everyday English",
+    "schwierigkeit": "schwer",
+    "frage": "Read: „Although the school garden needs water every day, nobody has time to water the plants during the holidays. That is why the class agreed to take turns and come twice a week.“ What is the class's solution?",
+    "antworten": [
+      "They water the garden every day after school.",
+      "They take turns coming to the garden twice a week.",
+      "They remove all the plants before the holidays.",
+      "They ask the teachers to water the garden every day."
+    ],
+    "richtig": 1,
+    "erklaerung": "Die Klasse hat beschlossen: take turns and come twice a week. Sie wechseln sich also ab und kommen in den Ferien zweimal pro Woche. Jeden Tag schafft niemand."
+  },
+  {
+    "id": "en10-read-16",
+    "klasse": 10,
+    "fach": "Englisch",
+    "thema": "Reading & Everyday English",
+    "schwierigkeit": "schwer",
+    "frage": "Read: „The workshop was supposed to start at nine. However, the key to the room was missing, so the group waited in the hall while the teacher called the caretaker. In the end, the workshop began forty minutes late.“ Why did the workshop start late?",
+    "antworten": [
+      "Nobody had the key to the room.",
+      "The teacher forgot the time.",
+      "The hall was too small.",
+      "The group arrived at ten o'clock."
+    ],
+    "richtig": 0,
+    "erklaerung": "Der Schlüssel zum Raum fehlte: the key to the room was missing. Deshalb musste die Gruppe warten, bis der Hausmeister kam, und der Workshop begann 40 Minuten später."
   }
 ]

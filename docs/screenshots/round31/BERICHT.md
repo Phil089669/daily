@@ -1,0 +1,21 @@
+# Runde 31 – Screenshots und Prüfbelege
+
+Stand: 25.12.2026. Alles läuft lokal im Browser, ohne Konto, ohne Schlüssel und ohne KI-Kosten.
+
+## Ordner
+
+- `chromium/`, `firefox/`, `webkit/` – je **24 PNG** der Browser-Suite: Formular hell, laufende Simulation mit Timer/Markierung, Abgeben-Rückfrage, Ergebnis (6/10, Übungsnote 4), Ergebnis nach Neuladen, Fehlerheft mit Erklärung, Resume-Panel, laufende Simulation nach Neuladen, automatische Abgabe bei 0:00, dunkles Thema (Formular/laufend/Ergebnis), hoher Kontrast (Formular/laufend/Ergebnis), reduzierte Bewegung, 320 px (Formular/laufend/Ergebnis/Ergebnis unten), Tablet 820 (Formular/laufend/Ergebnis), Tablet 1024 (Formular).
+- `offline/` – **15 PNG**: je 5 Offline-Ansichten in drei Engines (Trainer mit 204 Aufgaben und Simulation, laufende Simulation, nach Neuladen offline fortgesetzt, Ergebnis 8/10 = Übungsnote 3, Fehlerheft mit Erklärung).
+- `print/` – **15 PNG und 6 PDFs**: je Engine die drei Druckblätter plus Übungsbestand (204) und Prüfungs-Simulation im Druck-Medium; PDFs aus Chromium (3) und Firefox über „Microsoft Print to PDF“ (3); WebKit prüft das Drucklayout ohne nativen PDF-Export (5 PNG, 0 PDF).
+- `live/` – Live-Probe gegen `https://phil089669.github.io/daily/`; Umfang und Dateien werden im Doku-Nachzug ergänzt.
+
+## Inhaltliche Belege
+
+- Browser-Suiten: **126/126** Prüfungen je Engine, **24 Ansichten je Engine**, **0 Kontrastfunde, 0 Überläufe, 0 abgeschnittene Elemente, 0 Fehler** (`.dc-tmp/r31-bank-*.json`).
+- Offline: **19/19** je Engine, 0 Fehler (`.dc-tmp/r31-offline-*.json`).
+- Druck: **37/43/34** Prüfungen (Chromium/Firefox/WebKit), **0 Fehler, 0 Findings**, 6 PDFs (`.dc-tmp/r31-print-*.json`).
+- `npm test`: **583/583** Tests, davon 14 neue in `round31.test.mjs`.
+- Bestand: **204 Aufgaben** in 3 Fächern und 16 Themen (Mathematik 72, Deutsch 66, Englisch 66); 96 Klasse 9, 108 Klasse 10; 58 leicht, 97 mittel, 49 schwer. Jede Lösung wurde geprüft, jede neue Mathe-Lösung nachgerechnet; Verteilung und Zusage stehen in `docs/PRUEFBERICHT-R31.md`.
+- Simulation: 20/45/90 Minuten = 10/20/alle verfügbaren bis 40 Aufgaben; Timer rückwärts, vor/zurück, markieren, keine Lösung/Erklärung vor dem Abgeben, automatische Abgabe bei 0:00; Auswertung mit Punkten, Prozent, Übungsnote 1–6, Zeit pro Aufgabe, Themen „sitzt“/„sitzt noch nicht“, Fehlerheft mit Erklärung und Wiederholung morgen; Neuladen mitten in der Simulation und offline fortgesetzt; Ergebnis-Neuladen ohne doppelte Einträge.
+- Dateien unter `docs/screenshots/round31/` ohne Live-Bilder und ohne diesen Bericht: **108 Dateien** (102 PNG, 6 PDF); mit `BERICHT.md` und Live-Bildern wird die Endzahl im Doku-Nachzug genannt.
+- Live-Nachweis: wird im Doku-Nachzug ergänzt.
