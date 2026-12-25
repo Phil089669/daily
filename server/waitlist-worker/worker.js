@@ -5,15 +5,17 @@
  *   POST /waitlist  { email, note?, website? }  -> stores a waitlist entry
  *   POST /wish      { text, category, website? } -> stores a wish
  *   GET  /health                                -> readiness info without secrets
- *   GET  /entries?type=waitlist|wish            -> admin only (Authorization: Bearer <ADMIN_TOKEN>)
- *   GET  /admin                                 -> small admin page that asks for the token
+ *   GET  /entries?type=waitlist|wish            -> admin only (Authorization: Bearer <ADMIN_TOKEN>),
+ *                                                  newest entries first, at most MAX_ENTRIES
+ *   GET  /admin                                 -> public HTML shell without data or secrets; it asks
+ *                                                  for the token and loads /entries with Bearer
  *
  * Spam protection: per-IP rate limit in KV, body size limit, strict field
  * validation, optional honeypot field, only allowed browser origins.
  *
  * Bindings (none of them belong in this file):
  *   WAITLIST_KV      KV namespace for entries and rate counters (required)
- *   ADMIN_TOKEN      secret (Worker "Variables and Secrets") for /entries and /admin
+ *   ADMIN_TOKEN      secret (Worker "Variables and Secrets") for /entries; /admin only asks for it
  *   ALLOWED_ORIGINS  optional comma-separated list; default https://phil089669.github.io
  * Optional numeric env overrides (for tests): RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_SECONDS,
  * MAX_BODY_BYTES, MAX_ENTRIES.
@@ -302,15 +304,30 @@ async function handleEntries(request, env, url) {
   const { maxEntries } = limits(env);
   const requested = Number(url.searchParams.get('limit'));
   const limit = Number.isFinite(requested) && requested > 0 ? Math.min(maxEntries, Math.floor(requested)) : maxEntries;
-  let keys = [];
+  let allKeys = [];
   try {
-    const listed = await kv.list({ prefix: `${type}:`, limit });
-    keys = Array.isArray(listed?.keys) ? listed.keys : [];
+    // Workers KV lists at most 1000 keys per call and returns them oldest first.
+    // Page through every key so newer entries are not hidden behind MAX_ENTRIES.
+    let cursor;
+    let pages = 0;
+    do {
+      const listed = cursor
+        ? await kv.list({ prefix: `${type}:`, cursor })
+        : await kv.list({ prefix: `${type}:` });
+      const batch = Array.isArray(listed?.keys) ? listed.keys : [];
+      allKeys.push(...batch);
+      if (listed?.list_complete || !listed?.cursor) break;
+      cursor = listed.cursor;
+      pages += 1;
+    } while (pages < 100);
   } catch {
     return fail(500, 'storage_error', 'Die Einträge konnten nicht gelesen werden.');
   }
+  // Keys start with a zero-padded timestamp, so descending key order is newest first.
+  allKeys.sort((a, b) => String(b.name).localeCompare(String(a.name)));
+  const selected = allKeys.slice(0, limit);
   const entries = [];
-  for (const key of keys) {
+  for (const key of selected) {
     try {
       const raw = await kv.get(key.name);
       if (!raw) continue;
@@ -321,7 +338,15 @@ async function handleEntries(request, env, url) {
     }
   }
   entries.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
-  return json({ ok: true, type, count: entries.length, entries });
+  return json({
+    ok: true,
+    type,
+    count: entries.length,
+    total: allKeys.length,
+    limit,
+    truncated: allKeys.length > limit,
+    entries,
+  });
 }
 
 export function buildAdminHtml() {

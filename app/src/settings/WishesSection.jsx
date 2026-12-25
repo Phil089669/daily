@@ -389,7 +389,7 @@ export default function WishesSection() {
           </p>
           {online ? null : config.status === 'ready' ? (
             <p className="dc-wishes__hint" data-wishes-offline-note>
-              Es ist keine Warteliste angeschlossen: Es wird nichts an einen Server gesendet.
+              Der Wunschkasten ist nicht an einen Server angeschlossen. Es wird nichts an einen Server gesendet;
               Kopieren, Export und Mail-Entwurf senden nichts automatisch.
             </p>
           ) : null}

@@ -12,6 +12,7 @@ import worker, {
   timingSafeEqual,
 } from '../waitlist-worker/worker.js';
 import {
+  cleanWaitlistEmail,
   interpretResponse,
   isValidWaitlistEmail,
   loadCommunityConfig,
@@ -47,6 +48,7 @@ class MockKV {
   constructor() {
     this.map = new Map();
     this.options = new Map();
+    this.pageSize = null;
     this.failGet = false;
     this.failPut = false;
     this.failList = false;
@@ -60,14 +62,14 @@ class MockKV {
     this.map.set(String(key), String(value));
     this.options.set(String(key), options);
   }
-  async list({ prefix = '', limit = 1000 } = {}) {
+  async list({ prefix = '', limit = this.pageSize || 1000, cursor = null } = {}) {
     if (this.failList) throw new Error('kv list failed');
-    const keys = [...this.map.keys()]
-      .filter((key) => key.startsWith(prefix))
-      .sort()
-      .slice(0, limit)
-      .map((name) => ({ name }));
-    return { keys, list_complete: true };
+    const all = [...this.map.keys()].filter((key) => key.startsWith(prefix)).sort();
+    const start = cursor ? Number(cursor) : 0;
+    const end = Math.min(all.length, start + limit);
+    const keys = all.slice(start, end).map((name) => ({ name }));
+    const complete = end >= all.length;
+    return complete ? { keys, list_complete: true } : { keys, list_complete: false, cursor: String(end) };
   }
   keys(prefix = '') {
     return [...this.map.keys()].filter((key) => key.startsWith(prefix));
@@ -454,8 +456,33 @@ test('Runde 25 Worker: /entries nur mit Admin-Token, /admin ohne Geheimnis', asy
   assert.match(login.text, /type="password"/);
   assert.match(login.text, /\/entries\?type=/);
   assert.equal(login.text.includes(ADMIN_TOKEN), false);
+  assert.equal(login.text.includes('zweite@example.de'), false, 'Admin-Hülle enthält keine Einträge');
+  assert.equal(login.text.includes('Ein Wunsch'), false, 'Admin-Hülle enthält keine Wünsche');
   assert.equal(buildAdminHtml().includes('localStorage'), false);
   assert.match(buildAdminHtml(), /textContent/);
+});
+
+test('Runde 25 Worker: /entries liefert die neuesten Einträge zuerst und beachtet MAX_ENTRIES als Anzeigegrenze', async () => {
+  const env = makeEnv({ MAX_ENTRIES: '3' });
+  env.WAITLIST_KV.pageSize = 2; // erzwingt mehrere KV-list-Seiten mit Cursor
+  const base = Date.parse('2026-12-25T12:00:00.000Z');
+  for (let index = 1; index <= 5; index += 1) {
+    const result = await withNow(base + index * 1000, () =>
+      call(env, '/waitlist', { method: 'POST', origin: ORIGIN, ip: `203.0.113.${index}`, body: { email: `nr${index}@example.de` } }),
+    );
+    assert.equal(result.response.status, 201);
+  }
+  const all = await call(env, '/entries?type=waitlist', { headers: { Authorization: `Bearer ${ADMIN_TOKEN}` } });
+  assert.equal(all.response.status, 200);
+  assert.equal(all.data.total, 5, 'alle Schlüssel seitenweise geladen');
+  assert.equal(all.data.limit, 3);
+  assert.equal(all.data.truncated, true);
+  assert.equal(all.data.count, 3);
+  assert.deepEqual(all.data.entries.map((entry) => entry.email), ['nr5@example.de', 'nr4@example.de', 'nr3@example.de'], 'neueste zuerst, nicht die ältesten');
+  assert.ok(all.data.entries[0].createdAt > all.data.entries[2].createdAt);
+  const one = await call(env, '/entries?type=waitlist&limit=1', { headers: { Authorization: `Bearer ${ADMIN_TOKEN}` } });
+  assert.equal(one.data.limit, 1);
+  assert.deepEqual(one.data.entries.map((entry) => entry.email), ['nr5@example.de']);
 });
 
 test('Runde 25 Worker: fehlende Bindung, kaputter Speicher und Methoden', async () => {
@@ -639,6 +666,20 @@ test('Runde 25 Client: Warteliste senden, Duplikat, Fehler und kein stilles Sche
   assert.equal(calls[0].init.cache, 'no-store');
   assert.deepEqual(JSON.parse(calls[0].init.body), { email: 'phil@example.de', note: 'Bitte melden', website: '' });
   assert.ok(calls[0].init.signal, 'Abbruch-Signal für Zeitüberschreitung');
+
+  // A valid 254-character address is not cut at 200 characters like the offline draft.
+  const longEmail = `${'a'.repeat(64)}@${'b'.repeat(63)}.${'c'.repeat(63)}.${'d'.repeat(61)}`;
+  assert.equal(longEmail.length, 254);
+  assert.equal(isValidWaitlistEmail(longEmail), true);
+  assert.equal(isValidWaitlistEmail(`${longEmail}x`), false, '255 Zeichen werden abgelehnt');
+  assert.equal(isValidWaitlistEmail(longEmail), true, '254 Zeichen sind gültig');
+  assert.equal(cleanWaitlistEmail(`  ${longEmail}\u0007  `), longEmail);
+  calls = [];
+  const longSend = await submitWaitlist({ email: `  ${longEmail} `, endpoint, fetchImpl });
+  assert.equal(longSend.ok, true);
+  assert.equal(calls.length, 1);
+  assert.equal(JSON.parse(calls[0].init.body).email, longEmail);
+  assert.equal(JSON.parse(calls[0].init.body).email.length, 254);
 
   // Invalid email and too-long note never touch the network.
   calls = [];
@@ -1005,6 +1046,11 @@ test('Runde 25 Selbsttest: Oberfläche, Datenschutz und ehrliche Texte', () => {
   assert.equal(/localStorage\.setItem|sendBeacon/.test(logic), false);
   const community = read('app/src/community.js');
   assert.equal(/console\.(log|info|warn|error|debug)/.test(community), false);
+
+  const waitlistCard = read('app/src/PaymentWaitlistCard.jsx');
+  assert.match(waitlistCard, /cleanWaitlistEmail\(raw\)/, 'Online-Feld nutzt den E-Mail-Reiniger bis 254 Zeichen');
+  assert.match(waitlistCard, /online \? WAITLIST_EMAIL_MAX : PAYMENT_WAITLIST_MAX/, 'Zähler richtet sich nach dem Modus');
+  assert.equal(/setContact\(cleanWaitlistContact\(/.test(waitlistCard), false, 'Online-Feld wird nicht direkt auf 200 Zeichen gekürzt');
 
   const settings = read('app/src/PublicSettingsView.jsx');
   assert.match(settings, /KeySelfTestCard/);

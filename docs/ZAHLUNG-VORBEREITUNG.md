@@ -15,8 +15,8 @@ Repository ist sie leer. Der Worker ist kein Zahlungsserver und keine Planprüfu
 | Preise, Pläne, Aktionen | `src/lib/aiPlans.js` | Fünf Pläne mit Preisen und Aktionen; `PAYMENT_CONNECTED` bleibt davon getrennt. |
 | Zahlungsregeln | `app/src/payment.js` | `PAYMENT_CONNECTED = false`; Regeln für Häkchen, Bestätigungs-Vorschau, Laufzeit, Kündigung/Widerruf als lokale Vorschau; ohne Worker-Adresse bleibt die Warteliste ein Mail-Entwurf ohne Empfängeradresse. |
 | Pläne-Seite | `app/src/ProView.jsx` | Keine Kaufknöpfe für Kunden. Bezahlte Pläne zeigen „Noch nicht buchbar – Bezahlung in Vorbereitung“ als Text, nicht als Schaltfläche. „Dayclear ist gerade kostenlos nutzbar“ steht oben und in der Erklärung. |
-| Warteliste | `app/src/PaymentWaitlistCard.jsx`, `app/src/community.js` | Ohne Worker-Adresse öffnet „Bescheid geben, wenn es losgeht“ einen vorbereiteten Mail-Entwurf (`mailto:` **ohne** Empfängeradresse); „Text kopieren“ kopiert denselben Text, und die Karte sagt, dass nichts gesendet wurde. Mit eingetragener https-Worker-Adresse sendet „E-Mail eintragen“ die E-Mail an `POST /waitlist` und zeigt Erfolg, Doppeleintrag oder Fehler klar an. |
-| Worker (optional) | `server/waitlist-worker/worker.js`, `server/README.md` | Cloudflare Worker mit KV-Bindung `WAITLIST_KV` und Secret `ADMIN_TOKEN`: `POST /waitlist`, `POST /wish`, `GET /health`, `GET /entries?type=…` (Bearer), `GET /admin` (HTML). Prüft Felder, Honeypot `website`, Größe (4 KiB), JSON-Typ und Ratenbegrenzung (5 Anfragen je 10 Minuten und IP-Hash). Legt keine IP und keine Geheimnisse ab. Kein Kaufweg, keine Zahlung. |
+| Warteliste | `app/src/PaymentWaitlistCard.jsx`, `app/src/community.js` | Ohne Worker-Adresse öffnet „Bescheid geben, wenn es losgeht“ einen vorbereiteten Mail-Entwurf (`mailto:` **ohne** Empfängeradresse); „Text kopieren“ kopiert denselben Text, und die Karte sagt, dass nichts gesendet wurde. Mit eingetragener https-Worker-Adresse sendet „In die Warteliste eintragen“ die E-Mail (bis 254 Zeichen) an `POST /waitlist` und zeigt Erfolg, Doppeleintrag oder Fehler klar an. |
+| Worker (optional) | `server/waitlist-worker/worker.js`, `server/README.md` | Cloudflare Worker mit KV-Bindung `WAITLIST_KV` und Secret `ADMIN_TOKEN`: `POST /waitlist`, `POST /wish`, `GET /health`, `GET /entries?type=…` (Bearer, neueste zuerst, `MAX_ENTRIES` = Anzeigegrenze für die neuesten Einträge, Standard 1000), `GET /admin` (öffentliche HTML-Hülle ohne Einträge, fragt nach dem Token und lädt `/entries` mit Bearer). Prüft Felder, optionalen Honeypot `website`, Größe (4 KiB), JSON-Typ und Ratenbegrenzung (5 Anfragen je 10 Minuten und IP-Hash). Legt keine IP und keine Geheimnisse ab. Kein Kaufweg, keine Zahlung. |
 | Interne Vorschau | `app/src/PaymentPreview.jsx` | Nur im Entwicklungsmodus mit `?zahlung=vorschau` oder `VITE_PAYMENT_PREVIEW=1` erreichbar; im Produktionsbuild nicht eingeblendet. Sie sagt selbst „keine echte Zahlung“. |
 | Rechtliches | `app/src/CheckoutLegalNotice.jsx`, `app/public/rechtliches/` | AGB, Widerruf, Datenschutz und Impressum sind vorhanden; die Platzhalter (`– bitte ergänzen –`) müssen vor einem echten Verkauf gefüllt und rechtlich geprüft werden. |
 | Wunschkasten | `app/src/settings/WishesSection.jsx`, `app/src/community.js` | Wünsche bleiben lokal in `localStorage`. Ohne Worker-Adresse: Kopieren, Mail-Entwurf ohne Empfänger und `.txt`-Export. Mit Worker-Adresse: „An Phil senden“ je Wunsch an `POST /wish` mit klarer Rückmeldung; kein Automatikversand. |
@@ -39,12 +39,14 @@ automatisch Bescheid gibt. Die Oberfläche sagt das ausdrücklich: „Es wurde n
 **Mit eingetragener Worker-Adresse (von Phil in `app/public/community.json` gesetzt):**
 
 1. Die App lädt `community.json` und erkennt den Online-Weg (`data-waitlist-mode="online"`).
-2. „E-Mail eintragen“ sendet die geprüfte E-Mail (und optionale Notiz) per `POST` an den
-   Worker. Erfolg, Doppeleintrag und jeder Fehler (429, 503, Netz, ungültige Antwort) werden
-   klar angezeigt; bei Fehlern sagt die App ausdrücklich, dass nichts gesendet wurde.
+2. „In die Warteliste eintragen“ sendet die geprüfte E-Mail (bis 254 Zeichen, optionale Notiz)
+   per `POST` an den Worker. Erfolg, Doppeleintrag und jeder Fehler (429, 503, Netz, ungültige
+   Antwort) werden klar angezeigt; bei Fehlern sagt die App ausdrücklich, dass nichts gesendet
+   wurde.
 3. Der Worker speichert den Eintrag unter `waitlist:<Zeitstempel>:<UUID>` in Workers KV und
-   einen E-Mail-Hash für die Doppelt-Erkennung. Einträge sieht Phil im Browser unter
-   `GET /admin` mit dem Secret `ADMIN_TOKEN` oder per `curl` (`GET /entries?type=waitlist`).
+   einen E-Mail-Hash für die Doppelt-Erkennung. Einträge sieht Phil im Browser über `/admin`
+   (die Seite fragt nach dem Secret `ADMIN_TOKEN` und holt die Listen mit Bearer von
+   `GET /entries?type=waitlist`, neueste zuerst) oder direkt per `curl` mit Bearer-Token.
 4. Eine automatische Benachrichtigung an Phil gibt es weiterhin nicht; er sieht die Liste
    nach, wenn er `admin` öffnet. Ein Kaufweg ist damit nicht verbunden.
 

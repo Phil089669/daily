@@ -11,8 +11,8 @@ Der Worker kann zwei Dinge:
 | `/waitlist` | `POST` | E-Mail in die Warteliste schreiben (optional mit kurzer Nachricht). |
 | `/wish` | `POST` | Einen Wunsch mit Kategorie speichern. |
 | `/health` | `GET` | Kurze Betriebsprüfung ohne Geheimnisse. |
-| `/entries?type=waitlist` oder `?type=wish` | `GET` | Einträge lesen; braucht `Authorization: Bearer <ADMIN_TOKEN>`. |
-| `/admin` | `GET` | Kleine Seite im Browser, die nach dem Admin-Token fragt und beide Listen zeigt. |
+| `/entries?type=waitlist` oder `?type=wish` | `GET` | Einträge lesen, neueste zuerst; braucht `Authorization: Bearer <ADMIN_TOKEN>`. `MAX_ENTRIES` (Standard 1000) begrenzt, wie viele der neuesten Einträge zurückkommen; `?limit=50` verkleinert die Zahl. |
+| `/admin` | `GET` | Öffentliche HTML-Hülle **ohne Einträge und ohne Token**: Sie fragt im Browser nach dem Admin-Token und lädt die Listen erst dann mit `Authorization: Bearer` von `/entries`. |
 
 **Stand im Repository:** In `app/public/community.json` steht `"waitlistEndpoint": ""`. Damit ist
 keine Warteliste angeschlossen. Die App verhält sich dann wie bisher: Sie sagt klar, dass nichts
@@ -101,14 +101,21 @@ Zähler der Ratenbegrenzung.
   oder nicht.
 - **Feldprüfung:** fehlende, zu lange oder falsche Felder werden mit einer klaren deutschen
   Fehlermeldung und passendem HTTP-Status abgelehnt; gespeichert wird dann nichts.
-- **Honeypot:** Das unsichtbare Feld `website` füllen nur Bots aus. Dann antwortet der Worker
-  freundlich, speichert aber nichts.
+- **Honeypot:** Der Worker kennt das optionale Feld `website`. Die App sendet es immer leer; wer
+  den Worker direkt mit einem gefüllten `website` aufruft (typisch für einfache Bots), bekommt
+  eine freundliche Antwort, aber es wird nichts gespeichert. Das ist eine einfache Bremse, kein
+  vollständiger Bot-Schutz.
 - **Herkunft:** Browser-Anfragen von anderen Seiten als den erlaubten werden abgelehnt (CORS).
   Das schützt nicht gegen Skripte, die CORS ignorieren; dafür sind Ratenbegrenzung und
   Feldprüfung da.
-- **Admin:** `/entries` und `/admin` brauchen das Secret `ADMIN_TOKEN`. Ohne gesetztes Secret
-  antwortet der Worker mit `503` und sagt, was fehlt. Das Token wird nicht geloggt und steht
-  nicht in der Admin-Seite.
+- **Admin:** Die Daten liegen hinter `/entries` und brauchen das Secret `ADMIN_TOKEN` als
+  `Authorization: Bearer …`. Ohne gesetztes Secret antwortet `/entries` mit `503`, ohne oder
+  mit falschem Token mit `401`. `/admin` ist nur die HTML-Hülle ohne Einträge und ohne Token
+  (Status `200`); sie speichert das eingegebene Token nicht und holt die Daten erst mit
+  `Authorization: Bearer` von `/entries`. Das Token wird nicht geloggt und steht nicht in der
+  Admin-Seite. `MAX_ENTRIES` (Standard 1000, höchstens 5000) begrenzt die Zahl der neuesten
+  Einträge, die `/entries` und `/admin` anzeigen; ältere bleiben in KV und werden nicht mit
+  `MAX_ENTRIES` gelöscht.
 - **Keine Zahlungen, keine Konten, kein Tracking:** Der Worker speichert nur die zwei genannten
   Eintragsarten und Ratenzähler. Er verschickt keine E-Mails und keine Bestätigungen.
 

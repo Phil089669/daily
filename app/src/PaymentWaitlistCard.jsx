@@ -6,7 +6,7 @@ import {
   buildPaymentWaitlistMailto,
   cleanWaitlistContact,
 } from './payment.js';
-import { WAITLIST_EMAIL_MAX, loadCommunityConfig, submitWaitlist } from './community.js';
+import { WAITLIST_EMAIL_MAX, cleanWaitlistEmail, loadCommunityConfig, submitWaitlist } from './community.js';
 import { copyToClipboard } from './clipboard.js';
 import CopySelection from './CopySelection.jsx';
 
@@ -27,9 +27,10 @@ export default function PaymentWaitlistCard() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [copyState, setCopyState] = useState({ text: '', open: false });
-  const mail = useMemo(() => buildPaymentWaitlistMailto({ contact }), [contact]);
-  const remaining = PAYMENT_WAITLIST_MAX - contact.length;
   const online = config.status === 'ready' && Boolean(config.endpoint);
+  const mail = useMemo(() => buildPaymentWaitlistMailto({ contact }), [contact]);
+  const maxLength = online ? WAITLIST_EMAIL_MAX : PAYMENT_WAITLIST_MAX;
+  const remaining = Math.max(0, maxLength - contact.length);
 
   useEffect(() => {
     let alive = true;
@@ -126,7 +127,8 @@ export default function PaymentWaitlistCard() {
           value={contact}
           placeholder={online ? 'name@beispiel.de' : 'z. B. name@beispiel.de oder: Bitte für Pro melden'}
           onChange={(event) => {
-            setContact(cleanWaitlistContact(event.target.value));
+            const raw = event.target.value;
+            setContact(online ? cleanWaitlistEmail(raw) : cleanWaitlistContact(raw));
             if (notice) setNotice('');
             if (error) setError('');
           }}

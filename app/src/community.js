@@ -19,6 +19,17 @@ function cleanNoteText(value) {
 
 export const COMMUNITY_CONFIG_FILE = 'community.json';
 export const WAITLIST_EMAIL_MAX = 254;
+
+/**
+ * Cleans an email typed into the online waitlist field. Strips control
+ * characters and trims, but does not cut at 200 characters like the offline
+ * mail-draft text: a valid address may be up to 254 characters long.
+ */
+export function cleanWaitlistEmail(value = '') {
+  return String(value ?? '')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ' ')
+    .trim();
+}
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export const COMMUNITY_TIMEOUT_MS = 12000;
 
@@ -236,7 +247,7 @@ export function interpretResponse(response, data) {
 
 /** Sends one waitlist email to the configured worker. Validates locally first. */
 export async function submitWaitlist({ email, note = '', endpoint, fetchImpl = null, timeoutMs = COMMUNITY_TIMEOUT_MS } = {}) {
-  const cleanEmail = cleanNoteText(email).toLowerCase();
+  const cleanEmail = cleanWaitlistEmail(email).toLowerCase();
   const cleanNote = cleanNoteText(note);
   if (!isValidWaitlistEmail(cleanEmail)) {
     return {
