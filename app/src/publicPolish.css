@@ -3891,3 +3891,640 @@ html[data-design='dayclear'][data-dc-motion='reduce'] .dc-exam-palette__btn,
 html[data-design='dayclear'][data-dc-motion='reduce'] .dc-exam-option {
   transition: none;
 }
+
+/* --------------------------------------------------------------------------
+   Runde 32: Tages-Lernplan bis zur Prüfung (nur Übungsbestand und Simulation)
+   -------------------------------------------------------------------------- */
+
+html[data-design='dayclear'] .learn-trainer .dc-dplan {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  scroll-margin-top: 96px;
+}
+
+html[data-design='dayclear'] .dc-dplan__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+}
+
+html[data-design='dayclear'] .dc-dplan__head > div:first-child {
+  min-width: 0;
+  flex: 1 1 320px;
+}
+
+html[data-design='dayclear'] .dc-dplan__head .dc-bank__eyebrow {
+  margin-bottom: 7px;
+}
+
+html[data-design='dayclear'] .learn-trainer .dc-dplan__head .learn-section-title {
+  margin: 0 0 6px;
+  font-size: 21px;
+  line-height: 1.25;
+}
+
+html[data-design='dayclear'] .dc-dplan__lead {
+  margin: 0;
+  max-width: 64ch;
+}
+
+html[data-design='dayclear'] .dc-dplan__head > .btn {
+  flex: 0 0 auto;
+  min-height: 40px;
+  height: auto;
+  white-space: normal;
+}
+
+html[data-design='dayclear'] .dc-dplan-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--g-surface-soft);
+}
+
+html[data-design='dayclear'] .dc-dplan-form__head strong {
+  display: block;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+html[data-design='dayclear'] .dc-dplan-form__head .learn-quiet {
+  margin: 4px 0 0;
+}
+
+html[data-design='dayclear'] .dc-dplan-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0;
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--g-surface-soft);
+  color: var(--text-soft);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+html[data-design='dayclear'] .dc-dplan-note svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--text-soft);
+}
+
+html[data-design='dayclear'] .dc-dplan-note p {
+  margin: 0;
+}
+
+html[data-design='dayclear'] .dc-dplan-overflow {
+  color: var(--text);
+}
+
+html[data-design='dayclear'] .dc-dplan-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+html[data-design='dayclear'] .dc-dplan-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+html[data-design='dayclear'] .dc-dplan-field > span,
+html[data-design='dayclear'] .dc-dplan-subjects > legend {
+  padding: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+html[data-design='dayclear'] .dc-dplan-field select,
+html[data-design='dayclear'] .dc-dplan-field input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+}
+
+html[data-design='dayclear'] .dc-dplan-subjects {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+html[data-design='dayclear'] .dc-dplan-subjects__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+html[data-design='dayclear'] .dc-dplan-subject {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--g-surface-soft);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+html[data-design='dayclear'] .dc-dplan-subject input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--g-accent);
+}
+
+html[data-design='dayclear'] .dc-dplan-form__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+html[data-design='dayclear'] .dc-dplan-budget {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 12.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+html[data-design='dayclear'] .dc-dplan-form .form-error {
+  margin: 0;
+}
+
+html[data-design='dayclear'] .dc-dplan-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+html[data-design='dayclear'] .dc-dplan-form__actions .btn {
+  height: auto;
+  min-height: 44px;
+  white-space: normal;
+  line-height: 1.3;
+}
+
+html[data-design='dayclear'] .dc-dplan-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+html[data-design='dayclear'] .dc-dplan-summary .learn-pill {
+  height: auto;
+  min-height: 26px;
+  white-space: normal;
+  line-height: 1.35;
+}
+
+html[data-design='dayclear'] .dc-dplan-examline {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 12.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+html[data-design='dayclear'] .dc-dplan-sims {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+html[data-design='dayclear'] .dc-dplan-sim {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 4px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--g-surface-soft);
+  color: var(--text-soft);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+html[data-design='dayclear'] .dc-dplan-stats {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 12.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+html[data-design='dayclear'] .dc-dplan-days {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+html[data-design='dayclear'] .dc-dplan-day {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--g-surface-soft);
+  color: var(--text);
+  overflow: hidden;
+}
+
+html[data-design='dayclear'] .dc-dplan-day.is-done {
+  border-color: rgba(var(--g-ok-rgb), 0.55);
+}
+
+html[data-design='dayclear'] .dc-dplan-day.is-pause {
+  padding: 12px 13px;
+}
+
+html[data-design='dayclear'] .dc-dplan-day__card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 13px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+html[data-design='dayclear'] .dc-dplan-day__card:hover {
+  background: var(--g-hover-bg);
+}
+
+html[data-design='dayclear'] .dc-dplan-day__card:focus-visible {
+  outline: 2px solid var(--g-accent);
+  outline-offset: -2px;
+}
+
+html[data-design='dayclear'] .dc-dplan-day__head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+html[data-design='dayclear'] .dc-dplan-day__head strong {
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+html[data-design='dayclear'] .dc-dplan-day__badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+html[data-design='dayclear'] .dc-dplan-day__badges .learn-pill {
+  height: auto;
+  min-height: 24px;
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+html[data-design='dayclear'] .dc-dplan-day__sum {
+  margin-left: auto;
+  color: var(--text-soft);
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+html[data-design='dayclear'] .dc-dplan-entries {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+html[data-design='dayclear'] .dc-dplan-entry {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  min-width: 0;
+  padding: 7px 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--g-surface-soft);
+  color: var(--text);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+html[data-design='dayclear'] .dc-dplan-entry .dc-bank-tag {
+  flex: none;
+}
+
+html[data-design='dayclear'] .dc-dplan-entry__topic {
+  flex: 1 1 100%;
+  min-width: 0;
+  color: var(--text);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+html[data-design='dayclear'] .dc-dplan-entry__meta {
+  color: var(--text-soft);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+html[data-design='dayclear'] .dc-dplan-entry .learn-pill {
+  height: auto;
+  min-height: 22px;
+  padding: 1px 7px;
+  font-size: 10.5px;
+  line-height: 1.3;
+}
+
+html[data-design='dayclear'] .dc-dplan-day__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+html[data-design='dayclear'] .dc-dplan-day__cta svg {
+  flex: none;
+  color: var(--text-soft);
+}
+
+html[data-design='dayclear'] .dc-dplan-day__pause {
+  margin: 6px 0 0;
+  color: var(--text-soft);
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+html[data-design='dayclear'] .dc-dplan-day__done-line {
+  margin: 6px 0 0;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+html[data-design='dayclear'] .dc-dplan-done-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+html[data-design='dayclear'] .dc-dplan-done-pill svg,
+html[data-design='dayclear'] .dc-dplan-done-entries svg {
+  flex: none;
+  color: var(--g-ok);
+}
+
+html[data-design='dayclear'] .dc-dplan-done-entries {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+html[data-design='dayclear'] .dc-dplan-done-entries li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--text-soft);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+html[data-design='dayclear'] .dc-dplan-done-entries li svg {
+  margin-top: 1px;
+}
+
+html[data-design='dayclear'] .dc-dplan-done-entries li span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+html[data-design='dayclear'] .dc-dplan-empty {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--g-surface-soft);
+  color: var(--text);
+  font-size: 13.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+html[data-design='dayclear'] .dc-dplan-empty > svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--g-ok);
+}
+
+html[data-design='dayclear'] .dc-dplan-empty p {
+  margin: 0 0 8px;
+}
+
+html[data-design='dayclear'] .dc-dplan-empty .btn {
+  height: auto;
+  min-height: 40px;
+  white-space: normal;
+}
+
+html[data-design='dayclear'] .modal:has(.dc-dplan-round),
+html[data-design='dayclear'] .modal:has(.dc-dplan-result) {
+  width: min(820px, calc(100vw - 24px));
+}
+
+html[data-design='dayclear'] .modal:has(.dc-dplan-round) .modal__body,
+html[data-design='dayclear'] .modal:has(.dc-dplan-result) .modal__body {
+  max-height: min(78vh, 760px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+html[data-design='dayclear'] .dc-dplan-round,
+html[data-design='dayclear'] .dc-dplan-result {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  min-width: 0;
+}
+
+html[data-design='dayclear'] .dc-dplan-result__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+html[data-design='dayclear'] .dc-dplan-result__list > li {
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid rgba(var(--g-err-rgb), 0.55);
+  border-radius: 12px;
+  background: var(--g-surface-soft);
+}
+
+html[data-design='dayclear'] .dc-dplan-result__meta {
+  margin: 0 0 3px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+html[data-design='dayclear'] .dc-dplan-result__question {
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+html[data-design='dayclear'] .dc-dplan-result__answer,
+html[data-design='dayclear'] .dc-dplan-result__why {
+  margin: 6px 0 0;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+html[data-design='dayclear'] .dc-dplan-result__why {
+  color: var(--text-soft);
+}
+
+html[data-design='dayclear'] .dc-dplan-result__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+html[data-design='dayclear'] .dc-dplan-result__actions .btn {
+  max-width: 100%;
+  height: auto;
+  min-height: 44px;
+  white-space: normal;
+  line-height: 1.3;
+}
+
+html[data-design='dayclear'] .dc-dplan .dc-bank-progress {
+  width: 100%;
+}
+
+@media (max-width: 760px) {
+  html[data-design='dayclear'] .dc-dplan-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html[data-design='dayclear'] .dc-dplan-form__foot {
+    align-items: stretch;
+  }
+}
+
+@media (max-width: 560px) {
+  html[data-design='dayclear'] .dc-dplan-form__actions {
+    width: 100%;
+  }
+
+  html[data-design='dayclear'] .dc-dplan-form__foot .btn,
+  html[data-design='dayclear'] .dc-dplan-result__actions .btn {
+    width: 100%;
+  }
+
+  html[data-design='dayclear'] .dc-dplan-result__actions {
+    align-items: stretch;
+    justify-content: stretch;
+  }
+}
+
+@media (max-width: 420px) {
+  html[data-design='dayclear'] .learn-trainer .dc-dplan__head .learn-section-title {
+    font-size: 18px;
+  }
+
+  html[data-design='dayclear'] .dc-dplan-days {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html[data-design='dayclear'] .dc-dplan-day__sum {
+    margin-left: 0;
+    white-space: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-design='dayclear'] .dc-dplan-day__card {
+    transition: none;
+  }
+}
+
+html[data-design='dayclear'][data-dc-motion='reduce'] .dc-dplan-day__card {
+  transition: none;
+}
+
+@media print {
+  html[data-design='dayclear'] .dc-dplan-days {
+    display: block;
+  }
+
+  html[data-design='dayclear'] .dc-dplan-day {
+    break-inside: avoid;
+    margin-bottom: 8px;
+  }
+
+  html[data-design='dayclear'] .dc-dplan-day__cta {
+    display: none;
+  }
+}
