@@ -2264,6 +2264,7 @@ html[data-design='dayclear'] .learn-trainer .dc-bank {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  scroll-margin-top: 112px;
 }
 
 html[data-design='dayclear'] .dc-bank__head {

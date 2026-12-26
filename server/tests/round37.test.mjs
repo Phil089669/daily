@@ -278,6 +278,14 @@ test('Runde 37: Keine Sackgassen — Links, Rechtsseiten und Aktionen führen we
       continue;
     }
     if (href === './') continue;
+    if (href === '../lernen/') {
+      assert.ok(
+        existsSync(path.join(root, 'scripts/build-lernseiten.mjs')) &&
+          existsSync(path.join(root, 'site/lernen/topicGuides.js')),
+        'Lernseiten-Quelle für ../lernen/ fehlt.',
+      );
+      continue;
+    }
     if (href.startsWith('../app/')) {
       const rest = href.slice('../app/'.length).split('?')[0].split('#')[0];
       if (!rest) {

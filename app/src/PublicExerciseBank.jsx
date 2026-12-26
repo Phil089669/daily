@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   BookOpenCheck,
@@ -12,6 +12,7 @@ import {
 import Modal from '../../src/components/Modal.jsx';
 import { updateTrainerReviews } from '../../src/lib/trainer.js';
 import { recordTrainerInStorage } from './mistakeBook.js';
+import { readExerciseLink } from './publicUebenLink.js';
 import {
   EXERCISE_CLASSES,
   EXERCISE_CLASS_RANGE_TEXT,
@@ -66,6 +67,7 @@ export default function PublicExerciseBank({
   onNavigate,
   requestConfirm,
 }) {
+  const [deepLink] = useState(() => readExerciseLink());
   const [klasse, setKlasse] = useState(() => String(defaultExerciseClass(state)));
   const [fach, setFach] = useState('');
   const [thema, setThema] = useState('');
@@ -77,6 +79,21 @@ export default function PublicExerciseBank({
   const questionRef = useRef(null);
   const feedbackRef = useRef(null);
   const resultRef = useRef(null);
+  const bankRef = useRef(null);
+
+  useLayoutEffect(() => {
+    if (!deepLink) return;
+    setKlasse(deepLink.klasse);
+    setFach(deepLink.fach);
+  }, [deepLink]);
+
+  useEffect(() => {
+    if (!deepLink) return undefined;
+    const frame = window.requestAnimationFrame(() => {
+      bankRef.current?.scrollIntoView({ block: 'start' });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [deepLink]);
 
   const reviews = Array.isArray(learning?.trainerReviews) ? learning.trainerReviews : [];
   const todayKey = /^\d{4}-\d{2}-\d{2}$/.test(today || '') ? today : new Date().toISOString().slice(0, 10);
@@ -240,7 +257,7 @@ export default function PublicExerciseBank({
     : session?.subtitle || '';
 
   return (
-    <section className="glass panel-pad dc-bank" aria-labelledby="trainer-bank-title" data-exercise-bank>
+    <section className="glass panel-pad dc-bank" aria-labelledby="trainer-bank-title" data-exercise-bank ref={bankRef}>
       <div className="dc-bank__head">
         <div>
           <p className="dc-bank__eyebrow">

@@ -11,6 +11,7 @@ import {
   finalExamOverflowNotice,
 } from '../../app/src/finalExam.js';
 import { setTopicStatusInLearning } from '../../app/src/topicList.js';
+import { lernSitemapEntries } from '../../scripts/build-lernseiten.mjs';
 
 const root = process.cwd();
 const read = (relative) => readFileSync(path.join(root, relative), 'utf8');
@@ -178,7 +179,8 @@ test('Runde 12: Titel, Beschreibung, Vorschaubild, Sitemap und robots.txt stimme
     'https://phil089669.github.io/daily/app/rechtliches/agb/',
     'https://phil089669.github.io/daily/app/rechtliches/widerruf/',
   ];
-  assert.deepEqual(locs, expectedLocs);
+  const learnLocs = lernSitemapEntries().map((entry) => entry.loc);
+  assert.deepEqual(locs, [...expectedLocs, ...learnLocs], 'Sitemap enthält feste Seiten und alle Lernseiten');
   assert.ok(locs.every((loc) => loc.startsWith('https://phil089669.github.io/daily/')), 'nur öffentliche Seiten unter /daily/');
 });
 

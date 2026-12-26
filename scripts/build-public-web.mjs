@@ -6,6 +6,7 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { writeLernPages, writeSitemap } from './build-lernseiten.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const dist = path.join(root, 'dist');
@@ -33,4 +34,11 @@ cpSync(publicDir, dist, {
 // The public Startseite uses absolute /daily/ paths and inline CSS, so it can
 // be copied as-is. No private app HTML or assets are written to the web root.
 writeFileSync(path.join(dist, 'index.html'), readFileSync(home, 'utf8'));
-console.log('Public web root written to dist/ (Startseite, Start, 404, sitemap, robots, icons)');
+
+// Runde 42: die öffentlichen Lernseiten unter /daily/lernen/ werden aus dem
+// Übungsbestand erzeugt; die Sitemap listet sie zusammen mit den festen Seiten.
+const lern = writeLernPages(dist);
+writeSitemap(dist);
+console.log(
+  `Public web root written to dist/ (Startseite, Start, 404, robots, icons, ${lern.pages} Lernseiten, Sitemap)`,
+);

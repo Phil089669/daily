@@ -37,6 +37,7 @@ import { isStudyPlanTask } from './app/studyPlanFlags.js';
 import { whenIdle } from './app/idle.js';
 import { legalHref } from './legal.js';
 import { paymentPreviewAvailable } from './payment.js';
+import { readExerciseLink } from './publicUebenLink.js';
 
 import IntroSlides from './IntroSlides.jsx';
 import { useSettingsPrefetch } from './app/hooks.js';
@@ -96,12 +97,13 @@ export default function App() {
     tasks: sharedTasks,
     learning: hasLearningModules(initialAccess.modules) ? state.learning : null,
   });
-  const [view, setView] = useState('today');
+  const [deepLink] = useState(() => readExerciseLink());
+  const [view, setView] = useState(() => (deepLink ? 'trainer' : 'today'));
   const [navDir, setNavDir] = useState('');
   const [showIntro, setShowIntro] = useState(() => introDue(state.meta));
   const [calendarImportOpen, setCalendarImportOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [learnTab, setLearnTab] = useState('subjects');
+  const [learnTab, setLearnTab] = useState(() => (deepLink ? 'trainer' : 'subjects'));
   const [examOpen, setExamOpen] = useState(false);
   const [examInitialSubjectId, setExamInitialSubjectId] = useState('');
   const [studyPlanOpen, setStudyPlanOpen] = useState(false);
@@ -212,11 +214,15 @@ export default function App() {
   }, [inputNotice]);
 
   useEffect(() => {
-    if (view !== 'settings' && view !== 'plans' && !selectedModules.includes(view)) {
+    if (view !== 'settings' && view !== 'plans' && !selectedModules.includes(view) && !(deepLink && view === 'trainer')) {
       setView('today');
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
-  }, [selectedModulesKey, view]);
+  }, [selectedModulesKey, view, deepLink]);
+
+  useEffect(() => {
+    if (deepLink) setShowIntro(false);
+  }, [deepLink]);
 
   useEffect(() => {
     // Dayclear has one coherent silver look; dark/light comes from the stored
@@ -984,7 +990,7 @@ export default function App() {
 
   // ---------- Derived progress for the header ----------
 
-  if (showIntro) {
+  if (showIntro && !deepLink) {
     return (
       <div className="dc-setup-root">
         <Suspense

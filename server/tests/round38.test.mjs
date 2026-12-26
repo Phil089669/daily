@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { lernPageHtml, lernPaths, lernSitemapEntries } from '../../scripts/build-lernseiten.mjs';
 
 const root = process.cwd();
 const read = (relative) => readFileSync(path.join(root, relative), 'utf8');
@@ -222,7 +223,7 @@ test('Runde 38: Sitemap, robots.txt und strukturierte Daten sind vollständig', 
   const sitemap = read('public/sitemap.xml');
   assert.match(sitemap, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
   const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
-  const expected = PAGES.map((page) => page.url);
+  const expected = [...PAGES.map((page) => page.url), ...lernSitemapEntries().map((entry) => entry.loc)];
   assert.deepEqual(locs, expected, 'Sitemap muss alle öffentlichen Seiten genau einmal enthalten');
   assert.equal(new Set(locs).size, locs.length, 'keine doppelten Sitemap-Einträge');
   assert.equal(locs.includes('https://phil089669.github.io/daily/404.html'), false);
@@ -385,8 +386,11 @@ test('Runde 38: 404-Seite führt weiter und alle internen Links haben ein Ziel',
     ids.set(file, new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1])));
   }
 
+  const lernHtmlByPath = new Map(lernPaths().map((entry) => [entry, lernPageHtml(entry)]));
   const sourceForPath = (pathname) => {
     if (pathname === '/daily' || pathname === '/daily/') return 'site/home/index.html';
+    if (pathname === '/daily/lernen') return 'lernen:/lernen/';
+    if (pathname.startsWith('/daily/lernen/')) return `lernen:${pathname.slice('/daily'.length)}`;
     if (pathname === '/daily/404.html') return 'public/404.html';
     if (pathname.startsWith('/daily/start/')) {
       let rel = pathname.slice('/daily/start/'.length);
@@ -456,11 +460,14 @@ test('Runde 38: 404-Seite führt weiter und alle internen Links haben ein Ziel',
       }
       assert.ok(resolved.pathname === '/daily' || resolved.pathname.startsWith('/daily/'), `${file}: Verweis außerhalb /daily/: ${ref.value}`);
       const target = sourceForPath(resolved.pathname);
-      assert.ok(exists(target), `${file}: ${ref.kind} ${ref.value} führt zu keiner Datei (${target})`);
+      const lernKey = target.startsWith('lernen:') ? target.slice('lernen:'.length) : '';
+      const targetExists = lernKey ? lernHtmlByPath.has(lernKey) : exists(target);
+      assert.ok(targetExists, `${file}: ${ref.kind} ${ref.value} führt zu keiner Datei (${target})`);
       checked += 1;
       if (resolved.hash) {
         const anchor = decodeURIComponent(resolved.hash.slice(1));
-        const targetIds = ids.get(target) || new Set([...read(target).matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
+        const targetHtml = lernKey ? lernHtmlByPath.get(lernKey) : null;
+        const targetIds = ids.get(target) || new Set([...String(targetHtml ?? read(target)).matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
         assert.ok(targetIds.has(anchor), `${file}: Anker #${anchor} fehlt in ${target}`);
       }
     }
